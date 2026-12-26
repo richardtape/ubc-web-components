@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-pick`, `ubc-plot`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-pick`, `ubc-plot`, `ubc-prose`, `ubc-question`, `ubc-record`, `ubc-sources`, `ubc-speak`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -142,6 +142,29 @@ Chooses one or several from a long list. Do not use it for up to 10 choices: use
 - No script: a search field and button in a part with the slot find.
 - Server: check the sign-in, then `max`. One rule says who may be found, for the search and each posted value.
 
+## ubc-record
+A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.
+
+```html
+<form method="post" action="/answers" enctype="multipart/form-data">
+<ubc-record max-seconds="60" required>
+<label for="morning">Describe your morning in French</label>
+<input id="morning" type="file" name="morning" accept="audio/*">
+</ubc-record>
+<button>Send answer</button>
+</form>
+```
+
+- Needs HTTPS. Allow microphone in Permissions-Policy. Frame: allow="microphone".
+- `layout`: "line", "button" (one task) or "takes". `max-seconds`, `max-takes`, `required`.
+- Server: gets the file, morning-seconds. Check first bytes (mp4, webm, ogg), size. Refuse posts from other sites. Only for person and staff. Answer Range.
+- Say how long you keep it. Ask before others get it.
+- Sent: `<audio>` with controls, no input. Words: `<div>` with data-heard, `<mark>` with data-unsure.
+- On `ubc-recorded` `{ file, seconds }`, read the file from the form. Stored: form.reset().
+- When sending fails, a plain form can lose the recording. Copy send.js of the example server in the page ubc-record.
+- Time is up: `form.noValidate = true`, then `form.requestSubmit()`. Never `form.submit()`: it posts an old recording or none.
+- `words`: your own. Slots `heard`, `error`, `wrong`: ours.
+
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
 
@@ -223,6 +246,29 @@ One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` w
 - `from`: "me", "person" or "model". `by`: the name. After an AI stands “AI”. `heading`: the level.
 - `state`: "done", "writing", "stopped", "cut" or "failed". `ubc-chat` listens for `ubc-again`.
 - `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
+
+## ubc-speak
+Dictation in `ubc-writing`. Do not use it for a recording to hand in.
+
+```js
+const writeDown = async ({ recording, signal }) => {
+const { file } = await recording // after Stop
+const body = new FormData()
+body.append('sound', file)
+const response = await fetch('/words', { method: 'POST', body, signal })
+if (!response.ok) throw new Error('no words')
+return response.json()
+}
+document.addEventListener('ubc-speak', ({ detail }) => detail.answer(writeDown(detail)))
+```
+
+- Put it after the textarea, in the slot “tools-end”. `look="word"` shows “Speak”.
+- `ubc-speak`: listen on the document, and `event.target` is the element. Call `answer` at once, with a promise of `{ text, unsure }`. `unsure` lists doubtful words.
+- Live: give `answer` an async list. End it after Stop. `text` has all words until now. Read `pieces` before any `await`: 16-bit, mono, 24,000 Hz.
+- Tell the person who gets the voice, in one sentence in the slot “below”. Live sound goes out while the person speaks.
+- A `type="button"` that sends with your script must wait: send nothing while the textarea is read-only.
+- Your server checks the sender and the size, and asks the service. Never put its key in a page.
+- Ask which service your data level allows. Serve HTTPS.
 
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.

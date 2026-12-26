@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-record, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="question-server.html">A quiz and its server</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-menu.html">ubc-menu</a></li>
+<li><a href="ubc-pick.html">ubc-pick</a></li>
+<li><a href="ubc-plot.html">ubc-plot</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-question.html">ubc-question</a></li>
+<li><a href="ubc-record.html">ubc-record</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-speak.html">ubc-speak</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-record</h1>
+<p class="lead">A spoken answer: a student records, listens, records again, and sends it with your form. Use it for a language class, an oral answer or a spoken reflection.</p>
+<p>The recording goes into an ordinary file field. So your form posts it as a file that a person chose, and without the script a person can still choose one.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>When words are enough, use <a href="ubc-writing.html">ubc-writing</a>. Not each person can speak in the place where they are.</li>
+<li>For large files, or a bad connection, use <a href="ubc-upload.html">ubc-upload</a>. Here, the recording goes with the form, so there is no progress bar and no <em>Try again</em> for sending.</li>
+<li>It records no video, and cannot cut a recording.</li>
+</ul>
+
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>A question with a spoken answer</h3>
+<div class="live phone"><iframe src="examples/record/smallest.html" title="Example: A question with a spoken answer" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/record/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Speaking 3, French 101&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;French 101&quot;&gt;
+    &lt;h1&gt;Your morning&lt;/h1&gt;
+    &lt;p&gt;Say when you get up, what you eat and how you come to campus.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/answers&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-record max-seconds=&quot;60&quot; required&gt;
+        &lt;label for=&quot;morning&quot;&gt;Describe your morning in French&lt;/label&gt;
+        &lt;input id=&quot;morning&quot; type=&quot;file&quot; name=&quot;morning&quot; accept=&quot;audio/*&quot;&gt;
+      &lt;/ubc-record&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<ul>
+<li>Write the form, the label, the input and the button yourself.</li>
+<li>Write <code>enctype="multipart/form-data"</code> on the form. Without it, the form posts only the name of the file.</li>
+<li>Give the input a <code>name</code>. The form posts the recording under it.</li>
+<li><code>max-seconds</code> is the longest recording. It stops there, and keeps what it has. The default is 300.</li>
+<li>Write <code>required</code> when the form needs a recording. An empty form then does not go. The words beside the button say why.</li>
+</ul>
+<p>You can record in the examples on this page when its address begins with https. They have no server, so nothing is sent.</p>
+
+<h2 id="page">What your page needs</h2>
+<ul>
+<li><strong>HTTPS.</strong> Without it, no browser gives the microphone. On your own computer, <code>http://localhost</code> works too.</li>
+<li><strong>The policy.</strong> If your server sends <code>Permissions-Policy</code>, it must not refuse <code>microphone</code>. Write <code>microphone=(self)</code>.</li>
+<li><strong>A frame</strong>, such as in Canvas, needs <code>allow="microphone"</code>. The page around the frame writes it, and your app cannot. Give people a link that opens your page in its own tab.</li>
+</ul>
+
+<h2 id="layouts">Choose a layout</h2>
+<p>Write <code>layout</code> on <code>ubc-record</code>. The HTML inside stays the same, so you can change your mind with one word. Do not change it after a person has recorded, because only the chosen take stays.</p>
+<ul>
+<li><code>layout="line"</code>: one line of a form. This is the default. Use it beside other questions.</li>
+<li><code>layout="button"</code>: one large button in the middle. Use it when the page has only this task.</li>
+<li><code>layout="takes"</code>: a list of recordings. Use it when people practise, and send the best one.</li>
+</ul>
+<section class="example">
+<h3>One large button</h3>
+<div class="live phone"><iframe src="examples/record/button.html" title="Example: One large button" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/record/button.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>button.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy button.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Speaking test, French 101&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;French 101&quot;&gt;
+    &lt;h1&gt;Your morning&lt;/h1&gt;
+    &lt;p&gt;Say when you get up, what you eat and how you come to campus.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/answers&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-record layout=&quot;button&quot; max-seconds=&quot;60&quot; required&gt;
+        &lt;label for=&quot;morning&quot;&gt;Describe your morning in French&lt;/label&gt;
+        &lt;input id=&quot;morning&quot; type=&quot;file&quot; name=&quot;morning&quot; accept=&quot;audio/*&quot;&gt;
+      &lt;/ubc-record&gt;
+      &lt;button&gt;Send the recording&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Several takes</h3>
+<div class="live phone"><iframe src="examples/record/takes.html" title="Example: Several takes" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/record/takes.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>takes.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy takes.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Speaking 3, French 101&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;French 101&quot;&gt;
+    &lt;h1&gt;Your morning&lt;/h1&gt;
+    &lt;p&gt;Say when you get up, what you eat and how you come to campus.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/answers&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-record layout=&quot;takes&quot; max-seconds=&quot;60&quot; required&gt;
+        &lt;label for=&quot;morning&quot;&gt;Describe your morning in French&lt;/label&gt;
+        &lt;input id=&quot;morning&quot; type=&quot;file&quot; name=&quot;morning&quot; accept=&quot;audio/*&quot;&gt;
+      &lt;/ubc-record&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>With <code>button</code>, your own buttons after the element are in the middle too. An ordinary rule in your stylesheet undoes it, such as <code>form button { display: inline-block; margin: 0 }</code>.</p>
+<p>With <code>takes</code>, the form posts only the take that is chosen. A new take is chosen by itself, unless the person chose one while it recorded. <code>max-takes</code> is the most that a person can keep, and the default is 5. A take that a person removed can come back until the next recording.</p>
+
+<h2 id="states">What a person sees</h2>
+<ul>
+<li><strong>Before:</strong> the button <em>Record</em>, and the longest time.</li>
+<li><strong>While it records:</strong> the word “Recording”, the time, <em>Stop</em>, and bars that move with the voice. After 4 seconds with no sound, it asks if the microphone is on. It also says when 10 seconds are left.</li>
+<li><strong>After:</strong> <em>Listen</em>, the length, and “Nothing is sent yet.” In <code>line</code> and <code>button</code>, <em>Record again</em> keeps the old recording until the new one is there.</li>
+<li><strong>Less than 1 second:</strong> the page says that it was too short, and does not keep it.</li>
+<li><strong>No microphone:</strong> the page says why, and what to do. For example, the person refused it, or another app uses it.</li>
+</ul>
+<p>With no microphone, a wide button <em>Choose a file</em> also shows. So a person can record with another app or a phone. The page then shows the name of the file, with <em>Listen</em> and <em>Remove</em>. <em>Listen</em> is not there for a file of more than 20 MB, or when the browser cannot play it. The next good recording takes the place of the file.</p>
+<h3 id="stops">When a recording stops by itself</h3>
+<p>What is recorded is kept, in each of these cases:</p>
+<ul>
+<li>The time is at <code>max-seconds</code>.</li>
+<li>The microphone goes away, or a phone call takes it.</li>
+<li>On a phone, the person locks it, or the page is hidden. On a laptop, the recording goes on in another tab.</li>
+<li>The person presses the button of your form. The recording stops, and then goes with the form.</li>
+<li>Another <code>ubc-record</code> on the page starts to record or play. Only one does so at a time.</li>
+<li>Your app disables the field, or the <code>&lt;fieldset&gt;</code> around it. A form does not post a disabled field, so enable it again before you send.</li>
+</ul>
+<h3 id="leave">When a person leaves the page</h3>
+<p>The browser asks before the page closes with a recording that is not sent. We think that an iPhone does not ask, and we did not test it.</p>
+<p>A recording is not kept over a reload. A voice on a shared computer is private.</p>
+
+<h2 id="post">What the form posts</h2>
+<ul>
+<li><strong>The file</strong>, under the name of the input. For <code>name="morning"</code>, it is <code>morning.m4a</code>, <code>morning.webm</code> or <code>morning.ogg</code>. The browser decides which.</li>
+<li><strong>Its length in seconds</strong>, in <code>&lt;name&gt;-seconds</code>, such as <code>morning-seconds</code> with <code>47.2</code>. Some browsers write no length in the file.</li>
+</ul>
+<p>A file that a person chose has no length. It can also be longer than <code>max-seconds</code>, and of another kind.</p>
+<h3 id="script">When your script sends the form</h3>
+<ol>
+<li>Listen for <code>submit</code>, call <code>preventDefault()</code>, and send <code>new FormData(form)</code>.</li>
+<li>When your server has the answer, call <code>form.reset()</code>. That takes the recording away. Until then, the page asks before it closes. To go to another page after it, use <code>setTimeout</code>, as the script below does.</li>
+<li>When it fails, do not reset. The recording is still there, and the person can send it again.</li>
+</ol>
+<h3 id="time">When the time is up</h3>
+<p>Your script can send the form when a quiz ends. Call <code>form.requestSubmit()</code>, and never <code>form.submit()</code>. <code>form.submit()</code> sends no <code>submit</code> event, so the element does not hear of it. A recording that goes on is then not in the form: it posts the old one, or none.</p>
+<ul>
+<li><code>requestSubmit()</code> stops the recording, puts it in the form, and then sends.</li>
+<li>When a <code>required</code> answer is missing, the browser holds the form. So first write <code>form.noValidate = true</code>. Then the form goes with what there is, and your server must take a form with no recording.</li>
+<li>Do not disable the field before you send. A disabled field is not posted.</li>
+<li>Your server closes the work itself. A page can be closed, or have no connection, at the end.</li>
+</ul>
+<h3 id="failed">When sending fails</h3>
+<p>An ordinary form can lose the recording when the connection breaks or your server fails. This script of the example prevents that. It works with the <a href="#example">server below</a>, and the form also works without it.</p>
+<figure class="code">
+<figcaption><span>send.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy send.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">// Sends the answer without leaving the page. So a line that breaks, or a server that refuses, never loses the recording.
+// Without this script, the browser sends the same form itself.
+const form = document.querySelector('form')
+const message = document.getElementById('said')
+const recorder = document.querySelector('ubc-record')
+let isSending = false
+
+function say(kind, words) {
+  message.kind = kind
+  message.textContent = words
+  message.hidden = false
+}
+
+// While it records, ubc-record holds the form first. It sends it again when the recording is in it.
+form.addEventListener('submit', async (event) =&gt; {
+  event.preventDefault()
+  if (isSending) return // a second press must not send it twice
+  isSending = true
+  // After a success, the reset would take away a new recording too. So nobody can record while this one goes.
+  // Only the recorder is inert, and not the form: the focus stays on the button, and a screen reader reads the message.
+  recorder.inert = true
+  say('info', 'Sending your answer…')
+  // The server sees `accept`, and answers with `{ page }` or `{ problem }`, and not with a page.
+  // When the line breaks after the server took the answer, the next press sends it a second time.
+  // An app that counts answers gives each form an id, and keeps one answer for each id.
+  const answer = await fetch(form.action, {
+    method: 'POST',
+    headers: { accept: 'application/json' },
+    body: new FormData(form, event.submitter),
+    signal: AbortSignal.timeout(3 * 60_000), // a dead line must not hold the person for ever
+  }).catch(() =&gt; undefined)
+  const { page, problem } = await answer?.json().catch(() =&gt; undefined) ?? {} // something before your server can answer with a page
+  isSending = recorder.inert = false
+  if (answer?.ok &amp;&amp; page) {
+    message.hidden = true // the Back button can show this page again
+    form.reset() // it takes the recording away, so the browser does not ask before the page closes
+    setTimeout(() =&gt; location.assign(page)) // after the reset
+    return
+  }
+  const words = problem ?? `We could not send your answer. ${answer ? 'Try again.' : 'Look at your connection, and send it again.'}`
+  // With another status, the server does not take this recording, so its own words say what to do.
+  const canSendAgain = !answer || answer.ok || answer.status === 401 || answer.status &gt;= 500
+  say('failed', canSendAgain ? `${words} Your recording is still here.` : words)
+})</code></pre>
+</figure>
+
+<p><code>ubc-recorded</code> says that there is a new recording, before it is sent. With <code>takes</code>, the form can have another one. So read the file from the form, and not from the event. For a file that a person chose, listen for <code>change</code> on the input.</p>
+
+<h2 id="server">What your server does</h2>
+<p>The page helps the person. It protects nothing, because anyone can send a post without it. So the server checks again.</p>
+<ul>
+<li><strong>The person</strong> is signed in. Take the person from your sign-in, and never from a field. Refuse a post from another site.</li>
+<li><strong>The kind.</strong> Take <code>audio/mp4</code>, <code>audio/webm</code> and <code>audio/ogg</code>. Look at the first bytes, because the name and the type are only words. Take WAV and MP3 too, for files from other apps.</li>
+<li><strong>The size.</strong> Stop at a limit while the file arrives. One minute is about 1 MB.</li>
+<li><strong>The length</strong> is only a number that the page sends. Show it, and never use it for a mark.</li>
+<li><strong>Who hears it.</strong> Give the file only to its person and the staff of this class. For all others, answer 404, as for a file that does not exist.</li>
+<li><strong>Range requests.</strong> Safari asks for parts of a sound, and plays nothing without them. Answer 206 with that part.</li>
+<li>Send <code>X-Content-Type-Options: nosniff</code> with the file, and the type that you found.</li>
+</ul>
+<p>An ordinary form can lose the recording: when the connection breaks, or when your server refuses it or fails. The person must then record again. <a href="#script">The script of the example</a> keeps it. Also say your limits before they record.</p>
+<h3 id="example">A server to copy</h3>
+<p>This one needs only Node. It has a page for each layout, and gives the recording back. Change three things before you use it:</p>
+<ul>
+<li><strong>The sign-in.</strong> The example believes any name in a cookie. Put your own sign-in there, and let in the staff of the class.</li>
+<li><strong>The memory.</strong> The recordings are gone when the server stops. Use your database.</li>
+<li><strong>The words.</strong> <code>transcribe</code> always gives the same sample. Put your own service there, or take it out.</li>
+</ul>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">// Spoken answers: three pages that take a recording, and one that gives it back. It needs only Node: `node server.js`.
+// It holds the recordings in memory, so they are gone when the server stops. Your app keeps them in its database.
+import { randomUUID } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join } from 'node:path'
+import { assetsDir } from 'ubc-web-components'
+
+const MB = 1024 * 1024
+/** `post` is for the whole form. One minute of a browser is about 1 MB, and one of a WAV file can be 10 MB. */
+const most = { post: 10 * MB, count: 5, words: 1000 }
+const hour = 60 * 60_000
+
+/** The pages with a form, by their address. `name` is the name of the file field. */
+const tasks = {
+  '/line': { layout: 'line', link: 'One line of a form', title: 'Your morning', name: 'morning', seconds: 60, ask: 'Describe your morning in French',
+    help: 'Say when you get up, what you eat and how you come to campus.', hard: true },
+  '/button': { layout: 'button', link: 'One large button', title: 'Say hello', name: 'hello', seconds: 30, ask: 'Introduce yourself in French',
+    help: 'Say your name, where you live and what you study.' },
+  '/takes': { layout: 'takes', link: 'Several tries', title: 'Read aloud', name: 'reading', seconds: 20, ask: 'Read the sentence aloud',
+    help: '&lt;span lang=&quot;fr&quot;&gt;« Un chasseur sachant chasser doit savoir chasser sans son chien. »&lt;/span&gt; Try it a few times. Then send the one that you like best.' },
+}
+
+/**
+ * Makes the words of a recording. Put your own service here. `recording` has `bytes`, `type`, and `seconds` when we know it.
+ * It gives `{ lang, words: [{ text, isUnsure }] }`, or nothing (`undefined`) when there are no words.
+ * This one listens to nothing, and always gives the same words. `isSample` makes the page say so. Leave it out of yours.
+ * A voice names a person. Before a voice goes to another service, a real app needs the agreement of that person.
+ */
+async function transcribe(recording) {
+  return {
+    isSample: true,
+    lang: 'fr',
+    words: [
+      { text: 'Le matin, je me lève à sept heures. Je prends mon petit déjeuner avec ma sœur. Ensuite, je ' },
+      { text: 'prends', isUnsure: true }, // the page marks a word that the service is not sure of
+      { text: ' le bus pour aller à l’université.' },
+    ],
+  }
+}
+
+/** What the first bytes say. The name and the type that a browser sends are only words, and anyone can write them. */
+function typeOf(bytes) {
+  const text = (from, to) =&gt; bytes.toString('latin1', from, to)
+  // A photo of an iPhone also begins with `ftyp`, so look at the name after it.
+  if (text(4, 8) === 'ftyp' &amp;&amp; !/^(hei|hev|mif|msf|avi)/.test(text(8, 12))) return 'audio/mp4'
+  if (bytes.toString('hex', 0, 4) === '1a45dfa3' &amp;&amp; text(0, 64).includes('webm')) return 'audio/webm'
+  if (text(0, 4) === 'OggS') return 'audio/ogg'
+  if (text(0, 4) === 'RIFF' &amp;&amp; text(8, 12) === 'WAVE') return 'audio/wav'
+  if (text(0, 3) === 'ID3' || (bytes[0] === 0xff &amp;&amp; (bytes[1] &amp; 0xe6) === 0xe2)) return 'audio/mpeg'
+}
+
+/** An answer that is not the page that the person asked for. The person sees the words. */
+class Refused extends Error {
+  constructor(status, words, written) {
+    super(words)
+    Object.assign(this, { status, written })
+  }
+}
+
+// Words that a person or a service wrote can have a tag in them. Put each one through this before it goes in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
+/** Whether the post comes from a page of this app. Without this check, a page on another site can post as the person. */
+const isFromHere = ({ 'sec-fetch-site': site, origin, host }) =&gt;
+  site ? site === 'same-origin' : !!origin &amp;&amp; origin.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
+
+/** Reads the body. It fails as soon as the body is too large, so the person gets the answer early. */
+const readBody = (request) =&gt; new Promise((done, fail) =&gt; {
+  let pieces = []
+  let size = 0
+  request.on('data', (piece) =&gt; {
+    size += piece.length
+    if (size &lt;= most.post) return pieces.push(piece)
+    // A browser shows our answer only after it sent everything. So go on reading, and keep nothing of it.
+    pieces = []
+    fail(new Refused(413, `This recording is too large. Send one of less than ${most.post / MB} MB. A shorter one is smaller.`))
+    if (size &gt; 20 * most.post) request.destroy() // this is no mistake of a person
+  }).on('end', () =&gt; done(Buffer.concat(pieces))).on('error', fail)
+})
+
+/** Checks the form of a task, and gives what to keep. */
+async function readAnswer(request, task) {
+  const body = await readBody(request)
+  // Node reads the form itself. It holds all of it in memory, so the size comes first.
+  const form = await new Response(body, { headers: { 'content-type': request.headers['content-type'] ?? '' } }).formData()
+    .catch(() =&gt; { throw new Refused(400, 'We could not read this form. Load the page again.') })
+  const text = (name) =&gt; (typeof form.get(name) === 'string' ? form.get(name) : '')
+  const written = task.hard ? text('hard').replaceAll('\r\n', '\n').slice(0, most.words) : ''
+  const file = form.get(task.name)
+  // A browser that sends a form with no file sends an empty file with no name.
+  if (!file || typeof file === 'string' || (!file.size &amp;&amp; !file.name)) throw new Refused(422, 'There is no recording yet. Record your answer, or choose a file.', written)
+  if (!file.size) throw new Refused(422, 'This recording is empty. Record it again.', written)
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const type = typeOf(bytes)
+  if (!type) throw new Refused(415, 'This file is not a recording that we can play. Send MP4, M4A, WebM, Ogg, WAV or MP3.', written)
+  // The page of the person sends this number, so it can be anything. Use it only to show it, and never for a mark.
+  const seconds = Math.floor(Number(text(`${task.name}-seconds`)))
+  return { bytes, type, written, seconds: seconds &gt;= 1 &amp;&amp; seconds &lt;= task.seconds + 1 ? seconds : undefined }
+}
+
+/** Sends the audio, or the part of it that `Range` asks for. Safari plays no audio without this. */
+function sendAudio(request, response, { bytes, type }) {
+  const headers = { 'content-type': type, 'cache-control': 'private, no-store', 'accept-ranges': 'bytes' }
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '') ?? []
+  if (!from &amp;&amp; !to) return response.writeHead(200, { ...headers, 'content-length': bytes.length }).end(bytes)
+  // `bytes=-10` is the last 10 bytes.
+  const start = from ? Number(from) : Math.max(0, bytes.length - Number(to))
+  const end = from &amp;&amp; to ? Math.min(Number(to), bytes.length - 1) : bytes.length - 1
+  if (start &gt; end) return response.writeHead(416, { ...headers, 'content-range': `bytes */${bytes.length}` }).end()
+  response.writeHead(206, { ...headers, 'content-range': `bytes ${start}-${end}/${bytes.length}`, 'content-length': end - start + 1 }).end(bytes.subarray(start, end + 1))
+}
+
+const whole = (title, main, failed) =&gt; `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;${title}, French 101&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;ubc-app name=&quot;French 101&quot;&gt;
+${failed ? `&lt;ubc-message kind=&quot;failed&quot;&gt;&lt;p&gt;${escape(failed)}&lt;/p&gt;&lt;/ubc-message&gt;` : ''}
+${main}
+&lt;/ubc-app&gt;`
+
+// Each page that takes a voice says who can hear it, and how long you keep it. Write what is true in your app: name the staff too.
+const taskPage = (path, { layout, title, name, seconds, ask, help, hard }, failed, written = '') =&gt; whole(title, `&lt;h1&gt;${title}&lt;/h1&gt;
+&lt;p&gt;${help}&lt;/p&gt;
+&lt;form method=&quot;post&quot; action=&quot;${path}&quot; enctype=&quot;multipart/form-data&quot;&gt;
+&lt;ubc-record layout=&quot;${layout}&quot; max-seconds=&quot;${seconds}&quot; required&gt;
+  &lt;label for=&quot;${name}&quot;&gt;${ask}&lt;/label&gt;
+  &lt;input id=&quot;${name}&quot; type=&quot;file&quot; name=&quot;${name}&quot; accept=&quot;audio/*&quot;&gt;
+&lt;/ubc-record&gt;
+${hard ? `&lt;p&gt;&lt;label for=&quot;hard&quot;&gt;What was hard to say?&lt;/label&gt;
+&lt;textarea id=&quot;hard&quot; name=&quot;hard&quot; rows=&quot;3&quot; maxlength=&quot;${most.words}&quot;&gt;
+${escape(written)}&lt;/textarea&gt;&lt;/p&gt;` : ''}
+&lt;button&gt;Send answer&lt;/button&gt;
+&lt;ubc-message id=&quot;said&quot; hidden&gt;&lt;/ubc-message&gt;
+&lt;/form&gt;
+&lt;script type=&quot;module&quot; src=&quot;/send.js&quot;&gt;&lt;/script&gt;
+&lt;p&gt;Only you can hear your recording. We keep your last ${most.count}, each for 1 hour.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;/&quot;&gt;All tasks&lt;/a&gt;&lt;/p&gt;`, failed)
+
+const answerPage = ({ id, task, written, seconds, heard, isWaiting }) =&gt; whole('Sent', `&lt;h1&gt;Your recording is sent&lt;/h1&gt;
+&lt;ubc-record&gt;
+  &lt;p&gt;${task.ask}&lt;/p&gt;
+  &lt;audio controls src=&quot;/answers/${id}/audio&quot;&gt;&lt;/audio&gt;
+  ${heard ? `&lt;div data-heard lang=&quot;${escape(heard.lang)}&quot;&gt;${heard.words.map(({ text, isUnsure }) =&gt; (isUnsure ? `&lt;mark data-unsure&gt;${escape(text)}&lt;/mark&gt;` : escape(text))).join('')}&lt;/div&gt;` : ''}
+&lt;/ubc-record&gt;
+${isWaiting ? '&lt;p&gt;The words come soon. Load the page again to see them.&lt;/p&gt;' : ''}
+${heard?.isSample ? '&lt;p&gt;This is a sample. Each recording gets the same words.&lt;/p&gt;' : ''}
+${seconds ? `&lt;p&gt;Its length is ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.&lt;/p&gt;` : ''}
+${written ? `&lt;h2&gt;What was hard to say?&lt;/h2&gt;\n&lt;p&gt;${escape(written)}&lt;/p&gt;` : ''}
+&lt;p&gt;&lt;a href=&quot;/&quot;&gt;All tasks&lt;/a&gt;&lt;/p&gt;`)
+
+const startPage = (answers) =&gt; whole('Speaking', `&lt;h1&gt;Speaking&lt;/h1&gt;
+&lt;ul&gt;
+${Object.entries(tasks).map(([path, { link, title }]) =&gt; `&lt;li&gt;&lt;a href=&quot;${path}&quot;&gt;${link}&lt;/a&gt;: ${title}&lt;/li&gt;`).join('\n')}
+&lt;/ul&gt;
+&lt;h2&gt;Your answers&lt;/h2&gt;
+${answers.length ? `&lt;ul&gt;
+${answers.map(({ id, task, at }) =&gt; `&lt;li&gt;&lt;a href=&quot;/answers/${id}&quot;&gt;${task.ask}&lt;/a&gt;, sent at ${at.toLocaleTimeString('en-US', { timeStyle: 'short' })}&lt;/li&gt;`).join('\n')}
+&lt;/ul&gt;` : '&lt;p&gt;You sent nothing yet.&lt;/p&gt;'}
+&lt;p&gt;Your recordings stay on this computer. We keep your last ${most.count}, each for 1 hour. All of them go away when the server stops.&lt;/p&gt;`)
+
+/**
+ * Put the sign-in of your app here. This stand-in believes any name, and proves nothing.
+ * Only a page makes a new person. A post with no person is refused, so no recording goes to the wrong one.
+ */
+function personOf(request, response) {
+  const known = /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
+  if (known || request.method !== 'GET') return known
+  const person = randomUUID()
+  response.setHeader('set-cookie', `person=${person}; HttpOnly; SameSite=Lax; Path=/`) // add `Secure` when your app has https
+  return person
+}
+
+/** Makes the server. `keptFor` is in ms, and the start page says it in words. A test can give its own `makeWords`. */
+export function makeServer({ makeWords = transcribe, keptFor = hour } = {}) {
+  const answers = new Map() // id → { id, person, task, at, bytes, type, seconds, written, heard, isWaiting }
+  const answersOf = (person) =&gt; [...answers.values()].filter((answer) =&gt; answer.person === person)
+
+  // The files of the elements, by their address. In Express, `express.static(assetsDir)` does this.
+  const kinds = { '.css': 'text/css', '.js': 'text/javascript' }
+  const ui = new Map(readdirSync(assetsDir).filter((name) =&gt; extname(name) in kinds).map((name) =&gt; [`/ui/${name}`, readFileSync(join(assetsDir, name))]))
+  ui.set('/send.js', readFileSync(join(import.meta.dirname, 'send.js'))) // the script of our own pages
+
+  /** The recording is safe before this starts. So a service that is slow or fails loses nothing. The page has the words when they are there. */
+  async function hear(answer) {
+    const { bytes, type, seconds } = answer // the service does not learn whose voice it is
+    answer.isWaiting = true
+    try {
+      answer.heard = await makeWords({ bytes, type, seconds })
+    } catch (error) {
+      console.error('There are no words for a recording.', error) // a service can fail with no value, so read nothing of it
+    }
+    answer.isWaiting = false
+  }
+
+  function keep(person, task, found) {
+    const answer = { id: randomUUID(), person, task, at: new Date(), ...found } // nobody can guess this id
+    answers.set(answer.id, answer)
+    // The memory must not fill. The oldest one goes first.
+    for (const { id } of answersOf(person).slice(0, -most.count)) answers.delete(id)
+    setTimeout(() =&gt; answers.delete(answer.id), keptFor).unref()
+    hear(answer)
+    return answer
+  }
+
+  async function answerRequest(request, response) {
+    const { method, headers } = request
+    const path = request.url.split('?')[0]
+    if (ui.has(path)) return response.writeHead(200, { 'content-type': `${kinds[extname(path)]}; charset=utf-8` }).end(ui.get(path))
+
+    // Students share computers, so a browser must not store a page with an answer.
+    const send = (status, body = '', more = {}) =&gt; response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', ...more }).end(body)
+    // Our script asks for JSON: `{ page }` is where to go, and `{ problem }` is why not. A form with no script gets a page.
+    const isScript = headers.accept === 'application/json'
+    const tell = (status, words) =&gt; send(status, JSON.stringify(words), { 'content-type': 'application/json' })
+    const task = tasks[path]
+    const person = personOf(request, response)
+    try {
+      if (!person) throw new Refused(401, 'You are signed out. Sign in again in a new tab. Then try again.')
+      if (method === 'POST' &amp;&amp; task) {
+        if (!isFromHere(headers)) throw new Refused(403, 'This did not come from our page, so we did not take it. Record your answer here.')
+        const { id } = keep(person, task, await readAnswer(request, task))
+        if (isScript) return tell(201, { page: `/answers/${id}` })
+        return send(303, '', { location: `/answers/${id}` }) // so a reload sends nothing twice
+      }
+      if (method === 'GET' &amp;&amp; path === '/') return send(200, startPage(answersOf(person)))
+      // With `no-store`, a browser can forget a recording when a person goes back to the form. This page has nothing private.
+      if (method === 'GET' &amp;&amp; task) return send(200, taskPage(path, task), { 'cache-control': 'private, no-cache' })
+
+      const [, id, audio] = /^\/answers\/([\w-]+)(\/audio)?$/.exec(path) ?? []
+      const answer = method === 'GET' &amp;&amp; answers.get(id)
+      // The same words for an answer that is not there and for one of another person. So a stranger learns nothing.
+      // Your app also lets in the staff of this class. That check goes here.
+      if (!answer || answer.person !== person) throw new Refused(404, 'There is no such page.')
+      return audio ? sendAudio(request, response, answer) : send(200, answerPage(answer))
+    } catch (error) {
+      if (request.errored) return // the person closed the page, or the line broke
+      if (!(error instanceof Refused)) console.error(error)
+      const { status, message, written } = error instanceof Refused ? error : { status: 500, message: 'We could not do this. Try again.' }
+      if (isScript) return tell(status, { problem: message })
+      send(status, task &amp;&amp; person ? taskPage(path, task, message, written) : whole('Speaking', '&lt;h1&gt;Speaking&lt;/h1&gt;\n&lt;p&gt;&lt;a href=&quot;/&quot;&gt;All tasks&lt;/a&gt;&lt;/p&gt;', message))
+    }
+  }
+
+  return createServer((request, response) =&gt; {
+    // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
+    // No page of another address can show this one in a frame. If your app opens inside Canvas, add its address to frame-ancestors.
+    response.setHeader('content-security-policy', &quot;default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'&quot;)
+    response.setHeader('permissions-policy', 'microphone=(self)') // only our own pages can ask for the microphone
+    response.setHeader('x-content-type-options', 'nosniff') // the browser believes our type, and never makes a page of a recording
+    // An error that nobody catches stops Node, and all recordings would be gone.
+    answerRequest(request, response).catch((error) =&gt; {
+      console.error(error)
+      response.destroy()
+    })
+  })
+}
+
+// This part runs only with `node server.js`, and not when your app imports `makeServer`.
+// A browser gives the microphone only to https and to this computer. So it listens on 127.0.0.1, and nobody else can open it.
+if (process.argv[1] === import.meta.filename) {
+  const server = makeServer()
+  server.listen(process.env.PORT ?? 3000, '127.0.0.1', () =&gt; console.log(`http://127.0.0.1:${server.address().port}/`))
+}</code></pre>
+</figure>
+
+
+<h2 id="sent">After it is sent</h2>
+<p>Your server writes the page again, with <code>&lt;audio controls&gt;</code> in place of the input:</p>
+<section class="example">
+<h3>A recording that is sent, with its words</h3>
+<div class="live phone"><iframe src="examples/record/heard.html" title="Example: A recording that is sent, with its words" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/record/heard.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>heard.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy heard.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Sent, French 101&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;French 101&quot;&gt;
+    &lt;h1&gt;Your recording is sent&lt;/h1&gt;
+    &lt;ubc-record&gt;
+      &lt;p&gt;Describe your morning in French&lt;/p&gt;
+      &lt;audio controls preload=&quot;none&quot; src=&quot;/answers/7/audio&quot;&gt;&lt;/audio&gt;
+      &lt;div data-heard lang=&quot;fr&quot;&gt;Le matin, je me lève à sept heures. Je prends mon petit déjeuner avec ma sœur. Ensuite, je &lt;mark data-unsure&gt;prends&lt;/mark&gt; le bus pour aller à l’université.&lt;/div&gt;
+    &lt;/ubc-record&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<ul>
+<li><code>data-heard</code> is for the words of the recording. You can leave it out, or add it later. Write it on a <code>&lt;div&gt;</code> that is a child of the element, with its <code>lang</code>.</li>
+<li>The element adds the heading “What we heard”. It also says that a computer wrote the words, and that they can be wrong.</li>
+<li><code>&lt;mark data-unsure&gt;</code> is for a word that the computer was not sure of. It gets a line of dots.</li>
+<li>Escape the words, as you do for <a href="app.html#escape">the words of people</a>.</li>
+</ul>
+<p>This example has no sound, because it has no server.</p>
+
+<h2 id="privacy">A voice names a person</h2>
+<ul>
+<li>Say on the page who hears the recording, and how long you keep it. Then remove it on that day.</li>
+<li>Ask for agreement when the course needs that.</li>
+<li>Always ask before a voice goes to another service, such as one that writes the words. Do not send the name of the person with it.</li>
+<li>Give another way to answer to a person who cannot speak, or does not want to be recorded.</li>
+</ul>
+
+<h2 id="words">Your own words</h2>
+<p>Set <code>words</code> in a script to change what the element says, also in another language. Write only the ones that you change, such as <code>record.words = { record: 'Enregistrer', stop: 'Arrêter' }</code>.</p>
+<p>These parts are filled in:</p>
+<ul>
+<li><code>{time}</code> is a length. In your words it is figures, such as 1:05, so it is right in each language.</li>
+<li><code>{number}</code> is the number of a take, or the most takes.</li>
+<li><code>{button}</code> is what the button there says, such as “Try again”.</li>
+</ul>
+<p>A name that does not exist gives a warning in the console. These are all the names:</p>
+<ul>
+<li><code>record</code>, <code>stop</code>, <code>again</code>, <code>listen</code>, <code>pause</code> and <code>retry</code> are the buttons.</li>
+<li><code>limit</code> and <code>none</code> show before the first recording, and <code>recording</code> shows while it records.</li>
+<li><code>start</code>, <code>left</code>, <code>silent</code> and <code>back</code> are said while it records. <code>back</code> comes when it hears the person again.</li>
+<li><code>stopped</code>, <code>full</code>, <code>lost</code>, <code>short</code> and <code>kept</code> are said after it. <code>noSound</code> is for a browser that cannot play the recording.</li>
+<li><code>missing</code> and <code>missingFile</code> hold a form that needs an answer. The second one is for when there is no microphone.</li>
+<li><code>chooseFile</code>, <code>anotherFile</code>, <code>noFile</code>, <code>notSent</code> and <code>remove</code> are for a file that a person chooses.</li>
+<li><code>takes</code> has <code>noTakes</code>, <code>takes</code>, <code>take</code>, <code>another</code>, <code>most</code>, <code>remove</code>, <code>removed</code>, <code>chosen</code>, <code>putBack</code> and <code>isBack</code>. A screen reader hears <code>listenTake</code>, <code>pauseTake</code> and <code>removeTake</code>.</li>
+<li><code>button</code> has <code>of</code>, <code>recordHelp</code> and <code>stopHelp</code>.</li>
+<li><code>heardTitle</code>, <code>computer</code> and <code>unsure</code> are for the page after it is sent.</li>
+<li><code>refused</code>, <code>noMicrophone</code>, <code>busy</code>, <code>cannot</code>, <code>insecure</code> and <code>frame</code> say why there is no microphone. Each has a second name that says what to do: <code>refusedHelp</code>, <code>noMicrophoneHelp</code>, <code>busyHelp</code>, <code>cannotHelp</code>, <code>insecureHelp</code> and <code>frameHelp</code>. <code>file</code> comes after them.</li>
+</ul>
+
+<h2 id="tested">What we tested, and what not</h2>
+<p>A program tested the three layouts in Chromium, Firefox and WebKit, with a pretend microphone. It used the keyboard, light and dark, large text, and the window of a phone and a laptop. It ran the axe checker on each state.</p>
+<p>We did not test it on a real phone, in the real Safari, or with a real screen reader. A locked phone and a phone call were only pretend too. Try your page on a phone before a class depends on it. <a href="accessibility.html">Accessibility</a> says more.</p>
+
+<h2 id="how">How it works</h2>
+<p>A spoken answer. A student records, listens, records again, and sends it with your form.</p>
+<p>Put a label and an <code>&lt;input type=&quot;file&quot; accept=&quot;audio/*&quot;&gt;</code> inside. The recording goes into that input, so the form posts it as a chosen file. It also posts its length in seconds, in <code>&lt;name&gt;-seconds</code>. When the browser cannot record, a button to choose a file shows in its place.</p>
+<p>The page needs HTTPS, and must not refuse <code>microphone</code> in <code>Permissions-Policy</code>. A frame needs <code>allow=&quot;microphone&quot;</code>.</p>
+<p>A script that sends the form itself calls <code>form.reset()</code> when its server has the answer. Until then, the page asks before it closes.</p>
+<p><strong>After it is sent</strong>, write <code>&lt;audio controls&gt;</code> in place of the input. For the words of the recording, add <code>&lt;div data-heard lang=&quot;fr&quot;&gt;</code> as a child of the element. Put a word that the computer was not sure of in <code>&lt;mark data-unsure&gt;</code>.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.required = true</code>. The value <code>null</code> removes it. For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>layout</code></th><td><code>&quot;line&quot; | &quot;button&quot; | &quot;takes&quot;</code></td><td><code>line</code> is one line of a form. It is the default. <code>button</code> is one large button, for a page with one task. <code>takes</code> keeps several recordings, and the student chooses which one to send.</td></tr>
+<tr><th scope="row"><code>max-seconds</code>, in a script <code>maxSeconds</code></th><td><code>number</code></td><td>It stops there, and keeps what it has. The default is 300.</td></tr>
+<tr><th scope="row"><code>max-takes</code>, in a script <code>maxTakes</code></th><td><code>number</code></td><td>The most recordings that <code>takes</code> keeps at one time. The default is 5.</td></tr>
+<tr><th scope="row"><code>required</code></th><td><code>boolean</code></td><td>The form needs a recording.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>words</code></th><td><code>RecordWords</code></td><td><p>The app's own words, by name. Without a name, the English words stay.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-recorded</code></th><td><code>CustomEvent&lt;{ file: File, seconds: number }&gt;</code></td><td>There is a new recording. With <code>takes</code>, the form can have another one: read the file from the form.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The label and its input. After it is sent, the audio and the words.</td></tr>
+<tr><th scope="row"><code>error</code></th><td>Do not use it. The element puts the error of the form here itself.</td></tr>
+<tr><th scope="row"><code>file</code></th><td>Do not use it. The element puts the error of the form here itself, when a person chooses a file.</td></tr>
+<tr><th scope="row"><code>wrong</code></th><td>Do not use it. The element puts the error of the form here itself, when there is a recording.</td></tr>
+<tr><th scope="row"><code>heard</code></th><td>Do not use it. The element puts your <code>data-heard</code> here itself.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-background</code></th><td>The background of a main button.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-text</code></th><td>The words on a main button.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-warn</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-2</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

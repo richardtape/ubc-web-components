@@ -114,9 +114,11 @@ export class UbcWriting extends UbcAnswer {
     /* With no tools, the frame is not there for the page. theme.css has the look of the tools and of the textarea in it. */
     .frame:not(.tools) { display: contents }
     .tools, .tools slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 0.125rem }
-    .tools [name="tools"] { justify-content: start; margin-inline-end: auto }
-    .tools slot { min-inline-size: 0; max-inline-size: 100% }
-    .tools .count { padding-inline: 0.25rem }
+    /* ubc-speak sets --_writing-start, -end, -rest and -room while a person speaks. Then it has the whole row. */
+    .tools [name="tools"] { display: var(--_writing-start, flex); justify-content: start; margin-inline-end: auto }
+    .tools [name="tools-end"] { display: var(--_writing-end, flex) }
+    .tools slot { flex: var(--_writing-room, 0 1 auto); min-inline-size: 0; max-inline-size: 100% }
+    .tools .count { display: var(--_writing-rest, block); padding-inline: 0.25rem }
     .framed {
       padding: 0.25rem;
       border: var(--ubc-control-edge-width, 2px) solid var(--_writing-edge, var(--ubc-control-edge, var(--ubc-color-control)));
@@ -131,13 +133,15 @@ export class UbcWriting extends UbcAnswer {
     .added [name="box"] { margin-block-start: 0 }
     .line { --_tool-radius: 2rem; border-radius: calc(var(--ubc-control-radius, var(--ubc-radius)) + 1.5rem) }
     .line:not(.long) { flex-wrap: nowrap }
+    .line [name="box"] { display: var(--_writing-rest, block) }
     .line:not(.long) [name="box"] { flex: 1 1 0 }
     .line:not(.long) [name="tools"] { order: -1 }
-    .line:not(.long) :is([name="tools"], [name="tools-end"]) { flex: none; flex-wrap: nowrap }
+    .line:not(.long) :is([name="tools"], [name="tools-end"]) { flex: var(--_writing-room, none); flex-wrap: nowrap }
     .line:not(.long) .count:not(.near, .over) { display: none }
     .offer { margin-block: var(--ubc-space-2) 0 }
     .offer p { margin: 0 0 var(--ubc-space-2) }
     .offer button { margin-block-end: var(--ubc-space-2); margin-inline-end: var(--ubc-space-2) }
+    .offer button:disabled { opacity: 0.55; cursor: not-allowed }
     ${quietButton}
   `
   #count = document.createElement('p')
@@ -171,11 +175,11 @@ export class UbcWriting extends UbcAnswer {
   #remove = document.createElement('button')
   #offerNote = makeNote('span')
   #form: EventTarget | undefined
-  #width = 0
-  #sizes = new ResizeObserver(([entry]) => {
-    if (entry!.contentRect.width === this.#width) return
-    this.#width = entry!.contentRect.width
-    requestAnimationFrame(() => this.#fit())
+  /** The width of the element and of the tools. A tool can get more words, and in `line` the box then has less room. */
+  #widths = new Map<Element, number>()
+  #sizes = new ResizeObserver((entries) => {
+    const isNew = entries.filter(({ target, contentRect: { width } }) => this.#widths.get(target) !== width && this.#widths.set(target, width))
+    if (isNew.length) requestAnimationFrame(() => this.#fit())
   })
 
   constructor() {
@@ -198,6 +202,7 @@ export class UbcWriting extends UbcAnswer {
       if (this.shadowRoot.contains(target as Node) || (target as Element).slot === 'added') this.#textarea?.focus()
     })
     this.shadowRoot.append(slot(''), this.#frame, slot('below'), this.#end, this.#offer, this.#said)
+    this.addEventListener('fit', () => this.#fit()) // from ubc-speak: words come, and `input` comes only at their end
     this.addEventListener('beforeinput', () => { // the address and the draft can be new, and an app can empty the box with no event
       if (this.#opened) this.#open(false)
       this.#before = { other: this.#findOther() }
@@ -222,7 +227,7 @@ export class UbcWriting extends UbcAnswer {
     this.#form.addEventListener('submit', this.#onSubmit, true)
     addEventListener('pagehide', this.#onLeave)
     addEventListener('pageshow', this.#onReturn)
-    this.#sizes.observe(this)
+    for (const part of [this, ...this.#frame.querySelectorAll('[name^="tools"]')]) this.#sizes.observe(part)
   }
 
   disconnectedCallback(): void {
@@ -243,6 +248,7 @@ export class UbcWriting extends UbcAnswer {
   clear(): void {
     if (this.#opened) this.#open(false)
     this.#sent = undefined // words on their way are not kept either
+    this.querySelector('ubc-speak')?.dispatchEvent(new Event('sent')) // a sound that failed goes too
     this.#clearFirst = !this.#opened && this.hasAttribute('keep')
     const key = this.#findKey()
     if (key !== undefined) this.#store(() => { removeDraft(key); removeCopy(key) })
@@ -278,9 +284,11 @@ export class UbcWriting extends UbcAnswer {
 
   /**
    * Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page.
+   * What a person said to a `ubc-speak` on this page goes too, and its microphone goes off.
    * Words stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too.
    */
   static clearAll(): void {
+    dispatchEvent(new Event('ubc-forget')) // each ubc-speak hears it, also in a shadow root
     for (const writing of keepers.values()) writing.clear()
     try { removeEverything() } catch { /* no storage, so no drafts */ }
   }
@@ -296,6 +304,7 @@ export class UbcWriting extends UbcAnswer {
   }
 
   protected wasReset(): void {
+    this.querySelector('ubc-speak')?.dispatchEvent(new Event('forget')) // it lets its sound and its words go
     this.clear()
     this.#fit()
   }
@@ -363,7 +372,7 @@ export class UbcWriting extends UbcAnswer {
     this.#added = added
     classList.toggle('line', isFramed && layout === 'line')
     // Tools with words have a line above them. An icon does not need it.
-    classList.toggle('words', isFramed && layout !== 'line' && !!this.querySelector(':scope > button[slot="tools"]:not([aria-label])'))
+    classList.toggle('words', isFramed && layout !== 'line' && !!this.querySelector(':scope > :is(button:not([aria-label]), ubc-speak[look="word"])[slot="tools"]'))
     // The browser can take the focus away when a part gets another place.
     const wasIn = this.focused === textarea
     if (textarea.parentElement === this) putIn(textarea, isFramed ? 'box' : '')
@@ -390,7 +399,7 @@ export class UbcWriting extends UbcAnswer {
     const textarea = this.#textarea
     const { classList } = this.#frame
     const isLine = classList.contains('line')
-    if (!textarea || growsByItself && !isLine) return
+    if (!textarea?.clientWidth || growsByItself && !isLine) return // a box that nobody sees has no size
     // The element keeps its height while the box is measured. So the page does not get shorter, and does not jump.
     this.style.minHeight = `${this.offsetHeight}px`
     if (!growsByItself) textarea.style.height = '0'
@@ -501,10 +510,15 @@ export class UbcWriting extends UbcAnswer {
     return text !== undefined && this.#isNew(text) ? text : undefined
   }
 
+  /** ubc-speak locks the box, from the first word until the words are in it. */
+  get #isSpoken(): boolean { return !!this.querySelector('ubc-speak:state(locked)') }
+
   /** What the person can put back now. It is read from storage each time, so it is never older than storage. */
   get #offered(): Copy | (Omit<Copy, 'at'> & { at?: undefined }) | undefined {
     const key = this.#key
-    if (key === undefined || this.#textarea !== this.#opened || this.#opened!.matches(':disabled, :read-only')) return undefined
+    if (key === undefined || this.#textarea !== this.#opened) return undefined
+    // While a person speaks, ubc-speak makes the box read-only for a moment. The offer stays then.
+    if (this.#opened!.matches(':disabled, :read-only') && !this.#isSpoken) return undefined
     const other = this.#findOther()
     const copy = this.#store(() => readCopy(key))
     if (copy && copy.text !== this.#taken && this.#isNew(copy.text)) return copy
@@ -512,12 +526,13 @@ export class UbcWriting extends UbcAnswer {
   }
 
   #showOffer(): void {
-    const copy = this.#offered
     const wasHidden = this.#offer.hidden
+    const copy = wasHidden && this.#isSpoken ? undefined : this.#offered // beside words that come, the typed ones look like another draft
     // The focus would be nowhere, and a person with a keyboard would start again at the top of the page.
     if (!copy && this.#offer.contains(this.shadowRoot.activeElement)) this.#textarea?.focus()
     this.#offer.hidden = !copy
     this.#offerShown = copy?.kind
+    this.#putBack.disabled = this.#remove.disabled = this.#isSpoken // or the spoken words come between the ones that it puts back
     clearTimeout(this.#expires)
     if (copy) {
       const [why, putBack, remove] = offers[copy.kind]

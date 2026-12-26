@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaking test, French 101</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="French 101">
+    <h1>Your morning</h1>
+    <p>Say when you get up, what you eat and how you come to campus.</p>
+    <form method="post" action="/answers" enctype="multipart/form-data">
+      <ubc-record layout="button" max-seconds="60" required>
+        <label for="morning">Describe your morning in French</label>
+        <input id="morning" type="file" name="morning" accept="audio/*">
+      </ubc-record>
+      <button>Send the recording</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

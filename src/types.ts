@@ -12,7 +12,9 @@ import type { UbcPick } from './elements/pick.ts'
 import type { UbcPlot } from './elements/plot.ts'
 import type { UbcProse } from './elements/prose.ts'
 import type { UbcQuestion } from './elements/question.ts'
+import type { UbcRecord } from './elements/record.ts'
 import type { UbcSources } from './elements/sources.ts'
+import type { UbcSpeak } from './elements/speak.ts'
 import type { UbcStage } from './elements/stage.ts'
 import type { UbcTable } from './elements/table.ts'
 import type { UbcTimer } from './elements/timer.ts'
@@ -32,10 +34,12 @@ export type { ProseOptions } from './markdown.ts'
 export type { Reply, ReplyResponse } from './reply.ts'
 export type { Place, Source } from './source.ts'
 export type { Turn } from './turns.ts'
+export type { RecordWords } from './record/words.ts'
+export type { Heard, Speak } from './elements/speak.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { TimerTime } from './elements/timer.ts'
 export type { UploadWords } from './elements/upload.ts'
-export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMenu, UbcMessage, UbcPick, UbcPlot, UbcProse, UbcQuestion, UbcSources, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
+export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMenu, UbcMessage, UbcPick, UbcPlot, UbcProse, UbcQuestion, UbcRecord, UbcSources, UbcSpeak, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -51,7 +55,9 @@ declare global {
     'ubc-plot': UbcPlot
     'ubc-prose': UbcProse
     'ubc-question': UbcQuestion
+    'ubc-record': UbcRecord
     'ubc-sources': UbcSources
+    'ubc-speak': UbcSpeak
     'ubc-stage': UbcStage
     'ubc-table': UbcTable
     'ubc-timer': UbcTimer
