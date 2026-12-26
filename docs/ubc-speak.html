@@ -279,7 +279,8 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 <p>When your promise rejects, what the person typed stays. The sound stays too, only in the memory of the page. The person can try again, drop the sound, or type.</p>
 <ul>
 <li>“Try again” sends <code>ubc-speak</code> again. Its <code>recording</code> is there at once, and its <code>signal</code> is new. Your listener needs nothing more.</li>
-<li>The sound goes when the person sends the form, speaks again or leaves the page.</li>
+<li>The sound goes when the person sends the form, resets it, speaks again or leaves the page.</li>
+<li>When a person signs out and no page loads, call <code>clearAll</code> of <a href="ubc-writing.html#keep">ubc-writing</a>. Then the sound and the words on their way go too.</li>
 <li>So reject the promise when your server fails. Do not answer with a text such as “Error”: it goes into the box.</li>
 </ul>
 <h2 id="safe">The voice of a person is private</h2>
@@ -313,7 +314,9 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 <tr><th scope="row">presses the button that drops it</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
 <tr><th scope="row">speaks for 5 minutes</th><td>goes to your app</td><td>goes off, and a sentence says so</td></tr>
 <tr><th scope="row">locks the phone, or the microphone goes away</th><td>goes to your app</td><td>goes off, and a sentence says so</td></tr>
-<tr><th scope="row">leaves the page, or your app hides the box or takes it away</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">leaves the page, or your app takes the box away</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">speaks, and your app hides the box</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">resets the form, or your app calls <code>clearAll</code> of <code>ubc-writing</code> at sign-out</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
 <tr><th scope="row">presses Escape</th><td>stays</td><td>stays on</td></tr>
 <tr><th scope="row">sends the form, speaks again or presses &quot;Drop it&quot; after a failure</th><td>is gone</td><td>is off already</td></tr>
 </tbody>

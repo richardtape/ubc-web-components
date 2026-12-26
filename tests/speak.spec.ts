@@ -482,6 +482,67 @@ test('words that come too late do not go in, and what the app wrote stays', asyn
   await expect(box(page)).toBeEditable()
 })
 
+for (const how of ['the form is reset', 'the person signs out'] as const) test(`nothing of one person stays for the next one when ${how}`, async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  const end = () => page.evaluate((how) => {
+    if (how === 'the form is reset') return document.querySelector('form')!.reset()
+    ;(customElements.get('ubc-writing') as unknown as { clearAll(): void }).clearAll()
+    document.querySelector('textarea')!.value = ''
+  }, how)
+  await say(page)
+  await fail(page)
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await end()
+  await expect(below(page), 'a kept sound').toHaveCount(0)
+
+  await say(page)
+  await end()
+  await expect(speak(page), 'words on their way').toBeVisible()
+  await give(page, { text: 'The words of the first person.' })
+  await settle(page)
+  await expect(box(page)).toHaveValue('')
+
+  await listening(page)
+  await end()
+  await expect(speak(page), 'a person still speaks').toBeVisible()
+  expect(new Set(await states(page))).toEqual(new Set(['ended']))
+})
+
+test('words find their place when the app draws the box again, and when a person comes to Speak with Tab', async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  await box(page).fill('I read the notes.')
+  await say(page)
+  await page.evaluate(() => { const old = document.querySelector('textarea')!; const next = old.cloneNode() as HTMLTextAreaElement; next.removeAttribute('readonly'); old.replaceWith(next); next.value = 'I read the notes.' })
+  await give(page, { text: 'Some gases take in heat.' })
+  await expect(box(page)).toHaveValue('I read the notes. Some gases take in heat.')
+
+  await start(page, answer)
+  await own(page)
+  await page.evaluate(() => { const box = document.querySelector('textarea')!; box.defaultValue = 'From the server.'; box.setSelectionRange(0, 0) })
+  await box(page).focus() // as Tab does
+  await say(page)
+  await give(page, { text: 'And more.' })
+  await expect(box(page)).toHaveValue('From the server. And more.')
+})
+
+test('a kept sound stays when the microphone does not come for a new one, and the developer reads why the words failed', async ({ page }) => {
+  const said = listen(page)
+  await start(page, answer)
+  await own(page)
+  await say(page)
+  await fail(page)
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  expect(said.join()).toMatch(/ubc-speak.*no words/)
+  await page.evaluate(() => { window.speaking.error = 'NotAllowedError' })
+  await speak(page).click()
+  await expect(below(page)).toContainText('The microphone is off for this page.')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await give(page, { text: 'Some gases take in heat.' })
+  await expect(box(page)).toHaveValue('Some gases take in heat.')
+})
+
 test('hostile words are only text, and an answer with no words says so', async ({ page }) => {
   const said = listen(page)
   await start(page, answer)
