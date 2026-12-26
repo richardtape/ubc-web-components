@@ -107,6 +107,64 @@ test('the end of the page scrolls above the panel, and the keyboard never stops 
   }
 })
 
+for (const [layout, width, height] of [['one', 390, 640], ['one', 1280, 720], ['margin', 390, 640]] as const)
+  test(`${layout}: the panel covers no link in the text and no button after the element, at ${width} px`, async ({ page, browserName }) => {
+    await visit(page, `examples/notes/${layout}.html`, width, height)
+    await page.evaluate(() => {
+      for (let i = 0; i < 12; i++) {
+        const [line, link] = [document.createElement('p'), document.createElement('a')]
+        Object.assign(link, { href: '#', textContent: `Source ${i}` })
+        line.append(link)
+        document.querySelector('ubc-notes > article')!.append(line)
+      }
+      const button = document.createElement('button')
+      button.textContent = 'Hand in my essay'
+      document.querySelector('ubc-notes')!.after(button)
+    })
+    await settle(page)
+    await number(page, 1).click()
+    await settle(page)
+    await number(page, 1).focus()
+    const last = page.getByRole('button', { name: 'Hand in my essay' })
+    const covered: string[] = []
+    for (let i = 0; i < 30 && !await last.evaluate((each) => each === document.activeElement); i++) {
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab') // Safari goes to a button only with Alt
+      covered.push(...await page.evaluate(() => {
+        const [now, panel] = [document.activeElement!, document.querySelector('.ubc-notes-panel > div')!]
+        return !panel.contains(now) && now.getBoundingClientRect().bottom > panel.getBoundingClientRect().top ? [now.textContent!] : []
+      }))
+    }
+    await expect(last).toBeFocused()
+    expect(covered).toEqual([])
+    await number(page, 1).press('Escape')
+    await expect(page.locator('.ubc-notes-panel')).toHaveCount(0)
+    expect(await page.evaluate(() => [document.documentElement.style.length, getComputedStyle(document.documentElement).paddingBottom])).toEqual([0, '0px'])
+  })
+
+test('with two elements the page keeps room for the panel that is there, and none after the last', async ({ page }) => {
+  await visit(page, path, 390, 640)
+  await page.evaluate(() => {
+    const other = document.createElement('ubc-notes')
+    other.setAttribute('layout', 'one')
+    other.innerHTML = '<article><p>Snow melts in spring.</p></article><ol><li data-note="s"><blockquote>in spring</blockquote><p>When?</p></li></ol>'
+    document.querySelector('ubc-notes')!.after(other)
+  })
+  await settle(page)
+  const other = page.locator('ubc-notes').last()
+  await other.locator('.ubc-notes-number').click()
+  await number(page, 1).first().press('Enter')
+  await expect(page.locator('.ubc-notes-panel')).toHaveCount(2)
+  await page.locator('ubc-notes').first().evaluate((each) => each.remove())
+  await settle(page)
+  const room = () => page.evaluate(() => [parseFloat(getComputedStyle(document.documentElement).paddingBottom), (document.querySelector('.ubc-notes-panel > div') as HTMLElement | null)?.offsetHeight ?? 0])
+  const [has, needs] = await room()
+  expect(needs).toBeGreaterThan(0)
+  expect(has).toBe(needs)
+  await page.locator('ubc-notes').evaluate((each) => each.remove())
+  expect(await room()).toEqual([0, 0])
+  expect(await page.evaluate(() => document.documentElement.style.length)).toBe(0)
+})
+
 test('a long note scrolls in the panel, and Next stays in reach', async ({ page }) => {
   await visit(page, path, 390, 600)
   await item(page, 2).evaluate((each) => { each.lastElementChild!.textContent = 'A clear link from cause to effect. '.repeat(60) })

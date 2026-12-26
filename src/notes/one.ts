@@ -74,16 +74,13 @@ export const one: Layout = {
         const now = shown.find(({ isOpen }) => isOpen)
         notes = shown.filter(({ number }) => number)
         at = now ? notes.indexOf(now) : -1
-        if (at < 0) show(now) // none, or the form
+        if (at < 0) show(shown, now) // none, or the form
         else {
           setWords(count, [words.count(at + 1, notes.length)])
           setWords(next, [notes[at + 1] ? words.next : words.finish])
           before.ariaDisabled = at ? null : 'true' // and not `disabled`, which loses the focus
-          show(now, count, steps)
+          show(shown, now, count, steps)
         }
-        // In the order of the text, for paper.
-        const rest = notes.flatMap(({ isOpen, item }) => (isOpen ? [] : item))
-        if (rest.some((item, i) => item !== host.list.children[i])) host.list.append(...rest)
       },
       stop,
     }

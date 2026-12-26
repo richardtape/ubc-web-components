@@ -9,7 +9,6 @@ export const panelStyles = `
   @media print { .ubc-notes-close { display: none } }
   @media screen {
     .ubc-notes-panel ul { margin: 0; padding: 0 }
-    .ubc-notes-panel { block-size: var(--_ubc-room) }
     .ubc-notes-panel > div {
       --_side: max(1.25rem, (100% - 42rem) / 2);
       position: fixed;
@@ -25,17 +24,26 @@ export const panelStyles = `
     }
     .ubc-notes-panel [data-ubc-number] { padding: 0; background: none }
     .ubc-notes-panel [data-ubc-number]::before { display: none }
-    /* The keyboard goes to a number in the text, and the panel does not cover it. */
-    ubc-notes:has(.ubc-notes-panel) .ubc-notes-number { scroll-margin-block-end: 62dvh }
+    /* The end of the page scrolls above the panel, and the keyboard goes to nothing behind it. */
+    :root:has(.ubc-notes-panel) { padding-block-end: var(--_ubc-notes-room); scroll-padding-block-end: calc(var(--_ubc-notes-room) + 1rem) }
   }
 `
 
+/** The panels that show now. Two elements in one page can each have one, and the page has room for the highest. */
+const boxes = new Set<HTMLElement>()
+const makeRoom = () => {
+  const { style } = document.documentElement
+  if (boxes.size) style.setProperty('--_ubc-notes-room', `${Math.max(...[...boxes].map((box) => box.offsetHeight))}px`)
+  else style.removeProperty('--_ubc-notes-room')
+}
+/** A note can grow while a person writes in it. */
+const sizes = new ResizeObserver(makeRoom)
+
 /**
- * Makes the panel. Call `show` at each `draw`: with the open note, or with nothing, and then the panel goes and its item is
- * back in the list. `above` and `below` are parts of the layout around the note. Give the same ones each time, so the focus stays in them.
+ * Makes the panel. Call `show` at each `draw`: with all notes, and the open one. Without an open one, the panel goes. The other
+ * notes stand in the list in the order of the text, for the keyboard, a screen reader and paper. `above` and `below` are parts of the layout around the note. Give the same ones each time, so the focus stays in them.
  */
-export function panel(host: Host): { show(note?: Shown, above?: Node, below?: Node): void; stop(): void } {
-  // In the text flow it has the height of the panel, so a person can scroll the end of the page above the panel.
+export function panel(host: Host): { show(shown: readonly Shown[], note?: Shown, above?: Node, below?: Node): void; stop(): void } {
   const room = document.createElement('div')
   const box = document.createElement('div')
   const list = document.createElement('ul')
@@ -44,14 +52,22 @@ export function panel(host: Host): { show(note?: Shown, above?: Node, below?: No
   room.append(box)
   list.role = 'list'
   let last: Shown | undefined
+  const stop = () => {
+    room.remove()
+    boxes.delete(box)
+    sizes.unobserve(box)
+    makeRoom()
+  }
 
   return {
-    show(note, above, below) {
+    show(shown, note, above, below) {
       const isNew = note?.id !== last?.id
       const old = last?.item
       last = note
-      if (old && old !== note?.item && box.contains(old)) (old.matches('li') ? host.list : host.element).append(old)
-      if (!note) return room.remove()
+      const rest = shown.flatMap(({ number, item }) => (number && item !== note?.item ? item : []))
+      if (rest.some((item, i) => item !== host.list.children[i])) host.list.append(...rest)
+      if (old && old !== note?.item && box.contains(old)) host.element.append(old) // the form
+      if (!note) return stop()
 
       const { item, range } = note
       const isLine = item.matches('li') // and not the form
@@ -59,7 +75,9 @@ export function panel(host: Host): { show(note?: Shown, above?: Node, below?: No
       const parts = [above, isLine ? list : item, below].filter((part) => part !== undefined)
       if (box.childNodes.length !== parts.length || parts.some((part, i) => part !== box.childNodes[i])) box.replaceChildren(...parts)
       if (!room.isConnected) host.list.after(room)
-      room.style.setProperty('--_ubc-room', `${box.offsetHeight}px`)
+      boxes.add(box)
+      sizes.observe(box)
+      makeRoom()
 
       // Only for another note: a person can scroll away from the words.
       if (!isNew) return
@@ -69,6 +87,6 @@ export function panel(host: Host): { show(note?: Shown, above?: Node, below?: No
       const air = 24
       if (top < air || bottom > free - air) scrollBy({ top: top - Math.max(air, (free - height) / 2), behavior: 'instant' })
     },
-    stop: () => room.remove(),
+    stop,
   }
 }

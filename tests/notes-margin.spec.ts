@@ -146,12 +146,15 @@ test('on a phone the open note stands in a panel at the bottom, and its words st
   const said = listen(page)
   await visit(page, path, 390, 600)
   await expect(page.locator('[data-note]:visible')).toHaveCount(0)
-  for (const n of [1, 2, 3, 4]) {
+  for (const n of [2, 1, 3, 4]) {
     await number(page, n).press('Enter')
     await settle(page)
     await expectPanel(page, n)
   }
   await page.keyboard.press('Escape')
+  await settle(page)
+  // A screen reader and the Tab key follow this order.
+  expect(await page.locator('[data-note]').evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.note))).toEqual(['n1', 'n2', 'n3', 'n4'])
   await expect(number(page, 4)).toBeFocused()
   await expect(page.locator('[data-note]:visible')).toHaveCount(0)
   await number(page, 4).click()

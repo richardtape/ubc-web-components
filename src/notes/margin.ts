@@ -43,7 +43,7 @@ export const margin: Layout = {
           if (!seen.has(item)) sizes.observe(item)
           seen.add(item)
         }
-        bottom.show(isWide ? undefined : open)
+        bottom.show(shown, isWide ? undefined : open)
         if (!isWide) {
           list.style.minBlockSize = ''
           if (open) open.item.style.top = ''
