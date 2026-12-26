@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { anchorFor } from '../src/notes/find.ts'
 import { extrasReady, open } from './open.ts'
-import { adjust, checkExamples, listen, settle, sideways, visit } from './pages.ts'
+import { adjust, background, checkExamples, listen, settle, sideways, visit } from './pages.ts'
 
 // The shared part of ubc-notes, with any layout. The look of each layout has a file of its own.
 
@@ -185,9 +185,11 @@ test('a framework that writes its own piece of text again finds it whole, and th
     expect(await painted(page, 'ubc-note')).toBe('store heat|cool')
     expect(await numbers(page)).toEqual(['1', '2'])
   }
-  // The new text ends where the cut was.
-  await set('Very big Cities store heat')
-  expect(await seen()).toBe('Very big Cities store heat')
+  // A change in the words after the cut, and then another text.
+  for (const text of ['Very big Cities store heat at night. They cool very slowly.', 'Snow reflects the light of the sun, and dark water does not.']) {
+    await set(text)
+    expect(await seen()).toBe(text)
+  }
   await set(words)
   // One number goes, then all. Then the node is whole.
   await page.evaluate(() => document.querySelector('[data-note="b"]')!.remove())
@@ -196,6 +198,59 @@ test('a framework that writes its own piece of text again finds it whole, and th
   await page.evaluate(() => document.querySelector('ubc-notes')!.remove())
   expect(await page.evaluate(() => (window as unknown as { own: Text }).own.data)).toBe(words)
   expect(said).toEqual([])
+})
+
+/** How a search box marks a word: it cuts each piece of text at the word, and puts <mark> around it. */
+for (const [word, how] of [['Cities', 'split'], ['heat', 'split'], ['slowly', 'split'], ['Cities store', 'surround'], ['Cities store heat', 'replace']] as const)
+  test(`a script that marks "${word}" takes no words away (${how})`, async ({ page }) => {
+    const words = 'Cities store heat at night. They cool slowly.'
+    await write(page, `<ubc-notes><article><p>${words}</p></article><ol>${note('a', 'store heat')}</ol></ubc-notes>`)
+    await page.evaluate(([word, how]) => {
+      const node = [...document.querySelector('article p')!.childNodes].find((each): each is Text => each instanceof Text && each.data.includes(word))!
+      const at = node.data.indexOf(word)
+      const mark = document.createElement('mark')
+      if (how === 'split') {
+        const hit = node.splitText(at)
+        hit.splitText(word.length)
+        hit.replaceWith(mark)
+        mark.append(hit)
+      } else if (how === 'surround') {
+        const range = document.createRange()
+        range.setStart(node, at)
+        range.setEnd(node, at + word.length)
+        range.surroundContents(mark)
+      } else {
+        mark.textContent = node.data
+        node.replaceWith(mark)
+      }
+    }, [word, how] as const)
+    for (let i = 0; i < 2; i++) {
+      await settle(page)
+      expect((await page.locator('article p').textContent())!.replace('1', '')).toBe(words)
+      await expect(page.locator('article mark')).toContainText(word)
+    }
+    await expect(number(page, 1)).toBeVisible()
+  })
+
+test('a script that changes only the words before a number takes none away after it', async ({ page }) => {
+  await write(page, `<ubc-notes><article><p>Cities store heat at night.</p></article><ol>${note('a', 'store heat')}</ol></ubc-notes>`)
+  await page.evaluate(() => { const own = document.querySelector('article p')!.firstChild as Text; own.data = own.data.replace('Cities', 'Towns') })
+  await settle(page)
+  await expect(page.locator('article p')).toHaveText('Towns store heat1 at night.')
+})
+
+test('in a tab in the background, `notes` and then new text show the text once', async ({ page }) => {
+  const words = 'Cities store heat at night. They cool slowly.'
+  await write(page, `<ubc-notes><article><p>${words}</p></article><ol>${note('a', 'store heat')}</ol></ubc-notes>`)
+  await background(page, true)
+  await page.evaluate((words) => {
+    document.querySelector('ubc-notes')!.notes = [{ id: 'a', quote: 'store heat', text: 'New' }]
+    ;(document.querySelector('article p')!.firstChild as Text).data = `Big ${words}`
+  }, words)
+  await settle(page)
+  await background(page, false)
+  await settle(page)
+  await expect(page.locator('article p')).toHaveText('Big Cities store heat1 at night. They cool slowly.')
 })
 
 test('a person who types in a text with notes loses no words', async ({ page }) => {

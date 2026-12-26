@@ -153,6 +153,8 @@ export class UbcNotes extends UbcElement {
   #voice = makeVoice('status')
   /** Each piece of text of the app that we cut for a number: its own node first, then the tails that we made. */
   #cuts: Text[][] = []
+  /** The words of each own node that we cut, as the last drawing left them. */
+  #heads = new WeakMap<Text, string>()
   /** The text nodes that the app wrote since the last drawing. */
   #written = new Set<Node>()
   #changes = new MutationObserver((records) => this.#hear(records))
@@ -244,6 +246,7 @@ export class UbcNotes extends UbcElement {
       if (!many) this.#open = new Set([...this.#open].slice(-1))
     }
 
+    this.#hear(this.#changes.takeRecords()) // in a background tab, the drawing can come before the observer reports
     this.#heal()
     this.#readList(list)
     let read = textOf(text)
@@ -352,7 +355,7 @@ export class UbcNotes extends UbcElement {
 
   #hear(records: MutationRecord[]): void {
     for (const { type, target } of records) if (type === 'characterData') this.#written.add(target)
-    this.changed()
+    if (records.length) this.changed()
   }
 
   #cut(node: Text, offset: number): void {
@@ -363,13 +366,13 @@ export class UbcNotes extends UbcElement {
 
   /**
    * Makes the text right after a change of the app. A framework keeps the node that it made, and knows nothing of our tails.
-   * When it wrote that node, all the new words are in it, and the tails are old. When it moved the node, or put something after it, the node gets its words back.
+   * A tail goes only when it is sure that the app wrote the whole text again. In doubt it stays: words that stand twice are a smaller harm than words that vanish.
    */
   #heal(): void {
     this.#cuts = this.#cuts.filter(([own, ...tails]) => {
       // The browser writes in the pieces when a person types. All of them count then.
       if (own!.parentElement?.isContentEditable) return true
-      const isOld = this.#written.has(own!) && !tails.some((tail) => this.#written.has(tail))
+      const rest = tails.map((tail) => tail.data).join('')
       let last = own!
       const isInOrder = tails.every((tail) => {
         let before = tail.previousSibling
@@ -378,9 +381,14 @@ export class UbcNotes extends UbcElement {
         last = tail
         return isNext
       })
-      if (!isOld && isInOrder) return true
-      if (!isOld) own!.appendData(tails.map((tail) => tail.data).join(''))
-      for (const tail of tails) tail.remove()
+      if (isInOrder) {
+        const isNew = this.#written.has(own!) && !tails.some((tail) => this.#written.has(tail)) && isWholeText(own!.data, this.#heads.get(own!)!, rest)
+        if (isNew) for (const tail of tails) tail.remove()
+        return !isNew
+      }
+      // Another script cut or moved the pieces, for example to mark a word. All words are in the page, so there is nothing to mend.
+      // When the app took all our tails away, only its own node can bring their words back.
+      if (!tails.some((tail) => tail.isConnected) && !this.#written.has(own!)) own!.appendData(rest)
       return false
     })
     this.#written.clear()
@@ -398,6 +406,7 @@ export class UbcNotes extends UbcElement {
         pieces.splice(i, 1)
         isJoined = true
       }
+      this.#heads.set(pieces[0]!, pieces[0]!.data)
       return pieces.length > 1
     })
     return isJoined
@@ -505,6 +514,16 @@ export class UbcNotes extends UbcElement {
     event.stopPropagation()
     this.#hide(id)
   }
+}
+
+/** Whether the new words of a node are the whole text, and not only a change of its `head`. `rest` is what stands after the head. */
+function isWholeText(now: string, head: string, rest: string): boolean {
+  if (now.endsWith(rest)) return true
+  // One change in the rest leaves its start or its end as it was.
+  if ([rest.slice(0, 20), rest.slice(-20)].some((part) => part.length === 20 && now.includes(part) && !head.includes(part))) return true
+  // Another text: few of the long words of the head are in it, and it is no piece of the head.
+  const words = head.match(/\S{4,}/g) ?? []
+  return words.length > 3 && !head.includes(now) && words.filter((word) => now.includes(word)).length * 3 < words.length
 }
 
 /** A part that a number must not stand in: a control, or something that draws its own content, such as a formula. An element around whole paragraphs is not one. */
