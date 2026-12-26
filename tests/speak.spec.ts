@@ -829,6 +829,37 @@ test('when the connection goes, the words that came stay with the sound, and Try
   await expect(below(page)).toHaveCount(0)
 })
 
+test('a service that says nothing more, or heard nothing, does not lock the box: the words and the sound stay', async ({ page }) => {
+  await page.addInitScript(() => { // the seconds of the wait are short
+    const real = window.setInterval
+    window.setInterval = ((act: () => void, ms: number) => real(act, ms === 1000 ? 30 : ms)) as typeof setInterval
+  })
+  await start(page, toolbar)
+  await live(page)
+  await box(page).fill('Mine.')
+  await listening(page)
+  await hear(page, 'Some gases')
+  await expect(box(page)).toHaveValue('Mine. Some gases')
+  await page.waitForTimeout(700) // longer than the wait, but the person still speaks
+  await expect(below(page)).toContainText('Listening')
+  await stop(page).click()
+  await expect(below(page)).toContainText('We could not write all of it down.')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(box(page)).toHaveValue('Mine. Some gases')
+  await expect(box(page)).toBeEditable()
+  await hear(page, 'Some gases take in heat.') // too late
+  await settle(page)
+  await expect(box(page)).toHaveValue('Mine. Some gases')
+
+  await takeOut(page).click()
+  await listening(page)
+  await page.waitForTimeout(300)
+  await stop(page).click()
+  await end(page) // the pieces did not come, so the service heard nothing
+  await expect(below(page)).toContainText('We heard no words.')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
 test('a drop and a reset take away the words that came, and no words come from the recording before', async ({ page }) => {
   await start(page, answer)
   await live(page)

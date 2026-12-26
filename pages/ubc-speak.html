@@ -40,7 +40,7 @@
 <li>Read <code>pieces</code> in the listener at once, before any <code>await</code>. Or the first words are not in it. It waits until your socket is open.</li>
 <li>Each text in your list is the whole text until now, and not only the new words.</li>
 <li>After Stop, <code>pieces</code> closes. Send the last words, and then end the list. The box waits for the end.</li>
-<li>End the list with an error when your server is silent, as the example does after 10 seconds. The person cannot type before that.</li>
+<li>The person cannot type before the end of the list. So end it with an error when your server is silent, as the example does. After 15 silent seconds, the element goes on by itself. The words that came stay, with “Try again”.</li>
 <li>The textarea sends one <code>input</code> event, at the end. So the count and the draft do not change while the words come.</li>
 <li>A screen reader says “Listening” at the start and “Check the words” at the end. It does not say the words as they come.</li>
 <li>In <code>layout="line"</code>, the newest words take the place of the box.</li>

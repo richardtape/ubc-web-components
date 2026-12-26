@@ -101,7 +101,9 @@ function makeIcon(path: string): SVGSVGElement {
 }
 
 /** The answer of the app, or undefined when it failed. */
-type Answer = { heard: Partial<Heard> | null | undefined } | undefined
+type Answer = { heard: Partial<Heard> | null | undefined; isLive?: boolean } | undefined
+/** After the stop, a list can be silent for this long, in seconds. */
+const mostSilent = 15
 
 const isList = (words: Promise<Heard> | AsyncIterable<Heard>): words is AsyncIterable<Heard> => Symbol.asyncIterator in words
 
@@ -665,7 +667,8 @@ export class UbcSpeak extends UbcElement {
     if (told !== full) this.#change(box, full, caret)
     if (words) this.#spoken = full
     if (!answer) return this.#keep(got, words ? 'We could not write all of it down.' : 'We could not write it down.')
-    if (!words) return this.#write('We heard no words. Press Speak to try again, or type.')
+    if (!words) return answer.isLive ? this.#keep(got, 'We heard no words.') // the pieces can fail, and the sound is there
+      : this.#write('We heard no words. Press Speak to try again, or type.')
     const says = checkWords(unsure)
     this.#write(says, this.#takeOut)
     const over = full.length - Number(this.#writing!.getAttribute('max') || NaN)
@@ -722,17 +725,30 @@ export class UbcSpeak extends UbcElement {
 
   /** Waits for the last words of the app. The words of a list go in the box as they come. */
   async #settle(words: Promise<Heard> | AsyncIterable<Heard>, signal: AbortSignal): Promise<Answer> {
+    let timer: ReturnType<typeof setInterval> | undefined, quiet = 0
     try {
       if (!isList(words)) return { heard: await words }
-      let heard: Heard = { text: '' }
-      for await (heard of words) {
+      const list = words[Symbol.asyncIterator]()
+      const silent = new Promise<never>((_, fail) => {
+        timer = setInterval(() => {
+          if (signal.aborted || this.#state === 'working' && ++quiet > mostSilent) fail(new Error(`The list of your app was silent for ${mostSilent} seconds after the person stopped.`))
+        }, 1000)
+      })
+      for (let heard: Heard = { text: '' };;) {
+        const next = await Promise.race([list.next(), silent])
         if (signal.aborted) return
+        if (next.done) {
+          if (this.#state === 'working') return { heard, isLive: true }
+          throw new Error('The list of your app ended before the person stopped.')
+        }
+        quiet = 0
+        heard = next.value
         if (typeof heard?.text === 'string') this.#hear(heard.text)
       }
-      if (this.#state === 'working') return { heard }
-      throw new Error('The list of your app ended before the person stopped.')
     } catch (error) {
       if (!signal.aborted) console.warn('<ubc-speak> got no words, because what your app gave to answer failed. See the error:', error)
+    } finally {
+      clearInterval(timer)
     }
     return
   }
