@@ -67,7 +67,7 @@ A button with a list of actions about one thing. Do not use it for the page's me
 - After a yes, the post has asked=yes. That is no proof: check the person and their rights. Without it, answer with a page that asks.
 - Script: on submit, read new FormData(form, event.submitter) before any await. Say what happened, move the focus.
 - `disabled`: say why in `<small>`.
-- Words: `close`, `changed`. French: `aria-label` on `<summary>`.
+- Words: `close`, `again`. French: `aria-label` on `<summary>`.
 - Own dialog: `ubc-menu-ask`, preventDefault(), detail.go().
 
 ## ubc-prose

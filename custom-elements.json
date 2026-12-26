@@ -3110,12 +3110,12 @@
               "fieldName": "close"
             },
             {
-              "name": "changed",
+              "name": "again",
               "type": {
                 "text": "string"
               },
               "description": "What it says when it asks again, because the app changed something under the question. The default is \"Something changed. Look again before you answer.\"",
-              "fieldName": "changed"
+              "fieldName": "again"
             }
           ],
           "members": [
@@ -3157,8 +3157,8 @@
             },
             {
               "kind": "field",
-              "name": "changed",
-              "attribute": "changed",
+              "name": "again",
+              "attribute": "again",
               "type": {
                 "text": "string | null"
               },

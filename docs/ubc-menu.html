@@ -735,7 +735,7 @@ document.addEventListener('submit', async (event) =&gt; {
       &lt;p&gt;Today, 10:42 am&lt;/p&gt;
       &lt;p&gt;I do not see why water vapour is a feedback and not a cause. It is the strongest greenhouse gas. So why does carbon dioxide come first?&lt;/p&gt;
       &lt;form method=&quot;post&quot; action=&quot;/posts/p1&quot;&gt;
-        &lt;ubc-menu about=&quot;your post&quot;&gt;
+        &lt;ubc-menu about=&quot;Post by Ada Lee&quot;&gt;
           &lt;details&gt;
             &lt;summary&gt;Actions&lt;/summary&gt;
             &lt;ul&gt;
@@ -969,7 +969,7 @@ document.addEventListener('submit', async (event) =&gt; {
 <li><strong>The button:</strong> write the word in <code>&lt;summary&gt;</code>, such as <em>Manage</em>. An empty <code>&lt;summary&gt;</code> gives “Actions”.</li>
 <li><strong>Its name for a screen reader:</strong> the element adds “for” and <code>about</code> to the word. In another language, write the whole name in <code>aria-label</code> on <code>&lt;summary&gt;</code>. Start it with the word on the button.</li>
 <li><strong>The Close button of <code>sheet</code>:</strong> <code>close="Fermer"</code>.</li>
-<li><strong>When the menu asks again:</strong> <code>changed="Quelque chose a changé. Vérifiez avant de répondre."</code>. <a href="#again">It asks again</a> when something changes under the question. Without this setting, it says “Something changed. Look again before you answer.”</li>
+<li><strong>When the menu asks again:</strong> <code>again="Quelque chose a changé. Vérifiez avant de répondre."</code>. <a href="#again">It asks again</a> when something changes under the question. Without this setting, it says “Something changed. Look again before you answer.”</li>
 <li><strong>The question:</strong> <code>data-asks</code> on the button of the action.</li>
 <li><strong>What a person must know before the answer:</strong> <code>data-note</code>, such as “21 students have opened it.”</li>
 <li><strong>The two answers:</strong> <code>data-yes</code> and <code>data-no</code>. Without them, they are the words of the action, and “Keep it”.</li>
@@ -994,10 +994,11 @@ document.addEventListener('submit', async (event) =&gt; {
 &lt;body&gt;
   &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
     &lt;h1&gt;Your office hour&lt;/h1&gt;
-    &lt;p&gt;&lt;strong&gt;Dr. Osei, Thursday at 2:20 pm&lt;/strong&gt;&lt;/p&gt;
+    &lt;p&gt;&lt;strong&gt;Office hour with Dr. Osei&lt;/strong&gt;&lt;/p&gt;
+    &lt;p&gt;Thursday at 2:20 pm&lt;/p&gt;
     &lt;p&gt;Room 2.14&lt;/p&gt;
     &lt;form method=&quot;post&quot; action=&quot;/bookings/b1&quot;&gt;
-      &lt;ubc-menu about=&quot;your booking&quot;&gt;
+      &lt;ubc-menu about=&quot;Office hour with Dr. Osei&quot;&gt;
         &lt;details&gt;
           &lt;summary&gt;Manage&lt;/summary&gt;
           &lt;ul&gt;
@@ -1516,11 +1517,91 @@ dialog.addEventListener('close', () =&gt; { if (dialog.returnValue === 'yes') go
 <ul>
 <li>Let your server write the HTML of the table. <code>rows</code> of <a href="ubc-table.html">ubc-table</a> takes no buttons.</li>
 <li>Give the menu a column of its own, with a heading such as “Actions”. In a table with <code>wide</code>, the column of names stays in place. A menu in that column has little room.</li>
-<li>With <code>layout="strip"</code>, do not use <code>rowspan</code>. The strip belongs to one row.</li>
+<li>With <code>layout="strip"</code>, do not use <code>rowspan</code> in the body of the table. If you do, the strip opens inside its cell, and has little room.</li>
 <li>With <code>layout="strip"</code>, do not place other things in that row with <code>position: absolute</code>. They can move while the menu is open.</li>
 <li>The search of <code>ubc-table</code> does not read the menus. So a search for “delete” does not find every row.</li>
 <li>When the table sorts, hides the row or changes to blocks, the menu closes.</li>
 </ul>
+
+<h2 id="list">In a list</h2>
+<p>A menu can also stand in each item of an ordinary list, such as a list of messages. Give each item its own form and its own <code>about</code>.</p>
+<section class="example">
+<h3>A menu for each message</h3>
+<div class="live phone"><iframe src="examples/menu/list.html" title="Example: A menu for each message" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/list.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>list.html</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy list.html" hidden>Copy</button></figcaption>
+<pre><code id="code-18">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Messages, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Your messages&lt;/h1&gt;
+    &lt;ul&gt;
+      &lt;li&gt;
+        &lt;p&gt;&lt;strong&gt;Priya Raman&lt;/strong&gt;&lt;/p&gt;
+        &lt;p&gt;Can we meet on Thursday to look at the ice core data?&lt;/p&gt;
+        &lt;form method=&quot;post&quot; action=&quot;/messages/m1&quot;&gt;
+          &lt;ubc-menu about=&quot;Message from Priya Raman&quot;&gt;
+            &lt;details&gt;
+              &lt;summary&gt;Actions&lt;/summary&gt;
+              &lt;ul&gt;
+                &lt;li&gt;&lt;a href=&quot;/messages/m1/reply&quot;&gt;Reply&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;unread&quot;&gt;Mark as not read&lt;/button&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete the message from Priya Raman?&quot; data-note=&quot;You cannot get it back.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+              &lt;/ul&gt;
+            &lt;/details&gt;
+          &lt;/ubc-menu&gt;
+        &lt;/form&gt;
+      &lt;/li&gt;
+      &lt;li&gt;
+        &lt;p&gt;&lt;strong&gt;Mei Tanaka&lt;/strong&gt;&lt;/p&gt;
+        &lt;p&gt;I put my notes of week 3 in the shared folder.&lt;/p&gt;
+        &lt;form method=&quot;post&quot; action=&quot;/messages/m2&quot;&gt;
+          &lt;ubc-menu about=&quot;Message from Mei Tanaka&quot;&gt;
+            &lt;details&gt;
+              &lt;summary&gt;Actions&lt;/summary&gt;
+              &lt;ul&gt;
+                &lt;li&gt;&lt;a href=&quot;/messages/m2/reply&quot;&gt;Reply&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;unread&quot;&gt;Mark as not read&lt;/button&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete the message from Mei Tanaka?&quot; data-note=&quot;You cannot get it back.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+              &lt;/ul&gt;
+            &lt;/details&gt;
+          &lt;/ubc-menu&gt;
+        &lt;/form&gt;
+      &lt;/li&gt;
+      &lt;li&gt;
+        &lt;p&gt;&lt;strong&gt;Sam Okafor&lt;/strong&gt;&lt;/p&gt;
+        &lt;p&gt;Which chapter is the seminar about?&lt;/p&gt;
+        &lt;form method=&quot;post&quot; action=&quot;/messages/m3&quot;&gt;
+          &lt;ubc-menu about=&quot;Message from Sam Okafor&quot;&gt;
+            &lt;details&gt;
+              &lt;summary&gt;Actions&lt;/summary&gt;
+              &lt;ul&gt;
+                &lt;li&gt;&lt;a href=&quot;/messages/m3/reply&quot;&gt;Reply&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;unread&quot;&gt;Mark as not read&lt;/button&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete the message from Sam Okafor?&quot; data-note=&quot;You cannot get it back.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+              &lt;/ul&gt;
+            &lt;/details&gt;
+          &lt;/ubc-menu&gt;
+        &lt;/form&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
 
 <h2 id="frame">In a frame, such as Canvas</h2>
 <p>Canvas can show a tool in a tall frame, and a person sees only a part of it. The menu opens in the part that the person sees. You set nothing for this.</p>
@@ -1553,7 +1634,7 @@ dialog.addEventListener('close', () =&gt; { if (dialog.returnValue === 'yes') go
 <tr><th scope="row"><code>layout</code></th><td><code>'sheet' | 'card' | 'strip'</code></td><td>How the actions show. The default is &quot;sheet&quot;.</td></tr>
 <tr><th scope="row"><code>button</code></th><td><code>'dots'</code></td><td>Three dots in place of the word.</td></tr>
 <tr><th scope="row"><code>close</code></th><td><code>string</code></td><td>The word of the Close button of &quot;sheet&quot;. The default is &quot;Close&quot;.</td></tr>
-<tr><th scope="row"><code>changed</code></th><td><code>string</code></td><td>What it says when it asks again, because the app changed something under the question. The default is &quot;Something changed. Look again before you answer.&quot;</td></tr>
+<tr><th scope="row"><code>again</code></th><td><code>string</code></td><td>What it says when it asks again, because the app changed something under the question. The default is &quot;Something changed. Look again before you answer.&quot;</td></tr>
 </tbody>
 </table></ubc-table>
 
