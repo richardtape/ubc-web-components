@@ -147,7 +147,7 @@ test('mistakes: each gives one warning, and the page still works', async ({ page
   expect(await ring(page, 'textarea')).toBe('solid')
 })
 
-test('a submit button is filled, one that waits is not, and forced colours show each edge', async ({ page }) => {
+test('a submit button is filled, one that waits is not, and forced colours show each edge', async ({ page, browserName }) => {
   await put(page, words + tool + send)
   const look = (part: string) => page.locator(part).evaluate((each) => { const { backgroundColor, color } = getComputedStyle(each); return [backgroundColor, color].join() })
   const ready = await look('[slot="tools-end"]')
@@ -161,6 +161,7 @@ test('a submit button is filled, one that waits is not, and forced colours show 
   await adjust(page, '.mine { background: rgb(1, 2, 3) }')
   await page.evaluate(() => { document.querySelector('[slot="tools"]')!.className = 'mine' })
   expect(await look('[slot="tools"]')).toContain('rgb(1, 2, 3)')
+  if (browserName === 'webkit') return // Safari has no forced colours
   await page.emulateMedia({ forcedColors: 'active' })
   for (const part of ['ubc-writing .frame', '[slot="tools"]', '[slot="tools-end"]'])
     expect(await page.locator(part).evaluate((each) => { const { borderTopWidth, borderTopStyle, borderTopColor } = getComputedStyle(each); return [borderTopWidth, borderTopStyle, borderTopColor !== 'rgba(0, 0, 0, 0)'].join() })).toBe('2px,solid,true')
