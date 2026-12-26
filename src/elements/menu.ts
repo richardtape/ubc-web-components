@@ -95,6 +95,7 @@ const sharedStyles = `
   .ubc-menu-ask > * { margin: 0 }
   .ubc-menu-ask > p:first-child { font-weight: 650 }
   .ubc-menu-ask > [data-waits] { background: none; color: var(--ubc-color-bad) }
+  @media (forced-colors: active) { .ubc-menu-ask > [data-waits] { border-style: dashed } }
 `
 const pageStyles = sharedStyles + Object.values(layouts).map(({ styles }) => styles).join('')
 
@@ -107,13 +108,43 @@ const slip = 500
 const calm = 300
 /** What a person can press in the list. */
 const pressable = 'a, button, input:is([type="submit"], [type="image"])'
-const control = 'a, button, input, select, textarea, summary, label, [tabindex], [contenteditable]'
+const control = 'a, button, input, select, textarea, summary, label, [tabindex]:not([tabindex^="-"]), [contenteditable]'
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, name: string, ...inside: Node[]): HTMLElementTagNameMap[K] {
   const part = document.createElement(tag)
   if (name) part.className = `ubc-menu-${name}`
   part.append(...inside)
   return part
+}
+
+// A field with the name `action` or `elements` hides that part of its form. So these come from the class, and no name can hide them.
+const formParts = HTMLFormElement.prototype
+const { addEventListener: addTo, removeEventListener: removeFrom } = EventTarget.prototype
+
+/** The words of an action, without the reason that it is not available. */
+const wordsOf = (line: HTMLButtonElement) =>
+  [...line.childNodes].filter((part) => part.nodeName !== 'SMALL').map((part) => part.textContent).join('').trim() || line.ariaLabel || line.value
+
+/** Nobody can send it any more. */
+const isGone = (line: HTMLButtonElement) => !line.isConnected || !line.form || line.matches(':disabled, [aria-disabled="true"]')
+
+/** The whole address, and how the form sends. The address of the page is a part of it, and a script can change that. */
+const addressOf = (line: HTMLButtonElement) => [
+  line.hasAttribute('formaction') ? line.formAction : line.form && Reflect.get(formParts, 'action', line.form),
+  line.hasAttribute('formmethod') ? line.formMethod : line.form && Reflect.get(formParts, 'method', line.form),
+]
+
+/** What the fields of the form send. The app does not hear this look at them, because it can add something new each time. */
+function dataOf({ form }: HTMLButtonElement): unknown[] {
+  if (!form) return []
+  const quiet = (event: Event) => event.stopImmediatePropagation()
+  const root = Node.prototype.getRootNode.call(form)
+  root.addEventListener('formdata', quiet, true)
+  try {
+    return [...new FormData(form)].map(([name, value]) => [name, typeof value === 'string' ? value : value.name && [value.name, value.size, value.lastModified]])
+  } finally {
+    root.removeEventListener('formdata', quiet, true)
+  }
 }
 
 /**
@@ -148,8 +179,6 @@ export class UbcMenu extends UbcElement {
   #waits = Infinity
   /** When the last press began. A page that was busy hears a press late, but the time in the event is true. */
   #began = 0
-  /** The presses that the browser counts now began on Delete, and not on the question. */
-  #isDouble = false
   /** The parts around the menu when it opened. When its row goes, the focus goes to the nearest one that is still there. */
   #around: HTMLElement[] = []
   /** An app can write new lines, or a new `<details>`, at any time. */
@@ -364,11 +393,13 @@ export class UbcMenu extends UbcElement {
     let isSlip = event.detail > 1
     if (event.type === 'click' && event.detail) {
       const began = this.#began || event.timeStamp
-      this.#began = 0
-      if (!isSlip) this.#isDouble = false
-      // Only yes can do harm. All else that a person can press here is safe, so its first press counts at once.
-      if (this.#yes && path.includes(this.#yes)) isSlip = this.#isDouble || began < this.#waits
-      if (isSlip) this.#waits = Math.max(this.#waits, began + calm)
+      this.#began = 0 // a click of a tool can come with no pointer, and then its own time is right
+      // Only yes can do harm, and only time stops it. All else that a person can press here is safe, so its first press counts at once.
+      if (this.#yes && path.includes(this.#yes)) isSlip = began < this.#waits
+      if (isSlip) {
+        this.#waits = Math.max(this.#waits, began + calm)
+        if (this.#yes) this.#yes.dataset.waits = '' // what looks ready counts, so it cannot look ready now
+      }
     }
     if (isSlip) { // the question can be smaller than the list, so the second press of a double press can be on the page too
       event.preventDefault()
@@ -411,26 +442,20 @@ export class UbcMenu extends UbcElement {
   #choose(line: HTMLButtonElement): void {
     this.render() // it can be new
     if (!this.#button) return
-    const { form } = line
-    /** All that names the thing and the action. An app can use the same parts for another thing while the question shows. */
-    const thing = () => JSON.stringify([
-      this.getAttribute('about'), line.matches(':disabled, [aria-disabled="true"]'),
-      ...['name', 'value', 'data-asks', 'formaction', 'formmethod'].map((name) => line.getAttribute(name)),
-      ...['action', 'method'].map((name) => form?.getAttribute(name)), // form.action can be a button with that name
-      ...[...form?.elements ?? []].flatMap((field) => field instanceof HTMLInputElement && field.type === 'hidden' ? [field.name, field.value, field.disabled] : []),
-    ])
-    const before = thing()
+    if (!line.form) this.warn('has no form around it, so a yes sends nothing.')
+    const action = () => JSON.stringify([this.getAttribute('about'), line.value, addressOf(line)])
+    const before = action()
     let isSent = false
+    /** The app asked, so the fields can be new: a reason, for example. */
     const go = () => {
       this.#shut()
       if (isSent) return
-      if (!form?.isConnected || line.form !== form || thing() !== before) return this.warn('sent nothing, because the action went away or changed after the question.')
+      if (isGone(line) || action() !== before) return this.#sentNothing()
       isSent = true
-      this.#sendIt(line, form)
+      this.#sendIt(line)
     }
-    if (!form) this.warn('has no form around it, so a yes sends nothing.')
     // A dialog of the app gives the focus back to what had it. The line is hidden then, and the button is not.
-    if (this.#open) this.#button!.focus({ preventScroll: true })
+    if (this.#open) this.#button.focus({ preventScroll: true })
     if (!this.send<MenuAsk>('ubc-menu-ask', { action: line.value, about: this.getAttribute('about') ?? '', go })) return this.#shut()
     if (isSent) return
     if (!this.#open) {
@@ -439,9 +464,19 @@ export class UbcMenu extends UbcElement {
       this.#button.scrollIntoView({ block: top < 0 || bottom > innerHeight ? 'center' : 'nearest', behavior: 'instant' })
       this.#show()
     }
+    this.#question(line)
+  }
 
+  /** Puts the question in the place of the list. When the thing changed before the yes, it asks again, about the thing of now. */
+  #question(line: HTMLButtonElement): void {
     const { asks, note, yes, no } = line.dataset
-    const words = [...line.childNodes].filter((part) => part.nodeName !== 'SMALL').map((part) => part.textContent).join('').trim() || line.ariaLabel || line.value
+    /** All that the person read, and all that the form sends. An app can use the same parts for another thing while the question shows. */
+    const thing = () => JSON.stringify([
+      this.getAttribute('about'), wordsOf(line), addressOf(line), dataOf(line),
+      ...['name', 'value', 'data-asks', 'data-note', 'data-yes'].map((name) => line.getAttribute(name)),
+    ])
+    const [before, form] = [thing(), line.form]
+    const words = wordsOf(line)
     const [question, more, sure, keep] = [make('p', ''), make('p', ''), make('button', ''), make('button', '')]
     // Only one menu asks at a time, so one id is enough.
     question.id = 'ubc-menu-asks'
@@ -455,7 +490,12 @@ export class UbcMenu extends UbcElement {
     sure.textContent = yes || words
     keep.className = 'quiet'
     keep.setAttribute('aria-describedby', note ? 'ubc-menu-asks ubc-menu-note' : 'ubc-menu-asks')
-    sure.addEventListener('click', go)
+    sure.addEventListener('click', () => {
+      if (!isGone(line) && (line.form !== form || thing() !== before)) return this.#question(line)
+      this.#shut()
+      if (isGone(line)) this.#sentNothing()
+      else this.#sendIt(line)
+    })
     keep.addEventListener('click', () => this.#shut())
     this.#ask?.remove()
     this.#ask = make('div', 'ask', question, more, sure, keep)
@@ -463,7 +503,6 @@ export class UbcMenu extends UbcElement {
     for (const list of this.#lists()) list.hidden = true
     this.#panel.append(this.#ask)
     setWords(keep, [no ? this.#theirs(no) : 'Keep it'])
-    this.#isDouble = true
     this.#waits = Infinity
     // The second frame comes after the browser painted the first one.
     requestAnimationFrame(() => requestAnimationFrame(() => { if (this.#yes === sure) this.#waits = performance.now() + slip }))
@@ -471,18 +510,21 @@ export class UbcMenu extends UbcElement {
     this.#layout.changed()
   }
 
+  #sentNothing = () => this.warn('sent nothing, because the action went away or changed after the question.')
+
   /** The form of the app sends it, as after a press on the line. `asked=yes` is only in the data of this one sending. */
-  #sendIt(line: HTMLButtonElement, form: HTMLFormElement): void {
-    if (line.type !== 'submit') return this.warn('asks for a button that sends no form. Leave out its type.')
+  #sendIt(line: HTMLButtonElement): void {
+    if (!['submit', 'image'].includes(line.type)) return this.warn('asks for a button that sends no form. Leave out its type.')
     const add = ({ formData }: FormDataEvent) => {
       // A script of the app can send another action of this form while it hears `submit`.
       if (!line.name || formData.getAll(line.name).includes(line.value)) formData.set('asked', 'yes')
     }
-    form.addEventListener('formdata', add)
+    const form = line.form!
+    addTo.call(form, 'formdata', add as EventListener)
     try {
-      form.requestSubmit(line)
+      formParts.requestSubmit.call(form, line)
     } finally {
-      form.removeEventListener('formdata', add)
+      removeFrom.call(form, 'formdata', add as EventListener)
     }
   }
 }

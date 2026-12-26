@@ -5,27 +5,83 @@ const gap = 8
 /** The space between the panel and the edge of the window. */
 const edge = 8
 type Side = 'below' | 'above' | 'beside'
+/** A part of the window, with the numbers of getBoundingClientRect. */
+export type Part = { left: number; top: number; right: number; bottom: number }
+
+/** How long to wait for the answer about a frame, in ms. It comes in the next frame of the screen, or the page is very busy. */
+const patience = 250
 
 /**
- * Below the button, or above, or beside, inside the window. It follows the button each frame until `stop`. `lost` is called
+ * Tells which part of the window a person sees, and again each time that it changes, until the function that it returns is called.
+ * It is the window, or the part that shows when a person zooms with two fingers. An app can also stand in a frame that is higher
+ * than the screen, in a page of another site. Then only the browser knows which part shows, and it says so a moment later.
+ * In a page with no frame, the first call of `tell` comes before this function returns.
+ */
+export function inSight(tell: (part: Part) => void): () => void {
+  const root = document.documentElement
+  const until = performance.now() + patience
+  let answer: Part | undefined
+  let told = ''
+  let frame = 0
+  // It answers only when the part crosses a threshold, and a scroll of the outer page often crosses none. But each new question has an answer.
+  const seen = window === window.parent ? undefined : new IntersectionObserver((all, seen) => {
+    const { boundingClientRect: page, intersectionRect: part, isIntersecting } = all.at(-1)!
+    if (isIntersecting) {
+      // A page can be shorter than its frame. Where only the page ends, nobody knows how much of the frame shows, so it is all.
+      answer = {
+        left: part.left > page.left ? part.left : 0,
+        top: part.top > page.top ? part.top : 0,
+        right: part.right < page.right ? part.right : Infinity,
+        bottom: part.bottom < page.bottom ? part.bottom : Infinity,
+      }
+    }
+    seen.unobserve(root)
+    seen.observe(root)
+  })
+  seen?.observe(root)
+  const look = () => {
+    frame = requestAnimationFrame(look)
+    if (seen && !answer && performance.now() < until) return
+    const { offsetLeft = 0, offsetTop = 0, width = Infinity, height = Infinity } = window.visualViewport ?? {}
+    const part = {
+      left: Math.max(offsetLeft, answer?.left ?? 0),
+      top: Math.max(offsetTop, answer?.top ?? 0),
+      right: Math.min(root.clientWidth, Math.ceil(offsetLeft + width), answer?.right ?? Infinity),
+      bottom: Math.min(root.clientHeight, Math.ceil(offsetTop + height), answer?.bottom ?? Infinity),
+    }
+    const now = Object.values(part).join()
+    if (now === told) return
+    told = now
+    tell(part)
+  }
+  look()
+  return () => {
+    cancelAnimationFrame(frame)
+    seen?.disconnect()
+  }
+}
+
+/**
+ * Below the button, or above, or beside, inside the part of the window that a person sees. It follows the button each frame until `stop`. `lost` is called
  * when the button is out of sight. Show the panel first, as a popover. `place` measures it again, after its content changed:
- * the panel stays on its side when it fits there. `data-side` on the panel says the side. `stop` takes the styles of the panel away.
+ * the panel stays on its side when it fits there. In a frame, nobody sees the panel until the browser said which part shows. `data-side` on the panel says the side. `stop` takes the styles of the panel away.
  */
 export function follow(button: Element, panel: HTMLElement, lost: () => void): { place(): void; stop(): void } {
   let side: Side | undefined
   let size = ''
   let [x, y] = [0, 0]
   let frame = 0
+  let sight: Part | undefined
   const { style } = panel
   Object.assign(style, { position: 'absolute', inset: 'auto', margin: '0' })
 
-  const measure = (at: DOMRect, wide: number, high: number) => {
+  const measure = (at: DOMRect, { left, top, right, bottom }: Part) => {
     style.maxHeight = ''
     const { offsetWidth: w, offsetHeight: h } = panel
     const room: Record<Side, number> = {
-      below: high - at.bottom - gap - edge,
-      above: at.top - gap - edge,
-      beside: Math.max(at.left, wide - at.right) >= w + gap + edge ? high - 2 * edge : 0,
+      below: bottom - at.bottom - gap - edge,
+      above: at.top - top - gap - edge,
+      beside: Math.max(at.left - left, right - at.right) >= w + gap + edge ? bottom - top - 2 * edge : 0,
     }
     const sides = Object.keys(room) as Side[]
     // When it fits nowhere, it goes where the most room is, and scrolls.
@@ -35,20 +91,21 @@ export function follow(button: Element, panel: HTMLElement, lost: () => void): {
     // From the start edge of the button, or to its end edge, in the direction of the page.
     const starts = [at.left, at.right - w]
     if (getComputedStyle(button).direction === 'rtl') starts.reverse()
-    const inside = (from: number, room: number) => Math.max(edge, Math.min(from, room - edge))
-    x = side === 'beside' ? (at.left >= w + gap + edge ? at.left - w - gap : at.right + gap)
-      : starts.find((from) => from >= edge && from + w <= wide - edge) ?? inside(at.left, wide - w)
-    y = side === 'below' ? at.bottom + gap : side === 'above' ? at.top - gap - height : inside(at.top, high - height)
+    const inside = (from: number, first: number, last: number) => Math.max(first + edge, Math.min(from, last - edge))
+    x = side === 'beside' ? (at.left - left >= w + gap + edge ? at.left - w - gap : at.right + gap)
+      : starts.find((from) => from >= left + edge && from + w <= right - edge) ?? inside(at.left, left, right - w)
+    y = side === 'below' ? at.bottom + gap : side === 'above' ? at.top - gap - height : inside(at.top, top, bottom - height)
     x -= at.left
     y -= at.top
     panel.dataset.side = side
   }
   const place = (isNew = true) => {
+    if (!sight) return
     const at = button.getBoundingClientRect()
     const { clientWidth, clientHeight } = document.documentElement
     const now = `${clientWidth} ${clientHeight}`
     if (now !== size) side = undefined
-    if (isNew || now !== size) measure(at, clientWidth, clientHeight)
+    if (isNew || now !== size) measure(at, sight)
     size = now
     style.left = `${scrollX + at.left + x}px`
     style.top = `${scrollY + at.top + y}px`
@@ -57,8 +114,15 @@ export function follow(button: Element, panel: HTMLElement, lost: () => void): {
     place(false)
     frame = requestAnimationFrame(loop)
   }
+  // While the menu is open, only a new size of the window or new content chooses the side again. So a scroll does not make it jump.
+  const stop = inSight((part) => {
+    sight = part
+    style.opacity = ''
+  })
+  // Not `visibility`: the focus can be in the panel already.
+  if (!sight) style.opacity = '0'
   loop()
-  // It also sees a button that a table scrolled out of its box.
+  // It also sees a button that a table scrolled out of its box, and one that the page around a frame scrolled out of the window.
   const seen = new IntersectionObserver((all) => {
     if (all.at(-1)!.isIntersecting) return
     seen.disconnect()
@@ -69,6 +133,7 @@ export function follow(button: Element, panel: HTMLElement, lost: () => void): {
     place: () => place(),
     stop() {
       cancelAnimationFrame(frame)
+      stop()
       seen.disconnect()
       panel.removeAttribute('style')
     },
