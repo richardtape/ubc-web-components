@@ -303,16 +303,48 @@ test('the message takes the ids of the files with it, and the next one starts wi
   await expect(added(page)).toHaveCount(0)
 })
 
-test('Try again of a message that never arrived takes the files that the person adds again', async ({ page }) => {
+test('Try again sends the files of a question that was lost, and the file for the next question stays', async ({ page }) => {
   await visit(page, toolbar, 1280, 800)
   await install(page)
+  const files = () => page.evaluate(() => window.rig.sent.map(({ body }) => new URLSearchParams(body).getAll('file')))
+  await choose(page, 'ice-core.csv')
   await box(page).fill('What does this say?')
   await box(page).press('Enter')
-  await page.getByRole('button', { name: 'Stop' }).click() // before the server has it
-  await choose(page, 'ice-core.csv')
+  await settle(page)
+  await page.evaluate(() => window.rig.refuse()) // no network
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await choose(page, 'map.png')
   await page.getByRole('button', { name: 'Try again' }).click()
   await settle(page)
-  const files = await page.evaluate(() => window.rig.sent.map(({ body }) => new URLSearchParams(body).getAll('file').length))
-  expect(files).toEqual([0, 1])
-  await expect(added(page), 'the next message does not take it too').toHaveCount(0)
+  const [first, second] = await files()
+  expect(first).toHaveLength(1)
+  expect(second).toEqual(first)
+  await expect(added(page)).toHaveText(['map.png'])
+})
+
+test('the files stay when the app refuses the message', async ({ page }) => {
+  await visit(page, toolbar, 1280, 800)
+  await page.evaluate(() => document.querySelector('ubc-chat')!.addEventListener('ubc-send', (event) => { event.preventDefault(); (event as CustomEvent).detail.answer = async () => {} }, true)) // nobody answers
+  await choose(page, 'ice-core.csv')
+  await box(page).fill('What does this say?')
+  await box(page).press('Enter')
+  await settle(page)
+  await expect(box(page)).toHaveValue('What does this say?')
+  await expect(added(page)).toHaveText(['ice-core.csv'])
+})
+
+test('an app that writes the whole list again: a screen reader hears only the new file', async ({ page }) => {
+  await put(page, `${words}<ul slot="added"></ul>${tool}`)
+  const status = page.locator('ubc-writing [role="status"]')
+  const draw = (...names: string[]) => page.evaluate((names) => document.querySelector('ul')!.replaceChildren(...names.map((name) => {
+    const line = document.createElement('li')
+    line.append(Object.assign(document.createElement('span'), { textContent: name }), Object.assign(document.createElement('button'), { type: 'button', ariaLabel: `Remove ${name}` }))
+    return line
+  })), names)
+  await draw('a.csv')
+  await expect(status).toHaveText('a.csv added')
+  await draw('a.csv', 'b.csv')
+  await expect(status).toHaveText('b.csv added')
+  await draw('b.csv')
+  await expect(status).toHaveText('')
 })
