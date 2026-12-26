@@ -60,9 +60,10 @@ const still = (page: Page) => page.evaluate(async () => {
 /** What is wrong with an open strip: it covers words, is cut, or is not below its thing. */
 const faults = (page: Page, id: string) => page.locator(`#${id} .ubc-menu-panel`).evaluate((panel) => {
   const found: string[] = []
-  const thing = panel.closest('tr, article') ?? panel.closest('form')!
+  const thing = panel.closest(panel.matches('[data-row]') ? 'tr' : 'td, article') ?? panel.closest('form')!
   const [strip, all] = [panel.getBoundingClientRect(), thing.getBoundingClientRect()]
-  if (Math.abs(strip.bottom - all.bottom) > (thing.localName === 'tr' ? 2 : 40)) found.push('the strip is not at the end of the thing')
+  if (Math.abs(strip.bottom - all.bottom) > (panel.matches('[data-row]') ? 2 : 40)) found.push('the strip is not at the end of the thing')
+  if (strip.top < panel.previousElementSibling!.getBoundingClientRect().bottom - 1) found.push('the strip covers its button')
   const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
     const parent = walker.currentNode.parentElement!
@@ -71,7 +72,7 @@ const faults = (page: Page, id: string) => page.locator(`#${id} .ubc-menu-panel`
     const range = document.createRange()
     range.selectNodeContents(walker.currentNode)
     for (const { top, bottom, left, right } of range.getClientRects()) {
-      if (panel.contains(parent) ? top < strip.top - 1 || bottom > strip.bottom + 1 : top < strip.bottom - 1 && bottom > strip.top + 1) found.push(`${words}: over other words`)
+      if (panel.contains(parent) ? top < strip.top - 1 || bottom > strip.bottom + 1 : top < strip.bottom - 1 && bottom > strip.top + 1 && left < strip.right - 1 && right > strip.left + 1) found.push(`${words}: over other words`)
       if (panel.contains(parent) && (left < 0 || right > innerWidth)) found.push(`${words}: cut`)
     }
   }
@@ -265,12 +266,15 @@ test('less motion: nothing moves', async ({ page }) => {
 })
 
 test('the pressed button does not move, when the page can scroll', async ({ page }) => {
-  for (const [width, html] of [[1280, table(files)], [390, table(files)], [1280, post() + menu('f1') + menu('f3')]] as const) {
-    await start(page, space + html + space, { width, height: 1000 })
+  const slow = 'td, th, tr, article { transition: all 0.3s }'
+  for (const [width, html, css] of [[1280, table(files), ''], [1280, table(files), slow], [390, table(files), ''], [390, table(files), slow], [1280, post() + menu('f1') + menu('f3'), '']] as const) {
+    await start(page, space + html + space, { width, height: 1000, css })
+    await still(page) // the table became blocks, slowly
     await button(page).evaluate((el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }) })
     /** Presses, and gives how far the pressed thing moved: at once, and later. */
     const press = async (selector: string) => {
-      await page.locator(selector).scrollIntoViewIfNeeded()
+      // Not at the edge of the window: there the page scrolls to show the strip.
+      await page.locator(selector).evaluate((el) => { const { top, bottom } = el.getBoundingClientRect(); if (top < 60 || bottom > innerHeight - 340) el.scrollIntoView({ block: 'center', behavior: 'instant' }) })
       const before = await top(page, selector)
       await page.locator(selector).click()
       const now = await top(page, selector)
@@ -291,6 +295,15 @@ test('the pressed button does not move, when the page can scroll', async ({ page
     })
     expect(await press('#other'), 'a control below').toBeLessThan(1)
     await closed(page)
+    // The focus can be below the strip. Then Escape leaves it there, and that part stays.
+    await press(one)
+    await page.locator('#other').evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }))
+    const before = await top(page, '#other')
+    await page.keyboard.press('Escape')
+    await closed(page)
+    await still(page)
+    await expect(page.locator('#other')).toBeFocused()
+    expect(Math.abs(await top(page, '#other') - before), 'Escape').toBeLessThan(1)
   }
 })
 
@@ -433,4 +446,228 @@ test('200 rows: opening one takes under 100 ms', async ({ page }) => {
   })
   await expect(panel(page, 'f60')).toBeVisible()
   expect(times[1]).toBeLessThan(100)
+})
+
+/** The parts with a style or a mark that the menu wrote. */
+const written = (page: Page) => page.locator('main :is(tr, td, th, form, article), main ubc-menu').evaluateAll((all) => all.filter((each) => each.matches('[style], [data-ubc-strip]')).map((each) => each.outerHTML.slice(0, 80)))
+
+test('a position of the app between the row and its strip does not make it narrow, and it covers nothing', async ({ page }) => {
+  test.slow()
+  const plain = ['form { position: relative }', 'td { position: relative }', 'td, form, ubc-menu { position: relative }']
+  // Here the strip cannot leave its cell, so it is in the flow of the cell.
+  const held = ['td:last-child { position: sticky; inset-inline-end: 0 }', 'form { transform: translateX(0) }', 'form { position: relative !important }', 'tr { position: static !important }']
+  for (const width of [1280, 390])
+    for (const css of [...plain, ...held]) {
+      const what = `${css} ${width}`
+      await start(page, table(files), { width, css })
+      for (const id of ['f1', 'f2']) {
+        await button(page, id).click()
+        await still(page)
+        expect(await faults(page, id), what).toEqual([])
+        const { strip, row } = await panel(page, id).evaluate((el) => ({ strip: el.getBoundingClientRect().width, row: el.closest('tr')!.getBoundingClientRect().width }))
+        if (plain.includes(css)) expect(strip, what).toBeGreaterThan(row - 3)
+        else expect(strip, what).toBeGreaterThan(90)
+        await ask(page, id)
+        await still(page)
+        expect(await faults(page, id), what).toEqual([])
+        await page.keyboard.press('Escape')
+        await closed(page)
+        expect(await written(page), what).toEqual([])
+      }
+    }
+})
+
+test('in a cell that stays at the edge, the button stays where it is', async ({ page }) => {
+  await start(page, table(files, { of: 'wide', more: 12 }), { width: 800, css: 'td:last-child { position: sticky; inset-inline-end: 0; background: white }' })
+  const place = () => button(page, 'f2').evaluate((el) => { const { left, top } = el.getBoundingClientRect(); return [Math.round(left), Math.round(top)] })
+  const before = await place()
+  expect(before[0]).toBeLessThan(800)
+  await button(page, 'f2').click()
+  await still(page)
+  expect(await place()).toEqual(before)
+  // The words of the other columns go under this cell, as before it opened.
+  expect((await faults(page, 'f2')).filter((each) => !each.startsWith('January'))).toEqual([])
+})
+
+test('the page behind a dialog, or behind a part that stays, does not scroll', async ({ page }) => {
+  for (const css of ['', '#bar { position: fixed; inset: auto 0 0 }']) {
+    await start(page, `${space}<${css ? 'div id="bar"' : 'dialog aria-label="A file"'}>${menu('f1')}</${css ? 'div' : 'dialog'}>${space}`, { height: 500, css })
+    await page.evaluate(() => { document.querySelector('dialog')?.showModal(); scrollTo({ top: 600, behavior: 'instant' }) })
+    await button(page).click()
+    await still(page)
+    expect(await page.evaluate(() => scrollY)).toBe(600)
+    await ask(page)
+    await still(page)
+    expect(await page.evaluate(() => scrollY)).toBe(600)
+    await button(page).click()
+    await closed(page)
+    await still(page)
+    expect(await page.evaluate(() => scrollY)).toBe(600)
+  }
+})
+
+test('merged cells and new cells: the strip covers no words', async ({ page }) => {
+  const last = (id: string) => `<td>${menu(id)}</td>`
+  const tall = `<br>Words of a high cell`.repeat(6)
+  const shapes: [string, string][] = [
+    ['a cell of an earlier row ends here', `<tr><th scope="row" rowspan="2">Week 3${tall}</th><td>One</td>${last('f0')}</tr><tr><td>Two</td>${last('f1')}</tr>`],
+    ['a cell goes on below, in the middle', `<tr><th scope="row" rowspan="3">Week 3${tall}</th><td>One</td>${last('f0')}</tr><tr><td>Two</td>${last('f1')}</tr><tr><td>Three</td>${last('f2')}</tr>`],
+    ['a cell goes on to the end', `<tr><td>One</td>${last('f0')}<th scope="row" rowspan="0">Week 3${tall}</th></tr><tr><td>Two</td>${last('f1')}</tr><tr><td>Three</td>${last('f2')}</tr>`],
+    ['the cell of the menu is merged', `<tr><th scope="row">One${tall}</th><td rowspan="2">${menu('f1')}</td></tr><tr><th scope="row">Two</th></tr>`],
+  ]
+  for (const align of ['top', 'middle', 'bottom'])
+    for (const [what, rows] of shapes)
+      for (const id of ['f0', 'f1', 'f2'].filter((id) => rows.includes(`id="${id}"`))) {
+        await start(page, `<table><tbody>${rows}</tbody></table>`, { css: `td, th { vertical-align: ${align} }` })
+        await button(page, id).click()
+        await still(page)
+        expect(await faults(page, id), `${what}, ${align}, ${id}`).toEqual([])
+        await page.keyboard.press('Escape')
+        await closed(page)
+        expect(await written(page), what).toEqual([])
+      }
+  await start(page, table(files))
+  await button(page).click()
+  await still(page)
+  await page.locator('#row1 th').evaluate((el) => { // no higher than the row and its strip
+    const cell = document.createElement('th')
+    cell.scope = 'row'
+    cell.append('One', document.createElement('br'), 'Two', document.createElement('br'), 'Three')
+    el.replaceWith(cell)
+  })
+  await still(page)
+  expect(await faults(page, 'f1')).toEqual([])
+  await page.keyboard.press('Escape')
+  await closed(page)
+  expect(await written(page)).toEqual([])
+})
+
+test('an app that writes its own styles on the open row keeps them, and the strip stays right', async ({ page }) => {
+  for (const [width, parts] of [[1280, '#row1, #row1 > *'], [1280, '#row1 > *'], [390, '#row1, #row1 > *']] as const) {
+    await start(page, table(files), { width, css: 'td, th { vertical-align: middle }' })
+    await button(page).click()
+    await still(page)
+    await page.evaluate((parts) => { for (const each of document.querySelectorAll<HTMLElement>(parts)) each.style.cssText = 'color: green' }, parts)
+    await still(page)
+    expect(await faults(page, 'f1')).toEqual([])
+    const { strip, row } = await panel(page).evaluate((el) => ({ strip: el.getBoundingClientRect().width, row: el.closest('tr')!.getBoundingClientRect().width }))
+    expect(strip).toBeGreaterThan(row - 3)
+    await page.keyboard.press('Escape')
+    await closed(page)
+    expect(await page.locator('#row1 > th').evaluate((el) => (el as HTMLElement).style.cssText)).toBe('color: green;')
+  }
+})
+
+test('a copy of an open row, table or post has no empty room', async ({ page }) => {
+  for (const width of [1280, 390])
+    for (const [html, id, whole] of [[table(files), 'f1', '#row1'], [table(files), 'f1', 'ubc-table'], [post(), 'p1', 'article']] as const) {
+      const what = `${whole} ${width}`
+      await start(page, html, { width })
+      await page.locator('#row1 th, article').first().evaluate((el) => { (el as HTMLElement).style.paddingBlockEnd = '20px' })
+      const size = (at: number) => page.locator(whole).nth(at).evaluate((el) => Math.round(el.getBoundingClientRect().height))
+      const before = await size(0)
+      await button(page, id).click()
+      await still(page)
+      const open = await size(0)
+      await page.locator(whole).evaluate((el) => { el.after(el.cloneNode(true)) })
+      await settle(page)
+      await page.locator(whole).first().evaluate((el) => { el.nextElementSibling!.replaceWith(el.cloneNode(true)) }) // a second copy
+      await settle(page)
+      await still(page)
+      expect(await size(1), what).toBe(before)
+      expect(await size(0), what).toBe(open) // the open one keeps its room
+      const styles = await page.locator(whole).nth(1).evaluate((el) => [el, ...el.querySelectorAll('tr, td, th, form')].map((each) => (each as HTMLElement).style.cssText).filter(Boolean))
+      expect(styles, what).toEqual(['padding-block-end: 20px;'])
+      await page.keyboard.press('Escape')
+      await closed(page)
+      expect(await size(0), what).toBe(before)
+      expect(await page.locator('[data-ubc-strip]').count()).toBe(0)
+    }
+})
+
+test('the lines between the cells do not go through the strip, and it has the colour of its row', async ({ page }) => {
+  for (const id of ['f1', 'f2']) {
+    await start(page, table(files), { css: 'td, th { border: 2px solid red }' })
+    await button(page, id).click()
+    await still(page)
+    const { data, wide } = await page.evaluate(async ([shot, left, top, width, height]) => {
+      const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(shot as string), (each) => each.charCodeAt(0))]))
+      const canvas = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!
+      canvas.drawImage(picture, 0, 0)
+      const row = canvas.getImageData((left as number) + 4, (top as number) - 6, 1, 1).data // in the padding of the name
+      const line = canvas.getImageData(left as number, (top as number) + 6, width as number, 1).data // above the words
+      return { data: line.reduce((most, each, i) => Math.max(most, Math.abs(each - row[i % 4]!)), 0), wide: height }
+    }, await (async () => {
+      const { x, y, width, height } = (await panel(page, id).boundingBox())!
+      return [(await page.screenshot()).toString('base64'), Math.round(x) + 4, Math.round(y), Math.round(width) - 8, height] as const
+    })())
+    expect(wide).toBeGreaterThan(40)
+    expect(data, id).toBeLessThan(4) // a mixed colour is not the same in each point
+  }
+})
+
+test('a bar of the app at the bottom of the window does not cover the strip', async ({ page }) => {
+  await start(page, `<div id="bar">Bar</div>${space}${table(files)}${space}`, { height: 600, css: 'html { scroll-padding-block-end: 60px } #bar { position: fixed; inset: auto 0 0; block-size: 60px }' })
+  await button(page).evaluate((el) => { scrollBy({ top: el.getBoundingClientRect().bottom - 530, behavior: 'instant' }) })
+  await button(page).click()
+  await still(page)
+  expect(await panel(page).evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(540)
+})
+
+test('the row follows when the window or the styles change, and the browser reports no loop', async ({ page }) => {
+  await start(page, table(files, { of: 'wide', more: 12 }), { width: 1000 })
+  await page.evaluate(() => addEventListener('error', (event) => { document.body.dataset.error = event.message }))
+  await button(page).click()
+  await still(page)
+  await page.setViewportSize({ width: 420, height: 800 }) // one line becomes a list
+  await still(page)
+  expect(await panel(page).evaluate((el) => (el as HTMLElement).offsetHeight)).toBeGreaterThan(150)
+  expect(await faults(page, 'f1')).toEqual([])
+  await start(page, table(files))
+  await page.evaluate(() => addEventListener('error', (event) => { document.body.dataset.error = event.message }))
+  await button(page).click()
+  await still(page)
+  await page.evaluate(() => {
+    const own = new CSSStyleSheet()
+    own.replaceSync('.ubc-menu-panel li { padding-block: 40px !important }')
+    document.adoptedStyleSheets.push(own)
+  })
+  await still(page)
+  expect(await faults(page, 'f1')).toEqual([])
+  await expect(page.locator('body')).not.toHaveAttribute('data-error')
+})
+
+test('a cell that is as narrow as three dots still has a strip to read', async ({ page }) => {
+  await start(page, table(files, { of: '', attributes: 'button="dots"' }).replaceAll('ubc-table', 'div').replaceAll('Actions</th>', '</th>').replace(/<a href="[^"]*">Open<\/a>/g, ''), { css: 'form { transform: translateX(0) }' })
+  await button(page).click()
+  await still(page)
+  expect(await panel(page).evaluate((el) => (el as HTMLElement).offsetWidth)).toBeGreaterThan(90)
+  expect(await faults(page, 'f1')).toEqual([])
+})
+
+test('a change just before it closes leaves no room, and the browser reports no loop', async ({ page }) => {
+  await start(page, table(files))
+  await page.evaluate(() => addEventListener('error', (event) => { document.body.dataset.error = event.message }))
+  const height = () => page.locator('#row1').evaluate((el) => el.getBoundingClientRect().height)
+  const before = await height()
+  await button(page).click()
+  await still(page)
+  await panel(page).locator('li a').first().evaluate((el) => { el.textContent = 'Rename this file and tell each person who has it '.repeat(8) })
+  await still(page)
+  expect(await height()).toBeGreaterThan(before + 100)
+  for (const words of ['Rename', 'Rename this file and tell each person who has it '.repeat(12)]) {
+    if (!await panel(page).isVisible()) await button(page).click()
+    await still(page)
+    await panel(page).locator('li a').first().evaluate(async (el, words) => {
+      el.textContent = words
+      // The observer looks at the end of this frame. The menu closes before the next one.
+      await new Promise<void>((done) => requestAnimationFrame(() => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => done(); port2.postMessage(0) }))
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    }, words)
+    await closed(page)
+    await still(page)
+    expect(await height()).toBeCloseTo(before, 0)
+    expect(await written(page)).toEqual([])
+  }
+  await expect(page.locator('body')).not.toHaveAttribute('data-error')
 })
