@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete a file, Climate Science 201</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <!-- The server answers with this page when it gets action=delete without asked=yes. So Delete asks with no script too. -->
+    <h1>Delete “Ice core data”?</h1>
+    <p>21 students have opened it.</p>
+    <form method="post" action="/files/f2">
+      <input type="hidden" name="asked" value="yes">
+      <button class="danger" name="action" value="delete">Delete</button>
+    </form>
+    <form action="/files">
+      <button class="quiet">Keep it</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

@@ -502,4 +502,14 @@ test.describe('each page of the docs', () => {
     await expect(example.getByRole('heading', { name: 'We have your answer' })).toBeVisible()
     expect(page.url()).toContain('/docs/ubc-choice.html')
   })
+
+  test('Delete in a table of the page of ubc-menu takes the row away, with no server', async ({ page }) => {
+    await visit(page, 'docs/examples/menu/table.html')
+    await page.getByRole('button', { name: 'Actions for Ice core data' }).click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.locator('.ubc-menu-ask [data-waits]')).toHaveCount(0)
+    await page.locator('.ubc-menu-ask').getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByText('“Ice core data” is deleted.')).toBeVisible()
+    await expect(page.getByRole('row', { name: /Ice core data/ })).toHaveCount(0)
+  })
 })
