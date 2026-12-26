@@ -13,6 +13,13 @@
 <li>Your app can add, remove, tick or close a box at any time. The element shows it.</li>
 <li>When two choices have the same words, write <code>&lt;small&gt;</code> in each label, such as an email address. The list of what is chosen shows it too.</li>
 </ul>
+<h2 id="search">The search</h2>
+<ul>
+<li>A person types words in any order. Each word must be in the label, in the legend of its group, or in the <code>&lt;small&gt;</code>.</li>
+<li>Capitals and accents do not matter: “resume” finds “Résumé”.</li>
+<li>What is chosen stays chosen, and the form posts it, also when the search does not show it.</li>
+<li>Write <code>unit="objectives"</code>, in the plural. The search then says “Search 29 objectives”.</li>
+</ul>
 <h2 id="most">At most so many</h2>
 <p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
 <p>Your server checks the limit too, because a person can send a form without the script.</p>

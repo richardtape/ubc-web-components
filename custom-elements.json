@@ -3300,7 +3300,7 @@
           "customElement": true,
           "name": "UbcPick",
           "tagName": "ubc-pick",
-          "description": "Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary\ncheckboxes or radio buttons in your form, as in `ubc-choice`. Radio buttons mean one, and checkboxes mean several.\n\nPut a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around\neach group, inside the first one. When two choices have the same words, tell them apart with `<small>` in the label.\n\n**At most so many.** At `max`, the element closes the other boxes, and words say why. This is not as in `ubc-choice`,\nwhich closes nothing. The closed boxes have `aria-disabled`, and never `disabled`, so a person can still reach them.\nWrite `disabled` yourself for a choice that nobody can take. Your server checks the limit too.\n\nThe page can move when the script comes, because the element shows the list in another way.",
+          "description": "Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary\ncheckboxes or radio buttons in your form, as in `ubc-choice`. Radio buttons mean one, and checkboxes mean several.\n\nPut a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around\neach group, inside the first one. When two choices have the same words, tell them apart with `<small>` in the label.\n\n**The search** finds the choices that have all the words, in any order, in the label, the group or the `<small>`.\nCapitals and accents do not matter. What is chosen stays chosen when the search does not show it.\n\n**At most so many.** At `max`, the element closes the other boxes, and words say why. This is not as in `ubc-choice`,\nwhich closes nothing. The closed boxes have `aria-disabled`, and never `disabled`, so a person can still reach them.\nWrite `disabled` yourself for a choice that nobody can take. Your server checks the limit too.\n\nThe page can move when the script comes, because the element shows the list in another way.",
           "attributes": [
             {
               "name": "name",
@@ -3434,6 +3434,11 @@
               "default": "1.375rem"
             },
             {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
               "name": "--ubc-space-2",
               "description": "Between two buttons.",
               "default": "0.5rem"
@@ -3452,6 +3457,11 @@
               "name": "--ubc-radius",
               "description": "The corners of controls and surfaces.",
               "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
             },
             {
               "name": "--ubc-color-text",
@@ -3492,6 +3502,11 @@
               "name": "--ubc-subheading-letter-spacing",
               "description": "The letter spacing of h2 to h6.",
               "default": "-0.01em"
+            },
+            {
+              "name": "--ubc-control-background",
+              "description": "The background of an input.",
+              "default": "var(--ubc-color-page)"
             },
             {
               "name": "--ubc-control-edge",
