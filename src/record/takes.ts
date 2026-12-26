@@ -45,15 +45,21 @@ export const takes: Look = (desk, face) => {
   /** The last take that a person removed, until the next recording. */
   let gone: { take: Take; at: number; wasChosen: boolean } | undefined
   let wasOn = false
+  /** A person chose it during this recording, so the new one does not take its place. */
+  let picked: Take | undefined
   /** It gets the focus when it is in the page. */
   let next: HTMLElement | undefined
 
-  const add = (recording: Recording): Take => {
+  const add = (recording: Recording): void => {
     const number = ++count
     const [radio, name, remove, seen, voice] = [make('input'), make('span'), make('button', 'remove'), make('span'), make('span', 'voice')]
     radio.type = 'radio'
     radio.name = 'take'
-    radio.onchange = () => desk.use(recording)
+    // A click comes from the keyboard too, and also on the one that is chosen already.
+    radio.onclick = () => {
+      if (desk.isOn) picked = take
+      desk.use(recording)
+    }
     remove.type = 'button'
     remove.append(seen, voice)
     seen.ariaHidden = 'true'
@@ -77,12 +83,19 @@ export const takes: Look = (desk, face) => {
       undo.hidden = false
       undo.focus()
       row.remove()
-      if (gone.wasChosen) desk.use(all.at(-1)?.recording)
-      desk.say('removed', number)
+      const newest = gone.wasChosen ? all.at(-1) : undefined
+      if (gone.wasChosen) desk.use(newest?.recording)
+      desk.say('removed', number, newest?.number)
     }
     all.push(take)
     list.append(row)
-    return take
+    // A second press by accident on Stop must not record again.
+    if (main.matches(':focus')) next = row.querySelector('button')!
+  }
+  if (desk.take) add(desk.take)
+  desk.add = (recording) => {
+    add(recording)
+    return picked && all.includes(picked) ? picked.recording : recording
   }
 
   undo.type = 'button'
@@ -101,14 +114,9 @@ export const takes: Look = (desk, face) => {
   face.append(part, foot)
 
   return () => {
-    const { isOn, take } = desk
-    if (isOn && !wasOn) gone = undefined
+    const { isOn } = desk
+    if (isOn && !wasOn) gone = picked = undefined
     wasOn = isOn
-    if (take && !all.some(({ recording }) => recording === take)) {
-      const { row } = add(take)
-      // A second press by accident on Stop must not record again.
-      if (main.matches(':focus')) next = row.querySelector('button')!
-    }
     const now = all.length ? group : desk.hint
     if (now !== part) part.replaceWith(part = now)
     if (!isOn) meter.remove()

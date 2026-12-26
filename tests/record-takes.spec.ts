@@ -89,6 +89,27 @@ test('Listen on an older take stops the recording, and keeps it as a new take', 
   expect(await page.evaluate(() => window.tracks.map((track) => track.readyState))).toEqual(['ended', 'ended'])
 })
 
+for (const end of ['Send answer', 'Stop'])
+  test(`a take that a person chooses during a recording stays chosen: ${end}`, async ({ page }) => {
+    await start(page)
+    server.posts.length = 0
+    await record(page, 1, 3300)
+    await record(page, 2)
+    await speak(page)
+    await page.getByText('Take 1', { exact: true }).click()
+    await button(page, end).click()
+    await expect(take(page, 3)).toBeVisible()
+    await expect(page.getByRole('radio')).toHaveCount(3)
+    await expect(take(page, 1)).toBeChecked()
+    if (end === 'Stop') {
+      expect((await inForm(page)).seconds).toBeGreaterThan(3)
+      await record(page, 4) // with no choice, the newest is chosen again
+      return
+    }
+    await expect.poll(() => server.posts.length).toBe(1)
+    expect(Number(/name="morning-seconds"\r\n\r\n([\d.]+)/.exec(server.posts[0]!)![1])).toBeGreaterThan(3)
+  })
+
 test('a take that is removed can come back, and the numbers stay. A reset empties the list', async ({ page }) => {
   await start(page)
   await record(page, 1)
@@ -96,7 +117,7 @@ test('a take that is removed can come back, and the numbers stay. A reset emptie
   await record(page, 3)
   await take(page, 2).check()
   await button(page, 'Remove take 2').click()
-  await expect(note(page)).toHaveText('Take 2 is removed.')
+  await expect(note(page)).toHaveText('Take 2 is removed. Take 3 is chosen now.')
   await expect(button(page, 'Put it back')).toBeFocused()
   await expect(page.getByRole('radio')).toHaveCount(2)
   await expect(take(page, 3)).toBeChecked()
@@ -206,6 +227,8 @@ for (const width of [390, 1280])
       expect(await edge(2)).not.toBe(await edge(1))
       await page.emulateMedia({ forcedColors: 'active' })
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/forced-${width}-${colorScheme}.png` })
+      // Not the app's own button: in the dark, axe reads its colour from before the browser forced it. A picture shows it clear.
+      expect((await axe(page)).flatMap(({ nodes }) => nodes).filter(({ html }) => html !== '<button>Send answer</button>')).toEqual([])
       expect(await edge(2)).not.toBe(await edge(1))
       await page.emulateMedia({ forcedColors: null })
       await button(page, 'Remove take 3').click()

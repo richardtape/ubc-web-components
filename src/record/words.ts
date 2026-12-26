@@ -32,6 +32,7 @@ export const defaults = {
   remove: 'Remove',
   removeTake: 'Remove take {number}',
   removed: 'Take {number} is removed.',
+  chosen: 'Take {number} is chosen now.',
   putBack: 'Put it back',
   isBack: 'Take {number} is back.',
   // After it is sent.

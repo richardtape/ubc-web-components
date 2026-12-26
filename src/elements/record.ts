@@ -103,6 +103,7 @@ export class UbcRecord extends UbcAnswer {
   /** What is said below: names of words, and the time or the number in them. */
   #said: WordName[] = []
   #time = 0
+  #chosen = 0
   /** What the button says, for the words that name it. */
   #press = ''
   /** An input that has no `required` while it records. */
@@ -146,6 +147,7 @@ export class UbcRecord extends UbcAnswer {
       get isOn() { return Boolean(self.#mic) },
       get take() { return self.#take },
       get most() { return self.#number('max-takes', 5) },
+      add: undefined,
       use: (take) => this.#use(take),
       main, hint,
       meter: make('div', 'meter', this.#bars, this.#recording, this.#clock),
@@ -156,11 +158,12 @@ export class UbcRecord extends UbcAnswer {
         return player.all
       },
       write: this.#write,
-      say: (name, amount) => {
+      say: (name, amount, chosen = 0) => {
         this.#hush?.()
         this.#problem = undefined
         this.#time = amount
-        this.#say(name)
+        this.#chosen = chosen
+        this.#say(name, ...chosen ? ['chosen' as const] : [])
       },
     }
     this.#bars.ariaHidden = 'true' // the words say the same
@@ -298,7 +301,7 @@ export class UbcRecord extends UbcAnswer {
     const isGood = take.seconds >= 1 && take.file.size > 0
     if (isGood) {
       this.#time = take.seconds
-      this.#use(take)
+      this.#use(this.#desk.add?.(take) ?? take)
       this.#say(why === 'limit' ? 'full' : why === 'lost' ? why : 'stopped')
       this.send('ubc-recorded', { ...take })
     } else if (why === 'dropped') this.#say()
@@ -449,6 +452,8 @@ export class UbcRecord extends UbcAnswer {
     const look = looks[layout] ?? line
     if (look !== this.#look) {
       this.#look = look
+      this.#desk.add = undefined
+      main.ariaDisabled = null
       this.#face.replaceChildren()
       this.#draw = look(this.#desk, this.#face)
     }
@@ -472,7 +477,7 @@ export class UbcRecord extends UbcAnswer {
     if (isAsking && isOff) this.#note.style.minBlockSize ||= `${this.#note.offsetHeight}px` // Try again stays in its place
     else this.#note.style.minBlockSize = ''
     this.#write(this.#what, problem && input && !isAsking ? name! : '')
-    setWords(this.#help, input && !isAsking ? said.flatMap((each) => [this.#word(each, this.#time), ' ']) : [])
+    setWords(this.#help, input && !isAsking ? said.flatMap((each) => [this.#word(each, each === 'chosen' ? this.#chosen : this.#time), ' ']) : [])
     if (this.#error) {
       // It is beside the button, or below the field when that shows.
       this.#error.slot = input?.hidden ? 'error' : ''

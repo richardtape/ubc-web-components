@@ -11,6 +11,8 @@ export type Desk = {
   readonly take: Recording | undefined
   /** The most recordings that a person can keep: `max-takes`. */
   readonly most: number
+  /** A layout that keeps several recordings sets this. It gets each new one at once, and gives back the one that the form posts. */
+  add: ((take: Recording) => Recording) | undefined
   /** Puts another recording in the form, or none. It draws again. */
   use(take?: Recording): void
   /** The button that starts and stops. The element hears its press. The layout writes its words, and never takes it out of the page. */
@@ -23,8 +25,8 @@ export type Desk = {
   player(take: Recording, number?: number): HTMLElement
   /** Puts our words in a part, or those of the app. `amount` is a length in seconds, or the number in the words. */
   write(part: HTMLElement, name: WordName, amount?: number): void
-  /** After a person changed the recordings: it stops the sound, takes a problem away, and says these words below. */
-  say(name: WordName, amount: number): void
+  /** After a person changed the recordings: it stops the sound, takes a problem away, and says these words below. `chosen` is the number of the take that is chosen now. */
+  say(name: WordName, amount: number, chosen?: number): void
 }
 /**
  * It fills `face` once, and returns `draw`. The element calls `draw` after each change. `face` is hidden while there is no
