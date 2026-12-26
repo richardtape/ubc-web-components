@@ -112,6 +112,8 @@ export class UbcRecord extends UbcAnswer {
   /** It waits for the browser and the person. */
   #asking: AbortController | undefined
   #mic: Microphone | undefined
+  /** When the last recording ended. */
+  #ended = -500
   /** The recording that goes on now. It is true when it is kept. */
   #run: Promise<boolean> | undefined
   /** A form waits for the end of the recording. A second press on its button must not send it twice. */
@@ -162,7 +164,9 @@ export class UbcRecord extends UbcAnswer {
     this.#bars.ariaHidden = 'true' // the words say the same
     this.#face.role = 'group'
     main.type = this.#again.type = 'button'
-    main.onclick = this.#again.onclick = () => {
+    main.onclick = this.#again.onclick = (event) => {
+      // A second press on Stop, or one just after the limit, must not record again. `disabled` would lose the focus.
+      if (event.currentTarget === main && performance.now() - this.#ended < 500) return
       if (this.#mic) void this.#mic.stop()
       else if (!this.#asking) this.#run = this.#record()
     }
@@ -289,6 +293,7 @@ export class UbcRecord extends UbcAnswer {
     const take = await mic.stop()
     clearInterval(watch)
     this.#mic = undefined
+    this.#ended = performance.now()
     const isGood = take.seconds >= 1 && take.file.size > 0
     if (isGood) {
       this.#time = take.seconds
@@ -443,7 +448,10 @@ export class UbcRecord extends UbcAnswer {
     if (look !== this.#look) {
       this.#look = look
       this.#face.replaceChildren()
-      this.#desk.meter.append(this.#clock) // the last layout can have it in another place
+      // The last layout can have these in another place, or in another look.
+      this.#desk.meter.append(this.#clock)
+      main.className = ''
+      main.replaceChildren()
       this.#draw = look(this.#desk, this.#face)
     }
     this.#all.className = !input ? '' : `${look === line ? 'line' : layout}${isOff ? ' off' : ''}`

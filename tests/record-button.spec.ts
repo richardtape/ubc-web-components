@@ -16,19 +16,28 @@ let server: Awaited<ReturnType<typeof serveLocal>>
 test.beforeAll(async () => { server = await serveLocal() })
 test.afterAll(() => server.stop())
 
+declare global { interface Window { given: MediaStream[] } }
+
 test.beforeEach(async ({ page, browserName }) => {
-  if (browserName !== 'webkit') return
   // On the prototype, because WebKit can forget what a script puts on `mediaDevices`.
-  await page.addInitScript(() => {
-    if (window.MediaDevices) window.MediaDevices.prototype.getUserMedia = async () => {
-      const context = new AudioContext()
-      const end = context.createMediaStreamDestination()
-      const tone = context.createOscillator()
-      tone.connect(end)
-      tone.start()
-      return end.stream
+  await page.addInitScript((standIn) => {
+    window.given = []
+    if (!window.MediaDevices) return
+    const real = window.MediaDevices.prototype.getUserMedia
+    window.MediaDevices.prototype.getUserMedia = async function (asked) {
+      let stream: MediaStream
+      if (standIn) {
+        const context = new AudioContext()
+        const end = context.createMediaStreamDestination()
+        const tone = context.createOscillator()
+        tone.connect(end)
+        tone.start()
+        stream = end.stream
+      } else stream = await real.call(this, asked)
+      window.given.push(stream)
+      return stream
     }
-  })
+  }, browserName === 'webkit')
 })
 
 const start = async (page: Page, width = 1280, height = 844) => {
@@ -94,6 +103,36 @@ test('on a phone on its side, all is in view, and a second press on Stop does no
   await expect(button(page, 'Record again')).toBeVisible()
 })
 
+test('with large text, Record again is where Stop was, and a second press there keeps the recording', async ({ page }) => {
+  await start(page, 320)
+  await adjust(page, ':root { font-size: 200% }')
+  await button(page, 'Record').click()
+  await button(page, 'Stop').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(1300)
+  const box = (await button(page, 'Stop').boundingBox())!
+  const at = { x: box.x + box.width / 2, y: box.y + box.height - 30 }
+  // The second press comes 100 ms after the end, and goes to what is there then.
+  const second = page.evaluate(({ x, y }) => new Promise<string>((done) => {
+    addEventListener('ubc-recorded', () => setTimeout(() => {
+      const there = document.querySelector('ubc-record')!.shadowRoot!.elementFromPoint(x, y) as HTMLElement
+      there.click()
+      done(there.textContent)
+    }, 100), { once: true })
+  }), at)
+  await page.mouse.click(at.x, at.y)
+  expect(await second).toBe('Record again')
+  await page.waitForTimeout(600)
+  await expect(button(page, 'Listen')).toBeVisible()
+  expect(await page.evaluate(() => window.given.map((stream) => stream.getTracks()[0]!.readyState))).toEqual(['ended'])
+  await button(page, 'Record again').click()
+  await expect(button(page, 'Stop')).toBeVisible()
+
+  // Another layout gets the button with its word in view.
+  await page.locator('ubc-record').evaluate((el) => el.setAttribute('layout', 'line'))
+  await expect(button(page, 'Stop').locator('span')).toHaveCount(0)
+  await expect(button(page, 'Stop')).not.toHaveClass(/round/)
+})
+
 test('the page does not jump when the script comes', async ({ page }) => {
   const height = () => page.locator('ubc-record').evaluate((el) => el.getBoundingClientRect().height)
   for (const width of [390, 1280]) {
@@ -130,6 +169,7 @@ for (const width of [390, 1280])
       await page.setViewportSize({ width: 320, height: 844 }) // text of 200% on a small phone
       await adjust(page, ':root { font-size: 200% }')
       await check('recorded, large')
+      await page.waitForTimeout(600) // as a person would
       await button(page, 'Record again').click()
       await expect(button(page, 'Stop')).toBeVisible()
       await check('recording, large')

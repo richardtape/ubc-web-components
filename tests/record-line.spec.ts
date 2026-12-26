@@ -79,6 +79,7 @@ const note = (page: Page) => page.locator('ubc-record').getByRole('status')
 const live = (page: Page) => page.evaluate(() => window.given.map((stream) => stream.getTracks()[0]!.readyState))
 /** Records for this long. */
 const speak = async (page: Page, ms = 1300) => {
+  await page.waitForTimeout(600) // the button does nothing for half a second after a recording ends
   await page.getByRole('button', { name: /^Record/ }).first().click()
   await expect(button(page, 'Stop')).toBeVisible()
   await page.waitForTimeout(ms)
@@ -297,6 +298,7 @@ test('with the microphone off, words say why, and the file field shows. Try agai
   await button(page, 'Stop').click()
   await expect(page.locator('input[type=file]')).toBeHidden() // it has the recording now, and not phone.m4a
   await page.evaluate(() => { window.gives = 'NotReadableError' })
+  await page.waitForTimeout(600)
   await button(page, 'Record again').click()
   await expect(note(page)).toHaveText('Another app uses the microphone. Close that app, then press Record again. Your last recording is still here.')
   await expect(button(page, 'Listen')).toBeVisible()
@@ -412,6 +414,7 @@ for (const width of [390, 1280])
         await page.setViewportSize({ width: 320, height: 844 })
         await adjust(page, ':root { font-size: 200% }')
         await check('recorded-large')
+        await page.waitForTimeout(600) // as a person would
         await button(page, 'Record again').click()
         await expect(button(page, 'Stop')).toBeVisible()
         await check('recording-large')

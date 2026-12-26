@@ -13,7 +13,8 @@ export const buttonStyles = `
   .clock .time { font-size: 3rem; font-weight: 800; line-height: 1 }
   .button :is(.meter, .player) { flex: none; inline-size: 100%; justify-content: center; align-content: center }
   /* The bars and the button need as much room as the button alone, and as the player. So nothing below moves,
-     and Record again is never where Stop was. */
+     and Record again is below the place of Stop. With large text it can be there: the element waits after each recording. */
+  .button .meter { min-block-size: 2.75rem } /* also when less motion hides the bars */
   .button .player { min-block-size: 10.75rem }
   .button .round { position: relative; display: grid; place-items: center; inline-size: 7rem; block-size: 7rem; margin-block: 1.875rem; padding: 0; border-radius: 50% }
   .button .meter + .round { margin-block: 0 }
