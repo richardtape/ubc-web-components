@@ -4,6 +4,8 @@ import { wordsIn } from '../table.ts'
 import { fromData, fromTable, headsOf, type Kind, type Plotted } from '../plot/data.ts'
 import { add, addLine, addMark, drawPanel, nameOf, widthOf, type Options, type Picture } from '../plot/draw.ts'
 import { fillTable } from '../plot/numbers.ts'
+import { makePart, makeReader } from '../plot/reader.ts'
+import { quietButton } from '../quiet.ts'
 
 export type PlotX = number | string
 /** `points` is for a line and a scatter, and `values` for a histogram and a box. */
@@ -12,8 +14,6 @@ export type PlotData = { series: PlotSeries[] }
 
 const kinds: readonly string[] = ['line', 'scatter', 'histogram', 'box']
 const layouts: readonly string[] = ['plain', 'reader', 'panels']
-
-const makePart = (name: string, tag = 'p') => Object.assign(document.createElement(tag), { className: name })
 
 /**
  * A line, scatter, histogram or box plot. It always has its numbers as a table, under "The numbers".
@@ -88,13 +88,37 @@ export class UbcPlot extends UbcElement {
     .s3 { color: var(--ubc-plot-3, light-dark(#00a088, #00a888)) }
     .s4 { color: var(--ubc-plot-4, light-dark(#8a3ffc, #c77dff)) }
     .bars { color: var(--ubc-plot-bar, var(--ubc-plot-1, var(--ubc-color-action))) }
-    .off { opacity: 0.4 }
     .mark, .bar { fill: currentColor }
     .line, .whisker, .box { fill: none; stroke: currentColor; stroke-width: 0.15em }
     .line { stroke-width: var(--ubc-plot-line-width, calc(1.5px + 0.07em)); stroke-linejoin: round }
-    .clear .mark { fill-opacity: 0.45; stroke: currentColor; stroke-width: 0.11em } /* points that cover each other both show */
+    .clear .mark, .reader .line ~ .mark { fill-opacity: 0.45; stroke: currentColor; stroke-width: 0.11em } /* points that cover each other both show */
     .box { fill: color-mix(in oklab, currentColor 30%, var(--ubc-color-page)) }
     .middle { stroke: var(--ubc-color-text); stroke-width: 0.3em }
+    /* In the reader the place has a full fill, and all else keeps its edge. */
+    .off :is(.mark, .bar) { fill-opacity: 0.2; stroke: currentColor; stroke-width: 0.11em }
+    .off .box { fill: var(--ubc-color-page) }
+    .on .box { fill: currentColor }
+    .on .middle { stroke: var(--ubc-color-page) }
+
+    ${quietButton}
+    .reader > .picture { block-size: 18.6em }
+    @container (width > 32.5em) { .reader > .picture { block-size: 24.3em } }
+    .read, dl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5em 1.75em; margin: 0 }
+    .read { min-block-size: 4.5em; margin-block-end: 0.75em }
+    .now { min-inline-size: 4.5ch; font-size: 2.25em; font-weight: 800; line-height: 1.1 }
+    dt { display: flex; align-items: center; gap: 0.375em; color: var(--ubc-color-muted) }
+    dt svg { flex: none; inline-size: 1.125em; block-size: 1em }
+    dd { margin: 0; font-size: 1.375em; font-weight: 700; font-variant-numeric: tabular-nums }
+    /* The longest words of all places hold the room. */
+    .now, dd { display: grid }
+    :is(.now, dd) > span, :is(.now, dd)::after { grid-area: 1 / 1 }
+    :is(.now, dd)::after { content: attr(data-most); visibility: hidden }
+    .slide { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75em; margin-block: 0.75em; direction: ltr } /* as the picture */
+    .slide button { flex: none; min-inline-size: clamp(44px, 16cqi, 3rem); padding: 0; font-size: 1.375em }
+    [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed }
+    label { color: var(--ubc-color-muted) }
+    @container (width < 20em) { label { order: -1; flex: 0 0 100% } }
+    input { flex: 1; min-inline-size: 4em; min-block-size: max(44px, 2.75rem); margin: 0; accent-color: var(--ubc-color-action); cursor: pointer }
 
     .tip { position: absolute; z-index: 1; inline-size: max-content; max-inline-size: min(17rem, 90vw); padding: 0.5rem 0.75rem; border: 1px solid transparent; border-radius: var(--ubc-radius); background: var(--ubc-color-text); color: var(--ubc-color-page); line-height: 1.4 }
     .tip::before { content: ""; position: absolute; z-index: -1; inset: 0 -14px } /* the pointer can cross the space to the line */
@@ -119,7 +143,9 @@ export class UbcPlot extends UbcElement {
       .grid { stroke-dasharray: 1 3 }
       text, .name, .count { fill: CanvasText }
       .name { stroke: Canvas }
-      .box { fill: Canvas }
+      .box, .off .box { fill: Canvas }
+      .on .box { fill: CanvasText }
+      .on .middle { stroke: Canvas }
     }
   `
   #data: PlotData | undefined
@@ -137,6 +163,10 @@ export class UbcPlot extends UbcElement {
   #probe = makePart('probe', 'div')
   #tip = makePart('tip', 'div')
   #x = makePart('x')
+  #reader = makeReader(() => this.#paint())
+  /** What it draws now. */
+  #layout = 'plain'
+  #all = makePart('all', 'div')
   #details = document.createElement('details')
   #numbers = makePart('numbers', 'div')
   #made = document.createElement('table')
@@ -169,9 +199,8 @@ export class UbcPlot extends UbcElement {
     this.#tip.hidden = true
     this.#picture.append(this.#probe, this.#none, this.#tip)
     this.#details.append(summary, this.#numbers)
-    const all = makePart('all', 'div')
-    all.append(this.#caption, this.#key, this.#y, this.#picture, this.#x, this.#details)
-    this.shadowRoot.append(all)
+    this.#all.append(this.#caption, this.#reader.read, this.#key, this.#y, this.#picture, this.#x, this.#reader.slide, this.#details)
+    this.shadowRoot.append(this.#all)
     for (const name of ['pointermove', 'pointerdown'] as const) this.#picture.addEventListener(name, (event) => {
       if (!event.composedPath().includes(this.#tip)) this.#point(event)
     })
@@ -206,7 +235,9 @@ export class UbcPlot extends UbcElement {
 
   protected render(): void {
     const kind = this.#oneOf('kind', kinds) as Kind
-    this.#oneOf('layout', layouts)
+    this.#layout = this.#oneOf('layout', layouts)
+    this.#all.className = `all ${this.#layout}`
+    const isReader = this.#layout === 'reader'
     const isStage = !!this.closest('ubc-stage')
     this.#states[isStage ? 'add' : 'delete']('stage')
     const table = this.querySelector('table')
@@ -227,7 +258,8 @@ export class UbcPlot extends UbcElement {
     if (isWrong) this.warn('has a min that is not less than its max. The values set the ends.')
     const bins = this.#number('bins')
     const unit = this.#own('unit')?.theirs ?? ''
-    const [x, y] = this.#labels(kind, series, table && !this.#isSet ? headsOf(table) : [])
+    const heads = table && !this.#isSet ? headsOf(table) : []
+    const [x, y] = this.#labels(kind, series, heads)
     this.#options = { kind, isTukey, unit, x, y, bins, ...(!isWrong && { min, max }) }
 
     const caption = table?.caption
@@ -245,7 +277,15 @@ export class UbcPlot extends UbcElement {
     this.#none.hidden = !isEmpty
     this.#details.hidden = isStage || cannotRead
     this.#details.style.visibility = isEmpty ? 'hidden' : '' // its room stays, so the first data does not move the page
-    this.#key.replaceChildren(...(isPlot && series.length > 1 ? series.map((each, i) => {
+    for (const part of [this.#reader.read, this.#reader.slide]) {
+      part.hidden = !isReader || cannotRead
+      part.style.visibility = isEmpty ? 'hidden' : ''
+    }
+    // The x axis of a box has its values, so the heading of its groups is another one.
+    const place = across ? series[0]?.five && heads[0]?.name && nameOf(heads[0]) : x
+    if (isReader && !isEmpty) this.#reader.update(p!, this.#options, [place || (across ? 'Group' : 'Place')], `700 16px ${getComputedStyle(this).fontFamily}`)
+    // In the reader, the names of the lines are with their values.
+    this.#key.replaceChildren(...(isPlot && series.length > 1 && !(isReader && kind === 'line') ? series.map((each, i) => {
       const [item, name] = [document.createElement('li'), document.createElement('bdi')]
       const svg = add(item, 'svg', { viewBox: '0 0 34 16', class: `${kind === 'scatter' ? 'clear ' : ''}s${(i % 4) + 1}`, 'aria-hidden': 'true' })
       if (kind === 'line') addLine(svg, i, 'M0 8H34', 14)
@@ -268,7 +308,7 @@ export class UbcPlot extends UbcElement {
     if (this.#numbers.parentElement !== home) home.append(this.#numbers)
     this.#paint()
 
-    const size = JSON.stringify([kind, cannotRead, isEmpty, this.#caption.textContent, plain(below), plain(above), series.map(({ name }) => name)])
+    const size = JSON.stringify([kind, this.#layout, cannotRead, isEmpty, this.#caption.textContent, plain(below), plain(above), series.map(({ name }) => name)])
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
   }
@@ -333,10 +373,11 @@ export class UbcPlot extends UbcElement {
     const em = parseFloat(look.fontSize)
     const { series } = p
     // On a stage this does not depend on the size of the words, or the key would come and go while the stage fits them.
-    const ends = this.#options.kind === 'line' && series.length > 1 && series.length < 5 && width > (this.matches(':state(stage)') ? 600 : em * 37)
+    const isReader = this.#layout === 'reader'
+    const ends = !isReader && this.#options.kind === 'line' && series.length > 1 && series.length < 5 && width > (this.matches(':state(stage)') ? 600 : em * 37)
       && series.every(({ name }) => widthOf(name, `700 ${em}px ${look.fontFamily}`) < em * 10)
     this.#key.hidden = ends || !this.#key.childElementCount
-    const svg = drawPanel(p, { ...this.#options, width, height, em, ends, font: look.fontFamily, point: parseFloat(look.blockSize) })
+    const svg = drawPanel(p, { ...this.#options, at: isReader ? this.#reader.at : undefined, width, height, em, ends, font: look.fontFamily, point: parseFloat(look.blockSize) })
     svg.ariaLabel = this.#name
     setLanguage(svg, this.#caption.lang)
     this.#picture.prepend(svg)
@@ -374,7 +415,7 @@ export class UbcPlot extends UbcElement {
     const above = (isLine ? top + 6 : clientY) - offsetHeight - 12
     style.left = `${Math.max(6, Math.min(clientWidth - offsetWidth - 6, middle - offsetWidth / 2)) - left}px`
     style.top = `${(isBeside ? Math.max(6, top) : above < 6 ? clientY + 12 : above) - top}px`
-    const rule = isLine && this.#svg!.querySelector('.rule')
+    const rule = isLine && this.#rule()
     if (rule) for (const [name, value] of [['x1', x], ['x2', x], ['visibility', 'visible']]) rule.setAttribute(String(name), String(value))
     document.addEventListener('keydown', this.#leave)
     document.addEventListener('pointerdown', this.#leave)
@@ -385,10 +426,15 @@ export class UbcPlot extends UbcElement {
     if (event instanceof KeyboardEvent ? event.key === 'Escape' : !event.composedPath().includes(this.#picture)) this.#hide()
   }
 
+  /** The upright line that follows the pointer. In the reader it marks the place, and stays. */
+  #rule(): Element | null | undefined {
+    return this.#layout === 'reader' ? null : this.#svg?.querySelector('.rule')
+  }
+
   #hide(): void {
     this.#found = -1
     this.#tip.hidden = true
-    this.#svg?.querySelector('.rule')?.setAttribute('visibility', 'hidden')
+    this.#rule()?.setAttribute('visibility', 'hidden')
     document.removeEventListener('keydown', this.#leave)
     document.removeEventListener('pointerdown', this.#leave)
   }

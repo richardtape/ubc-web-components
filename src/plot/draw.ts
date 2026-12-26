@@ -38,6 +38,13 @@ export const numberWords = (value: number): string => (Math.abs(value) < 1e4 ? S
 const dateWords = (time: number, options: Intl.DateTimeFormatOptions) => new Date(time).toLocaleString('en', { timeZone: 'UTC', ...options })
 export const nameOf = ({ name, lang }: Series): Theirs => ({ theirs: name, lang })
 
+export const valueWriter = (unit = '') => (value: number): string => `${numberWords(value)}${unit && unit !== '%' ? ' ' : ''}${unit}`
+/** The value of a series at an x, in words. Two values there are both in it. */
+export const valueAt = ({ points }: Series, x: number, write: (value: number) => string): string =>
+  points.filter((point) => point.x === x).map(({ y }) => (y === null ? 'no value' : write(y))).join(' and ')
+/** Each point of a scatter, from left to right. */
+export const dotsOf = <S extends Series>(all: S[]) => all.flatMap((series) => series.points.map(({ x, y }) => ({ series, x, y: y! }))).sort((a, b) => a.x - b.x || a.y - b.y)
+
 /** Each x of the points, from left to right. */
 export const xsOf = (p: Plotted): number[] => [...new Set(p.series.flatMap(({ points }) => points.map(({ x }) => x)))].sort((a, b) => a - b)
 
@@ -168,9 +175,9 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   const places: Place[] = []
   svg.places = places
 
-  const valueWords = (value: number) => `${numberWords(value)}${unit ? `${unit === '%' ? '' : ' '}${unit}` : ''}`
+  const valueWords = valueWriter(unit)
   const named = (series: Series): Words => (p.series.length > 1 && series.name ? [nameOf(series), ' '] : [])
-  const off = (i: number) => (at === undefined || at === i ? '' : ' off')
+  const off = (i: number) => (at === undefined ? '' : at === i ? ' on' : ' off')
 
   const top = em * (kind === 'histogram' ? 1.6 : 1)
   const bottom = height - em * 2.1
@@ -283,8 +290,8 @@ export function drawPanel(p: Plotted, o: Options): Picture {
     }
     for (const x of xs) places.push({ x: X(x), reach: Infinity, words: () => [
       { theirs: write(x) }, ': ', ...some.flatMap((series) => {
-        const found = series.points.filter((each) => each.x === x).map(({ y }) => (y === null ? 'no value' : valueWords(y)))
-        return found.length ? [', ', ...named(series), found.join(' and ')] : []
+        const found = valueAt(series, x, valueWords)
+        return found ? [', ', ...named(series), found] : []
       }).slice(1),
     ] })
     if (o.ends) {
@@ -302,9 +309,9 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   }
 
   const area = addArea()
-  const dots = some.flatMap((series) => series.points.map(({ x, y }) => ({ series, x, y: y! }))).filter(({ y }) => isIn(y)).sort((a, b) => a.x - b.x || a.y - b.y)
   const groups = new Map(some.map(({ i }) => [i, add(area, 'g', { class: `clear s${(i % 4) + 1}${off(-1)}` })]))
-  dots.forEach(({ series, x, y }, i) => {
+  dotsOf(some).forEach(({ series, x, y }, i) => {
+    if (!isIn(y)) return
     addMark(groups.get(series.i)!, series.i, X(x), Y(y), r)
     if (i === at) {
       add(svg, 'line', { class: 'rule', x1: X(x), x2: X(x), y1: Y(y), y2: bottom })
