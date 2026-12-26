@@ -15,13 +15,13 @@ app.use('/ui', express.static(assetsDir))
 | Phone, laptop | `ubc-app`; many pages: `layout="side"` |
 | Projector | `ubc-stage` |
 | Counts | `ubc-chart`: `rows` = `[{label, count}]` |
-| What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: newest 8 |
+| What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]` |
 | Records | `ubc-table` around `<table>`. No links in cells: `columns`, `rows` |
 | Saved, failed, empty | `ubc-message kind="saved\|failed\|empty"`. `hidden = true` before a try, then `false` |
-| Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
+| Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"` |
 | Write an answer | `ubc-writing name="…" max="500"` around label and `<textarea>` |
 
-`GUIDE.md`: a section each. `EXTRAS.md`: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`; files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Join code, steps, maths, molecules, diagrams.
+`GUIDE.md`: a section each. `EXTRAS.md`: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Join code, steps, maths, molecules, diagrams.
 
 Phone:
 ```html
@@ -83,9 +83,7 @@ Projector, same head. A script sets `rows`:
   <p slot="aside">Join at <strong>poll.example.ca</strong></p>
 </ubc-stage>
 ```
-To hide cards: `<ubc-cards moderate>`, presenter only.
-
-Colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. It keeps words readable.
+Colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`.
 
 A page that updates itself needs a Pause button (projector: `slot="aside"`).
 
