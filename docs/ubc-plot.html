@@ -60,7 +60,7 @@
 <p>You write an ordinary table, and the element draws it. Without the script, the page shows the table.</p>
 <h2 id="not">When not to use it</h2>
 <ul>
-<li>To show how many people gave each answer, use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>To count words, such as answers or letter grades from A to F, use <a href="ubc-chart.html">ubc-chart</a>.</li>
 <li>When people need the exact numbers, use a table, such as <a href="ubc-table.html">ubc-table</a>. A plot shows a shape, a change or a difference.</li>
 </ul>
 
@@ -120,6 +120,7 @@
 
 <h2 id="kinds">Choose a kind</h2>
 <p>Write <code>kind</code> on <code>ubc-plot</code>. Each kind reads the table in its own way.</p>
+<p>For each kind, write one row of headings, with no merged cells. A cell with <code>rowspan</code> or <code>colspan</code> is a fault. A row with only empty cells is left out.</p>
 <ul>
 <li><a href="#line"><code>line</code></a> is the default. It shows a change, such as a temperature in each month.</li>
 <li><a href="#scatter"><code>scatter</code></a> shows how two numbers go together, such as hours of study and a mark.</li>
@@ -139,9 +140,11 @@
 </table></ubc-table>
 <ul>
 <li>The first column can have words, numbers or dates. Words stay in the order of the rows.</li>
-<li>Write a date as <code>2026-03</code>, <code>2026-03-02</code> or <code>2026-03-02 18:55</code>. The plot leaves out a time zone.</li>
+<li>Write a date as <code>2026-03</code>, <code>2026-03-02</code> or <code>2026-03-02 18:55</code>. The plot shows a time as you write it, and leaves out its zone.</li>
+<li>When most of the column is dates or numbers, another word there is a fault.</li>
 <li>An empty cell is a gap in the line. It is never 0.</li>
 <li>The axis of values does not always start at 0. Write <code>min="0"</code> when it must.</li>
+<li>The axis always holds each value. So <code>min</code> and <code>max</code> can make it longer, and never shorter. The console says when a value is beyond them.</li>
 </ul>
 
 <h3 id="scatter">Scatter</h3>
@@ -244,8 +247,8 @@
 
 
 <h3 id="histogram">Histogram</h3>
-<p>A histogram puts values into bins, such as marks from 40 to 49. The height of a bar is a count. Its axis always starts at 0.</p>
-<p>Here <code>unit</code> says what you count, such as <code>unit="students"</code>. There are two ways to write the table.</p>
+<p>A histogram puts values into bins, such as marks from 40 to 49. The height of a bar is a count. Its axis always starts at 0, and <code>min</code> and <code>max</code> do nothing.</p>
+<p>Here <code>unit</code> says what you count, such as <code>unit="students"</code>. There are two ways to write the table. Use ready bins when you have counts, and each value when you do not.</p>
 <p><strong>Ready bins:</strong> each row is a range, with its counts.</p>
 <ubc-table wide><table>
 <caption>The rows for a histogram, with ready bins</caption>
@@ -258,6 +261,8 @@
 <ul>
 <li>Write two ends in each range, and go from low to high. “40-49” and “80-84 (A-)” are right too.</li>
 <li>A row such as “Under 50” is a fault, because a bar needs two ends. Write “0 to 49”.</li>
+<li>For counts of single numbers, such as how many siblings, write “0-0”, “1-1” and “2-2” in <code>&lt;th scope="row"&gt;</code>. With only “0”, “1” and “2”, it is a fault.</li>
+<li>Counts of words, such as letter grades, go in <a href="ubc-chart.html">ubc-chart</a>. Here the plot would read them as values.</li>
 <li>Bins of different widths show counts, not density. A wide bin then looks too important, so make all bins the same width.</li>
 </ul>
 <p><strong>Each value:</strong> each column is a group, and the element makes the bins.</p>
@@ -270,15 +275,15 @@
 </tbody>
 </table></ubc-table>
 <ul>
-<li>A value on an edge is in the bin that starts there. So 50 is in “50 to under 60”.</li>
-<li>The last bin has both of its edges.</li>
-<li><code>bins="8"</code> makes eight equal bins, from the lowest value to the highest. Without it, the edges are round numbers.</li>
+<li><strong>A few whole numbers</strong> have a bar each, also a number that nobody has. It is so when the highest is less than 20 above the lowest. The faces of a die have six bars.</li>
+<li><strong>All other values</strong> go into bins with edges. A value on an edge is in the bin that starts there. So 50 is in “50 to under 60”. The last bin has both of its edges.</li>
+<li><code>bins="8"</code> makes eight equal bins, from the lowest value to the highest, also for whole numbers. Without it, the edges are round numbers.</li>
 <li>A row can start with a name in <code>&lt;th scope="row"&gt;</code>. A name with a range in it, such as “Lab 2 (10-11)”, reads as a bin.</li>
 </ul>
 <p>All groups together make one set of bars. To compare the groups, use <code>layout="panels"</code>.</p>
 <section class="example">
-<h3>The marks of two sections</h3>
-<div class="live wide"><iframe src="examples/plot/histogram.html" title="Example: The marks of two sections" loading="lazy"></iframe></div>
+<h3>The marks of two sections, in bins with edges</h3>
+<div class="live wide"><iframe src="examples/plot/histogram.html" title="Example: The marks of two sections, in bins with edges" loading="lazy"></iframe></div>
 <p class="alone"><a href="examples/plot/histogram.html">Open this example alone</a></p>
 <details>
 <summary>Show the code</summary>
@@ -307,6 +312,71 @@
           &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;70 to 79&lt;/th&gt;&lt;td&gt;22&lt;/td&gt;&lt;td&gt;11&lt;/td&gt;&lt;/tr&gt;
           &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;80 to 89&lt;/th&gt;&lt;td&gt;12&lt;/td&gt;&lt;td&gt;8&lt;/td&gt;&lt;/tr&gt;
           &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;90 to 100&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The rolls of a die, with a bar for each number</h3>
+<div class="live wide"><iframe src="examples/plot/dice.html" title="Example: The rolls of a die, with a bar for each number" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/dice.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>dice.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy dice.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Each face of the die came up about five times, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Each face of the die came up about five times&lt;/h1&gt;
+    &lt;ubc-plot kind=&quot;histogram&quot; unit=&quot;rolls&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;30 rolls of one die in class. Made-up data.&lt;/caption&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Face&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
         &lt;/tbody&gt;
       &lt;/table&gt;
     &lt;/ubc-plot&gt;
@@ -348,8 +418,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>box.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy box.html" hidden>Copy</button></figcaption>
-<pre><code id="code-4">&lt;!doctype html&gt;
+<figcaption><span>box.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy box.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -406,8 +476,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>reader.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy reader.html" hidden>Copy</button></figcaption>
-<pre><code id="code-5">&lt;!doctype html&gt;
+<figcaption><span>reader.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy reader.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -453,8 +523,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>panels.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy panels.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>panels.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy panels.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -502,7 +572,7 @@
 
 <h2 id="wrong">When a number is wrong</h2>
 <ul>
-<li>A wrong table shows as a table, with no picture. The console says in which row the fault is.</li>
+<li>A wrong table shows as a table, with no picture. The console says what the fault is, and most times in which row.</li>
 <li>With wrong <code>data</code>, the last good plot stays. The console says where the first wrong value is. It says so only one time for each plot.</li>
 <li>“1,000” is a thousand. “1,5” is a fault, because it can mean two numbers. Write “1.5”.</li>
 <li>With nothing to draw, the plot says “No data yet”.</li>
@@ -520,6 +590,7 @@
 <h3 id="live">Live values</h3>
 <p>Set all of the data again each time. The marks move to their new places in a fifth of a second. For a person who asks for less motion, they are there at once.</p>
 <ul>
+<li>Send local time, such as <code>2026-03-02 18:55</code>. The plot shows a time as it is written. <code>toISOString()</code> writes UTC, so the hours would be wrong.</li>
 <li>With more than one series, the first data can add a key above the picture. The page below then moves down by a line.</li>
 <li>In <code>reader</code>, the slider keeps its place when new data comes. If that place is gone, it goes to the nearest one.</li>
 <li>Add a Pause button when the plot changes by itself. The example has one.</li>
@@ -532,8 +603,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>live.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy live.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
+<figcaption><span>live.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy live.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -557,8 +628,8 @@
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy live.js" hidden>Copy</button></figcaption>
-<pre><code id="code-8">// Shows new values as they arrive. Give the plot all of its data each time.
+<figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy live.js" hidden>Copy</button></figcaption>
+<pre><code id="code-9">// Shows new values as they arrive. Give the plot all of its data each time.
 const plot = document.querySelector('ubc-plot')
 const pause = document.querySelector('#pause')
 const air = []
@@ -598,8 +669,8 @@ pause.addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
-<pre><code id="code-9">&lt;!doctype html&gt;
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -626,8 +697,8 @@ pause.addEventListener('click', () =&gt; {
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>projector.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy projector.js" hidden>Copy</button></figcaption>
-<pre><code id="code-10">// Shows the answers of a class as they arrive. Give the plot all of its data each time, and it moves to the new values.
+<figcaption><span>projector.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy projector.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">// Shows the answers of a class as they arrive. Give the plot all of its data each time, and it moves to the new values.
 const plot = document.querySelector('ubc-plot')
 
 // This example makes up its answers. In your app they come from the server:
@@ -664,7 +735,7 @@ more()</code></pre>
 <ul>
 <li>A pointer or a tap on the picture shows the values that are near. Escape hides them.</li>
 <li>With a keyboard, “The numbers” opens the table. In <code>reader</code>, the arrow keys move the slider from place to place.</li>
-<li>For a screen reader, the picture has a name and no values. The table has the values. For a histogram or a box, it also has the counts or the five numbers.</li>
+<li>For a screen reader, the picture has a name and no values. The table has the values. For a histogram or a box, the element adds the counts or the five numbers. With <code>data</code> from a script, the table has only those.</li>
 <li>The slider says its place in words, such as “Jul: Vancouver 18 °C, Halifax 19 °C, Winnipeg 20 °C”.</li>
 </ul>
 <h3 id="tested">What we tested, and what not</h3>
@@ -681,7 +752,7 @@ more()</code></pre>
 <p>A line, scatter, histogram or box plot. It always has its numbers as a table, under &quot;The numbers&quot;.</p>
 <p>Put a table in it, or give it <code>data</code>. Do not do both: the plot does not read the rows of its table after the app sets <code>data</code>. The caption of the table is the name of the picture, also with <code>data</code>.</p>
 <p>Before there is data, it keeps the room of the picture and of &quot;The numbers&quot;. The first data can still add a key, the words of an axis from a heading, or room for many groups. Give <code>x-label</code>, <code>y-label</code> and <code>unit</code> to have those words from the start.</p>
-<p>A quartile is between two values, by linear interpolation, as in <code>QUARTILE.INC</code> of Excel. A bin has its lower edge and not its upper one, and the last bin has both.</p>
+<p>A quartile is between two values, by linear interpolation, as in <code>QUARTILE.INC</code> of Excel. A bin has its lower edge and not its upper one, and the last bin has both. A bar for one whole number has that number only.</p>
 
 <h2 id="reference">Reference</h2>
 <h3 id="attributes">Settings</h3>
@@ -694,9 +765,9 @@ more()</code></pre>
 <tr><th scope="row"><code>x-label</code>, in a script <code>xLabel</code></th><td><code>string</code></td><td>The words below the x axis. The default is the heading of the first column, when it says that.</td></tr>
 <tr><th scope="row"><code>y-label</code>, in a script <code>yLabel</code></th><td><code>string</code></td><td>The words above the y axis. The default is the heading of the only column of values.</td></tr>
 <tr><th scope="row"><code>unit</code></th><td><code>string</code></td><td>The unit of the values, such as &quot;°C&quot;. In a histogram it is what is counted, such as &quot;students&quot;.</td></tr>
-<tr><th scope="row"><code>min</code></th><td><code>number</code></td><td>The low end of the axis of values. A histogram always starts at 0.</td></tr>
-<tr><th scope="row"><code>max</code></th><td><code>number</code></td><td>The high end of the axis of values.</td></tr>
-<tr><th scope="row"><code>bins</code></th><td><code>number</code></td><td>How many bins a histogram has, from 1 to 100. The default follows the number of values.</td></tr>
+<tr><th scope="row"><code>min</code></th><td><code>number</code></td><td>The low end of the axis of values. The axis always holds each value, so it can start lower. On a histogram it does nothing: that always starts at 0.</td></tr>
+<tr><th scope="row"><code>max</code></th><td><code>number</code></td><td>The high end of the axis of values. The axis always holds each value, so it can end higher. On a histogram it does nothing.</td></tr>
+<tr><th scope="row"><code>bins</code></th><td><code>number</code></td><td>How many bins a histogram has, from 1 to 100. Without it, whole numbers with less than 20 from the lowest to the highest have a bar for each number. For all else, the default follows the number of values.</td></tr>
 <tr><th scope="row"><code>whiskers</code></th><td><code>&quot;all&quot; | &quot;1.5&quot;</code></td><td>Where the whiskers of a box end. &quot;all&quot; is the default: at the lowest and the highest value. With &quot;1.5&quot; they end within 1.5 times the length of the box, and each value beyond is a point.</td></tr>
 </tbody>
 </table></ubc-table>

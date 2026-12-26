@@ -3621,7 +3621,7 @@
           "customElement": true,
           "name": "UbcPlot",
           "tagName": "ubc-plot",
-          "description": "A line, scatter, histogram or box plot. It always has its numbers as a table, under \"The numbers\".\n\nPut a table in it, or give it `data`. Do not do both: the plot does not read the rows of its table after the app sets `data`.\nThe caption of the table is the name of the picture, also with `data`.\n\nBefore there is data, it keeps the room of the picture and of \"The numbers\". The first data can still add a key, the words of an axis\nfrom a heading, or room for many groups. Give `x-label`, `y-label` and `unit` to have those words from the start.\n\nA quartile is between two values, by linear interpolation, as in `QUARTILE.INC` of Excel. A bin has its lower edge and not\nits upper one, and the last bin has both.",
+          "description": "A line, scatter, histogram or box plot. It always has its numbers as a table, under \"The numbers\".\n\nPut a table in it, or give it `data`. Do not do both: the plot does not read the rows of its table after the app sets `data`.\nThe caption of the table is the name of the picture, also with `data`.\n\nBefore there is data, it keeps the room of the picture and of \"The numbers\". The first data can still add a key, the words of an axis\nfrom a heading, or room for many groups. Give `x-label`, `y-label` and `unit` to have those words from the start.\n\nA quartile is between two values, by linear interpolation, as in `QUARTILE.INC` of Excel. A bin has its lower edge and not\nits upper one, and the last bin has both. A bar for one whole number has that number only.",
           "attributes": [
             {
               "name": "kind",
@@ -3668,7 +3668,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "The low end of the axis of values. A histogram always starts at 0.",
+              "description": "The low end of the axis of values. The axis always holds each value, so it can start lower. On a histogram it does nothing: that always starts at 0.",
               "fieldName": "min"
             },
             {
@@ -3676,7 +3676,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "The high end of the axis of values.",
+              "description": "The high end of the axis of values. The axis always holds each value, so it can end higher. On a histogram it does nothing.",
               "fieldName": "max"
             },
             {
@@ -3684,7 +3684,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "How many bins a histogram has, from 1 to 100. The default follows the number of values.",
+              "description": "How many bins a histogram has, from 1 to 100. Without it, whole numbers with less than 20 from the lowest to the highest have a bar for each number. For all else, the default follows the number of values.",
               "fieldName": "bins"
             },
             {
@@ -3749,7 +3749,7 @@
               "type": {
                 "text": "number | null"
               },
-              "description": "The low end of the axis of values. A histogram always starts at 0."
+              "description": "The low end of the axis of values. The axis always holds each value, so it can start lower. On a histogram it does nothing: that always starts at 0."
             },
             {
               "kind": "field",
@@ -3758,7 +3758,7 @@
               "type": {
                 "text": "number | null"
               },
-              "description": "The high end of the axis of values."
+              "description": "The high end of the axis of values. The axis always holds each value, so it can end higher. On a histogram it does nothing."
             },
             {
               "kind": "field",
@@ -3767,7 +3767,7 @@
               "type": {
                 "text": "number | null"
               },
-              "description": "How many bins a histogram has, from 1 to 100. The default follows the number of values."
+              "description": "How many bins a histogram has, from 1 to 100. Without it, whole numbers with less than 20 from the lowest to the highest have a bar for each number. For all else, the default follows the number of values."
             },
             {
               "kind": "field",
