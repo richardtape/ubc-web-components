@@ -3,11 +3,14 @@
 import { createHash } from 'node:crypto'
 
 /** Says no to a request for a socket. */
-export const refuse = (line, status, words) => line.end(`HTTP/1.1 ${status} ${words}\r\nconnection: close\r\ncontent-length: 0\r\n\r\n`)
+export function refuse(line, status, words) {
+  line.end(`HTTP/1.1 ${status} ${words}\r\nconnection: close\r\ncontent-length: 0\r\n\r\n`)
+  setTimeout(() => line.destroy(), 1000).unref() // one that never closes its side
+}
 
 /**
  * Takes the request, and calls `heard` with each message: a Buffer for sound, a string for text.
- * It gives back `send` and `close`. A message with more than `most` bytes ends the socket. `gone` runs once, at each end.
+ * It gives back `send` and `close`. `heard` must not throw. A message with more than `most` bytes ends the socket. `gone` runs once, at each end.
  */
 export function accept(request, line, { most, heard, gone }) {
   const key = request.headers['sec-websocket-key']
@@ -54,6 +57,7 @@ export function accept(request, line, { most, heard, gone }) {
     }
   })
   line.on('error', () => line.destroy()) // the person is gone
+  line.on('end', () => line.destroy()) // the same, with no last message
   line.on('close', () => {
     isOver = true
     gone()

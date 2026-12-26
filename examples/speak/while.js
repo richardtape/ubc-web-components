@@ -4,8 +4,9 @@ async function* listen({ pieces, signal }) {
   const answers = new ReadableStream({
     start(list) {
       const lost = () => {
-        list.error(new Error('the connection is lost'))
+        socket.onclose = null // this is the end of it
         socket.close()
+        list.error(new Error('the connection is lost'))
       }
       socket.onmessage = ({ data }) => list.enqueue(JSON.parse(data))
       socket.onclose = ({ code }) => (code === 1000 ? list.close() : lost()) // your server closes with 1000 after the last words

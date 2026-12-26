@@ -1,6 +1,7 @@
 // The rules of examples/speak/server.js, and both ways to get words, from a pretend microphone to the box.
 import { spawn, type ChildProcess } from 'node:child_process'
-import { connect } from 'node:net'
+import { readFileSync } from 'node:fs'
+import { connect, type Socket } from 'node:net'
 import { expect, test } from '@playwright/test'
 import { listen } from './pages.ts'
 
@@ -60,6 +61,43 @@ test.describe('the server', () => {
   })
 })
 
+test('a service that fails, and a line that is lost, stop nobody: the next recording works', async ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'it is the same for each browser')
+  const folder = `${process.cwd()}/examples/speak`
+  const code = readFileSync(`${folder}/server.js`, 'utf8').replace("'./socket.js'", `'${folder}/socket.js'`).replace('import.meta.dirname', `'${folder}'`)
+    .replace('hear(piece) {', "hear(piece) {\n      if (piece.length === 2) throw new Error('the service is full')\n      signal.addEventListener('abort', () => console.log('let go'), { once: true })")
+  const other = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'ignore'] })
+  try {
+    let said = ''
+    other.stdout.on('data', (line) => { said += line })
+    await expect.poll(() => said).toContain('http')
+    const at = said.trim().replace('localhost', '127.0.0.1')
+    const cookie = (await fetch(at)).headers.get('set-cookie')!.split(';')[0]!
+    /** A socket that sends one piece of this many bytes, as a browser does. */
+    const say = (bytes: number) => new Promise<{ line: string; socket: Socket }>((done) => {
+      const { host, port, origin } = new URL(at)
+      const socket = connect(Number(port), '127.0.0.1', () => socket.write(
+        `GET /words HTTP/1.1\r\nHost: ${host}\r\nOrigin: ${origin}\r\nCookie: ${cookie}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`))
+      socket.on('error', () => {})
+      socket.once('data', (data) => {
+        socket.write(Buffer.from([0x82, 0x80 | bytes, 0, 0, 0, 0, ...Array<number>(bytes).fill(0)]))
+        done({ line: String(data).split('\r\n')[0]!, socket })
+      })
+    })
+    const failed = await say(2)
+    expect(failed.line).toContain('101')
+    await new Promise((done) => { failed.socket.once('close', done) })
+    expect((await fetch(at)).status, 'the server still runs').toBe(200)
+
+    const silent = await say(4) // the phone changed its network: this line never ends by itself
+    const next = await say(4)
+    expect(next.line).toContain('101')
+    await expect.poll(() => said, 'the service hears that nobody waits').toContain('let go')
+    silent.socket.destroy()
+    next.socket.destroy()
+  } finally { other.kill() }
+})
+
 for (const [path, name] of [['/after', 'after the stop'], ['/while', 'while the person speaks']] as const) test(`a person speaks, and the words of the server come ${name}`, async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'its test browser has no microphone')
   const said = listen(page)
@@ -72,6 +110,12 @@ for (const [path, name] of [['/after', 'after the stop'], ['/while', 'while the 
   await page.getByRole('button', { name: 'Stop, and use the words' }).click()
   await expect(page.locator('ubc-writing > [slot="below"]')).toContainText('Check the words')
   await expect(page.locator('textarea')).toHaveValue(path === '/while' ? /We got [1-9][\d.]* seconds of sound\.$/ : /We got [1-9]\d* KB of sound\.$/)
+  if (path === '/while') { // a drop is no fault
+    await page.locator('ubc-speak').getByRole('button', { name: 'Speak' }).click()
+    await expect(page.locator('ubc-writing > [slot="below"]')).toContainText('Listening')
+    await expect(page.locator('textarea')).toHaveValue(/sound\. These words/)
+    await page.getByRole('button', { name: 'Stop, and drop what I said' }).click()
+  }
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByText('There is no AI here.')).toBeVisible()
   expect(said.filter((each) => !each.includes('execution of microtasks'))).toEqual([]) // Firefox says that about its own order

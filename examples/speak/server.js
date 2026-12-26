@@ -16,12 +16,17 @@ async function writeDown(sound, signal) {
   return { text: `These words are made up. We got ${Math.ceil(sound.size / 1000)} KB of sound.`, unsure: ['made up'] }
 }
 
-/** While the person speaks: call `hear` with each piece, and `end` after the last one. `say` sends the whole text until now to the page. */
-function writeDownLive(say) {
+/**
+ * While the person speaks: this server calls `hear` with each piece, and `end` after the last one. `say` sends the whole text until now to the page.
+ * `signal` aborts when nobody waits any more: the person dropped the sound or left, or the line is lost. Close your line to the service then.
+ * When something here throws, the person can try again.
+ */
+function writeDownLive(say, signal) {
   const made = 'These words are made up. They come while you speak, and they stop before you do.'.split(' ')
   let seconds = 0
   return {
     hear(piece) {
+      if (signal.aborted) return
       const before = Math.floor(seconds * 3)
       seconds += piece.length / 2 / 24_000 // 16-bit, one channel, 24,000 a second
       const now = Math.floor(seconds * 3)
@@ -37,7 +42,7 @@ function writeDownLive(say) {
 // ---- The rules
 
 /** The most bytes of a recording. Five minutes are about 5 MB. */
-const most = 20_000_000
+const most = 10_000_000
 /** The longest socket: the five minutes of the element, and one more. */
 const longest = 6 * 60_000
 /** The most recordings of a person in ten minutes. Each one can cost money. */
@@ -108,14 +113,16 @@ const server = createServer(async (request, response) => {
       return reply.end()
     }
     answer(404)
-  } catch {
+  } catch (error) {
+    console.error('A request failed:', error) // never write the sound or the words in a log
     if (response.headersSent) response.destroy()
     else answer(500)
   }
 })
 
 // While the person speaks. A page of any site can open a socket, and the browser sends the cookie too. So look at `origin`.
-const open = new Set()
+// A proxy before this server must keep the header Host, and pass Upgrade on.
+const open = new Map()
 server.on('upgrade', (request, line) => {
   line.on('error', () => line.destroy())
   const { origin, host } = request.headers
@@ -123,23 +130,42 @@ server.on('upgrade', (request, line) => {
   if (request.url !== '/words' || !request.headers['sec-websocket-key']) return refuse(line, 404, 'Not Found')
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== host) return refuse(line, 403, 'Forbidden')
   if (!person) return refuse(line, 401, 'Unauthorized')
-  if (open.has(person) || !mayAsk(person)) return refuse(line, 429, 'Too Many Requests')
-  open.add(person)
+  if (!mayAsk(person)) return refuse(line, 429, 'Too Many Requests')
+  // A person has one line. When a phone goes from wifi to its mobile network, the old one can stay for minutes, and nobody is there.
+  open.get(person)?.close(1008)
+
+  const left = new AbortController()
+  let words
+  /** One recording fails, and the others go on. Without this, an error here stops the whole server. */
+  const fail = (error) => {
+    console.error('The words did not come:', error)
+    socket.close(1011)
+  }
   const end = setTimeout(() => socket.close(1008), longest)
   const socket = accept(request, line, {
     most: 10_000, // a piece has 4,800 bytes
     async heard(message) {
-      if (typeof message !== 'string') return words.hear(message)
-      if (message !== 'end') return
-      await words.end()
-      socket.close()
+      try {
+        if (typeof message !== 'string') return await words.hear(message)
+        if (message !== 'end') return
+        await words.end()
+        socket.close()
+      } catch (error) {
+        fail(error)
+      }
     },
     gone() {
       clearTimeout(end)
-      open.delete(person)
+      left.abort()
+      if (open.get(person) === socket) open.delete(person)
     },
   })
-  const words = writeDownLive(socket.send)
+  open.set(person, socket)
+  try {
+    words = writeDownLive(socket.send, left.signal)
+  } catch (error) {
+    fail(error)
+  }
 })
 
 // Only this computer can open it. Your proxy gives the app to the others, with https: without it, a browser gives no microphone.
