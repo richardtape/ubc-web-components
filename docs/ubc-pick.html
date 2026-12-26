@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-pick, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="question-server.html">A quiz and its server</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-menu.html">ubc-menu</a></li>
+<li><a href="ubc-pick.html">ubc-pick</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-question.html">ubc-question</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-pick</h1>
+<p class="lead">A person chooses one or several from a long list, such as people, courses or learning objectives.</p>
+<h2 id="not">When to take it, and when not</h2>
+<ul>
+<li>Take it for a long list, up to about 300 choices.</li>
+<li>For up to about 10 choices, use <a href="ubc-choice.html">ubc-choice</a>. A person sees them all at once there.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>Learning objectives, in groups by week</h3>
+<div class="live wide"><iframe src="examples/pick/smallest.html" title="Example: Learning objectives, in groups by week" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/pick/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Learning objectives, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Week 6 activity&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/activities/6&quot;&gt;
+      &lt;ubc-pick name=&quot;objective&quot; max=&quot;5&quot; required unit=&quot;objectives&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Learning objectives of this activity&lt;/legend&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 1. Energy&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-1&quot;&gt; Balance the energy that Earth takes in and gives out&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-2&quot; checked&gt; Explain the greenhouse effect&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-3&quot;&gt; Read a diagram of energy flows&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-4&quot;&gt; Define radiative forcing&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-5&quot;&gt; Calculate the temperature of a planet without air&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 2. Water and ice&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-1&quot;&gt; Describe the water cycle&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-2&quot;&gt; Explain how ice cores record past air&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-3&quot;&gt; Compare sea ice with ice on land&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-4&quot;&gt; Explain why ice reflects sunlight&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-5&quot;&gt; Say how clouds can warm and cool&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 3. Oceans&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-1&quot;&gt; Trace the currents that carry heat&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-2&quot;&gt; Explain why sea level rises&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-3&quot;&gt; Describe ocean acidification&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-4&quot;&gt; Compare El Niño with La Niña&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-5&quot;&gt; Read a depth profile&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 4. Carbon&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-1&quot;&gt; Follow carbon between air, land and sea&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-2&quot; checked&gt; Read the Mauna Loa record&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-3&quot;&gt; Compare natural and human sources of carbon&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-4&quot;&gt; Estimate the carbon in a forest&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-5&quot;&gt; Explain what a carbon budget is&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 5. Cities&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w5-1&quot;&gt; Explain why cities stay warm at night&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w5-2&quot;&gt; Measure how much sunlight a surface reflects&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w5-3&quot;&gt; Compare ways to cool a street&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w5-4&quot;&gt; Map heat in a neighbourhood&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 6. Models&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-1&quot;&gt; Say what a climate model can and cannot do&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-2&quot;&gt; Compare scenarios of emissions&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-3&quot;&gt; Read a range of uncertainty&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-4&quot; checked&gt; Explain a feedback&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-5&quot;&gt; Tell weather from climate&lt;/label&gt;
+          &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-pick&gt;
+      &lt;button&gt;Save the activity&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<h2 id="boxes">The boxes stay yours</h2>
+<ul>
+<li>The choices are ordinary checkboxes or radio buttons in your form. The form posts them, with the script and without it.</li>
+<li>Your app can add, remove, tick or close a box at any time. The element shows it.</li>
+<li>When two choices have the same words, write <code>&lt;small&gt;</code> in each label, such as an email address. The list of what is chosen shows it too.</li>
+</ul>
+<h2 id="most">At most so many</h2>
+<p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
+<p>Your server checks the limit too, because a person can send a form without the script.</p>
+<h2 id="moves">The page moves once</h2>
+<p>Before the script comes, the page shows the whole list. Then the element shows what is chosen first, so the page below can move.</p>
+
+<h2 id="how">How it works</h2>
+<p>Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary checkboxes or radio buttons in your form, as in <code>ubc-choice</code>. Radio buttons mean one, and checkboxes mean several.</p>
+<p>Put a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around each group, inside the first one. When two choices have the same words, tell them apart with <code>&lt;small&gt;</code> in the label.</p>
+<p><strong>At most so many.</strong> At <code>max</code>, the element closes the other boxes, and words say why. This is not as in <code>ubc-choice</code>, which closes nothing. The closed boxes have <code>aria-disabled</code>, and never <code>disabled</code>, so a person can still reach them. Write <code>disabled</code> yourself for a choice that nobody can take. Your server checks the limit too.</p>
+<p>The page can move when the script comes, because the element shows the list in another way.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.required = true</code>. The value <code>null</code> removes it. For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.</td></tr>
+<tr><th scope="row"><code>layout</code></th><td><code>&quot;sheet&quot; | &quot;list&quot; | &quot;field&quot;</code></td><td>How the list shows. The default is <code>sheet</code>.</td></tr>
+<tr><th scope="row"><code>max</code></th><td><code>number</code></td><td>The most choices that a person can make, with checkboxes.</td></tr>
+<tr><th scope="row"><code>required</code></th><td><code>boolean</code></td><td>The form needs at least one choice.</td></tr>
+<tr><th scope="row"><code>unit</code></th><td><code>string</code></td><td>What the choices are, in the plural, such as <code>objectives</code>. The default is &quot;choices&quot;.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="methods">Methods</h3>
+<ubc-table><table aria-labelledby="methods">
+<thead><tr><th scope="col">Name</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>choices()</code></th><td><p>All the choices, as they are in the page now: <code>{ input, label, group, note }</code>.</p>
+</td></tr>
+<tr><th scope="row"><code>chosen()</code></th><td><p>What is chosen now, in the order in which the person chose.</p>
+</td></tr>
+<tr><th scope="row"><code>set()</code></th><td><p>Chooses this input, or takes it away. The input sends <code>input</code> and <code>change</code>. It returns false when it is closed, or at the most.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>A fieldset with a legend, and one <code>&lt;label&gt;&lt;input&gt; words&lt;/label&gt;</code> for each choice.</td></tr>
+<tr><th scope="row"><code>error</code></th><td>The element puts its own error here, so that it is always in sight. Your app writes nothing here.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 to h6.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 to h6.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-l</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

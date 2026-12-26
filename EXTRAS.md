@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-pick`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -88,6 +88,30 @@ Order, match, blanks, or a number with its unit. Do not use it to choose from yo
 - Formulas, pictures: data-name="Graph A" on `<li>`. Partners: also `<ul>` with data-partners, `<li>` with data-value="2" (the option's).
 - Never put the right answer in the page or an id. The server shuffles, checks, marks. readNumber reads numbers.
 - Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
+
+## ubc-pick
+Chooses one or several from a long list. Do not use it for up to 10 choices: use `ubc-choice`.
+
+```html
+<ubc-pick name="objective" max="5" required unit="objectives">
+<fieldset>
+<legend>Learning objectives of this activity</legend>
+<fieldset>
+<legend>Week 1. Energy</legend>
+<label><input type="checkbox" name="objective" value="w1-1"> Balance the energy that Earth takes in and gives out</label>
+
+<label><input type="checkbox" name="objective" value="w6-5"> Tell weather from climate</label>
+</fieldset>
+</fieldset>
+</ubc-pick>
+```
+
+- Radio buttons mean one. A group is a `<fieldset>` with a `<legend>`.
+- `name`: of each input. `unit`: the choices, in the plural.
+- `layout`: "sheet", "list" or "field".
+- `max`: then the other boxes close. The server checks it too. `required`: at least one. The message has `slot="error"`.
+- The same words twice: add `<small>` in the label.
+- Script: `choices()`, `chosen()`, `set(input, true)`. The input sends a change event.
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.

@@ -1077,6 +1077,27 @@ An element sets these values for the elements inside it. Read them, and do not s
   .ubc-error { margin-block: 0 0.75rem; color: var(--ubc-color-bad); font-weight: 700 }
   ubc-writing > .ubc-error { margin-block-end: var(--ubc-space-1) }
 
+  /* ubc-pick. Its boxes belong to the page, so their look is here, and it is the same when the script did not load. */
+  ubc-pick { display: block; margin-block-end: var(--ubc-space-4); scroll-margin-block-start: var(--ubc-space-3) }
+  ubc-pick fieldset { margin: 0 }
+  ubc-pick fieldset fieldset { margin-block-end: var(--ubc-space-3) }
+  ubc-pick legend { font-weight: 800 }
+  ubc-pick > fieldset > legend { margin-block-end: 0.75rem; font-size: var(--ubc-text-l); line-height: 1.25 }
+  ubc-pick label:has(> input:is([type="radio"], [type="checkbox"])) {
+    display: block; /* not flex: that would split "CO₂" where its tag begins */
+    position: relative;
+    min-block-size: 2.75rem;
+    padding-block: 0.6875rem;
+    padding-inline: 2.25rem 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  ubc-pick label > input:is([type="radio"], [type="checkbox"]) { position: absolute; inset-block-start: 0.625rem; inset-inline-start: 0 }
+  ubc-pick label:has(> input:disabled) { color: var(--ubc-color-muted); cursor: not-allowed }
+  ubc-pick label > input:disabled { opacity: 1; border-style: dashed }
+  ubc-pick label > small { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
+  ubc-pick > .ubc-error { margin-block: 0.5rem }
+  ubc-pick:has(> .ubc-error) input:not(:checked) { border-color: var(--ubc-color-bad) }
   ubc-choice label:has(> input:is([type="radio"], [type="checkbox"])) {
     display: block; /* not flex: that would split "CO₂" where its tag begins */
     position: relative;

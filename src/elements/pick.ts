@@ -1,0 +1,379 @@
+import { makeVoice } from '../announce.ts'
+import { UbcAnswer, setProblem } from '../answer.ts'
+import { drawEach, setText, type Setting } from '../base.ts'
+import { languageOf, setLanguage, setWords, type Words } from '../language.ts'
+import * as plain from '../pick/plain.ts'
+import { quietButton } from '../quiet.ts'
+import { addSheet } from '../sheet.ts'
+
+/** One box of the page, and its words. `note` is the `<small>` in its label, and `group` is the legend of its group. */
+export type Choice = {
+  input: HTMLInputElement
+  label: string
+  group: string
+  note: string
+}
+
+/** What a layout gets. The element made these parts and keeps their words right. The layout puts each one in a place, once. */
+export type Parts = {
+  host: UbcPick
+  /** The layout puts its own parts here when it starts. */
+  root: ShadowRoot
+  /** The words of the legend. The legend itself stays in the page, for a screen reader. */
+  title: HTMLElement
+  /** The place of the error. It must be in sight always, so never in a closed dialog. */
+  error: HTMLElement
+  /** What is chosen, with a Remove button for each. */
+  chosen: HTMLElement
+  /** The real boxes of the page show here. */
+  slot: HTMLSlotElement
+  /** What a screen reader says. A modal dialog silences all that is outside, so the layout moves it in, and out again. */
+  region: HTMLElement
+  /** Makes a part with the words of the limit. A layout can have more than one. */
+  limit(): HTMLElement
+  /** Says our words, after what a screen reader says now. */
+  say(words: () => Words): void
+}
+export type Layout = (parts: Parts) => {
+  /** The control that gets the focus on an error, or when the last chosen one goes. It must be in sight. */
+  readonly control: HTMLElement | undefined
+  /** Something is chosen or removed, or the app changed the boxes. Write only what is new. */
+  changed?(): void
+  /** Another layout comes, or the element leaves the page. The element takes the parts away itself. */
+  stop?(): void
+}
+
+/** `styles` are for the shadow root, and `pageStyles` for the boxes, which stay in the page. */
+const layouts: Record<string, { layout: Layout; styles: string; pageStyles?: string }> = {
+  sheet: plain,
+  list: plain,
+  field: plain,
+}
+const all = [...new Set(Object.values(layouts))]
+
+const pageStyles = `
+  /* The title in the shadow root has the same words. A screen reader still says the legend, for the group. */
+  ubc-pick > fieldset { position: relative }
+  ubc-pick > fieldset > legend { position: absolute; inline-size: 100%; block-size: 1px; overflow: hidden; clip-path: inset(50%) }
+  ubc-pick label:has(> input[aria-disabled="true"]) { color: var(--ubc-color-muted); cursor: not-allowed }
+  ubc-pick input[aria-disabled="true"] { border-style: dashed }
+` + all.map((each) => each.pageStyles ?? '').join('')
+
+/** Boxes that tell their element when a script ticks them. No event says it. */
+const heard = new WeakSet<HTMLInputElement>()
+/** A key for each box, for the list of what is chosen. */
+const keys = new WeakMap<HTMLInputElement, string>()
+let count = 0
+const keyOf = (input: HTMLInputElement) => keys.get(input) ?? (keys.set(input, String(++count)), String(count))
+
+const textOf = (part: Element | null | undefined) => part?.textContent.replace(/\s+/g, ' ').trim() ?? ''
+/** The words of a label or a legend, and the words of its `<small>`. */
+function wordsOf(part: Element | null | undefined): [string, string] {
+  const small = [...part?.querySelectorAll('small') ?? []]
+  if (!small.length) return [textOf(part), ''] // most have none, and a copy takes time
+  const copy = part!.cloneNode(true) as Element
+  for (const each of copy.querySelectorAll('small')) each.remove()
+  return [textOf(copy), small.map(textOf).join(' ')]
+}
+const isOpen = ({ input }: Choice) => !input.matches(':disabled')
+
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, name: string, ...inside: Node[]): HTMLElementTagNameMap[K] {
+  const part = document.createElement(tag)
+  part.className = name
+  part.append(...inside)
+  return part
+}
+
+/**
+ * Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary
+ * checkboxes or radio buttons in your form, as in `ubc-choice`. Radio buttons mean one, and checkboxes mean several.
+ *
+ * Put a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around
+ * each group, inside the first one. When two choices have the same words, tell them apart with `<small>` in the label.
+ *
+ * **At most so many.** At `max`, the element closes the other boxes, and words say why. This is not as in `ubc-choice`,
+ * which closes nothing. The closed boxes have `aria-disabled`, and never `disabled`, so a person can still reach them.
+ * Write `disabled` yourself for a choice that nobody can take. Your server checks the limit too.
+ *
+ * The page can move when the script comes, because the element shows the list in another way.
+ * @element ubc-pick
+ * @attr {string} name - The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.
+ * @attr {"sheet" | "list" | "field"} layout - How the list shows. The default is `sheet`.
+ * @attr {number} max - The most choices that a person can make, with checkboxes.
+ * @attr {boolean} required - The form needs at least one choice.
+ * @attr {string} unit - What the choices are, in the plural, such as `objectives`. The default is "choices".
+ * @slot - A fieldset with a legend, and one `<label><input> words</label>` for each choice.
+ * @slot error - The element puts its own error here, so that it is always in sight. Your app writes nothing here.
+ */
+export class UbcPick extends UbcAnswer {
+  static tag = 'ubc-pick'
+  static observedAttributes = ['name', 'layout', 'max', 'required', 'unit']
+  static switches = ['required']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare name: Setting
+  declare layout: 'sheet' | 'list' | 'field' | null | undefined
+  declare max: Setting<number>
+  declare required: boolean | null | undefined
+  declare unit: Setting
+  static styles = `
+    :host { display: block; position: relative }
+    p { margin: 0 }
+    .title { margin-block-end: 0.5rem; font-size: var(--ubc-text-l); font-weight: var(--ubc-subheading-weight, var(--ubc-heading-weight, 800)); letter-spacing: var(--ubc-subheading-letter-spacing, -0.01em); line-height: 1.25 }
+    .limit { color: var(--ubc-color-muted) }
+    .limit[data-state="full"] { color: var(--ubc-color-text); font-weight: 700 }
+    .limit[data-state="over"] { color: var(--ubc-color-bad); font-weight: 700 }
+    .chosen { max-inline-size: 40rem; margin-block: 0.5rem 1rem }
+    .none { padding-block: 0.625rem; color: var(--ubc-color-muted) }
+    ul { margin: 0; padding: 0; list-style: none }
+    li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-block-size: 3.5rem; padding-block: 0.375rem; border-block-end: 1px solid var(--ubc-color-line); line-height: 1.35 }
+    li > span { min-inline-size: 0; overflow-wrap: anywhere }
+    .note { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
+    ${quietButton}
+    li > button { position: relative; flex: none; min-block-size: max(44px, 2.75rem); padding: 0.25rem 0.75rem; font-size: 0.9375rem }
+  ` + all.map(({ styles }) => styles).join('')
+
+  static {
+    // The browser ticks a box before this event, and takes the tick away after it. So nothing else may hear the event: not the app, and not UbcAnswer.
+    addEventListener('click', (event) => {
+      const [box] = event.composedPath() as [Element]
+      const element = box.ariaDisabled === 'true' && box.closest?.(`${this.tag} input`)?.closest(this.tag)
+      if (!(element instanceof UbcPick)) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      element.#say(() => element.#limitWords)
+    }, true)
+  }
+
+  #voice = makeVoice('status')
+  #title = make('p', 'title')
+  #error = Object.assign(make('slot', ''), { name: 'error' })
+  #slot = make('slot', '')
+  #none = make('p', 'none')
+  #list = make('ul', '')
+  #chosen = make('div', 'chosen', this.#none, this.#list)
+  #limits: HTMLElement[] = []
+  #layout: ReturnType<Layout> | undefined
+  #layoutName = ''
+  /** What is chosen, in the order in which the person chose. */
+  #order: HTMLInputElement[] = []
+  #wasFull: boolean | undefined
+  /** UbcAnswer does not hear this attribute. */
+  #ticks = new MutationObserver(() => this.changed())
+
+  constructor() {
+    super()
+    this.#list.role = 'list' // Safari forgets it, because the list has no marks
+    this.#list.ariaLabel = 'Chosen'
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback()
+    this.#ticks.observe(this, { subtree: true, attributeFilter: ['checked'] })
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback()
+    this.#ticks.disconnect()
+    this.#voice.stop()
+    this.#layout?.stop?.()
+    this.#layout = undefined
+  }
+
+  /** All the choices, as they are in the page now: `{ input, label, group, note }`. */
+  choices(): Choice[] {
+    const groups = new Map<Element, string>()
+    return this.controls().map((input) => {
+      const [label, note] = wordsOf(input.closest('label') ?? input.labels?.[0])
+      const fieldset = input.closest('fieldset')
+      let group = ''
+      if (fieldset && this.contains(fieldset.parentElement!.closest('fieldset'))) {
+        group = groups.get(fieldset) ?? wordsOf(fieldset.querySelector(':scope > legend')).join(' ').trim()
+        groups.set(fieldset, group)
+      }
+      return { input, label, group, note }
+    })
+  }
+
+  /** What is chosen now, in the order in which the person chose. */
+  chosen(): Choice[] {
+    const on = new Map(this.choices().filter(({ input }) => input.checked).map((choice) => [choice.input, choice]))
+    this.#order = [...new Set([...this.#order.filter((input) => on.has(input)), ...on.keys()])]
+    return this.#order.map((input) => on.get(input)!)
+  }
+
+  /** Chooses this input, or takes it away. The input sends `input` and `change`. It returns false when it is closed, or at the most. */
+  set(input: HTMLInputElement, on: boolean): boolean {
+    if (input.checked === on) return true
+    if (input.matches(':disabled')) return false
+    if (on && !this.#isOne && this.#sent().length >= this.#max) {
+      this.#say(() => this.#limitWords)
+      return false
+    }
+    input.checked = on
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    return true
+  }
+
+  protected controls(): HTMLInputElement[] {
+    return [...this.querySelectorAll<HTMLInputElement>('input:is([type="radio"], [type="checkbox"])')]
+  }
+
+  /** What is chosen and will post. A box that the app closed does not. */
+  #sent = () => this.chosen().filter(isOpen)
+  get #isOne(): boolean { return this.controls()[0]?.type === 'radio' }
+
+  /** `Infinity` when there is no limit. */
+  get #max(): number {
+    const max = Number(this.getAttribute('max'))
+    return !this.#isOne && max > 0 && max % 1 === 0 ? max : Infinity
+  }
+
+  get #unit(): Words[number] {
+    const unit = this.getAttribute('unit')
+    return unit ? { theirs: unit } : 'choices'
+  }
+
+  get #limitWords(): Words {
+    const max = this.#max, { length } = this.#sent()
+    return max === Infinity ? [] : [length > max ? `Choose at most ${max}. You have ${length}.` : length === max ? `You have ${max}, the most. Remove one to choose another.` : `At most ${max}.`]
+  }
+
+  /** The same words again are news only in an empty region. */
+  #say = (words: () => Words) => {
+    this.#voice.stop()
+    this.#voice.say(words)
+  }
+
+  protected check(): void {
+    const controls = this.controls(), sent = this.#sent()
+    const first = this.isOn('required') && !sent.length ? controls.find((input) => !input.matches(':disabled')) : undefined
+    const extra = sent[this.#max]?.input
+    for (const input of controls)
+      setProblem(input, input === extra ? `Choose at most ${this.#max}.` : input === first ? (this.#isOne ? 'Choose one.' : 'Choose at least one.') : '')
+  }
+
+  protected place(error: HTMLElement): void {
+    error.slot = 'error'
+    this.append(error)
+  }
+
+  protected render(): void {
+    addSheet(this, pageStyles)
+    this.#build()
+    const legend = this.querySelector('fieldset > legend')
+    if (!legend) this.warn('needs a name. Write <fieldset><legend>The name</legend> … </fieldset> around the choices.')
+    setText(this.#title, textOf(legend))
+    setLanguage(this.#title, legend && languageOf(legend))
+    const max = this.getAttribute('max')
+    if (max !== null && !this.#isOne && this.#max === Infinity) this.warn(`has max="${max}". Write a whole number of 1 or more.`)
+    this.#agree()
+    this.refresh()
+  }
+
+  protected override refresh(): void {
+    super.refresh()
+    if (!this.#layout) return
+    const choices = this.choices(), chosen = this.chosen(), max = this.#max, { length } = this.#sent()
+    const isFull = length >= max
+    for (const { input } of choices) {
+      const isShut = isFull && !input.checked
+      if (isShut !== input.hasAttribute('aria-disabled')) input.toggleAttribute('aria-disabled', isShut)
+      if (isShut && input.ariaDisabled !== 'true') input.ariaDisabled = 'true'
+    }
+    for (const limit of this.#limits) {
+      setWords(limit, this.#limitWords)
+      limit.hidden = max === Infinity
+      limit.dataset.state = length > max ? 'over' : isFull ? 'full' : ''
+    }
+    if (isFull && this.#wasFull === false) this.#say(() => this.#limitWords)
+    this.#wasFull = isFull
+
+    this.#none.hidden = chosen.length > 0
+    this.#list.hidden = !chosen.length
+    setWords(this.#none, ['No ', this.#unit, ' chosen yet.'])
+    const isClosed = !choices.some(isOpen)
+    drawEach(this.#list, chosen, ({ input }) => keyOf(input), () => this.#row(), (row, choice) => {
+      const { input, label, group, note } = choice
+      const [words, button] = row.children as unknown as [HTMLElement, HTMLElement]
+      const [name, more, why] = words.children as unknown as [HTMLElement, HTMLElement, HTMLElement]
+      // Two choices can have the same words. Then the note tells them apart, or else the group.
+      const detail = note || (choices.some((each) => each.input !== input && each.label === label) ? group : '')
+      const lang = languageOf(input)
+      setText(name, label)
+      setText(more, detail)
+      for (const part of [name, more]) setLanguage(part, lang)
+      more.hidden = !detail
+      button.hidden = !isOpen(choice)
+      setWords(why, isClosed || isOpen(choice) ? [] : ['You cannot change this one.'])
+      setWords(button.querySelector('.voice')!, [' ', { theirs: detail ? `${label}, ${detail}` : label, lang }])
+    })
+    this.#layout.changed?.()
+  }
+
+  /** One line of what is chosen. */
+  #row(): HTMLLIElement {
+    const button = make('button', '', new Text('Remove'), make('span', 'voice'))
+    button.type = 'button'
+    button.lang = 'en'
+    const row = make('li', '', make('span', '', make('span', 'name'), make('span', 'note'), make('span', 'note')), button)
+    button.addEventListener('click', () => {
+      const at = [...this.#list.children].indexOf(row)
+      const choice = this.chosen()[at]
+      if (!choice || !this.set(choice.input, false)) return
+      this.refresh()
+      const next = this.#list.children[at] ?? this.#list.lastElementChild
+      const to = next?.querySelector<HTMLElement>('button:not([hidden])') ?? this.#layout?.control
+      to?.focus()
+      this.#say(() => [{ theirs: choice.label, lang: languageOf(choice.input) }, `, removed. ${this.chosen().length} chosen.`])
+    })
+    return row
+  }
+
+  /** Starts the layout, when it is another one. */
+  #build(): void {
+    const wanted = this.getAttribute('layout') || 'sheet'
+    const name = Object.hasOwn(layouts, wanted) ? wanted : 'sheet'
+    if (name !== wanted) this.warn(`has no layout "${wanted}". It has: ${Object.keys(layouts).join(', ')}.`)
+    if (this.#layout && this.#layoutName === name) return
+    this.#layout?.stop?.()
+    this.#layoutName = name
+    this.#limits = []
+    this.shadowRoot.replaceChildren(this.#voice.region)
+    this.#layout = layouts[name]!.layout({
+      host: this, root: this.shadowRoot, title: this.#title, error: this.#error, chosen: this.#chosen, slot: this.#slot, region: this.#voice.region,
+      limit: () => {
+        const limit = make('p', 'limit')
+        this.#limits.push(limit)
+        return limit
+      },
+      say: this.#say,
+    })
+  }
+
+  /** Makes the boxes post what the element says, and hears when a script ticks one. */
+  #agree(): void {
+    const name = this.getAttribute('name'), inputs = this.controls()
+    if (inputs.some((input) => !input.hasAttribute('value'))) this.warn('has an input with no value, so the form posts "on". Give each input a value.')
+    const others = inputs.filter((input) => name ? input.name !== name : !input.name)
+    if (others.length) this.warn(name ? `changed ${others.length} of its ${inputs.length} inputs to name="${name}". Write that in the HTML too: without the script, the form posts what is there.`
+      : 'has an input with no name, so the form does not post it. Write name="…" on each input.')
+    if (name) for (const input of others) input.name = name
+    for (const input of inputs) {
+      if (heard.has(input)) continue
+      heard.add(input)
+      // A framework can have a property of its own here, and it must go on.
+      const before = Object.getOwnPropertyDescriptor(input, 'checked') ?? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')!
+      Object.defineProperty(input, 'checked', {
+        configurable: true,
+        enumerable: true,
+        get: () => before.get!.call(input),
+        set: (value: boolean) => {
+          before.set!.call(input, value)
+          const element = input.closest(UbcPick.tag)
+          if (element instanceof UbcPick) element.changed()
+        },
+      })
+    }
+  }
+}

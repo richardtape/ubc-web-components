@@ -62,6 +62,18 @@ Order, match, blanks, or a number with its unit. Do not use it to choose from yo
 - Never put the right answer in the page or an id. The server shuffles, checks, marks. readNumber reads numbers.
 - Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
 
+## ubc-pick
+Chooses one or several from a long list. Do not use it for up to 10 choices: use `ubc-choice`.
+
+<!-- part pick/smallest.html | <ubc-pick | w1-1 | w6-5 | </ubc-pick> -->
+
+- Radio buttons mean one. A group is a `<fieldset>` with a `<legend>`.
+- `name`: of each input. `unit`: the choices, in the plural.
+- `layout`: "sheet", "list" or "field".
+- `max`: then the other boxes close. The server checks it too. `required`: at least one. The message has `slot="error"`.
+- The same words twice: add `<small>` in the label.
+- Script: `choices()`, `chosen()`, `set(input, true)`. The input sends a change event.
+
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
 

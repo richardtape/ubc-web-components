@@ -1,0 +1,20 @@
+<h1>ubc-pick</h1>
+<p class="lead">A person chooses one or several from a long list, such as people, courses or learning objectives.</p>
+<h2 id="not">When to take it, and when not</h2>
+<ul>
+<li>Take it for a long list, up to about 300 choices.</li>
+<li>For up to about 10 choices, use <a href="ubc-choice.html">ubc-choice</a>. A person sees them all at once there.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live pick/smallest.html wide | Learning objectives, in groups by week -->
+<h2 id="boxes">The boxes stay yours</h2>
+<ul>
+<li>The choices are ordinary checkboxes or radio buttons in your form. The form posts them, with the script and without it.</li>
+<li>Your app can add, remove, tick or close a box at any time. The element shows it.</li>
+<li>When two choices have the same words, write <code>&lt;small&gt;</code> in each label, such as an email address. The list of what is chosen shows it too.</li>
+</ul>
+<h2 id="most">At most so many</h2>
+<p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
+<p>Your server checks the limit too, because a person can send a form without the script.</p>
+<h2 id="moves">The page moves once</h2>
+<p>Before the script comes, the page shows the whole list. Then the element shows what is chosen first, so the page below can move.</p>
