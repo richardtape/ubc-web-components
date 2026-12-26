@@ -66,7 +66,7 @@ test.describe('the files', () => {
       expect(attributes.map(({ name }) => name), `${tagName}: @attr and observedAttributes`).toEqual(observed)
       // tsc made this file, so it is a second opinion on what is public.
       const declared = [...read(`dist/${file}.d.ts`).split('export declare class')[1]!.matchAll(/^ {4}(?:static )?(?:get |set )?(\w+)(?:\(|:)/gm)].map((match) => match[1]!)
-      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formAssociated', 'formDisabledCallback']
+      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formAssociated', 'formDisabledCallback', 'formStateRestoreCallback']
       expect(members.map(({ name }) => name).sort(), `${tagName}: members`).toEqual([...new Set(declared)].filter((name) => !forTheBrowser.includes(name)).sort())
       // Each attribute and its property point to each other.
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))

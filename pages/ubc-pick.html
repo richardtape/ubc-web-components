@@ -3,6 +3,7 @@
 <h2 id="not">When to take it, and when not</h2>
 <ul>
 <li>Take it for a long list, up to about 300 choices.</li>
+<li>For more than about 300 choices, such as all the students of a faculty, <a href="#server">let your server search</a>.</li>
 <li>For up to about 10 choices, use <a href="ubc-choice.html">ubc-choice</a>. A person sees them all at once there.</li>
 </ul>
 <h2 id="smallest">The smallest example</h2>
@@ -23,5 +24,37 @@
 <h2 id="most">At most so many</h2>
 <p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
 <p>Your server checks the limit too, because a person can send a form without the script.</p>
+<h2 id="server">A list that is too long for a page</h2>
+<p>Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.</p>
+<!-- live pick/people.html wide | A search of 2,000 made-up people -->
+<p>The element sends <code>ubc-pick-find</code> when a person stops typing for a quarter of a second. Your script asks the server, and gives the promise to <code>detail.answer</code>:</p>
+<!-- code pick/find.js -->
+<ul>
+<li>Call <code>answer</code> in the listener, before any <code>await</code>. When nobody calls it, the element searches the boxes in the page.</li>
+<li>Each choice has a <code>value</code> and a <code>label</code>. It can also have a <code>note</code>, a <code>group</code> and a <code>lang</code>.</li>
+<li>Each choice becomes a real box in your form. What is chosen stays there, and posts, also when a newer answer does not have it.</li>
+<li>Give <code>detail.signal</code> to <code>fetch</code>. It stops the request when the person types more.</li>
+<li>When the promise fails, or takes 15 seconds, the element says so, with a button to try again. So make it fail when the answer is not good.</li>
+<li>For one person from a server, write <code>max="1"</code>. What is found has checkboxes, unless the page has radio buttons already.</li>
+<li>After Back, the browser gives back what was chosen, as it does for a field.</li>
+<li>After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.</li>
+<li>With more than one <code>ubc-pick</code> in a page, <code>event.target</code> tells which one asks.</li>
+</ul>
+<h3 id="no-script">With no script</h3>
+<p>Write an ordinary search inside the element, in one part with <code>slot="find"</code>. Your server then answers with the page, and with the boxes that it found.</p>
+<!-- part pick/people.html | <div slot="find"> | </div> -->
+<p>When the script runs, this part does not show, and the form does not post it. It also tells the element that a server searches. Then the search says “Search people”, with no number.</p>
+<h3 id="rules">What your server must do</h3>
+<ol>
+<li>Look first at who is signed in. Nobody else gets a name.</li>
+<li>Decide whom this person may find, such as the people of their own class.</li>
+<li>Give at most 50, and write that in the page.</li>
+<li>Check each value that the form posts, and how many there are. Anyone can send any value.</li>
+<li>When you refuse a form, send the page again with what was chosen.</li>
+</ol>
+<p>This server needs only Node. Its sign-in believes everyone, so put your own there:</p>
+<!-- code pick/server.js -->
+<p>Your database takes the place of this file:</p>
+<!-- code pick/people.js -->
 <h2 id="moves">The page moves once</h2>
 <p>Before the script comes, the page shows the whole list. Then the element shows what is chosen first, so the page below can move.</p>
