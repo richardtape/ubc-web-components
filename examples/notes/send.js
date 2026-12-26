@@ -1,6 +1,6 @@
 // The script of an app. It sends a new note with no new page. Then it shows the list of notes that the server gives back.
 const notes = document.querySelector('ubc-notes')
-const form = notes.querySelector('form')
+const form = notes.querySelector('form[slot="write"]') // a menu in a note has a form too
 const saved = document.getElementById('saved')
 const failed = document.getElementById('failed')
 

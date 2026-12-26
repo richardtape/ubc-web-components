@@ -112,6 +112,8 @@
 </ul>
 <p>All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console says so, and the last notes stay.</p>
 <p>In the <code>&lt;li&gt;</code> of a note that is there already, <code>notes</code> writes only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its direct children. Your other parts stay, such as a form or a menu. So do not put a <code>&lt;p&gt;</code> of your own there. Put it in a <code>&lt;div&gt;</code>.</p>
+<p>For a part of your own in a new note, such as a menu, make its <code>&lt;li&gt;</code> first. Give it <code>data-note</code> with the id, put your part in it, and append it to the <code>&lt;ol&gt;</code>. Then set <code>notes</code>.</p>
+<p>After a script deletes a note, move the focus, for example to a message that says so. If you do not, a person with a keyboard loses their place.</p>
 <h3 id="send">Send a new note with a script</h3>
 <p>Listen for <code>submit</code>, as for any form. After your server saved the note, set <code>notes</code> and call <code>form.reset()</code>. The form then closes and is empty. When it failed, do not call it, and the words stay.</p>
 <!-- live notes/send.html wide | Sent with a script -->
@@ -123,6 +125,7 @@
 
 <h2 id="words">Change the words</h2>
 <p>The words of the element are in English. Give your own with <code>words</code>, such as <code>element.words = { add: 'Ajouter une note' }</code>. A name that you leave out keeps its English words.</p>
+<p>The count of characters in the form comes from <a href="ubc-writing.html">ubc-writing</a>, and it is in English.</p>
 <ubc-table><table aria-labelledby="words">
 <thead><tr><th scope="col">Name</th><th scope="col">Without a change</th></tr></thead>
 <tbody>

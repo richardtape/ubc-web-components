@@ -505,6 +505,24 @@ for (const [words, isThere] of [['heat', true], ['words from nowhere', false]] a
     await server.close()
   })
 
+test('the example that sends with a script takes the new note, also when a note has a form of its own', async ({ page }) => {
+  const list = [{ id: 'n9', quote: 'store heat', text: 'From the server', by: 'you' }]
+  const server = await startClass({ routes: { 'POST /essays/7/notes': ({ response }) => { response.writeHead(201, { 'content-type': 'application/json' }).end(JSON.stringify(list)) } } })
+  const html = (await readFile(new URL('../examples/notes/send.html', import.meta.url), 'utf8')).replace('</li>', '<form method="post" action="/delete"><button>Delete</button></form></li>')
+  await page.route('**/examples/notes/send.html', (route) => route.fulfill({ body: html, contentType: 'text/html' }))
+  await page.goto(`${server.url}/examples/notes/send.html`)
+  await extrasReady(page)
+  await settle(page)
+  await select(page, 'store heat')
+  await pick(page).click()
+  await box(page).fill('Mine')
+  await button(page, 'Save the note').click()
+  await expect(page.getByText('From the server')).toBeVisible()
+  await expect(box(page)).toBeHidden()
+  expect(page.url()).toContain('send.html')
+  await server.close()
+})
+
 test('with no form nobody can add a note', async ({ page }) => {
   await visit(page, 'examples/notes/margin.html')
   await expect(page.locator('ubc-notes').getByText('4 notes', { exact: true })).toBeVisible()
