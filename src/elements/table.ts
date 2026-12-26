@@ -249,6 +249,7 @@ export class UbcTable extends UbcElement {
       background-size: 0.375rem 0.375rem;
       text-overflow: ellipsis;
     }
+    select:dir(rtl) { background-position: left 0.875rem center, left 1.25rem center }
     .count, a { display: flex; align-items: center; min-block-size: var(--ubc-control-height, 3rem) }
     .count { color: var(--ubc-color-muted); font-variant-numeric: tabular-nums }
     a { margin-inline-start: auto; color: var(--ubc-color-action); text-underline-offset: 0.2em }

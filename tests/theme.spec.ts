@@ -472,3 +472,19 @@ test.describe('check-theme', () => {
     expect(run.stderr).toContain('the disk is full')
   })
 })
+
+test('in a page from right to left, the arrow of a select stands in its own room, in a table too', async ({ page }) => {
+  await open(page, example)
+  await page.setContent(`<!doctype html><html lang="ar" dir="rtl"><title>t</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script>
+    <select aria-label="one"><option>اختر يومًا</option></select><div dir="ltr"><select aria-label="two"><option>Choose a day</option></select></div>
+    <ubc-table sortable><table><thead><tr><th scope="col">Name</th><th scope="col">Day</th></tr></thead><tbody><tr><th scope="row">Ada</th><td>Monday</td></tr><tr><th scope="row">Sam</th><td>Friday</td></tr></tbody></table></ubc-table></html>`)
+  await page.setViewportSize({ width: 390, height: 844 })
+  /** The side with the room, and the side with the arrow. */
+  const sides = (name: string | RegExp) => page.getByRole('combobox', { name }).evaluate((el) => {
+    const { paddingLeft, paddingRight, backgroundPositionX: x } = getComputedStyle(el)
+    return [parseFloat(paddingLeft) > parseFloat(paddingRight) ? 'left' : 'right', x.split(', ').every((each) => /^(?:left )?\d/.test(each)) ? 'left' : 'right']
+  })
+  await expect.poll(() => sides('one')).toEqual(['left', 'left'])
+  await expect.poll(() => sides('two')).toEqual(['right', 'right'])
+  await expect.poll(() => sides(/Sort/)).toEqual(['left', 'left'])
+})
