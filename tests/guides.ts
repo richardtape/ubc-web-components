@@ -13,7 +13,7 @@ const ofHtml = `a abbr address area article aside audio b base bdi bdo blockquot
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-ubc-more round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
-  src srcset alt href type datetime await document querySelector addEventListener`.split(/\s+/)
+  target src srcset alt href type datetime await document querySelector addEventListener`.split(/\s+/)
 
 const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
 const spansOf = (section: string) => [...section.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`]+)`/g)].map((match) => match[1]!)

@@ -33,6 +33,8 @@ type Rig = {
   fail?: () => void
   why?: unknown
   sent: number
+  /** The listener of the example hears nothing, because the test answers. */
+  isOwn?: boolean
 }
 declare global { interface Window { speaking: Rig } }
 
@@ -51,6 +53,8 @@ test.beforeEach(async ({ page, browserName }) => {
     const Real = AudioContext
     window.AudioContext = class extends Real { constructor(options?: AudioContextOptions) { super(options); rig.contexts.push(this) } }
     addEventListener('ubc-speak', (event) => { rig.heard.push((event as CustomEvent).detail) })
+    const add = document.addEventListener.bind(document) as (name: string, act: (event: Event) => void, more?: unknown) => void
+    document.addEventListener = (name: string, act: unknown, more?: unknown) => add(name, name === 'ubc-speak' ? (event) => { if (!rig.isOwn) (act as (event: Event) => void)(event) } : act as (event: Event) => void, more)
     addEventListener('ubc-send', () => { rig.sent++ }, true)
     addEventListener('submit', (event) => { if (!event.defaultPrevented) { rig.sent++; event.preventDefault() } })
     if (!navigator.mediaDevices) return
@@ -104,16 +108,14 @@ const listening = async (page: Page) => {
 }
 /** The app of the example goes, and the test answers. It ignores `signal`, as a careless app does. */
 const own = (page: Page) => page.evaluate(() => {
-  const old = document.querySelector('ubc-speak')!
-  old.replaceWith(old.cloneNode())
+  window.speaking.isOwn = true
   addEventListener('ubc-speak', (event) => {
     (event as CustomEvent).detail.answer(new Promise((done, stop) => Object.assign(window.speaking, { give: done, fail: () => stop(new Error('no words')) })))
   })
 })
 /** The same, and the app answers with a list that goes on. */
 const live = (page: Page) => page.evaluate(() => {
-  const old = document.querySelector('ubc-speak')!
-  old.replaceWith(old.cloneNode())
+  window.speaking.isOwn = true
   addEventListener('ubc-speak', (event) => {
     const list = new ReadableStream({ start: (to) => {
       Object.assign(window.speaking, { hear: (words: unknown) => to.enqueue(words), end: () => to.close(), fail: () => to.error(new Error('the connection is lost')) })
@@ -206,8 +208,7 @@ test('the developer hears about a wrong place, and about an app that does not an
   })
   await expect(page.locator('#lost').getByRole('button')).toHaveCount(0)
   await expect.poll(() => said.join()).toContain('<ubc-speak> stands outside')
-  // Our listener comes after the one of the example, so take the element without it.
-  await page.evaluate(() => { const old = document.querySelector('ubc-writing ubc-speak')!; old.replaceWith(old.cloneNode()) })
+  await page.evaluate(() => { window.speaking.isOwn = true })
   await speak(page).click()
   await expect.poll(() => said.join()).toContain('answer')
   await expect(below(page)).toContainText('You can still type.')
@@ -546,7 +547,7 @@ test('at sign-out the microphone goes off in a component of the app too, with no
     document.querySelector('main, ubc-app')!.append(host)
     host.attachShadow({ mode: 'open' }).append(document.querySelector('form')!)
   })
-  await own(page).catch(() => page.evaluate(() => addEventListener('ubc-speak', (event) => (event as CustomEvent).detail.answer(new Promise(() => {})))))
+  await own(page)
   await listening(page)
   await page.evaluate(() => (customElements.get('ubc-writing') as unknown as { clearAll(): void }).clearAll())
   await expect(speak(page)).toBeVisible()
@@ -753,8 +754,7 @@ for (const path of [answer, toolbar, line]) test(`each state fits a phone of 320
 test('an app gets the sound in pieces while the person speaks, and the browser lets it go at the stop and at a drop', async ({ page }) => {
   await start(page, answer)
   await page.evaluate(() => {
-    const old = document.querySelector('ubc-speak')!
-    old.replaceWith(old.cloneNode())
+    window.speaking.isOwn = true
     addEventListener('ubc-speak', (event) => {
       const { pieces, answer } = (event as CustomEvent).detail
       const got = { samples: 0, sizes: [] as number[], loud: 0, end: '' }

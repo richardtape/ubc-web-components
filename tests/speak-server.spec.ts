@@ -114,7 +114,7 @@ for (const [path, name] of [['/after', 'after the stop'], ['/while', 'while the 
   test.skip(browserName === 'webkit', 'its test browser has no microphone')
   const said = listen(page)
   await page.goto(url + path)
-  await expect(page.getByText('The words are made up.')).toBeVisible()
+  await expect(page.getByText('The words are made up.', { exact: true })).toBeVisible()
   await page.locator('ubc-speak').getByRole('button', { name: 'Speak' }).click()
   await expect(page.locator('ubc-writing > .ubc-spoken')).toContainText('Listening')
   if (path === '/while') await expect(page.locator('textarea')).toHaveValue(/^These words/)
