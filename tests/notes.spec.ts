@@ -230,6 +230,11 @@ for (const [word, how] of [['Cities', 'split'], ['heat', 'split'], ['slowly', 's
       await expect(page.locator('article mark')).toContainText(word)
     }
     await expect(number(page, 1)).toBeVisible()
+    // The box is empty again. Our number must not become a part of the words.
+    await page.locator('article mark').evaluate((mark) => mark.replaceWith(mark.textContent!))
+    await settle(page)
+    expect(await page.locator('article p').evaluate((p) => [...p.childNodes].filter((node) => node instanceof Text).map((node) => node.data).join(''))).toBe(words)
+    await expect(number(page, 1)).toBeVisible()
   })
 
 test('a script that changes only the words before a number takes none away after it', async ({ page }) => {

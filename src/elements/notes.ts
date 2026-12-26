@@ -526,8 +526,8 @@ function isWholeText(now: string, head: string, rest: string): boolean {
   return words.length > 3 && !head.includes(now) && words.filter((word) => now.includes(word)).length * 3 < words.length
 }
 
-/** A part that a number must not stand in: a control, or something that draws its own content, such as a formula. An element around whole paragraphs is not one. */
-const isWhole = (part: Element) => part.matches('a, button, label, summary, math, svg') || (part.localName.includes('-') && !part.querySelector('p, li'))
+/** A part that a number must not stand in: a control, a mark that a script can take away again, or something that draws its own content, such as a formula. An element around whole paragraphs is not one. */
+const isWhole = (part: Element) => part.matches('a, button, label, mark, summary, math, svg') || (part.localName.includes('-') && !part.querySelector('p, li'))
 
 /** Writes a note of the app in its item, only when it is new. So a selection in it stays. The other parts of the item can hold words that a person types. */
 const written = new WeakMap<HTMLElement, string>()
