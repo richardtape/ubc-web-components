@@ -2207,4 +2207,10 @@ An element sets these values for the elements inside it. Read them, and do not s
   /* The line above it, and the room of the words below its button. */
   ubc-record:not(:defined):has(input) { max-inline-size: 42rem; padding-block: 1rem; border-block-start: 1px solid var(--ubc-color-line) }
   @media (scripting: enabled) { ubc-record:not(:defined):has(input) { padding-block-end: 2rem } }
+  /* `takes` has no line. Before the first take, it has one line of words more, and two on a phone. */
+  ubc-record[layout="takes"]:not(:defined):has(input) { padding-block: 0; border: 0 }
+  @media (scripting: enabled) {
+    ubc-record[layout="takes"]:not(:defined):has(input) { padding-block-end: 4.5rem }
+    @media (width < 28rem) { ubc-record[layout="takes"]:not(:defined):has(input) { padding-block-end: 6rem } }
+  }
 }

@@ -4,17 +4,25 @@ import { makePlayer, type Player } from '../play.ts'
 import { clock, type WordName } from './words.ts'
 
 /** `take` is called at a press, with the function that stops this sound. It stops all others. */
-export function playerOf({ file, seconds }: Recording, write: (part: HTMLElement, name: WordName) => void, take: (stop: () => void) => void, fail: () => void) {
+export function playerOf({ file, seconds }: Recording, write: (part: HTMLElement, name: WordName, number?: number) => void, take: (stop: () => void) => void, fail: () => void, number?: number) {
   const make = (className: string, tag = 'span') => Object.assign(document.createElement(tag), { className })
+  const voice = make('voice')
   const [all, button, words, track, fill, time] = [make('player', 'div'), make('', 'button') as HTMLButtonElement, make(''), make('track'), make('fill'), make('time')]
   button.type = 'button'
   button.append(words)
+  if (number) {
+    words.ariaHidden = 'true' // the voice says them too
+    button.append(voice)
+  }
   track.append(fill)
   time.textContent = clock(seconds)
   all.append(button, track, time)
   let where = 0
   let stop: (() => void) | undefined
-  const draw = () => write(words, stop ? 'pause' : 'listen')
+  const draw = () => {
+    write(words, stop ? 'pause' : 'listen')
+    if (number) write(voice, stop ? 'pauseTake' : 'listenTake', number)
+  }
   button.onclick = async () => {
     if (stop) return stop()
     let player: Player | undefined

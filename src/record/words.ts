@@ -1,4 +1,4 @@
-/** Our words. `{time}` is a length, such as "1 minute", and `{button}` is what the button there says. A name with `Help` says what to do. */
+/** Our words. `{time}` is a length, such as "1 minute", `{number}` is a number, and `{button}` is what the button there says. A name with `Help` says what to do. */
 export const defaults = {
   record: 'Record',
   stop: 'Stop',
@@ -21,6 +21,19 @@ export const defaults = {
   noSound: 'This browser cannot play your recording. You can still send it.',
   missing: 'Record your answer first.',
   missingFile: 'Choose a recording first.',
+  // For `takes`.
+  noTakes: 'No takes yet. Record up to {number}, and send the best one.',
+  takes: 'Your takes. Choose the one to send.',
+  take: 'Take {number}',
+  listenTake: 'Listen to take {number}',
+  pauseTake: 'Pause take {number}',
+  another: 'Record another',
+  most: 'You can keep {number} at most. Remove one to record another.',
+  remove: 'Remove',
+  removeTake: 'Remove take {number}',
+  removed: 'Take {number} is removed.',
+  putBack: 'Put it back',
+  isBack: 'Take {number} is back.',
   // After it is sent.
   heardTitle: 'What we heard',
   computer: 'A computer wrote this, and it can be wrong.',

@@ -6,9 +6,10 @@ import { quietButton } from '../quiet.ts'
 import { line, lineStyles } from '../record/line.ts'
 import type { Desk, Look } from '../record/look.ts'
 import { playerOf } from '../record/player.ts'
+import { takes, takesStyles } from '../record/takes.ts'
 import { clock, defaults, spoken, type RecordWords, type WordName } from '../record/words.ts'
 
-const looks: Record<string, Look> = { line }
+const looks: Record<string, Look> = { line, takes }
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...parts: Node[]): HTMLElementTagNameMap[K] => {
   const part = Object.assign(document.createElement(tag), { className })
@@ -44,8 +45,9 @@ for (const type of ['click', 'keydown', 'keypress'])
  * **After it is sent**, write `<audio controls>` in place of the input. For the words of the recording, add `<div data-heard lang="fr">`
  * as a child of the element. Put a word that the computer was not sure of in `<mark data-unsure>`.
  * @element ubc-record
- * @attr {"line"} layout - `line` is one line of a form. It is the default.
+ * @attr {"line" | "takes"} layout - `line` is one line of a form. It is the default. `takes` keeps several recordings, and the student chooses which one to send.
  * @attr {number} max-seconds - It stops there, and keeps what it has. The default is 300.
+ * @attr {number} max-takes - The most recordings that `takes` keeps at one time. The default is 5.
  * @attr {boolean} required - The form needs a recording.
  * @fires {CustomEvent<{ file: File, seconds: number }>} ubc-recorded - A new recording is in the form.
  * @slot - The label and its input. After it is sent, the audio and the words.
@@ -53,11 +55,12 @@ for (const type of ['click', 'keydown', 'keypress'])
 export class UbcRecord extends UbcAnswer {
   static tag = 'ubc-record'
   static formAssociated = true // only so that it hears of a fieldset around it
-  static observedAttributes = ['layout', 'max-seconds', 'required']
+  static observedAttributes = ['layout', 'max-seconds', 'max-takes', 'required']
   static switches = ['required']
   // The settings, as properties. `define` makes them from the attributes.
   declare layout: Setting
   declare maxSeconds: Setting<number>
+  declare maxTakes: Setting<number>
   declare required: boolean | null | undefined
   static styles = `
     :host { display: block; position: relative }
@@ -86,6 +89,7 @@ export class UbcRecord extends UbcAnswer {
     section p { margin: 0.75rem 0 0 }
     @media (prefers-reduced-motion: reduce) { .bars { display: none } }
   ` + lineStyles
+    + takesStyles
 
   #words: RecordWords = {}
   #input: HTMLInputElement | null = null
@@ -96,7 +100,7 @@ export class UbcRecord extends UbcAnswer {
   #players = new WeakMap<Recording, ReturnType<typeof playerOf>>()
   #hush: (() => void) | undefined
   #problem = early()
-  /** What is said below: names of words, and the time in them. */
+  /** What is said below: names of words, and the time or the number in them. */
   #said: WordName[] = []
   #time = 0
   /** What the button says, for the words that name it. */
@@ -141,16 +145,23 @@ export class UbcRecord extends UbcAnswer {
     this.#desk = {
       get isOn() { return Boolean(self.#mic) },
       get take() { return self.#take },
+      get most() { return self.#number('max-takes', 5) },
       use: (take) => this.#use(take),
       main, hint,
       meter: make('div', 'meter', this.#bars, this.#recording, this.#clock),
-      player: (take) => {
+      player: (take, number) => {
         let player = this.#players.get(take)
-        if (!player) this.#players.set(take, player = playerOf(take, this.#write, (stop) => { this.#takeOver(); this.#hush = stop }, () => this.#say('noSound')))
+        if (!player) this.#players.set(take, player = playerOf(take, this.#write, (stop) => { this.#takeOver(); this.#hush = stop }, () => this.#say('noSound'), number))
         queueMicrotask(player.draw) // it is in its place then, and the words can look for their language
         return player.all
       },
       write: this.#write,
+      say: (name, amount) => {
+        this.#hush?.()
+        this.#problem = undefined
+        this.#time = amount
+        this.#say(name)
+      },
     }
     this.#bars.ariaHidden = 'true' // the words say the same
     this.#face.role = 'group'
@@ -214,13 +225,13 @@ export class UbcRecord extends UbcAnswer {
 
   // ---- Words ----
 
-  #word(name: WordName, seconds = 0): string | Theirs {
+  #word(name: WordName, amount = 0): string | Theirs {
     const own = this.#words[name]
-    const text = (own ?? defaults[name]).replace('{time}', () => own === undefined ? spoken(seconds) : clock(seconds)).replace('{button}', () => this.#press)
+    const text = (own ?? defaults[name]).replace('{time}', () => own === undefined ? spoken(amount) : clock(amount)).replace('{number}', String(amount)).replace('{button}', () => this.#press)
     return own === undefined ? text : { theirs: text }
   }
 
-  #write = (part: HTMLElement, name: WordName | '', seconds?: number): void => setWords(part, name ? [this.#word(name, seconds)] : [])
+  #write = (part: HTMLElement, name: WordName | '', amount?: number): void => setWords(part, name ? [this.#word(name, amount)] : [])
 
   #say(...names: WordName[]): void {
     this.#said = names
@@ -229,11 +240,13 @@ export class UbcRecord extends UbcAnswer {
 
   // ---- Recording ----
 
-  get #max(): number {
-    const text = this.getAttribute('max-seconds') ?? '300'
+  get #max(): number { return this.#number('max-seconds', 300) }
+
+  #number(setting: string, standard: number): number {
+    const text = this.getAttribute(setting) ?? standard
     if (Number(text) >= 1) return Number(text)
-    this.warn(`has max-seconds="${text}". Write a number of seconds, 1 or more.`)
-    return 300
+    this.warn(`has ${setting}="${text}". Write a number, 1 or more.`)
+    return standard
   }
 
   /** Lets the microphone go, and keeps what there is. */
@@ -354,6 +367,7 @@ export class UbcRecord extends UbcAnswer {
     this.#asking?.abort()
     this.#mic?.drop()
     this.#hush?.()
+    this.#look = undefined // a layout that keeps more than one recording begins again
     this.#use()
     this.#say()
   }
@@ -446,7 +460,8 @@ export class UbcRecord extends UbcAnswer {
     main.disabled = this.#again.disabled = isClosed && !this.#mic
 
     this.#write(this.#limit, 'limit', this.#max)
-    this.#write(this.#none, 'none')
+    if (look === takes) this.#write(this.#none, 'noTakes', this.#desk.most)
+    else this.#write(this.#none, 'none')
     this.#write(this.#recording, 'recording')
     this.#write(this.#again, 'retry')
     this.#again.hidden = !isOff || problem === 'insecure' || problem === 'cannot'
@@ -470,6 +485,6 @@ export class UbcRecord extends UbcAnswer {
     this.#write(this.#title, 'heardTitle')
     setWords(this.#wrong, [this.#word('computer'), ...heard?.querySelector('[data-unsure]') ? [' ', this.#word('unsure')] : []])
 
-    if (had && !had.checkVisibility()) [main, this.#again, input].find((each) => each?.checkVisibility())?.focus()
+    if (had && !this.shadowRoot.activeElement?.checkVisibility()) [main, this.#again, input].find((each) => each?.checkVisibility())?.focus()
   }
 }
