@@ -1,0 +1,91 @@
+// The layout `list` of ubc-pick: the list is always in the page, in a box that scrolls. What is chosen is beside it, or above it in a narrow place.
+import type { Layout } from '../elements/pick.ts'
+import { setWords } from '../language.ts'
+
+export const styles = `
+  .open { container-type: inline-size; contain-intrinsic-inline-size: min(16rem, 80vw) }
+  .open .halves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem 2.5rem; align-items: start; margin-block-start: 1rem }
+  .open input { max-inline-size: none; margin-block-end: 0.75rem }
+  .open .count { font-size: 1.125rem; font-weight: 700 }
+  .open .chosen { margin-block: 0.25rem 0 }
+  .open .listbox {
+    position: relative;
+    max-block-size: min(20rem, 60svh); /* a finger beside it, above it or below it scrolls the page */
+    overflow: auto;
+    overflow-anchor: none; /* another search starts at the top */
+    padding: 0.75rem 1rem;
+    scroll-padding-block: 1rem;
+    border: 2px solid var(--ubc-color-line);
+    border-radius: var(--ubc-radius);
+  }
+  @container (width >= 40rem) {
+    .open .halves { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) }
+    .open .listbox { max-block-size: min(24rem, 60svh) }
+  }
+`
+
+const make = (name: string, ...inside: Node[]) => {
+  const part = document.createElement('div')
+  part.className = name
+  part.append(...inside)
+  return part
+}
+
+export const layout: Layout = ({ host, root, title, error, chosen, search, input, nothing, slot, limit }) => {
+  const count = document.createElement('p')
+  count.className = 'count'
+  const region = make('listbox', nothing, slot)
+  region.role = 'region'
+  region.tabIndex = 0 // Safari gives a box that scrolls no place in the order of the Tab key
+  const mine = make('mine', count, chosen)
+  const find = make('find', search, region)
+  const halves = make('halves', mine, find)
+  root.append(make('open', title, limit(), error, halves))
+
+  // The styles say whether there are two columns. The order in the page is then what a person sees, for the Tab key and a screen reader.
+  const watcher = new ResizeObserver(() => {
+    const isWide = getComputedStyle(halves).gridTemplateColumns.includes(' ')
+    if ((halves.firstChild === find) === isWide) return
+    find.style.marginBlockStart = ''
+    // A part that moves loses the focus, so the other one moves.
+    if (mine.contains(root.activeElement) === isWide) halves.prepend(isWide ? find : mine)
+    else halves.append(isWide ? mine : find)
+  })
+  watcher.observe(halves)
+
+  // What is chosen, the limit and an error are above the list, and they grow and shrink. So what a person presses keeps its place.
+  // The first event of a press is this one, before the element draws.
+  let held: { part: Element; top: number } | undefined
+  const hold = (event: Event) => {
+    const [target] = event.composedPath() as [Element]
+    const part = target instanceof HTMLInputElement && host.contains(target) ? target : mine.contains(target) ? mine : undefined
+    if (!part) return
+    held = { part, top: part.getBoundingClientRect().top }
+    requestAnimationFrame(() => { held = undefined }) // later, the person can scroll
+  }
+  addEventListener('click', hold, true)
+
+  let last = ''
+  return {
+    control: input,
+    changed() {
+      setWords(count, [`Chosen: ${host.chosen().length}`])
+      region.ariaLabel = `List of ${host.getAttribute('unit') || 'choices'}`
+      if (!held) return
+      const { part, top } = held
+      const moved = () => part.getBoundingClientRect().top - top
+      find.style.marginBlockStart = ''
+      for (let each: Element | null = host; each; each = each.parentElement) each.scrollBy({ top: moved(), behavior: 'instant' })
+      // At the top of the page there is no room to scroll back, so the list gets the room.
+      if (part !== mine && moved() < -1) find.style.marginBlockStart = `${-moved()}px`
+    },
+    searched(_, typed) {
+      if (typed !== last) region.scrollTop = 0
+      last = typed
+    },
+    stop() {
+      watcher.disconnect()
+      removeEventListener('click', hold, true)
+    },
+  }
+}
