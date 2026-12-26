@@ -22,7 +22,11 @@ export type Microphone = {
   stop(): Promise<Recording>
   /** Lets the microphone go, and keeps nothing. */
   drop(): void
-  /** Why it ended. The microphone is off by then. 'lost': the microphone went away, or a phone call took it. */
+  /**
+   * Why it ended. The microphone is off by then. 'lost': the microphone went away, or a phone call took it. On a device
+   * with a coarse pointer, such as a phone, it is also 'lost' when the page is hidden: the phone is locked, or another
+   * app or tab is in front. With a fine pointer, as on a laptop, a hidden page goes on recording.
+   */
   ended: Promise<'stopped' | 'dropped' | 'limit' | 'lost'>
 }
 
@@ -70,10 +74,26 @@ async function problemOf({ name }: DOMException): Promise<MicProblem> {
   return shut ? 'frame' : 'refused'
 }
 
+/** Null when the browser cannot measure this stream. The recording goes on, and the level is 0. */
+function meterOf(stream: MediaStream): { context: AudioContext; from: AudioNode; to: AnalyserNode; points: Float32Array<ArrayBuffer> } | null | undefined {
+  let context: AudioContext | undefined
+  try {
+    context = new AudioContext()
+    context.resume().catch(() => {}) // it can start suspended on an iPhone, because no press makes it
+    const from = context.createMediaStreamSource(stream)
+    const to = context.createAnalyser()
+    from.connect(to)
+    return { context, from, to, points: new Float32Array(to.fftSize) }
+  } catch {
+    void context?.close()
+    return null
+  }
+}
+
 function record(stream: MediaStream, [mimeType, end]: typeof kinds[number], maxSeconds: number, name: string, signal?: AbortSignal): Microphone {
   const recorder = new MediaRecorder(stream, { mimeType })
   const parts: Blob[] = []
-  let meter: { context: AudioContext; from: AudioNode; to: AnalyserNode; points: Float32Array<ArrayBuffer> } | undefined
+  let meter: ReturnType<typeof meterOf>
   let length: number | undefined // when it has ended
   let tellEnd: (why: Awaited<Microphone['ended']>) => void
   const ended: Microphone['ended'] = new Promise((done) => { tellEnd = done })
@@ -85,6 +105,7 @@ function record(stream: MediaStream, [mimeType, end]: typeof kinds[number], maxS
     length = why === 'dropped' ? 0 : why === 'limit' ? maxSeconds : seconds()
     clearTimeout(limit)
     signal?.removeEventListener('abort', drop)
+    document.removeEventListener('visibilitychange', hide)
     if (recorder.state !== 'inactive') recorder.stop() // before the tracks, so that the last words are in it
     letGo(stream)
     void meter?.context.close()
@@ -93,6 +114,8 @@ function record(stream: MediaStream, [mimeType, end]: typeof kinds[number], maxS
   }
   const drop = () => finish('dropped')
   const lost = () => finish('lost')
+  // A phone in a pocket must not go on listening.
+  const hide = () => { if (document.hidden && matchMedia('(pointer: coarse)').matches) lost() }
 
   const recording = new Promise<Recording>((done) => {
     recorder.ondataavailable = ({ data }) => parts.push(data)
@@ -112,18 +135,15 @@ function record(stream: MediaStream, [mimeType, end]: typeof kinds[number], maxS
     track.onended = lost
     track.onmute = lost // a phone call, or the switch of the browser: from here there is only silence
   }
+  document.addEventListener('visibilitychange', hide)
+  hide() // the phone can be locked before the microphone comes
 
   return {
     stream,
     level() {
       if (length !== undefined) return 0
-      if (!meter) {
-        const context = new AudioContext()
-        const from = context.createMediaStreamSource(stream)
-        const to = context.createAnalyser()
-        from.connect(to)
-        meter = { context, from, to, points: new Float32Array(to.fftSize) }
-      }
+      if (meter === undefined) meter = meterOf(stream)
+      if (!meter) return 0
       meter.to.getFloatTimeDomainData(meter.points)
       return Math.min(1, meter.points.reduce((most, point) => Math.max(most, Math.abs(point)), 0))
     },
