@@ -81,6 +81,7 @@ test('the edges of ready bins come from the gap between the ranges', async ({ pa
     [['1,000-1,999', '2,000–2,999'], [[1000, 2000], [2000, 3000]]],
     [['40%-49%', '50 to 59 %'], [[40, 50], [50, 60]]],
     [['0.0-0.4', '0.5-0.9'], [[0, 0.5], [0.5, 1]]],
+    [['80-84 (A-)', 'A (85-89)', '90-100 marks'], [[80, 85], [85, 90], [90, 100]]],
   ] as const) {
     const found = await read(page, table(['Mark', 'Class'], ranges.map((range) => [range, '1'])), 'histogram') as import('../src/plot/data.ts').Plotted
     expect(found.series[0]!.bins!.map(({ from, to }) => [from, to]), ranges.join()).toEqual(edges)
@@ -89,7 +90,7 @@ test('the edges of ready bins come from the gap between the ranges', async ({ pa
 })
 
 test('a table of ranges with a heading that is not one is a fault, and not raw values', async ({ page }) => {
-  for (const words of ['Under 50', 'Below 50', 'Over 90', '90+', '90 and above', '&lt;50', '> 90', '≥90', '59-50', '50-59<sup>1</sup>', 'Absent']) {
+  for (const words of ['Under 50', 'Below 50', 'Over 90', '90+', '90 and above', '&lt;50', '> 90', '≥90', '59-50', '50-59<sup>1</sup>', 'Absent', '50-59 or 60-69', '1,5-2,5', 'F (under 40)']) {
     expect(await read(page, table(['Mark', 'Class'], [['40-49', '2'], [words, '3']]), 'histogram'), words).toMatch(/^row 2 is ".+"\. Write a range with two ends, such as "0-49"\.$/)
   }
   expect(await read(page, table(['Mark', 'Class'], [['Under 50', '2']]), 'histogram')).toMatch(/^row 1 is "Under 50"/)
@@ -111,6 +112,9 @@ test('a box with five columns from low to high has a series for each row', async
   ] })
   for (const last of [['1', '2', '5', '4', '6'], ['1', '2', '', '4', '5'], ['1', '2', '3,5', '4', '5']]) {
     expect(await read(page, table(head, [['A', '1', '2', '3', '4', '5'], ['B', '1', '2', '3', '4', '5'], ['C', ...last]]), 'box'), last.join()).toMatch(/^row 3, "C", is not five numbers from low to high\.$/)
+  }
+  for (const last of [['1', '2', '5', '4', '6'], ['1', '2', '', '4', '5']]) {
+    expect(await read(page, table(head, [['A', '1', '2', '3', '4', '5'], ['B', ...last]]), 'box'), last.join()).toMatch(/^row 2, "B", is not five numbers/)
   }
   expect(await read(page, table(head, [['A', '5', '2', '3', '4', '1']]), 'box')).toMatchObject({ series: [{ name: 'Lowest', values: [5] }, {}, {}, {}, {}] })
 })
@@ -137,15 +141,17 @@ test.describe('data', () => {
   const give = (page: Page, data: string, kind: Kind) => page.evaluate(([data, kind]) => window.plot.fromData(new Function(`return ${data}`)(), kind as Kind), [data, kind] as const)
 
   test('has words in the order given, each once', async ({ page }) => {
-    expect(await give(page, `{ series: [{ name: 'A', points: [['Mon', '3'], ['Tue', null]] }, { name: 'B', lang: 'fr', points: [['Wed', -2.5], ['Mon', '-2.5']] }] }`, 'line')).toEqual({
+    expect(await give(page, `{ series: [{ name: 'A', points: [['Mon', '3'], ['Tue', null]] }, { name: 'B', lang: 'fr', points: [['Tue', -2.5], ['Wed', '-2.5']] }] }`, 'line')).toEqual({
       x: 'word', words: ['Mon', 'Tue', 'Wed'], series: [
         { name: 'A', points: [{ x: 0, y: 3 }, { x: 1, y: null }] },
-        { name: 'B', lang: 'fr', points: [{ x: 2, y: -2.5 }, { x: 0, y: -2.5 }] },
+        { name: 'B', lang: 'fr', points: [{ x: 1, y: -2.5 }, { x: 2, y: -2.5 }] },
       ] })
   })
 
   test('puts a new word after the one before it in its series', async ({ page }) => {
     expect(await give(page, `{ series: [{ name: 'A', points: [['Mon', 1], ['Wed', 3]] }, { name: 'B', points: [['Mon', 1], ['Tue', 2], ['Wed', 3]] }] }`, 'line')).toMatchObject({ words: ['Mon', 'Tue', 'Wed'] })
+    // The first words of a series are new, so they go before the next word that is known.
+    expect(await give(page, `{ series: [{ name: 'A', points: [['Feb', 2], ['Mar', 3]] }, { name: 'B', points: [['Jan', 1], ['Feb', 2], ['Mar', 3]] }] }`, 'line')).toMatchObject({ words: ['Jan', 'Feb', 'Mar'] })
   })
 
   test('has dates and numbers in the order of x for a line, and leaves out a gap in a scatter', async ({ page }) => {

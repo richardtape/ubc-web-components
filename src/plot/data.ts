@@ -58,18 +58,22 @@ function nameIn(table: HTMLTableElement, cell: Cell): Series {
   return { name: textOf(cell), ...(lang && { lang }), points: [] }
 }
 
-/** Two numbers, such as "40 to 49", "40%–49%" or "1,000-1,999". */
-const range = /^(-?\d[\d., ]*?) ?%? ?(?:-|–|to) ?(-?\d[\d., ]*?) ?%?$/
+/** A range in a row heading, with words or without them: "40 to 49", "40%–49%", "1,000-1,999" or "80-84 (A-)". */
+const range = /(?<![\p{L}\d.,])(-?\d+(?:[, ]\d{3})*(?:\.\d+)?) ?%? ?(?:-|–|to) ?(-?\d+(?:[, ]\d{3})*(?:\.\d+)?)(?![.,]?\d)/gu
 /** A range with one end, such as "Under 50" or "90+". */
 const openRange = /^(?:(?:under|below|over|<|>|≥|≤) ?-?\d[\d., ]*%?|-?\d[\d., ]*%? ?(?:\+|and (?:above|over|below|under)))$/i
-/** Whether a row heading is meant as a range. A month such as "2026-01" is a date. */
-const isRange = (words: string) => timeOf(words) === undefined && (range.test(words) || openRange.test(words))
+/** Whether a row heading is meant as a range. A date such as "2026-01" is not one. */
+function isRange(words: string): boolean {
+  const rest = words.replace(/\d{4}-\d\d(-\d\d)?/g, (date) => (timeOf(date) === undefined ? date : ''))
+  return /\d ?%? ?(?:-|–|to) ?-?\d/.test(rest) || openRange.test(rest)
+}
 
-/** The two ends of a range that can be read. */
+/** The two ends of the range in a heading, when it has one that can be read, and no second one. */
 function endsOf(cell: Cell): [number, number] | undefined {
-  const [, first, second] = range.exec(minus(valueOf(cell) ?? '')) ?? []
-  const from = numberOf(first)
-  const to = numberOf(second)
+  const [found, second] = minus(valueOf(cell) ?? '').matchAll(range)
+  if (!found || second) return undefined
+  const from = numberOf(found[1])
+  const to = numberOf(found[2])
   return from !== undefined && to !== undefined && to >= from ? [from, to] : undefined
 }
 
@@ -176,8 +180,8 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
     const isFive = (values: (number | undefined)[]) => values.length === 5 && values.every((value, i) => value !== undefined && (i === 0 || value >= values[i - 1]!))
     const wrong = fives.flatMap((values, i) => (isFive(values) ? [] : [i]))
     if (!wrong.length) return { x: 'number', words: [], series: rows.map((row, i) => ({ ...nameIn(table, row[0]), five: fives[i] as Five })) }
-    // Most rows are five numbers, so one that is not is a mistake. Otherwise the rows are raw values.
-    if (wrong.length < rows.length / 2) throw `row ${wrong[0]! + 1}, ${show(textOf(rows[wrong[0]!]![0]))}, is not five numbers from low to high.`
+    // Half of the rows or more are five numbers, so one that is not is a mistake. Otherwise the rows are raw values.
+    if (wrong.length <= rows.length / 2) throw `row ${wrong[0]! + 1}, ${show(textOf(rows[wrong[0]!]![0]))}, is not five numbers from low to high.`
   }
 
   return { x: 'number', words: [], series: columnsFrom(isNamed ? 1 : 0).map((j) => ({ ...nameIn(table, heads[j]), values: rows.flatMap((_, i) => numberAt(i, j) ?? []) })) }
@@ -221,12 +225,13 @@ function readData(data: unknown, kind: Kind): Plotted {
   const words: string[] = []
   if (x === 'word' && kind === 'line') {
     for (const list of pairs) {
-      let before: string | undefined
-      for (const pair of list) {
-        const word = String(pair.x)
-        // A new word goes in after the word before it in its own series.
-        if (!words.includes(word)) words.splice(before === undefined ? words.length : words.indexOf(before) + 1, 0, word)
-        before = word
+      const own = list.map((pair) => String(pair.x))
+      // A new word goes in after the word before it in its own series. The first ones go before the next word that is known.
+      const known = own.find((word) => words.includes(word))
+      let at = known === undefined ? words.length : words.indexOf(known)
+      for (const word of own) {
+        if (words.includes(word)) at = words.indexOf(word) + 1
+        else words.splice(at++, 0, word)
       }
     }
   }
