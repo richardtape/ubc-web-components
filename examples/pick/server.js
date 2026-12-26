@@ -7,10 +7,23 @@ import { extname, join } from 'node:path'
 import { assetsDir } from 'ubc-web-components'
 import { people, search } from './people.js'
 
-/** The most people that one search gives, and the most in a group. */
+/** The most people that one search gives, and the most that a person can choose. */
 const mostFound = 50
 const mostChosen = 6
 const byValue = new Map(people.map((each) => [each.value, each]))
+
+/**
+ * Whether `me` may see the name of this person. The search, the page and the check of a post all ask this one function. With a rule in the
+ * search only, anyone could post a value and read the name in the answer. Your app has its own rule here, such as "in the same class".
+ */
+const mayFind = (me, person) => person.value === me || !person.isPrivate
+const find = (me, words) => search(words.slice(0, 100)).filter((person) => mayFind(me, person))
+/** The people with these values. It leaves out a value that is wrong, a person who is gone, and one whom `me` may not find. */
+const peopleOf = (me, values) => values.map((value) => byValue.get(value)).filter((person) => person && mayFind(me, person))
+
+/** Who is in each group, and nobody takes out: the teaching assistant. The page shows this box closed, and a browser does not post a closed box. */
+const locked = [{ ...byValue.get('p1037'), note: 'Your teaching assistant' }]
+const isLocked = (value) => locked.some((person) => person.value === value)
 
 // Words that a person wrote can have a tag in them. Put each word through this before it goes in HTML.
 const escape = (text) => String(text).replace(/[&<>"']/g, (mark) => `&#${mark.charCodeAt()};`)
@@ -43,17 +56,18 @@ const problem = (status, title, words) => ({ status, html: page(title, `<p>${wor
 const signInPage = page('Sign in first', `<p>Only people of this class can see the names.</p>
 <form method="post" action="/sign-in"><button>Sign in</button></form>`)
 
-const box = ({ value, label, note }, isChosen) =>
-  `<label><input type="checkbox" name="person" value="${escape(value)}"${isChosen ? ' checked' : ''}> ${escape(label)} <small>${escape(note)}</small></label>`
+/** `state` is `checked`, `checked disabled` or nothing. */
+const box = ({ value, label, note }, state = '') =>
+  `<label><input type="checkbox" name="person" value="${escape(value)}"${state && ` ${state}`}> ${escape(label)} <small>${escape(note)}</small></label>`
 
 /**
- * `chosen` is a list of values. `words` is what a person searched for with no script. `said` is a message of the page.
+ * `chosen` is a list of people. `words` is what a person searched for with no script. `said` is a message of the page.
  * What is chosen is in the page always, so the next post has it again.
  */
-function groupPage({ chosen, words = '', said = '' }) {
-  const found = search(words).filter(({ value }) => !chosen.includes(value))
+function groupPage(me, { chosen, words = '', said = '' }) {
+  const found = find(me, words).filter((person) => !chosen.includes(person) && !isLocked(person.value))
   const shown = found.slice(0, mostFound)
-  const news = !words.trim() ? '' : !found.length ? `Nobody else has “${escape(words)}”. Try one word.`
+  const news = !words.trim() ? '' : !found.length ? `Nobody else has “${escape(words)}”. Try ${/\s/.test(words.trim()) ? 'one' : 'another'} word.`
     : found.length > shown.length ? `Here are ${shown.length} of ${found.length} people. Type more of a name to see fewer.` : `${found.length} found.`
   return page('Your group', `${said}
 <form method="post" action="/group">
@@ -67,46 +81,48 @@ function groupPage({ chosen, words = '', said = '' }) {
     <fieldset>
       <legend>People in your group</legend>
       <p>The search shows at most ${mostFound} people. Type more of a name to see fewer.</p>
-      ${[...chosen.map((value) => box(byValue.get(value), true)), ...shown.map((each) => box(each, false))].join('\n      ')}
+      ${[...locked.map((each) => box(each, 'checked disabled')), ...chosen.map((each) => box(each, 'checked')), ...shown.map((each) => box(each))].join('\n      ')}
     </fieldset>
   </ubc-pick>
   <button>Save the group</button>
 </form>`)
 }
 
-/** The groups, by the person who made each one. */
-export function makeGroups() {
-  const groups = new Map()
+/** The groups, by the person who made each one. `saved` has the first ones: `{ person: [value, …] }`. */
+export function makeGroups(saved = {}) {
+  const groups = new Map(Object.entries(saved))
 
   function post(person, fields) {
-    const values = [...new Set(fields.getAll('person'))]
+    // The server adds who is locked, and takes no word of the post for it.
+    const values = [...new Set(fields.getAll('person'))].filter((value) => !isLocked(value))
     // Anyone can send any value and any number of them. So the server has each rule too.
-    const chosen = values.filter((value) => byValue.has(value))
+    const chosen = peopleOf(person, values)
     // The button Search of a page with no script. Nothing is saved yet.
-    if (fields.get('action') === 'find') return { status: 200, html: groupPage({ chosen, words: (fields.get('words') ?? '').slice(0, 100) }) }
+    if (fields.get('action') === 'find') return { status: 200, html: groupPage(person, { chosen, words: fields.get('words') ?? '' }) }
+    // The same words for a person who is not there and for one who is private. So nobody learns which it is.
     const wrong = chosen.length < values.length ? 'We do not know one of these people. Look at the group, and save it again.'
       : !chosen.length ? 'Choose at least one.'
       : chosen.length > mostChosen ? `Choose at most ${mostChosen}. You have ${chosen.length}.` : ''
-    if (wrong) return { status: 422, html: groupPage({ chosen, said: `<ubc-message kind="failed">${wrong}</ubc-message>` }) }
-    groups.set(person, chosen)
+    if (wrong) return { status: 422, html: groupPage(person, { chosen, said: `<ubc-message kind="failed">${wrong}</ubc-message>` }) }
+    groups.set(person, chosen.map(({ value }) => value))
     return { status: 303, location: '/group?done=save' }
   }
 
   return {
-    of: (person) => groups.get(person) ?? [],
+    /** The values of all who are in the group. */
+    of: (person) => [...locked.map(({ value }) => value), ...groups.get(person) ?? []],
 
     /** `person` is who is signed in, and `fields` is a URLSearchParams. It gives `{ status, html, json, location }`. */
     answer(person, { method, path, query, headers, fields }) {
       // First who the person is. This comes before all else, so nobody else gets a name.
-      // Your app also decides whom this person may find: the people of their own class, for example.
       if (!person) return path === '/people/find' ? { status: 401, json: { error: 'Sign in first' } } : { status: 401, html: signInPage }
       if (method === 'POST' && !isFromHere(headers)) return problem(403, 'This did not come from our page', 'Nothing has changed.')
-      if (path === '/people/find' && method === 'GET') return { status: 200, json: search((query.get('words') ?? '').slice(0, 100)).slice(0, mostFound) }
+      if (path === '/people/find' && method === 'GET') return { status: 200, json: find(person, query.get('words') ?? '').slice(0, mostFound).map(({ value, label, note }) => ({ value, label, note })) }
       if (path !== '/group') return problem(404, 'There is no such page', 'Perhaps the address is wrong.')
       if (method === 'POST') return post(person, fields)
       if (method !== 'GET') return problem(405, 'We cannot do that here', 'Nothing has changed.')
       const said = query.get('done') === 'save' ? '<ubc-message kind="saved">The group is saved.</ubc-message>' : ''
-      return { status: 200, html: groupPage({ chosen: groups.get(person) ?? [], said }) }
+      return { status: 200, html: groupPage(person, { chosen: peopleOf(person, groups.get(person) ?? []), said }) }
     },
   }
 }

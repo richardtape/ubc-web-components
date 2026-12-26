@@ -546,8 +546,9 @@ export class UbcPick extends UbcAnswer {
     setWords(this.#label, [isLong || !length ? 'Search ' : `Search ${length} `, this.#unit])
     // Before the first question, nobody knows who searches. On a server, only an answer can say that there is nothing.
     this.#nothing.hidden = !state && (!typed || found.length > 0 || (isLong ? !this.#answer : this.#serves === undefined))
+    const words = isLong ? this.#answer?.words ?? typed : typed
     setWords(this.#nobody, state === 'slow' ? ['Searching…'] : state ? ['The search did not work. What you chose is still here.']
-      : ['Nothing here has “', { theirs: isLong ? this.#answer?.words ?? typed : typed }, '”. Try one word.'])
+      : ['Nothing here has “', { theirs: words }, `”. Try ${/\s/.test(words) ? 'one' : 'another'} word.`])
     setWords(this.#help, [state ? 'Try again' : 'Clear the search'])
     this.#help.hidden = state === 'slow'
     this.#layout?.searched?.(found, typed)
