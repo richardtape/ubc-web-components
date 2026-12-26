@@ -35,6 +35,8 @@ const boxes = (page: Page) => page.locator('ubc-pick').getByRole('checkbox')
 const box = (page: Page, name: string) => page.locator('ubc-pick').getByRole('checkbox', { name })
 const done = (page: Page) => dialog(page).getByRole('button', { name: 'Done' })
 const opener = (page: Page, name: string) => page.locator('ubc-pick').getByRole('button', { name, exact: true })
+/** Safari goes to a box and a button only with Option. */
+const tab = () => (test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab')
 const save = (page: Page) => page.getByRole('button', { name: 'Save' })
 
 test('by keyboard: the focus goes to the search, stays inside and comes back, and Done and Escape keep the ticks', async ({ page }) => {
@@ -49,14 +51,14 @@ test('by keyboard: the focus goes to the search, stays inside and comes back, an
   await expect(boxes(page)).toHaveCount(1)
   await expect(dialog(page).getByRole('status'), 'a modal dialog silences a region outside it').toHaveText('1 found')
   await page.keyboard.press('Enter')
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab())
   await expect(box(page, 'Ice')).toBeFocused()
   await page.keyboard.press('Space')
   await page.keyboard.press('Enter') // on a box, a browser sends the form
   await settle(page)
   await expect(dialog(page)).toContainText('1 chosen')
   for (let i = 0; i < 6; i++) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(tab())
     await expect(save(page).and(page.locator(':focus'))).toHaveCount(0)
   }
   await search(page).focus()
@@ -122,7 +124,7 @@ test('radio buttons: the words are for one', async ({ page }) => {
 /** A person can bring it in sight, and nothing covers it. */
 const inReach = async (part: Locator) => {
   await part.scrollIntoViewIfNeeded()
-  expect(await part.evaluate((el) => {
+  await expect.poll(() => part.evaluate((el) => { // the dialog takes no press for a moment
     const { left, top, right, bottom, width, height } = el.getBoundingClientRect()
     let at = document.elementFromPoint(left + width / 2, top + height / 2)
     while (at?.shadowRoot && at !== el) {
@@ -159,6 +161,23 @@ test('the keyboard of a phone does not cover Done', async ({ page }) => {
   await server.close()
 })
 
+test.describe('by touch', () => {
+  test.use({ hasTouch: true })
+  test('two quick taps on the button open the dialog, and tick nothing in it', async ({ page }) => {
+    const server = await start(page, pick('', 'checkbox', ['Water']), [390, 844])
+    const { x, y, width, height } = (await opener(page, 'Add or change (1 chosen)').boundingBox())!
+    for (let i = 0; i < 2; i++) await page.touchscreen.tap(x + width / 2, y + height / 2)
+    await expect(dialog(page)).toBeVisible()
+    await page.waitForTimeout(500)
+    await expect(dialog(page)).toContainText('1 chosen')
+    await expect(box(page, 'Water')).toBeChecked()
+    // The same place takes a tap a moment later.
+    await page.touchscreen.tap(x + width / 2, y + height / 2)
+    await expect(dialog(page)).not.toContainText('1 chosen')
+    await server.close()
+  })
+})
+
 test('the page behind does not scroll or move', async ({ page }) => {
   const server = await start(page, `<p>Before</p>${pick()}<p id="after">After</p>`)
   await addCss(page, '#after { margin-block-end: 200vh } ::-webkit-scrollbar { width: 15px }')
@@ -173,8 +192,8 @@ test('the page behind does not scroll or move', async ({ page }) => {
   expect(await place()).toEqual(before)
   await done(page).click()
   expect(await place()).toEqual(before)
-  await page.mouse.wheel(0, 500)
-  await expect.poll(place, 'and then it scrolls again').not.toEqual(before)
+  // Safari can lose the first turn of the wheel after a dialog, when the mouse did not move.
+  await expect.poll(async () => { await page.mouse.wheel(0, 500); return place() }, 'and then it scrolls again').not.toEqual(before)
   // The element goes while the dialog is open, as in an app of one page.
   await opener(page, 'Choose topics (none chosen)').click()
   await page.evaluate(() => document.querySelector('ubc-pick')!.remove())

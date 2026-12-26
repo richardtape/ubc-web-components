@@ -24,7 +24,9 @@ export const styles = `
     background: var(--ubc-color-page);
     color: var(--ubc-color-text);
   }
-  .sheet dialog[open] { display: flex; flex-direction: column }
+  /* The second of two quick taps on the button must not press what is there now. */
+  .sheet dialog[open] { display: flex; flex-direction: column; animation: ubc-pick-wait 0.4s }
+  @keyframes ubc-pick-wait { from, to { pointer-events: none } }
   .sheet dialog::backdrop { background: rgb(0 16 36 / 0.6) }
   .sheet .head { padding: 1.25rem 1.25rem 0.75rem; overflow-wrap: anywhere }
   .sheet h2 { margin: 0 0 0.5rem; font-size: var(--ubc-text-l); font-weight: var(--ubc-subheading-weight, var(--ubc-heading-weight, 800)); line-height: 1.25 }
@@ -74,14 +76,17 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     dialog.style.setProperty('--ubc-pick-room', `${Math.ceil(height * scale)}px`) // a person who makes the page larger still has all the room
   }
   const open = () => {
-    const { style, clientWidth } = document.documentElement
-    const { overflow, scrollbarGutter } = style
+    const page = document.documentElement, { style, clientWidth } = page
+    const { overflow, scrollbarGutter, paddingInlineEnd } = style
+    const wide = () => page.getBoundingClientRect().width, before = wide()
     back = () => {
       visualViewport!.removeEventListener('resize', fit)
-      Object.assign(style, { overflow, scrollbarGutter })
+      Object.assign(style, { overflow, scrollbarGutter, paddingInlineEnd })
     }
     if (innerWidth > clientWidth) style.scrollbarGutter = 'stable' // the page keeps its width
     style.overflow = 'hidden'
+    const more = wide() - before // Safari keeps no room for the scrollbar
+    if (more > 0) style.paddingInlineEnd = `${parseFloat(getComputedStyle(page).paddingInlineEnd) + more}px`
     visualViewport!.addEventListener('resize', fit)
     fit()
     dialog.prepend(region)
