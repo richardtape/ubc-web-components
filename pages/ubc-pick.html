@@ -35,6 +35,9 @@
 <li>Each choice becomes a real box in your form. What is chosen stays there, and posts, also when a newer answer does not have it.</li>
 <li>Give <code>detail.signal</code> to <code>fetch</code>. It stops the request when the person types more.</li>
 <li>When the promise fails, or takes 15 seconds, the element says so, with a button to try again. So make it fail when the answer is not good.</li>
+<li>For one person from a server, write <code>max="1"</code>. What is found has checkboxes, unless the page has radio buttons already.</li>
+<li>After Back, the browser gives back what was chosen, as it does for a field.</li>
+<li>After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.</li>
 <li>With more than one <code>ubc-pick</code> in a page, <code>event.target</code> tells which one asks.</li>
 </ul>
 <h3 id="no-script">With no script</h3>

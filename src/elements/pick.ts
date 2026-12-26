@@ -153,6 +153,7 @@ export class UbcPick extends UbcAnswer {
   static tag = 'ubc-pick'
   static observedAttributes = ['name', 'layout', 'max', 'required', 'unit']
   static switches = ['required']
+  static formAssociated = true // only so that the browser keeps what is chosen from an answer. The boxes post
   // The settings, as properties. `define` makes them from the attributes.
   declare name: Setting
   declare layout: 'sheet' | 'list' | 'field' | null | undefined
@@ -236,7 +237,10 @@ export class UbcPick extends UbcAnswer {
   #asking: AbortController | undefined
   #waits: ReturnType<typeof setTimeout>[] = []
   /** The boxes that the element made from an answer. */
-  #made = new Set<HTMLInputElement>()
+  #made = new Map<HTMLInputElement, FoundChoice>()
+  /** The browser keeps this text for Back and for a reload, as it does for a field. It never posts. */
+  #internals = this.attachInternals()
+  #kept = '[]'
   #soon: ReturnType<typeof setTimeout> | undefined
   #limits: HTMLElement[] = []
   #layout: ReturnType<Layout> | undefined
@@ -263,7 +267,7 @@ export class UbcPick extends UbcAnswer {
       clearTimeout(this.#soon)
       if (this.#typed && !this.#isLong) this.#soon = setTimeout(() => this.#say(() => { const { length } = this.#found(); return [length ? `${length} found` : 'Nothing found'] }), 500)
     })
-    Object.assign(this.#blank, { type: 'checkbox', hidden: true })
+    Object.assign(this.#blank, { type: 'checkbox', hidden: true, autocomplete: 'off' })
     this.#help.type = 'button'
     this.#help.addEventListener('click', () => {
       this.#input.focus() // the button goes
@@ -303,6 +307,12 @@ export class UbcPick extends UbcAnswer {
     this.#marks = mark('', [], this.#marks)
     this.#layout?.stop?.()
     this.#layout = undefined
+  }
+
+  /** The person comes back to the page, and the server did not write these boxes in it. */
+  formStateRestoreCallback(kept: unknown): void {
+    this.#make(JSON.parse(String(kept)) as FoundChoice[], true)
+    this.changed()
   }
 
   /** All the choices, as they are in the page now: `{ input, label, group, note }`. */
@@ -452,30 +462,42 @@ export class UbcPick extends UbcAnswer {
 
   /** Takes away the boxes that we made, and that nobody chose. */
   #clear(): void {
-    for (const input of this.#made) {
-      if (input.checked) continue
+    for (const input of this.#made.keys()) {
+      if (input.checked || input === this.focused) continue // when the answer does not have it, `#find` moves the focus
       const group = input.closest('fieldset')
       lineOf(input).remove()
       this.#made.delete(input)
       if (group && ours.has(group) && !group.querySelector('input')) group.remove()
     }
+    this.#read = undefined
   }
 
-  /** Makes real boxes from an answer, in the form of the app. A box that is there already stays the only one with its value. */
   #take(words: string, list: readonly FoundChoice[]): void {
     this.#clear()
+    this.#answer = { words, values: this.#make(list) }
+    this.#agree()
+    this.refresh()
+  }
+
+  /** Makes real boxes in the form of the app, and returns their values. A box that is there already stays the only one with its value. */
+  #make(list: readonly FoundChoice[], isChosen = false): Set<string> {
     const name = this.getAttribute('name') || this.#boxes[0]?.name || ''
     const type = this.#isOne ? 'radio' : 'checkbox'
     const place = this.querySelector(':scope > fieldset') ?? this
     const groups = new Map([...place.querySelectorAll('fieldset')].map((group) => [tidy(group.querySelector(':scope > legend')?.textContent ?? ''), group]))
-    const there = new Set(this.#boxes.map(({ value }) => value))
+    const there = new Map(this.#boxes.map((input) => [input.value, input]))
     const values = new Set<string>()
-    for (const { value: given, label, group, note, lang } of list) {
-      const value = String(given)
+    for (const choice of list) {
+      const { label, group, note, lang } = choice, value = String(choice.value)
       values.add(value)
-      if (there.has(value)) continue
-      there.add(value)
-      const input = Object.assign(make('input', ''), { type, name, value })
+      const old = there.get(value)
+      if (old) {
+        if (isChosen) old.checked = true
+        continue
+      }
+      // The browser gives ticks back by the order of the boxes. Ours are not there then, so another person would get the tick.
+      const input = Object.assign(make('input', ''), { type, name, value, autocomplete: 'off', checked: isChosen })
+      there.set(value, input)
       const line = make('label', '', input, new Text(` ${label}`))
       if (note) line.append(' ', Object.assign(make('small', ''), { textContent: note }))
       if (lang) line.lang = lang
@@ -491,11 +513,10 @@ export class UbcPick extends UbcAnswer {
         }
       }
       home.append(line)
-      this.#made.add(input)
+      this.#made.set(input, { value, label, group, note, lang } as FoundChoice)
     }
-    this.#answer = { words, values }
-    this.#agree()
-    this.refresh()
+    this.#read = undefined
+    return values
   }
 
   /** Hides what the search does not find. Nothing is removed or closed, so what is chosen still posts. */
@@ -503,12 +524,14 @@ export class UbcPick extends UbcAnswer {
     const typed = this.#typed, found = this.#found()
     const seen = new Set<Element>(found.map(({ input }) => lineOf(input)))
     for (const line of seen) for (let group: Element | null | undefined = line.closest('fieldset'); group && !seen.has(group); group = group.parentElement?.closest('fieldset')) seen.add(group)
+    const focused = this.#boxes.find((input) => input === this.focused)
+    if (typed && focused && !seen.has(lineOf(focused))) this.#input.focus()
     for (const part of [...this.#boxes.map(lineOf), ...this.querySelectorAll('fieldset')]) part.classList.toggle('ubc-pick-out', !!typed && !seen.has(part))
     this.#marks = mark(typed, [...seen].flatMap((part) => (part.matches('fieldset') ? part.querySelector(':scope > legend') : part) ?? []), this.#marks)
     const isLong = this.#isLong, state = typed && this.#state, { length } = this.#boxes
     setWords(this.#label, [isLong || !length ? 'Search ' : `Search ${length} `, this.#unit])
-    // On a server, only an answer can say that there is nothing.
-    this.#nothing.hidden = !state && (!typed || found.length > 0 || (isLong && !this.#answer))
+    // Before the first question, nobody knows who searches. On a server, only an answer can say that there is nothing.
+    this.#nothing.hidden = !state && (!typed || found.length > 0 || (isLong ? !this.#answer : this.#serves === undefined))
     setWords(this.#nobody, state === 'slow' ? ['Searching…'] : state ? ['The search did not work. What you chose is still here.']
       : ['Nothing here has “', { theirs: isLong ? this.#answer?.words ?? typed : typed }, '”. Try one word.'])
     setWords(this.#help, [state ? 'Try again' : 'Clear the search'])
@@ -546,8 +569,10 @@ export class UbcPick extends UbcAnswer {
     const max = this.getAttribute('max')
     if (max !== null && !this.#isOne && this.#max === Infinity) this.warn(`has max="${max}". Write a whole number of 1 or more.`)
     this.#agree()
-    // With no form, the search of a page with no script posts nothing, and Enter in another field does not press its button.
-    for (const part of this.querySelectorAll('[slot="find"] :is(input, button):not([form=""])')) part.setAttribute('form', '')
+    // The search of a page with no script posts nothing now. Its field stays in the form: the browser knows a form by its first
+    // names, and gives nothing back after Back when they changed. A closed button would stop Enter in the other fields, so it leaves the form.
+    for (const part of this.querySelectorAll<HTMLInputElement>('[slot="find"] input:enabled')) part.disabled = true
+    for (const part of this.querySelectorAll('[slot="find"] button:not([form=""])')) part.setAttribute('form', '')
     const isEmpty = this.isOn('required') && !this.#boxes.length
     if (isEmpty !== this.#blank.isConnected) isEmpty ? this.append(this.#blank) : this.#blank.remove()
     this.#once(() => {
@@ -567,6 +592,18 @@ export class UbcPick extends UbcAnswer {
     if (!this.#layout) return
     const choices = this.choices(), chosen = this.chosen(), max = this.#max, { length } = this.#sent()
     const isFull = length >= max
+    // Chrome knows a form by the names of its first two fields, and our boxes are not there when the page comes back. Then the whole
+    // form would come back empty. It does not count a box with this attribute.
+    const form = this.closest('form')
+    for (const input of this.#made.keys()) {
+      const id = form?.getAttribute('id') || `ubc-form-${Math.random().toString(36).slice(2)}`
+      if (!form || (input.form === form && input.getAttribute('form') === id)) continue
+      form.setAttribute('id', id)
+      input.setAttribute('form', id)
+      if (input.form !== form) input.removeAttribute('form') // another part of the page has the same id
+    }
+    const kept = JSON.stringify([...this.#made].filter(([input]) => input.checked && this.contains(input)).map(([, choice]) => choice))
+    if (kept !== this.#kept) this.#internals.setFormValue(null, this.#kept = kept)
     for (const { input } of choices) {
       const isShut = isFull && !input.checked
       if (isShut !== input.hasAttribute('aria-disabled')) input.toggleAttribute('aria-disabled', isShut)

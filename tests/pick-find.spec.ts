@@ -189,6 +189,137 @@ test('when no listener answers, the element searches the boxes of the page', asy
   await server.close()
 })
 
+for (const inside of ['', noScript]) test(`after Back, only what the person chose is ticked, from a server too, and it posts once${inside && ', with a search for no script'}`, async ({ page }) => {
+  const sent: string[] = []
+  let late = 0
+  const html = `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/late.js"></script><script type="module" src="/app.js"></script><main><h1>Group</h1>
+    <form method="post" action="/group"><ubc-pick name="who" layout="list" unit="people" required>${inside}<fieldset><legend>People in this group</legend>
+    <fieldset><legend>Students</legend><label><input type="checkbox" name="who" value="ada"> Ada Park</label></fieldset>
+    <fieldset><legend>Teachers</legend><label><input type="checkbox" name="who" value="tom"> Tom Ito</label></fieldset></fieldset></ubc-pick><button>Save</button></form></main>`
+  const found = [{ value: 'bea', label: 'Bea <img src=x onerror=alert(1)>', group: 'Students', note: 'Physics', lang: 'fr' }]
+  const server = await startClass({ routes: {
+    'GET /group': ({ send }) => send(200, html),
+    'POST /group': async ({ form, send }) => { sent.push(String(await form())); send(200, '<!doctype html><html lang="en"><title>Sent</title><h1>Sent</h1>') },
+    'GET /late.js': async ({ response }) => {
+      await new Promise((done) => setTimeout(done, late))
+      response.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' }).end("import '/ui/ubc.js'")
+    },
+    'GET /app.js': ({ response }) => { response.writeHead(200, { 'content-type': 'text/javascript' }).end(`document.addEventListener('ubc-pick-find', ({ detail }) => detail.answer(${JSON.stringify(found)}))`) },
+  } })
+  /** The page is a new one, and not one that the browser kept whole. */
+  const isNew = async () => {
+    await extrasReady(page)
+    expect(await page.evaluate(() => 'old' in window)).toBe(false)
+    await page.evaluate(() => { Object.assign(window, { old: true }) })
+  }
+  await page.goto(`${server.url}/group`)
+  await isNew()
+  await search(page).fill('bea')
+  await box(page, /^Bea/).check()
+  await search(page).fill('')
+  for (const wait of [0, 500]) { // the second time, the script comes late
+    late = wait
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+    await page.goBack()
+    await isNew()
+    await expect(chosen(page)).toHaveText([/^Bea <img src=x onerror=alert\(1\)>Physics/])
+    await expect(box(page, 'Tom Ito')).not.toBeChecked()
+    await expect(page.getByRole('group', { name: 'Students' }).getByRole('checkbox')).toHaveCount(2)
+    await expect(page.locator('ubc-pick label[lang="fr"]')).toHaveCount(1)
+    await expect(page.locator('ubc-pick img')).toHaveCount(0)
+    expect(await posts(page)).toEqual(['bea'])
+    expect(await page.evaluate(() => document.querySelector('form')!.checkValidity())).toBe(true)
+  }
+  // A reload treats our boxes as the browser treats the boxes of the app. Firefox keeps them, and the others do not.
+  await box(page, 'Ada Park').check()
+  await page.reload()
+  await isNew()
+  await settle(page)
+  const isKept = await box(page, 'Ada Park').isChecked()
+  expect((await posts(page)).sort()).toEqual(isKept ? ['ada', 'bea'] : [])
+  if (!isKept) {
+    await search(page).fill('bea')
+    await box(page, /^Bea/).check()
+    await search(page).fill('')
+  }
+  // What is taken away stays away.
+  await page.getByRole('button', { name: /^Remove Bea/ }).click()
+  await box(page, 'Ada Park').check()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+  await page.goBack()
+  await isNew()
+  await expect(chosen(page)).toHaveText([/^Ada Park/])
+  expect(sent).toEqual(['who=bea', 'who=bea', 'who=ada'])
+  await server.close()
+})
+
+test('after Back, a list that was empty has its choice again, and the other fields of the form keep their words', async ({ page }) => {
+  const server = await startClass({ routes: {
+    'GET /group': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><script type="module" src="/app.js"></script><main><h1>Group</h1>
+      <form method="post" action="/group"><ubc-pick name="who" layout="list" unit="people">${noScript}<fieldset><legend>People in this group</legend></fieldset></ubc-pick><label>Notes <textarea name="notes"></textarea></label><button>Save</button></form><a href="/away">Away</a></main>`),
+    'GET /away': ({ send }) => send(200, '<!doctype html><html lang="en"><title>Away</title><h1>Away</h1>'),
+    'GET /app.js': ({ response }) => { response.writeHead(200, { 'content-type': 'text/javascript' }).end("document.addEventListener('ubc-pick-find', ({ detail }) => detail.answer([{ value: 'bea', label: 'Bea' }]))") },
+  } })
+  await page.goto(`${server.url}/group`)
+  await extrasReady(page)
+  await search(page).fill('bea')
+  await box(page, 'Bea').check()
+  await page.getByLabel('Notes').fill('We meet on Monday')
+  // The app gives the form another id. The box still belongs to it.
+  await page.evaluate(() => { document.querySelector('form')!.id = 'mine' })
+  await page.getByLabel('Notes').click()
+  expect(await posts(page)).toEqual(['bea'])
+  await page.getByRole('link', { name: 'Away' }).click()
+  await expect(page.getByRole('heading', { name: 'Away' })).toBeVisible()
+  await page.goBack()
+  await extrasReady(page)
+  await expect(page.getByLabel('Notes')).toHaveValue('We meet on Monday')
+  await expect(chosen(page)).toHaveText([/^Bea/])
+  expect(await posts(page)).toEqual(['bea'])
+  await server.close()
+})
+
+test('a new answer takes the box with the focus away: the focus goes to the search', async ({ page }) => {
+  const server = await start(page)
+  await search(page).fill('sam')
+  await waitFor(page, 1)
+  await give(page, 0, [{ value: 'one', label: 'Sam Ito' }, { value: 'two', label: 'Sam Lee' }])
+  await expect(boxes(page)).toHaveCount(2)
+  await search(page).press('End')
+  await page.keyboard.type(' lee')
+  await box(page, 'Sam Ito').focus()
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'two', label: 'Sam Lee' }])
+  await expect(boxes(page)).toHaveCount(1)
+  await expect(search(page)).toBeFocused()
+  // A box that the next answer has too keeps the focus.
+  await page.keyboard.type(' ')
+  await search(page).fill('lee')
+  await box(page, 'Sam Lee').focus()
+  await waitFor(page, 3)
+  await give(page, 2, [{ value: 'two', label: 'Sam Lee' }, { value: 'three', label: 'Ana Lee' }])
+  await expect(boxes(page)).toHaveCount(2)
+  await expect(box(page, 'Sam Lee')).toBeFocused()
+  await server.close()
+})
+
+test('before the first answer, the page does not say that there is nothing', async ({ page }) => {
+  const server = await start(page)
+  await page.evaluate(() => {
+    const words = document.querySelector('ubc-pick')!.shadowRoot!
+    const seen = Object.assign(window, { seen: '' })
+    new MutationObserver(() => { for (const part of words.querySelectorAll<HTMLElement>('.nothing:not([hidden])')) seen.seen += part.textContent }).observe(words, { subtree: true, childList: true, attributes: true })
+  })
+  await search(page).fill('zoe')
+  await waitFor(page, 1)
+  await give(page, 0, [{ value: 'zoe', label: 'Zoë Lee' }])
+  await expect(box(page, 'Zoë Lee')).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { seen: string }).seen)).not.toContain('Nothing here')
+  await server.close()
+})
+
 /** The whole server of the example, on a free port. */
 async function startExample() {
   const groups = example.makeGroups()
