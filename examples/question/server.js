@@ -125,7 +125,7 @@ function questionHtml(question, parts, answers, { isSent, result }) {
     const named = `${label ? `aria-label="${escape(label)}"` : `id="${name}"`} name="${name}"`
     // The keys for a number have no letters and no ×. So a number with a typed unit, which is often very small or large, gets all keys.
     const keys = reads === 'number' && units !== 'typed' ? 'inputmode="decimal"' : 'autocapitalize="off" spellcheck="false"'
-    if (!choices) return `<input ${named} ${keys} autocomplete="off" value="${escape(value)}">`
+    if (!choices) return `<input ${named} ${keys} value="${escape(value)}">`
     const first = kind === 'order' ? 'Place' : kind === 'number' ? 'Unit' : 'Choose'
     return `<select ${named}><option value="">${first}</option>${choices.map((each) => `<option${each === value ? ' selected' : ''}>${escape(each)}</option>`).join('')}</select>`
   }
@@ -254,7 +254,8 @@ ${all}
 
   /** Answers one request. `person` is who your sign-in says, and never a field of the form. It never rejects: that would stop Node, and all answers would be gone. */
   async function answer(request, response, person) {
-    const send = (status, body = '', headers = {}) => response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', ...headers }).end(body)
+    // `no-cache` and not `no-store`: with that one, Firefox forgets what a person typed after a reload.
+    const send = (status, body = '', headers = {}) => response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-cache', ...headers }).end(body)
     try {
       if (!person) throw new Refused(401, 'You are signed out. Sign in again in a new tab. Then try again.')
       if (request.url.split('?')[0] !== '/quiz' || !['GET', 'POST'].includes(request.method)) throw new Refused(404, 'There is no such page.')

@@ -525,7 +525,7 @@ test('server.js runs with Node alone, under a strict policy', async () => {
     })
     const page = await fetch(url)
     expect(page.headers.get('content-security-policy')).toBe("default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
-    expect(page.headers.get('cache-control')).toBe('private, no-store')
+    expect(page.headers.get('cache-control')).toBe('private, no-cache')
     expect(page.headers.get('set-cookie')).toMatch(/HttpOnly.*SameSite=Lax/i)
     expect(await page.text()).toContain('<ubc-question')
     expect((await fetch(new URL('/ui/theme.css', url))).status).toBe(200)
