@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-pick, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="question-server.html">A quiz and its server</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-menu.html">ubc-menu</a></li>
+<li><a href="ubc-pick.html">ubc-pick</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-question.html">ubc-question</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-speak.html">ubc-speak</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-pick</h1>
+<p class="lead">A person chooses one or several from a long list, such as people, courses or learning objectives.</p>
+<h2 id="not">When to take it, and when not</h2>
+<ul>
+<li>Take it for a long list, up to about 300 choices.</li>
+<li>For more than about 300 choices, such as all the students of a faculty, <a href="#server">let your server search</a>.</li>
+<li>For up to about 10 choices, use <a href="ubc-choice.html">ubc-choice</a>. A person sees them all at once there.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>Learning objectives, in groups by week</h3>
+<div class="live wide"><iframe src="examples/pick/smallest.html" title="Example: Learning objectives, in groups by week" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/pick/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Learning objectives, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Week 6 activity&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/activities/6&quot;&gt;
+      &lt;ubc-pick name=&quot;objective&quot; max=&quot;5&quot; required unit=&quot;objectives&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Learning objectives of this activity&lt;/legend&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 1. Energy&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-1&quot;&gt; Balance the energy that Earth takes in and gives out&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-2&quot; checked&gt; Explain the greenhouse effect&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-3&quot;&gt; Read a diagram of energy flows&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-4&quot;&gt; Define radiative forcing&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w1-5&quot;&gt; Calculate the temperature of a planet without air&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 2. Water and ice&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-1&quot;&gt; Describe the water cycle&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-2&quot;&gt; Explain how ice cores record past air&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-3&quot;&gt; Compare sea ice with ice on land&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-4&quot;&gt; Explain why ice reflects sunlight&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w2-5&quot;&gt; Say how clouds can warm and cool&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 3. Oceans&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-1&quot;&gt; Trace the currents that carry heat&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-2&quot;&gt; Explain why sea level rises&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-3&quot;&gt; Describe ocean acidification&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-4&quot;&gt; Compare El Niño with La Niña&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w3-5&quot;&gt; Read a depth profile&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 4. Carbon&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-1&quot;&gt; Follow carbon between air, land and sea&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-2&quot; checked&gt; Read the Mauna Loa record&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-3&quot;&gt; Compare natural and human sources of carbon&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-4&quot;&gt; Estimate the carbon in a forest&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w4-5&quot;&gt; Explain what a carbon budget is&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 5. Cities&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w5-1&quot;&gt; Explain why cities stay warm at night&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w5-2&quot;&gt; Measure how much sunlight a surface reflects&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w5-3&quot;&gt; Compare ways to cool a street&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w5-4&quot;&gt; Map heat in a neighbourhood&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 6. Models&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-1&quot;&gt; Say what a climate model can and cannot do&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-2&quot;&gt; Compare scenarios of emissions&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-3&quot;&gt; Read a range of uncertainty&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-4&quot; checked&gt; Explain a feedback&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;objective&quot; value=&quot;w6-5&quot;&gt; Tell weather from climate&lt;/label&gt;
+          &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-pick&gt;
+      &lt;button&gt;Save the activity&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<h2 id="layouts">Which layout</h2>
+<p>Each layout uses the same HTML, so you can change it with one word: <code>layout="list"</code>.</p>
+<ul>
+<li><code>sheet</code> shows what is chosen, and a button that opens the whole list. Take it for most pages, and for phones. It is the default.</li>
+<li><code>list</code> shows the list at all times, with what is chosen. Take it when this choice is the main task of the page.</li>
+<li><code>field</code> is one field, with a list below it. Take it in a form with other fields, for people who know the name.</li>
+</ul>
+<h2 id="list">The list always in the page</h2>
+<p>Write <code>layout="list"</code>. What is chosen is beside the list. In a narrow place it is above the list.</p>
+<section class="example">
+<h3>Courses, with the list always in the page</h3>
+<div class="live wide"><iframe src="examples/pick/list.html" title="Example: Courses, with the list always in the page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/pick/list.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>list.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy list.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your courses, Science advising&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Science advising&quot;&gt;
+    &lt;h1&gt;Before we meet&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/advising/courses&quot;&gt;
+      &lt;ubc-pick name=&quot;course&quot; layout=&quot;list&quot; max=&quot;8&quot; required unit=&quot;courses&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Courses you have finished&lt;/legend&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Biology&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-112&quot;&gt; BIOL 112 &lt;small&gt;Biology of the cell&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-121&quot; checked&gt; BIOL 121 &lt;small&gt;Genetics, evolution and ecology&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-200&quot;&gt; BIOL 200 &lt;small&gt;Fundamentals of cell biology&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-230&quot;&gt; BIOL 230 &lt;small&gt;Fundamentals of ecology&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-234&quot;&gt; BIOL 234 &lt;small&gt;Fundamentals of genetics&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Chemistry&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;chem-121&quot;&gt; CHEM 121 &lt;small&gt;Structure and bonding&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;chem-123&quot;&gt; CHEM 123 &lt;small&gt;Reactivity and thermodynamics&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;chem-233&quot;&gt; CHEM 233 &lt;small&gt;Organic chemistry for the life sciences&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Computer science&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;cpsc-103&quot;&gt; CPSC 103 &lt;small&gt;Introduction to systematic program design&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;cpsc-110&quot;&gt; CPSC 110 &lt;small&gt;Computation, programs and programming&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;cpsc-121&quot;&gt; CPSC 121 &lt;small&gt;Models of computation&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;cpsc-210&quot;&gt; CPSC 210 &lt;small&gt;Software construction&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Earth and ocean&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;eosc-112&quot;&gt; EOSC 112 &lt;small&gt;The fluid Earth: atmosphere and ocean&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;eosc-114&quot;&gt; EOSC 114 &lt;small&gt;The catastrophic Earth: natural disasters&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;eosc-270&quot;&gt; EOSC 270 &lt;small&gt;Marine ecosystems&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Mathematics and statistics&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;math-100&quot; checked&gt; MATH 100 &lt;small&gt;Differential calculus&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;math-101&quot;&gt; MATH 101 &lt;small&gt;Integral calculus&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;math-221&quot;&gt; MATH 221 &lt;small&gt;Matrix algebra&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;stat-200&quot;&gt; STAT 200 &lt;small&gt;Elementary statistics for applications&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;stat-201&quot;&gt; STAT 201 &lt;small&gt;Statistical inference for data science&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Writing&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;scie-113&quot;&gt; SCIE 113 &lt;small&gt;First-year seminar in science&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;scie-300&quot;&gt; SCIE 300 &lt;small&gt;Communicating science&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;wrds-150&quot;&gt; WRDS 150 &lt;small&gt;Writing and research in the disciplines&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-pick&gt;
+      &lt;button&gt;Save your courses&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="boxes">The boxes stay yours</h2>
+<ul>
+<li>The choices are ordinary checkboxes or radio buttons in your form. The form posts them, with the script and without it.</li>
+<li>Your app can add, remove, tick or close a box at any time. The element shows it.</li>
+<li>When two choices have the same words, write <code>&lt;small&gt;</code> in each label, such as an email address. The list of what is chosen shows it too.</li>
+</ul>
+<h2 id="field">In one field</h2>
+<p>Write <code>layout="field"</code>. A person types in a field, and chooses from a list below it. What is chosen shows in the field.</p>
+<section class="example">
+<h3>Readings for a talk, chosen in one field</h3>
+<div class="live wide"><iframe src="examples/pick/field.html" title="Example: Readings for a talk, chosen in one field" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/pick/field.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>field.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy field.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Readings for your talk, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Your talk in week 5&lt;/h1&gt;
+    &lt;p&gt;Choose the readings that your talk is about. Your group sees them before class.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/talks/5&quot;&gt;
+      &lt;ubc-pick name=&quot;reading&quot; layout=&quot;field&quot; max=&quot;4&quot; required unit=&quot;readings&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Readings for your talk&lt;/legend&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 1. How we know&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-1&quot;&gt; Introduction &lt;small&gt;A Short History of Warming, 14 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-2&quot;&gt; The first measurements of carbon dioxide &lt;small&gt;Article, 9 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-3&quot;&gt; What tree rings remember &lt;small&gt;Chapter, 22 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-4&quot;&gt; Reading a graph with two axes &lt;small&gt;Guide, 6 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-5&quot;&gt; Why scientists disagree in public &lt;small&gt;Article, 11 pages&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 2. Ice&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r2-1&quot;&gt; Introduction &lt;small&gt;Ice and Time, 18 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r2-2&quot;&gt; A year at a drilling camp &lt;small&gt;Diary, 25 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r2-3&quot; checked&gt; Air bubbles as an archive &lt;small&gt;Article, 12 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r2-4&quot;&gt; How fast can an ice sheet go? &lt;small&gt;Review, 30 pages&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 3. Oceans&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r3-1&quot;&gt; The slow memory of the sea &lt;small&gt;Chapter, 19 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r3-2&quot;&gt; Shells in a more acid ocean &lt;small&gt;Article, 8 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r3-3&quot;&gt; Tides, storms and a delta &lt;small&gt;Case study, 16 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r3-4&quot;&gt; Fishing towns after the cod &lt;small&gt;Interviews, 27 pages&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 4. Living with it&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-1&quot;&gt; Shade as a public service &lt;small&gt;Article, 7 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-2&quot; checked&gt; Moving a village &lt;small&gt;Case study, 21 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-3&quot;&gt; Who pays for a sea wall? &lt;small&gt;Policy brief, 10 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-4&quot;&gt; Farming with less rain &lt;small&gt;Chapter, 24 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-5&quot;&gt; Résumé of the city heat plan &lt;small&gt;Report, 13 pages&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-pick&gt;
+      &lt;button&gt;Save the readings&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>A sentence of your app inside the fieldset does not show in this layout, so write it beside the element.</p>
+<p>A part of your app with <code>overflow: hidden</code>, and that is no dialog, cuts off the list. Do not put the element in one.</p>
+<h2 id="search">The search</h2>
+<ul>
+<li>A person types words in any order. Each word must be in the label, in the legend of its group, or in the <code>&lt;small&gt;</code>.</li>
+<li>Capitals and accents do not matter: “resume” finds “Résumé”.</li>
+<li>What is chosen stays chosen, and the form posts it, also when the search does not show it.</li>
+<li>Write <code>unit="objectives"</code>, in the plural. The search then says “Search 29 objectives”.</li>
+</ul>
+<h2 id="most">At most so many</h2>
+<p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
+<p>Your server checks the limit too, because a person can send a form without the script.</p>
+<h2 id="locked">A choice that nobody can take away</h2>
+<p>Write <code>checked disabled</code> on the box. What is chosen shows it, with no button to remove it. It does not count for <code>max</code> or <code>required</code>.</p>
+<p>A browser does not post a box with <code>disabled</code>. So your server adds this choice at each save. Without that, the save drops it.</p>
+<h2 id="server">A list that is too long for a page</h2>
+<p>Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.</p>
+<section class="example">
+<h3>A search of 2,000 made-up people</h3>
+<div class="live wide"><iframe src="examples/pick/people.html" title="Example: A search of 2,000 made-up people" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/pick/people.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>people.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy people.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your group, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;find.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Your group&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/group&quot;&gt;
+      &lt;ubc-pick name=&quot;person&quot; layout=&quot;list&quot; max=&quot;6&quot; required unit=&quot;people&quot;&gt;
+        &lt;div slot=&quot;find&quot;&gt;
+          &lt;label for=&quot;words&quot;&gt;Search people&lt;/label&gt;
+          &lt;input id=&quot;words&quot; type=&quot;search&quot; name=&quot;words&quot;&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;action&quot; value=&quot;find&quot; formnovalidate&gt;Search&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;People in your group&lt;/legend&gt;
+          &lt;p&gt;The search shows at most 50 people. Type more of a name to see fewer.&lt;/p&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;p1037&quot; checked disabled&gt; Priya Ahmed &lt;small&gt;Your teaching assistant&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;p1941&quot; checked&gt; Sam Lee &lt;small&gt;Chemistry, year 1&lt;/small&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-pick&gt;
+      &lt;button&gt;Save the group&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy find.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">// The script of an app. ubc-pick says what a person types, and this asks the server.
+async function find(words, signal) {
+  const response = await fetch(`/people/find?${new URLSearchParams({ words })}`, { signal })
+  if (!response.ok) throw new Error(`The server answered ${response.status}`) // the element says that the search failed
+  return response.json() // a list of { value, label, note }
+}
+
+document.addEventListener('ubc-pick-find', ({ target, detail }) =&gt; {
+  if (target.name !== 'person') return // another ubc-pick of the page, which searches its own boxes
+  detail.answer(find(detail.words, detail.signal)) // at once, before any `await`
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<p>The element sends <code>ubc-pick-find</code> when a person stops typing for a quarter of a second. Your script asks the server, and gives the promise to <code>detail.answer</code>:</p>
+<figure class="code">
+<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy find.js" hidden>Copy</button></figcaption>
+<pre><code id="code-6">// The script of an app. ubc-pick says what a person types, and this asks the server.
+async function find(words, signal) {
+  const response = await fetch(`/people/find?${new URLSearchParams({ words })}`, { signal })
+  if (!response.ok) throw new Error(`The server answered ${response.status}`) // the element says that the search failed
+  return response.json() // a list of { value, label, note }
+}
+
+document.addEventListener('ubc-pick-find', ({ target, detail }) =&gt; {
+  if (target.name !== 'person') return // another ubc-pick of the page, which searches its own boxes
+  detail.answer(find(detail.words, detail.signal)) // at once, before any `await`
+})</code></pre>
+</figure>
+
+<ul>
+<li>Call <code>answer</code> in the listener, before any <code>await</code>. When nobody calls it, the element searches the boxes in the page.</li>
+<li>Each choice has a <code>value</code> and a <code>label</code>. It can also have a <code>note</code>, a <code>group</code> and a <code>lang</code>.</li>
+<li>Each choice becomes a real box in your form. What is chosen stays there, and posts, also when a newer answer does not have it.</li>
+<li>Give <code>detail.signal</code> to <code>fetch</code>. It stops the request when the person types more.</li>
+<li>When the promise fails, or takes 15 seconds, the element says so, with a button to try again. So make it fail when the answer is not good.</li>
+<li>For one person from a server, write <code>max="1"</code>. What is found has checkboxes, unless the page has radio buttons already.</li>
+<li>After Back, the page has again what the person added and took away. All else is as your server writes it now. With <code>cache-control: no-store</code>, Firefox forgets what was not saved.</li>
+<li>For that, your form needs an <code>id</code>. When it has none, the element gives it one.</li>
+<li>After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.</li>
+<li>Each <code>ubc-pick</code> in the page sends this event. So look at <code>target.name</code> first, or another list gets people too.</li>
+</ul>
+<h3 id="no-script">With no script</h3>
+<p>Write an ordinary search inside the element, in one part with <code>slot="find"</code>. Your server then answers with the page, and with the boxes that it found.</p>
+<pre><code>&lt;div slot=&quot;find&quot;&gt;
+&lt;label for=&quot;words&quot;&gt;Search people&lt;/label&gt;
+&lt;input id=&quot;words&quot; type=&quot;search&quot; name=&quot;words&quot;&gt;
+&lt;button class=&quot;quiet&quot; name=&quot;action&quot; value=&quot;find&quot; formnovalidate&gt;Search&lt;/button&gt;
+&lt;/div&gt;</code></pre>
+<p>When the script runs, this part does not show, and the form does not post it. It also tells the element that a server searches. Then the search says “Search people”, with no number.</p>
+<h3 id="rules">What your server must do</h3>
+<ol>
+<li>Look first at who is signed in. Nobody else gets a name.</li>
+<li>Decide whom this person may find, such as the people of their own class.</li>
+<li>Give at most 50, and write that in the page.</li>
+<li>Check each value that the form posts with the same rule as the search. Else anyone can post a value, and read the name in your answer.</li>
+<li>Check how many there are.</li>
+<li>Add the <a href="#locked">locked choices</a> yourself.</li>
+<li>When you refuse a form, send the page again with what was chosen.</li>
+</ol>
+<p>This server needs only Node. Its sign-in believes everyone, so put your own there:</p>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">// A person chooses the people of a group from 2,000. A page of this server works with no script.
+// It holds the groups in memory, so they are gone when the server stops. Your app keeps them in its database.
+import { randomUUID } from 'node:crypto'
+import { readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join } from 'node:path'
+import { assetsDir } from 'ubc-web-components'
+import { people, search } from './people.js'
+
+/** The most people that one search gives, and the most that a person can choose. */
+const mostFound = 50
+const mostChosen = 6
+const byValue = new Map(people.map((each) =&gt; [each.value, each]))
+
+/**
+ * Whether `me` may see the name of this person. The search, the page and the check of a post all ask this one function. With a rule in the
+ * search only, anyone could post a value and read the name in the answer. Your app has its own rule here, such as &quot;in the same class&quot;.
+ */
+const mayFind = (me, person) =&gt; person.value === me || !person.isPrivate
+const find = (me, words) =&gt; search(words.slice(0, 100)).filter((person) =&gt; mayFind(me, person))
+/** The people with these values. It leaves out a value that is wrong, a person who is gone, and one whom `me` may not find. */
+const peopleOf = (me, values) =&gt; values.map((value) =&gt; byValue.get(value)).filter((person) =&gt; person &amp;&amp; mayFind(me, person))
+
+/** Who is in each group, and nobody takes out: the teaching assistant. The page shows this box closed, and a browser does not post a closed box. */
+const locked = [{ ...byValue.get('p1037'), note: 'Your teaching assistant' }]
+const isLocked = (value) =&gt; locked.some((person) =&gt; person.value === value)
+
+// Words that a person wrote can have a tag in them. Put each word through this before it goes in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
+/** Whether the post comes from a page of this app. Without this check, a page on another site can post as the person. */
+function isFromHere({ 'sec-fetch-site': site, origin, host }) {
+  return site ? site === 'same-origin' : !!origin &amp;&amp; origin.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
+}
+
+const page = (title, main) =&gt; `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;${title}&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/find.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;${title}&lt;/h1&gt;
+${main}
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;`
+
+const problem = (status, title, words) =&gt; ({ status, html: page(title, `&lt;p&gt;${words}&lt;/p&gt;\n&lt;p&gt;&lt;a href=&quot;/group&quot;&gt;Back to your group&lt;/a&gt;&lt;/p&gt;`) })
+
+const signInPage = page('Sign in first', `&lt;p&gt;Only people of this class can see the names.&lt;/p&gt;
+&lt;form method=&quot;post&quot; action=&quot;/sign-in&quot;&gt;&lt;button&gt;Sign in&lt;/button&gt;&lt;/form&gt;`)
+
+/** `state` is `checked`, `checked disabled` or nothing. */
+const box = ({ value, label, note }, state = '') =&gt;
+  `&lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;${escape(value)}&quot;${state &amp;&amp; ` ${state}`}&gt; ${escape(label)} &lt;small&gt;${escape(note)}&lt;/small&gt;&lt;/label&gt;`
+
+/**
+ * `chosen` is a list of people. `words` is what a person searched for with no script. `said` is a message of the page.
+ * What is chosen is in the page always, so the next post has it again.
+ */
+function groupPage(me, { chosen, words = '', said = '' }) {
+  const found = find(me, words).filter((person) =&gt; !chosen.includes(person) &amp;&amp; !isLocked(person.value))
+  const shown = found.slice(0, mostFound)
+  const news = !words.trim() ? '' : !found.length ? `Nobody else has “${escape(words)}”. Try ${/\s/.test(words.trim()) ? 'one' : 'another'} word.`
+    : found.length &gt; shown.length ? `Here are ${shown.length} of ${found.length} people. Type more of a name to see fewer.` : `${found.length} found.`
+  return page('Your group', `${said}
+&lt;form method=&quot;post&quot; action=&quot;/group&quot;&gt;
+  &lt;ubc-pick name=&quot;person&quot; layout=&quot;list&quot; max=&quot;${mostChosen}&quot; required unit=&quot;people&quot;&gt;
+    &lt;div slot=&quot;find&quot;&gt;
+      &lt;label for=&quot;words&quot;&gt;Search people&lt;/label&gt;
+      &lt;input id=&quot;words&quot; type=&quot;search&quot; name=&quot;words&quot; value=&quot;${escape(words)}&quot; maxlength=&quot;100&quot;&gt;
+      &lt;button class=&quot;quiet&quot; name=&quot;action&quot; value=&quot;find&quot; formnovalidate&gt;Search&lt;/button&gt;
+      ${news &amp;&amp; `&lt;p&gt;${news}&lt;/p&gt;`}
+    &lt;/div&gt;
+    &lt;fieldset&gt;
+      &lt;legend&gt;People in your group&lt;/legend&gt;
+      &lt;p&gt;The search shows at most ${mostFound} people. Type more of a name to see fewer.&lt;/p&gt;
+      ${[...locked.map((each) =&gt; box(each, 'checked disabled')), ...chosen.map((each) =&gt; box(each, 'checked')), ...shown.map((each) =&gt; box(each))].join('\n      ')}
+    &lt;/fieldset&gt;
+  &lt;/ubc-pick&gt;
+  &lt;button&gt;Save the group&lt;/button&gt;
+&lt;/form&gt;`)
+}
+
+/** The groups, by the person who made each one. `saved` has the first ones: `{ person: [value, …] }`. */
+export function makeGroups(saved = {}) {
+  const groups = new Map(Object.entries(saved))
+
+  function post(person, fields) {
+    // The server adds who is locked, and takes no word of the post for it.
+    const values = [...new Set(fields.getAll('person'))].filter((value) =&gt; !isLocked(value))
+    // Anyone can send any value and any number of them. So the server has each rule too.
+    const chosen = peopleOf(person, values)
+    // The button Search of a page with no script. Nothing is saved yet.
+    if (fields.get('action') === 'find') return { status: 200, html: groupPage(person, { chosen, words: fields.get('words') ?? '' }) }
+    // The same words for a person who is not there and for one who is private. So nobody learns which it is.
+    const wrong = chosen.length &lt; values.length ? 'We do not know one of these people. Look at the group, and save it again.'
+      : !chosen.length ? 'Choose at least one.'
+      : chosen.length &gt; mostChosen ? `Choose at most ${mostChosen}. You have ${chosen.length}.` : ''
+    if (wrong) return { status: 422, html: groupPage(person, { chosen, said: `&lt;ubc-message kind=&quot;failed&quot;&gt;${wrong}&lt;/ubc-message&gt;` }) }
+    groups.set(person, chosen.map(({ value }) =&gt; value))
+    return { status: 303, location: '/group?done=save' }
+  }
+
+  return {
+    /** The values of all who are in the group. */
+    of: (person) =&gt; [...locked.map(({ value }) =&gt; value), ...groups.get(person) ?? []],
+
+    /** `person` is who is signed in, and `fields` is a URLSearchParams. It gives `{ status, html, json, location }`. */
+    answer(person, { method, path, query, headers, fields }) {
+      // First who the person is. This comes before all else, so nobody else gets a name.
+      if (!person) return path === '/people/find' ? { status: 401, json: { error: 'Sign in first' } } : { status: 401, html: signInPage }
+      if (method === 'POST' &amp;&amp; !isFromHere(headers)) return problem(403, 'This did not come from our page', 'Nothing has changed.')
+      if (path === '/people/find' &amp;&amp; method === 'GET') return { status: 200, json: find(person, query.get('words') ?? '').slice(0, mostFound).map(({ value, label, note }) =&gt; ({ value, label, note })) }
+      if (path !== '/group') return problem(404, 'There is no such page', 'Perhaps the address is wrong.')
+      if (method === 'POST') return post(person, fields)
+      if (method !== 'GET') return problem(405, 'We cannot do that here', 'Nothing has changed.')
+      const said = query.get('done') === 'save' ? '&lt;ubc-message kind=&quot;saved&quot;&gt;The group is saved.&lt;/ubc-message&gt;' : ''
+      return { status: 200, html: groupPage(person, { chosen: peopleOf(person, groups.get(person) ?? []), said }) }
+    },
+  }
+}
+
+/** Reads an ordinary form. A form of this app is short, so a long one is refused: then it gives undefined.
+ * It reads a long one to its end, and keeps none of it, because a browser shows the answer only after it has sent everything. */
+async function readForm(request) {
+  let body = ''
+  let isLong = false
+  for await (const piece of request.setEncoding('utf8')) {
+    if (!isLong) body += piece
+    if (body.length &gt; 10_000) [isLong, body] = [true, '']
+  }
+  return isLong ? undefined : new URLSearchParams(body)
+}
+
+/** The server, with the rules of `makeGroups`. */
+export function makeServer(groups) {
+  // The files of the elements, by their address. In Express, `express.static(assetsDir)` does this.
+  const kinds = { '.css': 'text/css', '.js': 'text/javascript' }
+  const ui = new Map(readdirSync(assetsDir).filter((name) =&gt; extname(name) in kinds).map((name) =&gt; [`/ui/${name}`, readFileSync(join(assetsDir, name))]))
+  ui.set('/find.js', readFileSync(new URL('find.js', import.meta.url)))
+
+  return createServer(async (request, response) =&gt; {
+    // All of the work is in this `try`. A fault outside it, as when the database is away, ends the server for everyone.
+    try {
+      // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
+      response.setHeader('content-security-policy', &quot;default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'&quot;)
+      const url = URL.parse(request.url, 'http://localhost')
+      if (!url) return response.writeHead(400).end()
+      if (ui.has(url.pathname)) return response.writeHead(200, { 'content-type': `${kinds[extname(url.pathname)]}; charset=utf-8` }).end(ui.get(url.pathname))
+
+      // Put the sign-in of your app here. This stand-in believes any name, and proves nothing.
+      if (url.pathname === '/sign-in' &amp;&amp; request.method === 'POST' &amp;&amp; isFromHere(request.headers)) {
+        // Add `Secure` to the cookie when your app has https.
+        return response.writeHead(303, { location: '/group', 'set-cookie': `person=${randomUUID()}; HttpOnly; SameSite=Lax; Path=/` }).end()
+      }
+      const person = /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
+
+      let fields
+      try {
+        if (request.method === 'POST') fields = await readForm(request)
+      } catch {
+        return response.destroy() // the browser went away while it sent the form
+      }
+      const { status, html = '', json, location } = request.method === 'POST' &amp;&amp; !fields
+        ? problem(413, 'This is too long', 'Nothing has changed.')
+        : groups.answer(person, { method: request.method, path: url.pathname, query: url.searchParams, headers: request.headers, fields })
+      // `no-store`: the names are for this person, and nobody finds them in the cache of a shared computer.
+      response.writeHead(status, { 'content-type': json ? 'application/json' : 'text/html; charset=utf-8', 'cache-control': 'no-store', ...(location &amp;&amp; { location }) })
+        .end(json ? JSON.stringify(json) : html)
+    } catch (error) {
+      // A fault of our own. The log has all of it, and the person learns only that it went wrong.
+      console.error(error)
+      if (response.headersSent) return response.destroy() // a part of the answer is on its way, so there can be no other
+      const { status, html } = problem(500, 'Something went wrong', 'Go back, and look at your group.')
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(html)
+    }
+  })
+}
+
+function start() {
+  const server = makeServer(makeGroups())
+  server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:${server.address().port}/group`))
+}
+
+// Only `node server.js` starts it. An import, as in a test, gets the rules alone.
+if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.filename) start()</code></pre>
+</figure>
+
+<p>Your database takes the place of this file:</p>
+<figure class="code">
+<figcaption><span>people.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy people.js" hidden>Copy</button></figcaption>
+<pre><code id="code-8">// 2,000 made-up people. A rule makes them from lists of names. In your app, they are in a database, and it does the search.
+const first = `Aisha Alejandro Amara Anna Arjun Beatriz Chen Chloé Daniel Diego Elif Emma Fatima Finn Grace Hana Hiro Ibrahim Ines Isaac
+  Jasper Jin Kai Kateryna Kwame Lars Leila Lucas Maya Mei Mohammed Nadia Ngozi Noah Olivia Omar Priya Quinn Rosa Ruth Sam Sofía Tariq
+  Thandi Uma Viktor Wei Yara Yusuf Zoë`.split(/\s+/)
+const last = `Ahmed Baker Bergström Campbell Chan Charlie Cohen Das Dubois Evans Fraser García Haddad Ito Joseph Kaur Kim Kowalski
+  Lee Li MacDonald Mensah Nguyen Núñez Okafor Park Patel Raman Rossi Sato Schmidt Singh Tanaka Tremblay Wong Yilmaz`.split(/\s+/)
+const programs = ['Anthropology', 'Biology', 'Chemistry', 'Computer science', 'Economics', 'Forestry', 'Geography', 'History', 'Mathematics', 'Physics', 'Statistics']
+
+// After 1,800 people the names come again, with another program. So `note` tells two people with one name apart.
+export const people = Array.from({ length: 2000 }, (_, i) =&gt; ({
+  value: `p${1001 + i}`,
+  label: `${first[i % first.length]} ${last[Math.floor(i / first.length) % last.length]}`,
+  note: `${programs[(i * 7) % programs.length]}, year ${1 + (i % 4)}`,
+  isPrivate: i % 23 === 7, // this person asked that nobody finds them
+}))
+
+/** Capitals and accents do not matter, as in the search of the element. */
+const fold = (text) =&gt; text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+
+/** The people who have all of the words in their name or their note, in any order. With no words, nobody. */
+export function search(words) {
+  const all = fold(words).split(/\s+/).filter(Boolean)
+  return all.length ? people.filter(({ label, note }) =&gt; all.every((word) =&gt; fold(`${label} ${note}`).includes(word))) : []
+}</code></pre>
+</figure>
+
+<h2 id="moves">The page moves once</h2>
+<p>Before the script comes, the page shows the whole list. Then the element shows what is chosen first, so the page below can move.</p>
+
+<h2 id="how">How it works</h2>
+<p>Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary checkboxes or radio buttons in your form, as in <code>ubc-choice</code>. Radio buttons mean one, and checkboxes mean several.</p>
+<p>Put a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around each group, inside the first one. When two choices have the same words, tell them apart with <code>&lt;small&gt;</code> in the label.</p>
+<p><strong>The search</strong> finds the choices that have all the words, in any order, in the label, the group or the <code>&lt;small&gt;</code>. Capitals and accents do not matter. What is chosen stays chosen when the search does not show it.</p>
+<p><strong>At most so many.</strong> At <code>max</code>, the element closes the other boxes, and words say why. This is not as in <code>ubc-choice</code>, which closes nothing. The closed boxes have <code>aria-disabled</code>, and never <code>disabled</code>, so a person can still reach them. Write <code>disabled</code> yourself for a choice that nobody can take. Your server checks the limit too.</p>
+<p><strong>A list that is too long for a page.</strong> Write only what is chosen in the page, and let your server search. Listen to <code>ubc-pick-find</code>, and call <code>detail.answer(…)</code> in the listener at once, with a promise of <code>{ value, label, group?, note?, lang? }[]</code>. What it finds becomes real boxes in your form. For a page with no script, write a search field and its button inside, in one part with <code>slot=&quot;find&quot;</code>. The element does not show that part, and the form does not post it.</p>
+<p>The page can move when the script comes, because the element shows the list in another way.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.required = true</code>. The value <code>null</code> removes it. For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.</td></tr>
+<tr><th scope="row"><code>layout</code></th><td><code>&quot;sheet&quot; | &quot;list&quot; | &quot;field&quot;</code></td><td>How the list shows. The default is <code>sheet</code>.</td></tr>
+<tr><th scope="row"><code>max</code></th><td><code>number</code></td><td>The most choices that a person can make, with checkboxes.</td></tr>
+<tr><th scope="row"><code>required</code></th><td><code>boolean</code></td><td>The form needs at least one choice.</td></tr>
+<tr><th scope="row"><code>unit</code></th><td><code>string</code></td><td>What the choices are, in the plural, such as <code>objectives</code>. The default is &quot;choices&quot;.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="methods">Methods</h3>
+<ubc-table><table aria-labelledby="methods">
+<thead><tr><th scope="col">Name</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>choices()</code></th><td><p>All the choices, as they are in the page now: <code>{ input, label, group, note }</code>.</p>
+</td></tr>
+<tr><th scope="row"><code>chosen()</code></th><td><p>What is chosen now, in the order in which the person chose.</p>
+</td></tr>
+<tr><th scope="row"><code>set()</code></th><td><p>Chooses this input, or takes it away, as a press does: the input sends <code>click</code>, <code>input</code> and <code>change</code>. It returns false when it is closed, or at the most.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-pick-find</code></th><td><code>CustomEvent&lt;PickFind&gt;</code></td><td>A person stopped typing in the search. Give <code>signal</code> to <code>fetch</code>, and give the promise of the choices to <code>answer</code>. When nobody calls <code>answer</code>, the element searches the boxes in the page.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>A fieldset with a legend, and one <code>&lt;label&gt;&lt;input&gt; words&lt;/label&gt;</code> for each choice.</td></tr>
+<tr><th scope="row"><code>error</code></th><td>The element puts its own error here, so that it is always in sight. Your app writes nothing here.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 to h6.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 to h6.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-background</code></th><td>The background of an input.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

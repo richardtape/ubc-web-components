@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your group, Climate Science 201</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="find.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <h1>Your group</h1>
+    <form method="post" action="/group">
+      <ubc-pick name="person" layout="list" max="6" required unit="people">
+        <div slot="find">
+          <label for="words">Search people</label>
+          <input id="words" type="search" name="words">
+          <button class="quiet" name="action" value="find" formnovalidate>Search</button>
+        </div>
+        <fieldset>
+          <legend>People in your group</legend>
+          <p>The search shows at most 50 people. Type more of a name to see fewer.</p>
+          <label><input type="checkbox" name="person" value="p1037" checked disabled> Priya Ahmed <small>Your teaching assistant</small></label>
+          <label><input type="checkbox" name="person" value="p1941" checked> Sam Lee <small>Chemistry, year 1</small></label>
+        </fieldset>
+      </ubc-pick>
+      <button>Save the group</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

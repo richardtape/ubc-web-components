@@ -1,0 +1,81 @@
+<h1>ubc-pick</h1>
+<p class="lead">A person chooses one or several from a long list, such as people, courses or learning objectives.</p>
+<h2 id="not">When to take it, and when not</h2>
+<ul>
+<li>Take it for a long list, up to about 300 choices.</li>
+<li>For more than about 300 choices, such as all the students of a faculty, <a href="#server">let your server search</a>.</li>
+<li>For up to about 10 choices, use <a href="ubc-choice.html">ubc-choice</a>. A person sees them all at once there.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live pick/smallest.html wide | Learning objectives, in groups by week -->
+<h2 id="layouts">Which layout</h2>
+<p>Each layout uses the same HTML, so you can change it with one word: <code>layout="list"</code>.</p>
+<ul>
+<li><code>sheet</code> shows what is chosen, and a button that opens the whole list. Take it for most pages, and for phones. It is the default.</li>
+<li><code>list</code> shows the list at all times, with what is chosen. Take it when this choice is the main task of the page.</li>
+<li><code>field</code> is one field, with a list below it. Take it in a form with other fields, for people who know the name.</li>
+</ul>
+<h2 id="list">The list always in the page</h2>
+<p>Write <code>layout="list"</code>. What is chosen is beside the list. In a narrow place it is above the list.</p>
+<!-- live pick/list.html wide | Courses, with the list always in the page -->
+<h2 id="boxes">The boxes stay yours</h2>
+<ul>
+<li>The choices are ordinary checkboxes or radio buttons in your form. The form posts them, with the script and without it.</li>
+<li>Your app can add, remove, tick or close a box at any time. The element shows it.</li>
+<li>When two choices have the same words, write <code>&lt;small&gt;</code> in each label, such as an email address. The list of what is chosen shows it too.</li>
+</ul>
+<h2 id="field">In one field</h2>
+<p>Write <code>layout="field"</code>. A person types in a field, and chooses from a list below it. What is chosen shows in the field.</p>
+<!-- live pick/field.html wide | Readings for a talk, chosen in one field -->
+<p>A sentence of your app inside the fieldset does not show in this layout, so write it beside the element.</p>
+<p>A part of your app with <code>overflow: hidden</code>, and that is no dialog, cuts off the list. Do not put the element in one.</p>
+<h2 id="search">The search</h2>
+<ul>
+<li>A person types words in any order. Each word must be in the label, in the legend of its group, or in the <code>&lt;small&gt;</code>.</li>
+<li>Capitals and accents do not matter: “resume” finds “Résumé”.</li>
+<li>What is chosen stays chosen, and the form posts it, also when the search does not show it.</li>
+<li>Write <code>unit="objectives"</code>, in the plural. The search then says “Search 29 objectives”.</li>
+</ul>
+<h2 id="most">At most so many</h2>
+<p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
+<p>Your server checks the limit too, because a person can send a form without the script.</p>
+<h2 id="locked">A choice that nobody can take away</h2>
+<p>Write <code>checked disabled</code> on the box. What is chosen shows it, with no button to remove it. It does not count for <code>max</code> or <code>required</code>.</p>
+<p>A browser does not post a box with <code>disabled</code>. So your server adds this choice at each save. Without that, the save drops it.</p>
+<h2 id="server">A list that is too long for a page</h2>
+<p>Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.</p>
+<!-- live pick/people.html wide | A search of 2,000 made-up people -->
+<p>The element sends <code>ubc-pick-find</code> when a person stops typing for a quarter of a second. Your script asks the server, and gives the promise to <code>detail.answer</code>:</p>
+<!-- code pick/find.js -->
+<ul>
+<li>Call <code>answer</code> in the listener, before any <code>await</code>. When nobody calls it, the element searches the boxes in the page.</li>
+<li>Each choice has a <code>value</code> and a <code>label</code>. It can also have a <code>note</code>, a <code>group</code> and a <code>lang</code>.</li>
+<li>Each choice becomes a real box in your form. What is chosen stays there, and posts, also when a newer answer does not have it.</li>
+<li>Give <code>detail.signal</code> to <code>fetch</code>. It stops the request when the person types more.</li>
+<li>When the promise fails, or takes 15 seconds, the element says so, with a button to try again. So make it fail when the answer is not good.</li>
+<li>For one person from a server, write <code>max="1"</code>. What is found has checkboxes, unless the page has radio buttons already.</li>
+<li>After Back, the page has again what the person added and took away. All else is as your server writes it now. With <code>cache-control: no-store</code>, Firefox forgets what was not saved.</li>
+<li>For that, your form needs an <code>id</code>. When it has none, the element gives it one.</li>
+<li>After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.</li>
+<li>Each <code>ubc-pick</code> in the page sends this event. So look at <code>target.name</code> first, or another list gets people too.</li>
+</ul>
+<h3 id="no-script">With no script</h3>
+<p>Write an ordinary search inside the element, in one part with <code>slot="find"</code>. Your server then answers with the page, and with the boxes that it found.</p>
+<!-- part pick/people.html | <div slot="find"> | </div> -->
+<p>When the script runs, this part does not show, and the form does not post it. It also tells the element that a server searches. Then the search says “Search people”, with no number.</p>
+<h3 id="rules">What your server must do</h3>
+<ol>
+<li>Look first at who is signed in. Nobody else gets a name.</li>
+<li>Decide whom this person may find, such as the people of their own class.</li>
+<li>Give at most 50, and write that in the page.</li>
+<li>Check each value that the form posts with the same rule as the search. Else anyone can post a value, and read the name in your answer.</li>
+<li>Check how many there are.</li>
+<li>Add the <a href="#locked">locked choices</a> yourself.</li>
+<li>When you refuse a form, send the page again with what was chosen.</li>
+</ol>
+<p>This server needs only Node. Its sign-in believes everyone, so put your own there:</p>
+<!-- code pick/server.js -->
+<p>Your database takes the place of this file:</p>
+<!-- code pick/people.js -->
+<h2 id="moves">The page moves once</h2>
+<p>Before the script comes, the page shows the whole list. Then the element shows what is chosen first, so the page below can move.</p>

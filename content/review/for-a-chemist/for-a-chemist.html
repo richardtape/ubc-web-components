@@ -728,6 +728,26 @@
   ubc-choice fieldset fieldset legend { margin-block-end: var(--ubc-space-2); font-weight: 700 }
   .ubc-error { margin-block: 0 0.75rem; color: var(--ubc-color-bad); font-weight: 700 }
   ubc-writing > .ubc-error { margin-block-end: var(--ubc-space-1) }
+  ubc-pick { display: block; margin-block-end: var(--ubc-space-4); scroll-margin-block-start: var(--ubc-space-3) }
+  ubc-pick fieldset { margin: 0 }
+  ubc-pick fieldset fieldset { margin-block-end: var(--ubc-space-3) }
+  ubc-pick legend { font-weight: 800 }
+  ubc-pick > fieldset > legend { margin-block-end: 0.75rem; font-size: var(--ubc-text-l); line-height: 1.25 }
+  ubc-pick label:has(> input:is([type="radio"], [type="checkbox"])) {
+    display: block; 
+    position: relative;
+    min-block-size: 2.75rem;
+    padding-block: 0.6875rem;
+    padding-inline: 2.25rem 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  ubc-pick label > input:is([type="radio"], [type="checkbox"]) { position: absolute; inset-block-start: 0.625rem; inset-inline-start: 0 }
+  ubc-pick label:has(> input:disabled) { color: var(--ubc-color-muted); cursor: not-allowed }
+  ubc-pick label > input:disabled { opacity: 1; border-style: dashed }
+  ubc-pick label > small { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
+  ubc-pick > .ubc-error { margin-block: 0.5rem }
+  ubc-pick:has(> .ubc-error) input:not(:checked) { border-color: var(--ubc-color-bad) }
   ubc-choice label:has(> input:is([type="radio"], [type="checkbox"])) {
     display: block; 
     position: relative;
@@ -1522,9 +1542,9 @@
   }
   @media print { [data-ubc-band] { padding-inline: 0; background: none !important; color: var(--ubc-color-text) !important } }
   @media (forced-colors: active) { [data-ubc-band] { border-image: none } }
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, ubc-pick, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
   [data-ubc-band] :is(table, .table-scroll) ubc-menu { background: none; box-shadow: none } 
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, ubc-pick, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }
