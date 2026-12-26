@@ -144,6 +144,19 @@ test('in a row with other parts it has a width', async ({ page }) => {
   expect((await page.locator('ubc-plot').boundingBox())!.width).toBeGreaterThan(250)
 })
 
+test('in a section of a grid it does not make a phone page scroll sideways', async ({ page }) => {
+  await visit(page, line, 320)
+  await page.locator('ubc-plot').evaluate((element) => {
+    const [grid, section] = [document.createElement('div'), document.createElement('section')]
+    grid.style.display = 'grid'
+    grid.append(section)
+    element.replaceWith(grid)
+    section.append(element)
+  })
+  await settle(page)
+  expect(await sideways(page)).toBe(0)
+})
+
 test('names stand at the ends of the lines when there is room, and never cover each other', async ({ page }) => {
   await plot(page, { data: four([[[0, 1], [1, 10]], [[0, 3], [1, 10.1]], [[0, 5], [1, 9.9]], [[0, 7], [1, 0]]]) })
   const names = await boxes(page, '.name')

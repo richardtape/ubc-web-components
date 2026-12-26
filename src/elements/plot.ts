@@ -60,7 +60,7 @@ export class UbcPlot extends UbcElement {
   static styles = `
     :host { display: block; min-inline-size: 0; margin-block-end: var(--ubc-space-4); font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.5; overflow-wrap: anywhere }
     /* A container has no width of its own. In a row of other parts it asks for the second width. */
-    .all { container-type: inline-size; contain-intrinsic-inline-size: 30rem; display: flex; flex-direction: column }
+    .all { container-type: inline-size; contain-intrinsic-inline-size: min(30rem, 80vw); display: flex; flex-direction: column }
     p, ul { margin: 0; padding: 0 }
     .caption { margin-block-end: 0.5em }
     .caption, .x, .y, .none { color: var(--ubc-color-muted) }
