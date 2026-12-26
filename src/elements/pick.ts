@@ -5,6 +5,7 @@ import { languageOf, setLanguage, setWords, type Words } from '../language.ts'
 import { mark, markStyles } from '../pick/mark.ts'
 import * as plain from '../pick/plain.ts'
 import { matches } from '../pick/search.ts'
+import * as sheet from '../pick/sheet.ts'
 import { quietButton } from '../quiet.ts'
 import { addSheet } from '../sheet.ts'
 
@@ -56,7 +57,7 @@ export type Layout = (parts: Parts) => {
 
 /** `styles` are for the shadow root, and `pageStyles` for the boxes, which stay in the page. */
 const layouts: Record<string, { layout: Layout; styles: string; pageStyles?: string }> = {
-  sheet: plain,
+  sheet,
   list: plain,
   field: plain,
 }
