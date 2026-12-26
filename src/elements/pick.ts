@@ -92,14 +92,21 @@ const keys = new WeakMap<HTMLInputElement, string>()
 let count = 0
 const keyOf = (input: HTMLInputElement) => keys.get(input) ?? (keys.set(input, String(++count)), String(count))
 
-const textOf = (part: Element | null | undefined) => part?.textContent.replace(/\s+/g, ' ').trim() ?? ''
-/** The words of a label or a legend, and the words of its `<small>`. */
+const tidy = (text: string) => text.replace(/\s+/g, ' ').trim()
+/** The words of a label or a legend, and the words of its `<small>`. It changes no part of the page, and makes no copy: that is slow for 300. */
 function wordsOf(part: Element | null | undefined): [string, string] {
-  const small = [...part?.querySelectorAll('small') ?? []]
-  if (!small.length) return [textOf(part), ''] // most have none, and a copy takes time
-  const copy = part!.cloneNode(true) as Element
-  for (const each of copy.querySelectorAll('small')) each.remove()
-  return [textOf(copy), small.map(textOf).join(' ')]
+  let [words, note] = ['', '']
+  const read = (node: Node, isNote: boolean) => {
+    for (const child of node.childNodes)
+      if (child instanceof Text) isNote ? note += child.data : words += child.data
+      else if (child.nodeName !== 'SMALL') read(child, isNote)
+      else {
+        read(child, true)
+        note += ' '
+      }
+  }
+  if (part) read(part, false)
+  return [tidy(words), tidy(note)]
 }
 /** What a search hides: the whole label, or a box with its label somewhere else. */
 const lineOf = (input: HTMLInputElement) => input.closest('label') ?? input
@@ -190,8 +197,10 @@ export class UbcPick extends UbcAnswer {
     // The browser ticks a box before this event, and takes the tick away after it. So nothing else may hear the event: not the app, and not UbcAnswer.
     addEventListener('click', (event) => {
       const [box] = event.composedPath() as [Element]
-      isSending = !!box.closest?.('button, [type="submit"], [type="image"], [role="button"], a') && !(box.getRootNode() as ShadowRoot).host?.matches(this.tag)
-      if (isSending) setTimeout(() => { isSending = false }) // the browser checks the form before this
+      if (box.closest?.('button, [type="submit"], [type="image"], [role="button"], a') && !(box.getRootNode() as ShadowRoot).host?.matches(this.tag)) {
+        isSending = true
+        setTimeout(() => { isSending = false }) // the browser checks the form before this
+      }
       const element = box.ariaDisabled === 'true' && box.closest?.(`${this.tag} input`)?.closest(this.tag)
       if (!(element instanceof UbcPick)) return
       event.preventDefault()
@@ -218,7 +227,7 @@ export class UbcPick extends UbcAnswer {
   #help = make('button', '')
   /** With no box in the page, `required` needs something that stops the form. It has no name, so it posts nothing. */
   #blank = make('input', '')
-  #marks: Range[] = []
+  #marks: AbstractRange[] = []
   /** Whether the app searches. Until the first question, only the HTML can tell. */
   #serves: boolean | undefined
   /** The last answer of the app: what the person typed for it, and the values. */
@@ -234,6 +243,8 @@ export class UbcPick extends UbcAnswer {
   #layoutName = ''
   /** What is chosen, in the order in which the person chose. */
   #order: HTMLInputElement[] = []
+  /** The choices, while one drawing uses them. To read 300 labels takes time. */
+  #read: Choice[] | undefined
   #wasFull: boolean | undefined
   /** UbcAnswer does not hear this attribute. */
   #ticks = new MutationObserver(() => this.changed())
@@ -296,6 +307,7 @@ export class UbcPick extends UbcAnswer {
 
   /** All the choices, as they are in the page now: `{ input, label, group, note }`. */
   choices(): Choice[] {
+    if (this.#read) return this.#read
     const groups = new Map<Element, string>()
     return this.#boxes.map((input) => {
       const [label, note] = wordsOf(input.closest('label') ?? input.labels?.[0])
@@ -316,18 +328,31 @@ export class UbcPick extends UbcAnswer {
     return this.#order.map((input) => on.get(input)!)
   }
 
-  /** Chooses this input, or takes it away. The input sends `input` and `change`. It returns false when it is closed, or at the most. */
+  /** Chooses this input, or takes it away, as a press does: the input sends `click`, `input` and `change`. It returns false when it is closed, or at the most. */
   set(input: HTMLInputElement, on: boolean): boolean {
     if (input.checked === on) return true
     if (input.matches(':disabled')) return false
-    if (on && !this.#isOne && this.#sent().length >= this.#max) {
-      this.#say(() => this.#limitWords)
-      return false
+    if (input.ariaDisabled === 'true') this.refresh() // a script can have made room a moment ago
+    if (on || input.type === 'checkbox') input.click() // React hears only this
+    else { // no press takes a radio button away
+      input.checked = false
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
+      input.dispatchEvent(new Event('change', { bubbles: true }))
     }
-    input.checked = on
-    input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
-    input.dispatchEvent(new Event('change', { bubbles: true }))
-    return true
+    return input.checked === on
+  }
+
+  /** Does one drawing, which reads the choices once. */
+  #once(draw: () => void): void {
+    const before = this.#read
+    this.#read = this.choices()
+    try { draw() } finally { this.#read = before }
+  }
+
+  /** What tells a choice from another one with the same words: its note, or its group, or both. */
+  #detailOf({ input, label, group, note }: Choice): string {
+    const isTwin = this.choices().some((each) => each.input !== input && each.label === label && (!note || each.note === note))
+    return [note, isTwin && group].filter(Boolean).join(', ')
   }
 
   protected controls(): HTMLInputElement[] {
@@ -442,7 +467,7 @@ export class UbcPick extends UbcAnswer {
     const name = this.getAttribute('name') || this.#boxes[0]?.name || ''
     const type = this.#isOne ? 'radio' : 'checkbox'
     const place = this.querySelector(':scope > fieldset') ?? this
-    const groups = new Map([...place.querySelectorAll('fieldset')].map((group) => [textOf(group.querySelector(':scope > legend')), group]))
+    const groups = new Map([...place.querySelectorAll('fieldset')].map((group) => [tidy(group.querySelector(':scope > legend')?.textContent ?? ''), group]))
     const there = new Set(this.#boxes.map(({ value }) => value))
     const values = new Set<string>()
     for (const { value: given, label, group, note, lang } of list) {
@@ -456,7 +481,7 @@ export class UbcPick extends UbcAnswer {
       if (lang) line.lang = lang
       let home: Element = place
       if (group) {
-        const key = group.replace(/\s+/g, ' ').trim()
+        const key = tidy(group)
         const old = groups.get(key)
         home = old ?? make('fieldset', '', Object.assign(make('legend', ''), { textContent: group }))
         if (!old) {
@@ -474,7 +499,7 @@ export class UbcPick extends UbcAnswer {
   }
 
   /** Hides what the search does not find. Nothing is removed or closed, so what is chosen still posts. */
-  #find(): void {
+  #find = () => this.#once(() => {
     const typed = this.#typed, found = this.#found()
     const seen = new Set<Element>(found.map(({ input }) => lineOf(input)))
     for (const line of seen) for (let group: Element | null | undefined = line.closest('fieldset'); group && !seen.has(group); group = group.parentElement?.closest('fieldset')) seen.add(group)
@@ -489,10 +514,11 @@ export class UbcPick extends UbcAnswer {
     setWords(this.#help, [state ? 'Try again' : 'Clear the search'])
     this.#help.hidden = state === 'slow'
     this.#layout?.searched?.(found, typed)
-  }
+  })
 
   /** The same words again are news only in an empty region. */
   #say = (words: () => Words) => {
+    clearTimeout(this.#soon) // this is newer than "3 found"
     this.#voice.stop()
     this.#voice.say(words)
   }
@@ -515,7 +541,7 @@ export class UbcPick extends UbcAnswer {
     this.#build()
     const legend = this.querySelector('fieldset > legend')
     if (!legend) this.warn('needs a name. Write <fieldset><legend>The name</legend> … </fieldset> around the choices.')
-    setText(this.#title, textOf(legend))
+    setText(this.#title, tidy(legend?.textContent ?? ''))
     setLanguage(this.#title, legend && languageOf(legend))
     const max = this.getAttribute('max')
     if (max !== null && !this.#isOne && this.#max === Infinity) this.warn(`has max="${max}". Write a whole number of 1 or more.`)
@@ -524,12 +550,20 @@ export class UbcPick extends UbcAnswer {
     for (const part of this.querySelectorAll('[slot="find"] :is(input, button):not([form=""])')) part.setAttribute('form', '')
     const isEmpty = this.isOn('required') && !this.#boxes.length
     if (isEmpty !== this.#blank.isConnected) isEmpty ? this.append(this.#blank) : this.#blank.remove()
-    this.refresh()
-    this.#find()
+    this.#once(() => {
+      this.refresh()
+      this.#find()
+    })
   }
 
   protected override refresh(): void {
-    super.refresh()
+    this.#once(() => {
+      super.refresh()
+      this.#draw()
+    })
+  }
+
+  #draw(): void {
     if (!this.#layout) return
     const choices = this.choices(), chosen = this.chosen(), max = this.#max, { length } = this.#sent()
     const isFull = length >= max
@@ -554,11 +588,10 @@ export class UbcPick extends UbcAnswer {
     setWords(this.#none, ['No ', this.#unit, ' chosen yet.'])
     const isClosed = !choices.some(isOpen)
     drawEach(this.#list, chosen, ({ input }) => keyOf(input), () => this.#row(), (row, choice) => {
-      const { input, label, group, note } = choice
+      const { input, label } = choice
       const [words, button] = row.children as unknown as [HTMLElement, HTMLElement]
       const [name, more, why] = words.children as unknown as [HTMLElement, HTMLElement, HTMLElement]
-      // Two choices can have the same words. Then the note tells them apart, or else the group.
-      const detail = note || (choices.some((each) => each.input !== input && each.label === label) ? group : '')
+      const detail = this.#detailOf(choice)
       const lang = languageOf(input)
       setText(name, label)
       setText(more, detail)
@@ -580,12 +613,14 @@ export class UbcPick extends UbcAnswer {
     button.addEventListener('click', () => {
       const at = [...this.#list.children].indexOf(row)
       const choice = this.chosen()[at]
-      if (!choice || !this.set(choice.input, false)) return
+      if (!choice) return
+      const detail = this.#detailOf(choice)
+      if (!this.set(choice.input, false)) return
       this.refresh()
       const next = this.#list.children[at] ?? this.#list.lastElementChild
       const to = next?.querySelector<HTMLElement>('button:not([hidden])') ?? this.#layout?.control
       to?.focus()
-      this.#say(() => [{ theirs: choice.label, lang: languageOf(choice.input) }, `, removed. ${this.chosen().length} chosen.`])
+      this.#say(() => [{ theirs: detail ? `${choice.label}, ${detail}` : choice.label, lang: languageOf(choice.input) }, `, removed. ${this.chosen().length} chosen.`])
     })
     return row
   }
