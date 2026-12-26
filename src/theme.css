@@ -1762,6 +1762,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     color: var(--ubc-color-action);
     font-weight: var(--ubc-button-weight, 700);
     line-height: 1.25;
+    overflow-wrap: normal; /* a cell of a table can say "anywhere", and that breaks a short word */
     cursor: pointer;
   }
   ubc-menu:not(:defined) summary::-webkit-details-marker { display: none }
@@ -1801,29 +1802,37 @@ An element sets these values for the elements inside it. Read them, and do not s
   /* What asks first stands apart. */
   ubc-menu:not(:defined) li:has(> [data-asks]) { margin-block-start: 0.375rem; padding-block-start: 0.375rem; border-block-start: 1px solid var(--ubc-color-line) }
   ubc-menu:not(:defined) li > [data-asks] { color: var(--ubc-color-bad) }
-  /* In a table, the action that people use most is a link beside the menu, on the same line. These belong to the page, so they stay as they are with the script. */
-  :where(td, th) > :where(form:has(> ubc-menu)) { display: inline-block; max-inline-size: 100%; margin: 0; vertical-align: top }
-  :where(td, th) > :where(a:has(+ form > ubc-menu)) { display: inline-block; padding-block: 0.625rem; margin-inline-end: 0.25rem; font-weight: 700; vertical-align: top }
-  @media (width >= 40rem) {
-    :where(td, th) > :where(a:has(+ form > ubc-menu)) { margin-block: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))) }
-    :where(:is(td, th):has(> a + form > ubc-menu)) { white-space: nowrap } /* so the two stay on one line */
-    :where(:is(td, th) > form > ubc-menu) { white-space: normal }
+  /* In a table, the action that people use most is a link beside the menu. All of this is the same before the script, with it and without it, so
+     nothing moves when it comes. The word of the button is on the line of the other words. The cell always has room for an open list. */
+  :where(:is(td, th):has(> form > ubc-menu)) { min-inline-size: 10rem; white-space: nowrap }
+  :where(td, th) > :where(form:has(> ubc-menu)) { display: inline-block; max-inline-size: 100%; margin: 0; line-height: 1.5; vertical-align: top }
+  :where(td, th) > :where(a:has(+ form > ubc-menu)) { display: inline-block; margin-inline-end: 0.25rem; padding-block: 0.625rem; font-weight: 700; line-height: 1.5; vertical-align: top }
+  :is(td, th) > a:has(+ form > ubc-menu), :is(td, th) ubc-menu :is(summary, .ubc-menu-button) { margin-block: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))) }
+  /* In a small window the button is always below the link. Each has all of its height, so none covers the other. */
+  @media (width < 40rem) {
+    :where(:is(td, th):has(> form > ubc-menu)) { min-inline-size: 7rem }
+    :is(td, th) > form > ubc-menu:not([button="dots"]) :is(summary, .ubc-menu-button) { padding-inline-start: 0.25rem }
+    :is(td, th) > a:has(+ form > ubc-menu) { display: block; inline-size: fit-content; margin-block-end: 0 }
+    :is(td, th) > a + form > ubc-menu :is(summary, .ubc-menu-button) { margin-block-start: 0 }
   }
-  /* The same, before the script. When a list opens, no button moves. So the margins stay the same, and the list takes the width of its cell and
-     never makes it wider. The cell always has room for a list. The list is not beside the link but below it, because all around it is `inline`. */
-  :is(td, th):has(> form > ubc-menu:not(:defined)) { min-inline-size: 10rem; white-space: nowrap }
-  :is(td, th) > form:has(> ubc-menu:not(:defined)), :is(td, th) > form > ubc-menu:not(:defined), :is(td, th) > form > ubc-menu:not(:defined) > details { display: inline; white-space: inherit }
-  :is(td, th) > a:has(+ form > ubc-menu:not(:defined)), :is(td, th) > form > ubc-menu:not(:defined) summary { --_menu-up: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))); margin-block: var(--_menu-up); vertical-align: top }
+  /* In a table of blocks the two stand on one line, as high as the button. With very large words the button goes to the next line. */
+  :where([data-ubc-stacked]) > * > tr > :is(td, th):has(> form > ubc-menu) { min-inline-size: 0; line-height: max(44px, 2.75rem); white-space: normal }
+  :where([data-ubc-stacked]) > * > tr > :is(td, th):has(> form > ubc-menu)::before { padding-block-start: 0.625rem; line-height: 1.5 }
+  [data-ubc-stacked] > * > tr > * > a:has(+ form > ubc-menu) { display: inline-block; margin-block: 0 }
+  [data-ubc-stacked] > * > tr > * > form > ubc-menu:not([button="dots"]) :is(summary, .ubc-menu-button) { padding-inline: 0.75rem }
+  [data-ubc-stacked] > * > tr > * > form > ubc-menu :is(summary, .ubc-menu-button) { margin-block: 0 }
+  :where([data-ubc-stacked] > * > tr:has(> * > form > ubc-menu)) { container: ubc-menu-row / inline-size }
+  @container ubc-menu-row (width < 12rem) { /* no room beside the name of the column */
+    [data-ubc-stacked] > * > tr > :is(td, th):has(> form > ubc-menu) { padding-inline-start: 0 }
+    [data-ubc-stacked] > * > tr > :is(td, th):has(> form > ubc-menu)::before { float: none; display: block; inline-size: auto; margin: 0 }
+  }
+  /* Before the script, a list that opens moves no button. It takes the width of its cell, and never makes it wider. It is not beside the link
+     but below it, because all around it is `inline`. */
+  :is(td, th) > form:has(> ubc-menu:not(:defined)), :is(td, th) > form > ubc-menu:not(:defined), :is(td, th) > form > ubc-menu:not(:defined) > details { display: inline }
+  :is(td, th) > form > ubc-menu:not(:defined) summary { vertical-align: top }
   :is(td, th) > form > ubc-menu:not([button="dots"], :defined) summary { display: inline-flex }
   :is(td, th) > form > ubc-menu[button="dots"]:not(:defined) summary { display: inline-block }
   :is(td, th) > form > ubc-menu:not(:defined) ul { inline-size: 0; min-inline-size: min(100%, 21rem); margin-block-start: 0.875rem; white-space: normal; overflow-wrap: anywhere }
-  /* In a small window the button is always below the link. Each has all of its height, so none covers the other. */
-  @media (width < 40rem) {
-    :is(td, th):has(> form > ubc-menu:not(:defined)) { min-inline-size: 7rem }
-    :is(td, th) > form > ubc-menu:not([button="dots"], :defined) summary { padding-inline-start: 0.25rem }
-    :is(td, th) > a:has(+ form > ubc-menu:not(:defined)) { display: block; inline-size: fit-content; margin-block-end: 0 }
-    :is(td, th) > a + form > ubc-menu:not(:defined) summary { margin-block-start: 0 }
-  }
   /* Nobody can press paper. */
   @media print { ubc-menu { display: none !important } }
 
@@ -1874,7 +1883,7 @@ An element sets these values for the elements inside it. Read them, and do not s
      list has the parts that keep their own links and focus ring. A new element belongs in both. ubc-sources is
      only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. A mark
      stands in a line of a text, so it is only in the second too. */
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu:not(table *), table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
   [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }

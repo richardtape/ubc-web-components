@@ -1,13 +1,34 @@
 // The pages of examples/menu/. Most tests here have no script: that is what a person has when it does not load.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { extrasReady } from './open.ts'
 import { adjust, axe, checkExamples, listen, settle, sideways, tooSmall, visit } from './pages.ts'
 
-const names = ['smallest', 'table', 'post', 'booking', 'card', 'strip', 'dots', 'dialog', 'french'] as const
+const names = ['smallest', 'table', 'post', 'booking', 'card', 'strip', 'dots', 'dialog', 'french', 'list'] as const
 const at = (name: string) => `examples/menu/${name}.html`
 const tables = ['table', 'card', 'strip', 'dots'] as const
 
 checkExamples([...names, 'ask'].map(at))
+
+/** Opens a page while the script of the menu is on its way, with the word or the dots. It gives a function that lets the script come. */
+async function hold(page: Page, name: string, width: number, button?: 'word' | 'dots') {
+  await visit(page, 'examples/app/smallest.html', width) // it makes the routes, and the one below comes before them
+  let come = () => {}
+  const wait = new Promise<void>((done) => { come = done })
+  await page.route('**/ui/menu.js', async (route) => { await wait; await route.fallback() })
+  await page.goto(`http://ubc.test/${at(name)}`)
+  await page.evaluate(async (button) => {
+    if (button) for (const menu of document.querySelectorAll('ubc-menu')) menu.toggleAttribute('button', button === 'dots') && menu.setAttribute('button', 'dots')
+    await Promise.all(['ubc-app', 'ubc-table'].map((tag) => document.querySelector(tag) && customElements.whenDefined(tag)))
+  }, button)
+  await settle(page)
+  await settle(page)
+  return async () => {
+    come()
+    await extrasReady(page)
+    await settle(page)
+  }
+}
 
 const openAll = async (page: Page) => {
   for (const summary of await page.locator('ubc-menu summary').all()) await summary.click()
@@ -125,7 +146,7 @@ test('Open and the button do not cover each other, also when they are on two lin
       for (const script of [false, true]) {
         await visit(page, at(name), width, 900, script)
         const covered = await page.locator('tbody tr').evaluateAll((rows) => rows.filter((row) => {
-          const [a, b] = [row.querySelector('a')!, row.querySelector('summary')!].map((each) => each.getBoundingClientRect())
+          const [a, b] = [row.querySelector('a')!, row.querySelector('summary, .ubc-menu-button')!].map((each) => each.getBoundingClientRect())
           return a!.right > b!.left + 1 && b!.right > a!.left + 1 && a!.bottom > b!.top + 1 && b!.bottom > a!.top + 1
         }).length)
         expect(covered, `${name}, ${width}, ${script}`).toBe(0)
@@ -245,7 +266,7 @@ test('the French page has no English word in its menu', async ({ page }) => {
 // delete.js is a script of an app. These tests stand in for the element: they send what it sends after a yes.
 const answers = async (page: Page, answer: (route: Route) => Promise<void>) => {
   const sent: string[] = []
-  await page.route('**/files/*', (route) => { sent.push(`${route.request().method()} ${new URL(route.request().url()).pathname} ${route.request().postData()}`); return answer(route) })
+  await page.route(/\/(files|messages)\/\w+$/, (route) => { sent.push(`${route.request().method()} ${new URL(route.request().url()).pathname} ${route.request().postData()}`); return answer(route) })
   return sent
 }
 const sayYes = (page: Page, row: number) => page.locator('tbody tr').nth(row).locator('form').evaluate((form: HTMLFormElement) => {
@@ -261,7 +282,7 @@ for (const name of tables)
     const rows = page.locator('tbody tr')
     const count = await rows.count()
     const second = await rows.nth(1).getByRole('rowheader').innerText()
-    await rows.nth(0).locator('summary').focus()
+    await rows.nth(0).locator('.ubc-menu-button').focus()
     await sayYes(page, 0)
     await expect(rows).toHaveCount(count - 1)
     expect(sent).toHaveLength(1)
@@ -278,7 +299,7 @@ test('after the last row, the focus goes to the one before. With no row left, th
   await answers(page, (route) => route.fulfill({ status: 204 }))
   const rows = page.locator('tbody tr')
   for (let left = await rows.count(); left; left--) {
-    await rows.nth(left - 1).locator('summary').focus()
+    await rows.nth(left - 1).locator('.ubc-menu-button').focus()
     await sayYes(page, left - 1)
     await expect(rows).toHaveCount(left - 1)
     if (left > 1) await expect(rows.nth(left - 2).getByRole('link', { name: /^Open / })).toBeFocused()
@@ -296,7 +317,7 @@ test('delete.js works in a table with no ubc-table too', async ({ page }) => {
     table.closest('ubc-table')!.replaceWith(table)
     for (const row of [...table.tBodies[0]!.rows].slice(1)) row.remove()
   })
-  await page.locator('summary').focus()
+  await page.locator('.ubc-menu-button').focus()
   await sayYes(page, 0)
   await expect(page.getByText('You have no files.')).toBeFocused()
   await expect(page.locator('table')).toHaveCount(0)
@@ -308,7 +329,7 @@ test('when the search hides all other rows, the table stays, and the focus goes 
   const rows = page.locator('tbody tr')
   const count = await rows.count()
   await rows.evaluateAll((all) => { for (const row of all.slice(1)) (row as HTMLElement).hidden = true })
-  await rows.nth(0).locator('summary').focus()
+  await rows.nth(0).locator('.ubc-menu-button').focus()
   await sayYes(page, 0)
   await expect(rows).toHaveCount(count - 1)
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
@@ -321,7 +342,7 @@ test('when the server does not delete, the row stays and the page says so', asyn
   const rows = page.locator('tbody tr')
   const count = await rows.count()
   for (const answer of bad) {
-    await page.unroute('**/files/*')
+    await page.unroute(/\/(files|messages)\/\w+$/)
     await answers(page, answer)
     await page.locator('ubc-message').evaluate((message: HTMLElement) => { message.hidden = true })
     await sayYes(page, 0)
@@ -350,7 +371,7 @@ test('a second yes while the first is on its way sends nothing, and a person who
 })
 
 test('delete.js leaves an action that nobody said yes to, so the server asks', async ({ page }) => {
-  await visit(page, at('table'), 1280)
+  await hold(page, 'table', 1280) // the script of the menu does not come
   const sent = await answers(page, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Ask</title><h1>It asks</h1>' }))
   await page.locator('ubc-menu summary').first().click()
   await page.getByRole('button', { name: 'Delete' }).first().click()
@@ -398,6 +419,7 @@ test.describe('with the element', () => {
     await page.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused()
     expect(sent).toEqual([])
+    await expect(page.locator('.ubc-menu-ask [data-waits]')).toHaveCount(0) // so soon, a press can be the second one of a double press
     await page.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(page.getByRole('link', { name: 'Open Ice core data' })).toBeFocused()
     expect(sent).toHaveLength(1)
@@ -416,10 +438,112 @@ test.describe('with the element', () => {
 
   test('French: the button has its own name, and the menu closes with Fermer on a phone', async ({ page }) => {
     await visit(page, at('french'), 390, 844)
-    const name = (await page.locator('ubc-menu summary').getAttribute('aria-label'))!
+    const name = (await page.locator('ubc-menu > button').getAttribute('aria-label'))!
     await page.getByRole('button', { name, exact: true }).click()
     await expect(page.getByRole('button', { name: 'Fermer' })).toBeVisible()
   })
+})
+
+test('list: a menu in each item opens, asks, and sends after a yes', async ({ page }) => {
+  await visit(page, at('list'), 390, 844)
+  const sent = await answers(page, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Gone</title><h1>Gone</h1>' }))
+  const items = page.locator('ubc-app > ul > li')
+  await expect(items).toHaveCount(3)
+  await expect(page.locator('ubc-menu > .ubc-menu-button')).toHaveCount(3)
+  const about = (await items.nth(1).locator('ubc-menu').getAttribute('about'))!
+  await page.getByRole('button', { name: `Actions for ${about}`, exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Reply', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused()
+  await expect(page.locator('.ubc-menu-ask [data-waits]')).toHaveCount(0)
+  expect(sent).toEqual([])
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Gone' })).toBeVisible()
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toContain('action=delete')
+  expect(sent[0]).toContain('asked=yes')
+})
+
+for (const name of names)
+  test(`${name}: nothing moves when the script of the menu comes`, async ({ page }) => {
+    test.slow()
+    for (const button of ['word', 'dots'] as const)
+      for (const width of [390, 1280]) {
+        const come = await hold(page, name, width, button)
+        const look = () => page.evaluate(() => ({
+          page: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+          parts: [...document.querySelectorAll('ubc-menu summary, ubc-menu > .ubc-menu-button, h1, h2, main p, th, td, tr, li, article')]
+            .filter((each) => !each.closest('ubc-menu') || each.matches('summary, .ubc-menu-button'))
+            .map((each) => { const { left, top, width, height } = each.getBoundingClientRect(); return [left, top, width, height].map((side) => Math.round(side * 2) / 2 + 0) }),
+        }))
+        await expect(page.locator('ubc-menu:not(:defined)').first()).toBeAttached()
+        const before = await look()
+        await come()
+        await expect(page.locator('ubc-menu summary')).toHaveCount(0)
+        const after = await look()
+        const where = `${button}, ${width}`
+        // A person does not see 4 px.
+        after.page.forEach((size, i) => expect(Math.abs(size - before.page[i]!), `${where}, the page`).toBeLessThanOrEqual(4))
+        expect(after.parts.length, where).toBe(before.parts.length)
+        const moved = after.parts.map((part, i) => [part, before.parts[i]!]).filter(([a, b]) => a!.some((side, i) => Math.abs(side - b![i]!) > 4))
+        expect(moved, where).toEqual([])
+      }
+  })
+
+test('on a phone, in a table of blocks, Open and the button stand on the line of the other words, inside their cell', async ({ page }) => {
+  for (const name of tables)
+    for (const width of [320, 390]) {
+      await visit(page, at(name), width, 844)
+      await expect(page.locator('table')).toHaveAttribute('data-ubc-stacked', '')
+      const faults = await page.locator('tbody tr').evaluateAll((rows) => rows.flatMap((row) => {
+        const cell = row.querySelector('td:last-child')!
+        const box = cell.getBoundingClientRect()
+        const [open, button] = [cell.querySelector('a')!, cell.querySelector('.ubc-menu-button')!].map((each) => each.getBoundingClientRect())
+        const middle = (rect: DOMRect) => (rect.top + rect.bottom) / 2
+        const style = getComputedStyle(cell, '::before')
+        const label = box.top + parseFloat(getComputedStyle(cell).paddingTop) + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2
+        return [
+          Math.abs(middle(open!) - middle(button!)) > 1 && 'Open and the button',
+          Math.abs(middle(button!) - label) > 1.5 && `the button and the name of the column: ${middle(button!) - label}`,
+          (button!.top < box.top || button!.bottom > box.bottom) && 'the button is out of its cell',
+        ].filter(Boolean)
+      }))
+      expect(faults, `${name}, ${width}`).toEqual([])
+    }
+})
+
+test('at 320 px with 200% text the word on the button stays whole, and nothing is cut', async ({ page }) => {
+  for (const name of names) {
+    await visit(page, at(name), 320, 640)
+    await page.evaluate(() => { // `adjust` would take the sheet of the menu away
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync(':root { font-size: 200% }')
+      document.adoptedStyleSheets.push(sheet)
+    })
+    await settle(page)
+    const found = await page.locator('.ubc-menu-word').evaluateAll((all) => all.flatMap((word) => {
+      const range = document.createRange()
+      range.selectNodeContents(word)
+      const box = word.closest('button')!.getBoundingClientRect()
+      const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size
+      const other = word.closest('form')!.previousElementSibling
+      const rect = other?.matches('a') ? other.getBoundingClientRect() : undefined
+      const isCovered = rect && rect.right > box.left + 1 && box.right > rect.left + 1 && rect.bottom > box.top + 1 && box.bottom > rect.top + 1
+      return lines > 1 || box.right > innerWidth || box.left < 0 || isCovered ? [`${word.textContent}: ${lines} lines, ${box.left} to ${box.right}, ${isCovered}`] : []
+    }))
+    expect(found, name).toEqual([])
+    expect(await sideways(page), name).toBe(0)
+  }
+})
+
+test('in a band, a menu in a table has no shadow over its lines', async ({ page }) => {
+  for (const script of [false, true]) {
+    await visit(page, at('table'), 1280, 900, script)
+    await page.locator('ubc-table').evaluate((table) => { const band = document.createElement('section'); band.dataset.ubcBand = ''; table.replaceWith(band); band.append(table) })
+    await settle(page)
+    const look = await page.locator('ubc-menu').nth(1).evaluate((menu) => [getComputedStyle(menu).boxShadow, getComputedStyle(menu).backgroundColor])
+    expect(look).toEqual(['none', 'rgba(0, 0, 0, 0)'])
+  }
 })
 
 test('the words are short: at most 20 in a sentence', () => {

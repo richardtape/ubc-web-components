@@ -1,4 +1,4 @@
-// A menu in a cell is not a part of its words. ubc-menu is not defined here: its closed <details> is enough to show what a table reads.
+// A menu in a cell is not a part of its words, before its script comes and after.
 import { expect, test, type Page } from '@playwright/test'
 import { settle, visit } from './look.ts'
 
@@ -31,6 +31,23 @@ const show = async (page: Page, html: string, width = 1440, attributes = ['sorta
   await settle(page)
 }
 
+/** The script of the menu waits until the function that this gives is called. Call it before the page opens the table. */
+async function holdMenu(page: Page) {
+  await visit(page, 'tests/table/index.html') // it makes the routes, and the one below comes before them
+  let come = () => {}
+  const wait = new Promise<void>((done) => { come = done })
+  await page.route('**/ui/menu.js', async (route) => { await wait; await route.fallback() })
+  return come
+}
+/** Puts the table in the page that is open. */
+const fill = async (page: Page, html: string) => {
+  await page.locator('ubc-table').evaluate((el, html) => {
+    for (const name of ['sortable', 'filter']) el.setAttribute(name, '')
+    el.innerHTML = html
+  }, html)
+  await settle(page)
+}
+
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Find in this table' })
 const heading = (page: Page, name: string) => page.getByRole('columnheader', { name, exact: true })
 const rows = (page: Page) => page.locator('ubc-table tbody tr:visible')
@@ -39,7 +56,8 @@ const names = (page: Page) => page.locator('ubc-table tbody tr:visible th').allT
 const labels = (page: Page) => page.locator('tbody tr').first().locator('th, td').evaluateAll((all) => all.map((cell) => cell.getAttribute('data-ubc-label')))
 
 test('a search for "delete" finds no row, and one for "open" finds each', async ({ page }) => {
-  await show(page, table(open))
+  await holdMenu(page)
+  await fill(page, table(open))
   // A menu that is open is not read either.
   await page.locator('summary').first().click()
   for (const word of ['delete', 'rename', 'copy', 'actions']) {
@@ -189,13 +207,13 @@ test('the sort button and the warning follow menus that a script adds or takes a
 
 // The table knows a menu by its tag. So it does not matter whether the script of the menu has run.
 test('a search does not find "delete" before the script of the menu runs, or after', async ({ page }) => {
-  await show(page, table(open))
+  const come = await holdMenu(page)
+  await fill(page, table(open))
   expect(await page.locator('ubc-menu:not(:defined)').count()).toBe(3)
   await search(page).fill('delete')
   await expect(rows(page)).toHaveCount(0)
-  await page.evaluate(() => customElements.define('ubc-menu', class extends HTMLElement {
-    connectedCallback() { this.append(Object.assign(document.createElement('button'), { textContent: 'Delete' })) }
-  }))
+  come()
+  await expect(page.locator('ubc-menu > .ubc-menu-button')).toHaveCount(3)
   await settle(page)
   await search(page).fill('')
   await search(page).fill('delete')
@@ -248,6 +266,15 @@ test('the words on the two sides of a menu do not join', async ({ page }) => {
   await expect(rows(page)).toHaveCount(0)
   await search(page).fill('Ada Late')
   await expect(rows(page)).toHaveCount(1)
+})
+
+test('a hidden menu joins the words on its two sides, as any hidden part does', async ({ page }) => {
+  const grade = (tag: string) => (words: string, name: string) => (name === 'Ada' ? `8<${tag} about="Ada" hidden>Delete</${tag}>500` : words)
+  for (const tag of ['span', 'ubc-menu']) {
+    await show(page, table(open, { grade: grade(tag) }))
+    await search(page).fill('8500')
+    await expect(rows(page), tag).toHaveCount(1)
+  }
 })
 
 test('a number with a menu right after it, or before it, is still that number', async ({ page }) => {

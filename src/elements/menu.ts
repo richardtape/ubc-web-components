@@ -28,7 +28,7 @@ const layouts: Record<string, { layout: Layout; styles: string }> = { sheet, car
 /** The links and buttons stay in the page, so these styles go there too. A layout adds its own after them. */
 const sharedStyles = `
   .ubc-menu-button {
-    /* The size and the place of the <summary> in theme.css, so the page does not jump when the script comes. */
+    /* The size of the <summary> in theme.css, so the page does not jump when the script comes. In a table, its place is there too. */
     position: relative; /* for the words that only a screen reader finds */
     display: flex;
     align-items: center;
@@ -39,10 +39,10 @@ const sharedStyles = `
     min-block-size: max(44px, 2.75rem);
     margin: 0;
     padding: 0.25rem 0.75rem;
+    overflow-wrap: normal;
     border-color: transparent;
     color: var(--ubc-color-action);
   }
-  :is(td, th) .ubc-menu-button { margin-block: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))) }
   .ubc-menu-button::after { content: ""; flex: none; inline-size: 0.6em; block-size: 0.4em; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); forced-color-adjust: none }
   .ubc-menu-button[aria-expanded="true"] { border-color: var(--ubc-color-action); background: var(--ubc-color-action); color: var(--ubc-color-on-action) }
   .ubc-menu-button[aria-expanded="true"]::after { rotate: 180deg }

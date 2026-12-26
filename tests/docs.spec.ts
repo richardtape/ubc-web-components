@@ -35,6 +35,7 @@ const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
   timer: 11_700, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
+  menu: 13_500, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
 }

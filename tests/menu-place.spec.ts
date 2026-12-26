@@ -79,6 +79,7 @@ for (const [name, start] of Object.entries(places)) {
   })
 
   test(`${name}: the menu never shows on one side and then on the other`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }) // a card moves by 4 px when it opens, and that is no other side
     const place = await start(page)
     await bring(page, place, 12, 620)
     await place.evaluate(() => {
@@ -153,7 +154,9 @@ test('it leaves nothing behind in the menu, and the part that looks is hidden fr
   expect(await inside()).toEqual([['slot', 'visible']])
   await button(frame, 2).click()
   await expect(panel(frame)).toHaveCSS('opacity', '1')
-  expect(await inside()).toEqual([['slot', 'visible'], ['div', 'hidden']])
+  const [slot, ...parts] = await inside() // a layout can look too, beside what follows the button
+  expect(slot).toEqual(['slot', 'visible'])
+  expect(new Set(parts.map(String))).toEqual(new Set(['div,hidden']))
   await frame.getByRole('link', { name: 'Rename' }).focus()
   await page.keyboard.press('Escape')
   await expect(panel(frame)).toHaveCount(0)

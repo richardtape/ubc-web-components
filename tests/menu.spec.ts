@@ -810,7 +810,8 @@ test('quick presses go to a layout on a part that only scrolls, and on a part th
     for (const [name, part] of Object.entries({ panel, arrow, plain, copy: panel.querySelector('[value="copy"]')!, outside: document.querySelector('#other')! })) {
       const hear = (event: Event) => { heard.push(name); event.preventDefault() }
       part.addEventListener('click', hear)
-      const set = { bubbles: true, cancelable: true, composed: true, isPrimary: true }
+      const { x: clientX, y: clientY } = part.getBoundingClientRect() // the sheet closes when a press is not on it
+      const set = { bubbles: true, cancelable: true, composed: true, isPrimary: true, clientX: clientX + 1, clientY: clientY + 1 }
       part.dispatchEvent(new PointerEvent('pointerdown', set))
       part.dispatchEvent(new PointerEvent('click', { ...set, detail: 2 }))
       part.removeEventListener('click', hear)

@@ -110,14 +110,14 @@ test('every state is as in the drawing', async ({ page }) => {
 
   for (const size of [laptop, phone]) {
     await openPage(page, 'post', size)
-    await button(page, 'your post').click()
-    expect(await look()).toMatchObject({ heading: 'your post' })
+    await button(page, 'Post by Ada Lee').click()
+    expect(await look()).toMatchObject({ heading: 'Post by Ada Lee' })
     expect(await ring('article')).toEqual(['Ada Lee'])
     await line(page, 'Delete').click()
     await expect(panel(page)).toContainText('Its 2 replies stay.')
     await openPage(page, 'booking', size)
     await page.locator('ubc-menu > button').click()
-    expect(await look()).toMatchObject({ heading: 'your booking' })
+    expect(await look()).toMatchObject({ heading: 'Office hour with Dr. Osei' })
     await expect(line(page, 'Choose another time')).toBeFocused()
   }
 })
@@ -567,7 +567,6 @@ test('a press on a line that is half in sight counts', async ({ page }) => {
 
 for (const [site, kind] of [['ubc.test', 'tall'], ['course.example', 'tall'], ['course.example', 'too tall']] as const)
   test(`on a phone, in a frame of ${site} that is ${kind}${kind === 'tall' ? '' : ' for its page'}, it stands at the lower edge of the part in sight`, async ({ page }) => {
-    test.fixme(kind === 'too tall', 'inSight watches the page, and the page ends before the frame does. So it says that all of the frame is in sight.')
     await openPage(page, 'table', phone) // the files of the app
     await page.route(`http://${site}/outer`, (route) => route.fulfill({
       contentType: 'text/html',

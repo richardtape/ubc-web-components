@@ -380,7 +380,7 @@ test('a press on a bar with an arrow scrolls the list, and runs nothing', async 
 })
 
 // The shared part stops a rising count as a double press. It gets a way for a layout to say that a press is its own.
-test.fixme('four quick presses on a bar scroll four times', async ({ page }) => {
+test('four quick presses on a bar scroll four times', async ({ page }) => {
   await start(page, 'smallest', 390, 400)
   await write(page, `<div id="at">${one.replace(/<ul>.*<\/ul>/s, `<ul>${Array.from({ length: 40 }, (_, i) => `<li><button name="action" value="a${i}">Action ${i}</button></li>`).join('')}</ul>`)}</div>`)
   await button(page).click()
@@ -412,8 +412,9 @@ test('when the menu asks again, or gets its room back, the question is where a p
     await settle(page)
     expect(await faults(page), about).toEqual([])
     await expect(keep(page)).toBeInViewport({ ratio: 0.95 })
-    // It is only as high as its words.
-    expect((await box(card(page))).height, about).toBeLessThanOrEqual(before.height + 1)
+    // It is only as high as its words, and now it also says why it asks again.
+    const why = (await box(card(page).locator('.ubc-menu-why'))).height + 20 // with the gap above it
+    expect((await box(card(page))).height, about).toBeLessThanOrEqual(before.height + why + 1)
     expect((await box(card(page))).bottom - (await box(keep(page))).bottom).toBeLessThan(40)
   }
   // The list was higher than the window is now.

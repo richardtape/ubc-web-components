@@ -36,7 +36,7 @@ export const styles = `
   @keyframes ubc-menu-card { from { opacity: 0; translate: 0 var(--ubc-menu-from, -4px) } }
 `
 
-export const layout: Layout = ({ button, panel, close }) => {
+export const layout: Layout = ({ host, button, panel, close }) => {
   const { dataset, style } = panel
   let following: ReturnType<typeof follow> | undefined
   let stop: (() => void) | undefined
@@ -112,7 +112,7 @@ export const layout: Layout = ({ button, panel, close }) => {
         seen = ` ${right - left} ${bottom - top}`
         // In a frame, a scroll of the outer page comes here too. It moves no list to another side.
         if (known !== size + (question() ? seen : '')) fit()
-      })
+      }, host)
     },
     changed: fit,
     close() {

@@ -119,7 +119,7 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     if (parent !== window) stop = inSight((part) => {
       sight = part
       reveal()
-    })
+    }, host)
   }
   const hide = () => {
     following?.stop()
