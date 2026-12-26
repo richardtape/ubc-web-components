@@ -611,7 +611,7 @@ test('new HTML while a person types keeps the turn, the focus and the cursor', a
   await renew(page)
   await expect(field).toBeFocused()
   await expect(field).toHaveAccessibleName('Blank 1 of 2')
-  await expect(field).toHaveAttribute('data-name', 'v1')
+  await expect(field).toHaveAttribute('data-field', 'v1')
   await page.keyboard.type('om')
   expect(await values(page)).toEqual(['sommes', ''])
   // A number is the field of the page.
@@ -672,18 +672,15 @@ test('an order with a gap or a double place shows what is sent, and fills the fi
   await expect(face(page).getByRole('group')).toHaveAccessibleName('Which comes third? 3 of 4')
   await expect(face(page).getByRole('button', { name: 'Precipitation' })).toBeFocused()
   await page.keyboard.press('Enter')
-  expect(await values(page)).toEqual(['2', '4', '1', '3'])
-  await expect.poll(() => said(page)).toEqual(['Precipitation, now 3 of 4. Other lines moved.'])
-  // Two lines have the last place, and the first place is free.
-  await ask(page, 'water', ['2', '4', '3', '4'])
-  await press(page, /Precipitation/)
-  await press(page, 'Precipitation')
-  expect([...await values(page)].sort()).toEqual(['1', '2', '3', '4'])
-  // A half order with a gap: a change of one line leaves the others.
+  expect(await values(page)).toEqual(['2', '', '1', '3'])
+  await expect.poll(() => said(page)).toEqual(['Precipitation, now 3 of 4. Runoff has no place now.'])
+  // A change of one line leaves the others: only the line that had the place loses it.
   await ask(page, 'canada', ['1', '', '5', '', '3'])
   await press(page, /Chinese/)
+  await hear(page)
   await press(page, /vote/)
-  expect(await values(page)).toEqual(['1', '', '5', '3', '4'])
+  expect(await values(page)).toEqual(['1', '', '5', '3', ''])
+  await expect.poll(() => said(page)).toEqual([expect.stringMatching(/now 3 of 5\. The Chinese Immigration Act.* has no place now\.$/)])
 })
 
 test('an order of 12 lines asks in English', async ({ page }) => {
@@ -789,4 +786,186 @@ test('a script that changes the answer does not move the page', async ({ page })
   // The question above got shorter or longer, and the browser keeps the words in place. So the focus must stay out of sight.
   expect(before).toBeGreaterThan(1000)
   await expect(face(page).getByRole('button', { name: /Used for/ })).not.toBeInViewport()
+})
+
+test('Change in every order of 4 lines with gaps and doubles: the line takes the place, and only the one that had it loses it', async ({ page }) => {
+  test.slow()
+  await ask(page, 'water')
+  const { runs, bad } = await page.evaluate(() => {
+    const fields = [...document.querySelectorAll<HTMLSelectElement>('ubc-question select')], bad: string[] = []
+    const write = (values: string[]) => { fields.forEach((field, i) => { field.value = values[i]! }); fields[0]!.dispatchEvent(new Event('change', { bubbles: true })) }
+    let runs = 0
+    for (let n = 1; n < 625; n++) {
+      const start = [0, 1, 2, 3].map((i) => `${Math.floor(n / 5 ** i) % 5 || ''}`), sorted = start.filter(Boolean).sort()
+      const isWhole = sorted.every((place, i) => place === `${i + 1}`)
+      for (let row = 0; row < sorted.length; row++) for (let choice = 0; choice < 4; choice++) {
+        write(['', '', '', ''])
+        write(start)
+        const button = document.querySelectorAll<HTMLElement>('.ubc-row')[row]!, place = button.querySelector('.ubc-number')!.textContent!
+        button.click()
+        const pick = document.querySelectorAll<HTMLElement>('.ubc-pick')[choice]
+        if (!pick) { document.querySelector<HTMLElement>('.ubc-pick[aria-pressed="true"]')!.click(); continue }
+        const at = fields.findIndex(({ name }) => name === pick.dataset.field)
+        pick.click()
+        runs++
+        const after = fields.map(({ value }) => value)
+        const wanted = start.map((value, i) => i === at ? place : value === place ? '' : value)
+        if (isWhole ? after[at] !== place || after.filter(Boolean).sort().some((value, i) => value !== `${i + 1}`) : `${after}` !== `${wanted}`) bad.push(`${start}: line ${at} to ${place} gives ${after}`)
+      }
+    }
+    return { runs, bad: bad.slice(0, 20) }
+  })
+  expect(bad).toEqual([])
+  expect(runs).toBeGreaterThan(1000)
+})
+
+/** The app writes the question again, with these values. */
+const rewrite = async (page: Page, body: string, list: Texts) => {
+  await page.evaluate(({ body, list }) => {
+    const box = document.createElement('div')
+    box.innerHTML = body
+    document.querySelector('ubc-question')!.innerHTML = box.querySelector('ubc-question')!.innerHTML
+    document.querySelectorAll<HTMLInputElement>('ubc-question :is(input[name], select[name])').forEach((field, i) => { field.value = list[i] ?? '' })
+  }, { body, list })
+  await settle(page)
+}
+
+test('an app that saves a step behind does not move a person to another blank', async ({ page }) => {
+  await ask(page, 'french')
+  const field = face(page).getByRole('textbox')
+  await field.pressSequentially('somm')
+  await rewrite(page, html('french'), ['som', ''])
+  await expect(field).toBeFocused()
+  await page.keyboard.type('es')
+  expect(await values(page)).toEqual(['somes', ''])
+  // The first blank is not saved yet, and the person is in the second.
+  await ask(page, 'french')
+  await field.fill('sommes allés')
+  await field.press('Enter')
+  await rewrite(page, html('french').replace('<h2>', '<h2>Saved. '), ['', ''])
+  await page.keyboard.type('ai')
+  expect(await values(page)).toEqual(['', 'ai'])
+  // Words in the legend are not another question, so Escape still has the old answer.
+  await ask(page, 'french', all.french)
+  await press(page, /^sommes allés/)
+  await field.fill('avons')
+  await rewrite(page, html('french').replace('<h2>', '<h2>Saved. '), ['avon', 'ai acheté'])
+  await page.keyboard.press('Escape')
+  expect(await values(page)).toEqual(all.french)
+  // A person who is somewhere else has no turn to keep when the answer is another one.
+  await ask(page, 'cell', all.cell)
+  await press(page, /Chloroplast/)
+  await page.getByRole('button', { name: 'Send' }).focus()
+  await rewrite(page, html('cell'), ['4', '1', '3', '2'])
+  await expect(face(page).getByRole('group')).toHaveCount(0)
+})
+
+test('Escape brings no answer back that is gone', async ({ page }) => {
+  const other = '<ubc-question><fieldset><legend><h2>Another question.</h2></legend><p>The capital is <input name="v1" aria-label="Blank 1 of 2"> and the river is <input name="v2" aria-label="Blank 2 of 2">.</p></fieldset></ubc-question>'
+  const start = async () => {
+    await ask(page, 'french', all.french)
+    await press(page, /^sommes allés/)
+    await face(page).getByRole('textbox').fill('')
+  }
+  await start()
+  await rewrite(page, other, ['', 'Fraser'])
+  await face(page).getByRole('textbox').press('Escape')
+  expect(await values(page), 'another question').toEqual(['', 'Fraser'])
+  await start()
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await settle(page)
+  await face(page).getByRole('textbox').press('Escape')
+  expect(await values(page), 'after a reset').toEqual(['', ''])
+  // The app stops the reset, so nothing ends.
+  await start()
+  await page.evaluate(() => document.querySelector('form')!.addEventListener('reset', (event) => event.preventDefault(), { once: true }))
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await settle(page)
+  await rewrite(page, html('french'), ['', 'ai acheté'])
+  await face(page).getByRole('textbox').press('Escape')
+  expect(await values(page), 'a reset that is stopped').toEqual(all.french)
+})
+
+test('a question that closed and opened, and another one with the same names, begin with no old Change', async ({ page }) => {
+  const shut = (on: boolean) => page.evaluate((on) => { document.querySelector('fieldset')!.disabled = on }, on)
+  await ask(page, 'cell', all.cell)
+  await press(page, /Chloroplast/)
+  await shut(true)
+  await settle(page)
+  await shut(false)
+  await settle(page)
+  await expect(face(page).getByRole('group')).toHaveCount(0)
+  await expect(face(page).locator('.ubc-row')).toHaveCount(4)
+  await ask(page, 'cell', all.cell)
+  await press(page, /Chloroplast/)
+  await page.getByRole('button', { name: 'Send' }).focus()
+  await rewrite(page, `<ubc-question><fieldset><legend><h2>Another.</h2></legend>${match('c', ['Kidney', 'Heart', 'Lung', 'Liver'], jobs)}</fieldset></ubc-question>`, all.cell!)
+  await expect(face(page).getByRole('group')).toHaveCount(0)
+  // A reset with the values that are there already.
+  await ask(page, 'cell')
+  await page.locator('select').evaluateAll((fields) => { for (const field of fields as HTMLSelectElement[]) field.options[1]!.defaultSelected = true })
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await settle(page)
+  await press(page, /Chloroplast/)
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await settle(page)
+  await expect(face(page).getByRole('group')).toHaveCount(0)
+})
+
+test('fields of one name keep their own turn, focus and answer', async ({ page }) => {
+  const body = `<ubc-question kind="blank" required><fieldset><legend><h2>Same</h2></legend><p>One ${input('a[]', 'Blank 1 of 3')} two ${input('a[]', 'Blank 2 of 3')} three ${input('a[]', 'Blank 3 of 3')}.</p></fieldset></ubc-question>`
+  await put(page, body, { a: ['x', 'y', 'z'] })
+  await press(page, /^y/)
+  await page.keyboard.press('ArrowRight') // after the one letter, in each browser
+  await page.keyboard.type('2')
+  await page.keyboard.press('Enter')
+  expect(await values(page)).toEqual(['x', 'y2', 'z'])
+  expect(await focused(page)).toMatch(/^y2/)
+  await put(page, body)
+  await press(page, /Blank 2/)
+  await page.keyboard.type('t')
+  await rewrite(page, body, ['', 't', ''])
+  await page.keyboard.type('wo')
+  expect(await values(page)).toEqual(['', 'two', ''])
+})
+
+test('a field that the page disabled keeps what it has', async ({ page }) => {
+  const lock = async (i: number) => {
+    await page.locator('ubc-question :is(input[name], select[name])').nth(i).evaluate((field: HTMLInputElement) => { field.disabled = true })
+    await settle(page)
+  }
+  const free = async (id: string, list = all[id]!) => put(page, html(id).replace(' required>', '>'), { [id]: list })
+  // "No answer" in an order: the others go, and the form can.
+  await free('water')
+  await lock(0)
+  await expect(face(page).getByRole('button', { name: /Condensation/ })).toHaveCount(0)
+  await expect(face(page).locator('.ubc-row').nth(1)).toHaveText(/2\s*Condensation$/)
+  await press(page, /Runoff/)
+  await press(page, 'No answer')
+  expect(await values(page)).toEqual(['2', '', '', ''])
+  expect(await send(page)).toBe(1)
+  // A change does not move it.
+  await free('water')
+  await lock(0)
+  await press(page, /Evaporation/)
+  expect(await choices(page)).toEqual(['Evaporation', 'Precipitation Now 3', 'Runoff Now 4', 'No answer'])
+  await press(page, /Runoff/)
+  expect(await values(page)).toEqual(['2', '1', '', '3'])
+  // Its partner stays with it.
+  await ask(page, 'cell', ['4', '', '', ''])
+  await lock(0)
+  await expect(face(page).getByRole('button', { name: /Builds proteins/ })).toBeDisabled()
+  await face(page).getByRole('button', { name: 'Breaks down waste' }).focus()
+  await page.keyboard.press('ArrowDown')
+  expect(await focused(page)).toBe('Captures light')
+  // A blank and a unit.
+  await ask(page, 'price', ['2', ''])
+  await lock(0)
+  await expect(face(page).getByRole('button', { name: /less/ })).toHaveCount(0)
+  await expect(face(page).locator('.ubc-blank').first()).toContainText('less')
+  await free('map', ['3.2', '3'])
+  await lock(1)
+  for (const each of await face(page).getByRole('button').all()) await expect(each).toBeDisabled()
+  await expect(face(page).getByRole('button', { name: 'No answer' })).toHaveCount(0)
+  expect(await axe(page)).toEqual([])
 })
