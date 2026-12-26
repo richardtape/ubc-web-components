@@ -222,18 +222,26 @@ test.describe('the axes', () => {
     }
   })
 
-  test('min and max set the ends, and no mark leaves the picture', async ({ page }) => {
-    await plot(page, { min: '0', max: '50', data: { series: [{ name: 'Mark', points: [[0, 0], [1, 25], [2, 400], [3, 50]] }] } })
-    const lines = await boxes(page, '.grid')
-    const marks = await boxes(page, '.mark')
-    near(marks[0]!.y, lines[0]!.y)
-    const top = lines.at(-1)!.y
-    near(marks.at(-1)!.y, top)
-    expect(marks).toHaveLength(3)
-    // What is over the end of the axis is cut, after the room for a mark and its edge.
-    expect(await page.locator('ubc-plot svg svg').evaluate((part) => getComputedStyle(part).overflow)).toBe('hidden')
-    const cut = Number(await page.locator('ubc-plot svg svg').getAttribute('y'))
-    near((await boxes(page, '.picture'))[0]!.top + cut, top - 8)
+  test('min and max make the axis longer, and never hide a value', async ({ page }) => {
+    const said = listen(page)
+    const points = [[0, 0], [1, 25], [2, 105], [3, 50]]
+    for (const kind of ['line', 'scatter']) {
+      await plot(page, { kind, min: '-50', max: '100', data: { series: [{ name: 'Mark', points }] } })
+      const [lines, marks] = [await boxes(page, '.grid'), await boxes(page, '.mark')]
+      expect(marks).toHaveLength(4)
+      expect((await words(page, '.tick')).filter((tick) => tick === '-50')).toHaveLength(1)
+      for (const { y } of marks) expect(y).toBeGreaterThan(lines.at(-1)!.y - 40)
+      expect(marks[2]!.top).toBeGreaterThan((await boxes(page, '.picture'))[0]!.top)
+      await plot(page, { kind, min: '0', max: '200', data: { series: [{ name: 'Mark', points }] } })
+      near((await boxes(page, '.mark'))[0]!.y, (await boxes(page, '.grid'))[0]!.y)
+      expect(await words(page, '.tick')).toContain('200')
+    }
+    await plot(page, { kind: 'box', min: '20', data: { series: [{ name: 'Clouds', values: [10, 30, 40] }] } })
+    const [[whisker], [picture]] = [await boxes(page, '.whisker'), await boxes(page, '.picture')]
+    expect(whisker!.left).toBeGreaterThan(picture!.left)
+    await plot(page, { kind: 'histogram', max: '3', data: { series: [{ name: 'Die', values: [1, 1, 1, 1, 1, 2] }] } })
+    expect((await boxes(page, '.bar'))[0]!.top).toBeGreaterThan((await boxes(page, '.picture'))[0]!.top + 10)
+    expect(said).toEqual(['has max="100", and a value of 105. The axis goes on to hold it.', 'has max="100", and a value of 105. The axis goes on to hold it.', 'has min="20", and a value of 10. The axis goes on to hold it.', 'is a histogram, so min and max do nothing.'].map((words) => expect.stringContaining(words)))
   })
 
   test('a line on a phone has two numbers or more on its x axis', async ({ page }) => {

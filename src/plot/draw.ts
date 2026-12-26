@@ -103,7 +103,7 @@ export function spreadOf({ five: ready, values = [] }: Series, isTukey?: boolean
 const about = (most: number, fits: number) => Math.max(2, Math.min(most, fits))
 
 type Axis = { low: number; high: number; marks: number[] }
-/** An axis of values with about `most` marks, and two at least. Its ends are at parts of a step, at a near zero, or where the app puts them. */
+/** An axis of values with about `most` marks, and two at least. Its ends are at parts of a step, at a near zero, or where the app puts them: `min` and `max` are not between the values. */
 function axisOf(values: number[], most: number, min?: number, max?: number): Axis {
   let low = min ?? Math.min(...values)
   let high = max ?? Math.max(...values)
@@ -205,7 +205,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   let left = em * 0.9
   let right = width - em * 1.3
   const across = ({ low, high }: Omit<Axis, 'marks'>) => (svg.X = (value) => left + ((value - low) / (high - low)) * (right - left))
-  /** Room for the marks and their edges, with the large ones of the reader. What is over an end of the axis is cut. */
+  /** Room for the marks and their edges, with the large ones of the reader. */
   const addArea = () => {
     const edge = r * (at === undefined ? 1.4 : 2.4) + em * 0.15
     const [x, y, w, h] = [left - edge, top - edge, right - left + edge * 2, bottom - top + edge * 2] as const
@@ -271,7 +271,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   const values = all.flatMap(({ points }) => points.flatMap(({ y }) => y ?? []))
   const most = about(5, (bottom - top) / em / 2.2)
   const upright = kind === 'histogram'
-    ? axisOf([], most, 0, o.max ?? Math.max(1, ...each.map(({ count }) => count)))
+    ? axisOf([], most, 0, Math.max(1, ...each.map(({ count }) => count)))
     : axisOf(values, most, o.min, o.max)
   // A count is whole.
   if (kind === 'histogram') upright.marks = upright.marks.filter(Number.isInteger)
@@ -311,7 +311,6 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   addWords(p.x === 'date' ? dateMarks(first, last, about(12, room / 4.5))
     : (p.x === 'word' ? xs : level.marks).map((value) => ({ value, words: cut(write(value), Math.max(em * 6, (room * em) / xs.length), font) })))
 
-  const isIn = (value: number) => tidy(value) >= upright.low && tidy(value) <= upright.high
   if (isLine) {
     const x = X(xs[at ?? 0]!)
     add(svg, 'line', { class: 'rule', x1: x, x2: x, y1: top, y2: bottom, visibility: at === undefined ? 'hidden' : 'visible' })
@@ -325,7 +324,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
       addLine(group, i, points.map(({ x, y }, j) => (y === null ? '' : `${has(j - 1) ? 'L' : 'M'}${short(X(x))} ${short(Y(y))}`)).join(''), em)
       points.forEach(({ x, y }, j) => {
         const isShown = at === undefined ? ends.includes(j) || (j % each === 0 && isFree(x)) || !(has(j - 1) || has(j + 1)) : x === xs[at]
-        if (y !== null && isIn(y) && isShown) addMark(group, i, X(x), Y(y), at === undefined ? r : r * 1.7)
+        if (y !== null && isShown) addMark(group, i, X(x), Y(y), at === undefined ? r : r * 1.7)
       })
     }
     for (const x of xsOf({ ...p, series: some })) places.push({ x: X(x), reach: Infinity, words: () => [
@@ -353,10 +352,9 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   // Each point is at its place in the data, so it goes to its own new values in a move.
   for (const { points, i } of some) {
     const group = add(area, 'g', { class: `clear ${lookOf(i)}${off(-1)}` })
-    for (const { x, y } of points) if (isIn(y!)) addMark(group, i, X(x), Y(y!), r)
+    for (const { x, y } of points) addMark(group, i, X(x), Y(y!), r)
   }
   dotsOf(some).forEach(({ series, x, y }, i) => {
-    if (!isIn(y)) return
     if (i === at) {
       const group = add(svg, 'g', { class: lookOf(series.i) })
       add(group, 'line', { class: 'rule', x1: X(x), x2: X(x), y1: Y(y), y2: bottom })

@@ -2,9 +2,10 @@ import { UbcElement, setText, type Setting } from '../base.ts'
 import { setLanguage, setWords, type Theirs } from '../language.ts'
 import { wordsIn } from '../table.ts'
 import { fromData, fromTable, headsOf, isPlot, type Kind, type Plotted, type Series } from '../plot/data.ts'
-import { add, addLine, addMark, drawPanel, lookOf, move, nameOf, setAll, widthOf, type Picture, type Place, type Settings } from '../plot/draw.ts'
+import { add, addLine, addMark, drawPanel, lookOf, move, nameOf, numberWords, setAll, widthOf, type Picture, type Place, type Settings } from '../plot/draw.ts'
 import { fillTable } from '../plot/numbers.ts'
 import { makePart, makeReader } from '../plot/reader.ts'
+import { tidy } from '../plot/sums.ts'
 import { quietButton } from '../quiet.ts'
 
 export type PlotX = number | string
@@ -32,8 +33,8 @@ const layouts: readonly string[] = ['plain', 'reader', 'panels']
  * @attr {string} x-label - The words below the x axis. The default is the heading of the first column, when it says that.
  * @attr {string} y-label - The words above the y axis. The default is the heading of the only column of values.
  * @attr {string} unit - The unit of the values, such as "°C". In a histogram it is what is counted, such as "students".
- * @attr {number} min - The low end of the axis of values. A histogram always starts at 0.
- * @attr {number} max - The high end of the axis of values.
+ * @attr {number} min - The low end of the axis of values. The axis always holds each value, so it can start lower. On a histogram it does nothing: that always starts at 0.
+ * @attr {number} max - The high end of the axis of values. The axis always holds each value, so it can end higher. On a histogram it does nothing.
  * @attr {number} bins - How many bins a histogram has, from 1 to 100. The default follows the number of values.
  * @attr {"all"|"1.5"} whiskers - Where the whiskers of a box end. "all" is the default: at the lowest and the highest value. With "1.5" they end within 1.5 times the length of the box, and each value beyond is a point.
  * @fires {CustomEvent<null>} ubc-refit - The plot needs more or less space than before. `<ubc-stage>` uses this.
@@ -163,6 +164,8 @@ export class UbcPlot extends UbcElement {
   get #isSet() { return this.#data !== undefined }
   /** Live data can have another wrong value each second. */
   #hasWarned = false
+  /** The ends, `min` or `max`, that a value went over. */
+  #short = new Set<string>()
   #caption = makePart('caption')
   #key = makePart('key', 'ul')
   #y = makePart('y')
@@ -271,14 +274,17 @@ export class UbcPlot extends UbcElement {
     const min = this.#number('min')
     const max = this.#number('max')
     const isWrong = min !== undefined && max !== undefined && min >= max
-    if (isWrong) this.warn('has a min that is not less than its max. The values set the ends.')
+    if (kind === 'histogram') {
+      if (min !== undefined || max !== undefined) this.warn('is a histogram, so min and max do nothing.')
+    } else if (isWrong) this.warn('has a min that is not less than its max. The values set the ends.')
+    const ends = isWrong ? {} : this.#endsFor(series, min, max)
     const bins = this.#number('bins')
     const unit = this.#own('unit')?.theirs ?? ''
     const heads = table && !this.#isSet ? headsOf(table) : []
     const [x, y] = this.#labels(kind, series, heads)
     const hasDots = kind === 'box' && isPanels && series.every(({ values }) => values && values.length <= 40)
     this.#note.hidden = !hasDots || isEmpty
-    this.#options = { kind, hasDots, isTukey, unit, x, y, bins, ...(!isWrong && { min, max }) }
+    this.#options = { kind, hasDots, isTukey, unit, x, y, bins, ...ends }
 
     const caption = table?.caption
     setText(this.#caption, caption ? wordsIn(caption) : '')
@@ -362,6 +368,21 @@ export class UbcPlot extends UbcElement {
     if (Number.isFinite(number) && (name !== 'bins' || number >= 1)) return number
     this.warn(`has ${name}="${words}", which is not a number that it can use.`)
     return undefined
+  }
+
+  /** The ends of the axis that the app gave. One that would hide a value does not count, because the axis always holds all values. */
+  #endsFor(series: Series[], min: number | undefined, max: number | undefined): { min?: number | undefined; max?: number | undefined } {
+    const all = series.flatMap(({ points, values, five }) => values ?? five ?? points.flatMap(({ y }) => y ?? [])).map(tidy)
+    const lowest = all.reduce((a, b) => Math.min(a, b), Infinity)
+    const highest = all.reduce((a, b) => Math.max(a, b), -Infinity)
+    const check = (name: string, end: number | undefined, value: number, isShort: boolean) => {
+      if (!isShort) return end
+      // Live data can have another value beyond the end each second.
+      if (!this.#short.has(name)) this.warn(`has ${name}="${end}", and a value of ${numberWords(value)}. The axis goes on to hold it.`)
+      this.#short.add(name)
+      return undefined
+    }
+    return { min: check('min', min, lowest, min !== undefined && min > lowest), max: check('max', max, highest, max !== undefined && max < highest) }
   }
 
   #own(name: string): Theirs | undefined {
