@@ -174,8 +174,8 @@ export class UbcPick extends UbcAnswer {
     .chosen { max-inline-size: 40rem; margin-block: 0.5rem 1rem }
     .none { padding-block: 0.625rem; color: var(--ubc-color-muted) }
     ul { margin: 0; padding: 0; list-style: none }
-    li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-block-size: 3.5rem; padding-block: 0.375rem; border-block-end: 1px solid var(--ubc-color-line); line-height: 1.35 }
-    li > span { min-inline-size: 0; overflow-wrap: anywhere }
+    li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-block-size: 3.5rem; padding-block: 0.375rem; border-block-end: 1px solid var(--ubc-color-line); line-height: 1.35 }
+    li > span { flex: 1 1 8rem; min-inline-size: 0; overflow-wrap: anywhere }
     .note { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
     label { display: block; font-weight: 650 }
     input {
@@ -195,7 +195,7 @@ export class UbcPick extends UbcAnswer {
     .nothing { margin-block-end: 1rem; overflow-wrap: anywhere }
     .nothing > p { margin-block-end: 0.75rem }
     ${quietButton}
-    li > button { position: relative; flex: none; min-block-size: max(44px, 2.75rem); padding: 0.25rem 0.75rem; font-size: 0.9375rem }
+    li > button { position: relative; flex: none; margin-inline-start: auto; min-block-size: max(44px, 2.75rem); padding: 0.25rem 0.75rem; font-size: 0.9375rem }
   ` + all.map(({ styles }) => styles).join('')
 
   static {

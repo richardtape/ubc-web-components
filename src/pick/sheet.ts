@@ -75,6 +75,8 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     const { height, scale } = visualViewport!
     dialog.style.setProperty('--_pick-room', `${Math.ceil(height * scale)}px`) // a person who makes the page larger still has all the room
   }
+  /** The app can hide the form, or close a dialog around it. An open dialog that nobody sees still holds the whole page. */
+  const watcher = new ResizeObserver(() => { if (!dialog.checkVisibility()) close() })
   const open = () => {
     const page = document.documentElement, { style, clientWidth } = page
     const { overflow, scrollbarGutter, paddingInlineEnd } = style
@@ -91,6 +93,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     fit()
     dialog.prepend(region)
     dialog.showModal()
+    watcher.observe(dialog)
     input.focus()
   }
   /** Each tick counts at once, so there is nothing to keep or to undo. */
@@ -98,6 +101,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     if (!back) return
     back()
     back = undefined
+    watcher.disconnect()
     dialog.close()
     root.prepend(region)
     input.value = ''

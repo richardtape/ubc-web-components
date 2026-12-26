@@ -2,7 +2,7 @@
 // The real boxes stay in a part that nobody sees. The options are our own copy of their words, and a choice sets the real box.
 import type { Choice, Layout } from '../elements/pick.ts'
 import { drawEach, setText } from '../base.ts'
-import { languageOf, setLanguage } from '../language.ts'
+import { languageOf, setLanguage, setWords } from '../language.ts'
 import { back } from './back.ts'
 import { matches, parts } from './search.ts'
 
@@ -22,8 +22,8 @@ export const styles = `
     align-items: center;
     gap: 0.375rem;
     position: relative;
+    container-type: inline-size;
     padding: 0.375rem;
-    padding-inline-end: 3.25rem;
     border: var(--ubc-control-edge-width, 2px) solid var(--ubc-control-edge, var(--ubc-color-control));
     border-radius: var(--ubc-control-radius, var(--ubc-radius));
     background: var(--ubc-control-background, var(--ubc-color-page));
@@ -31,21 +31,26 @@ export const styles = `
   }
   .field .box.wrong { border-color: var(--ubc-color-bad) }
   .field .box:has(input:focus-visible) { outline: 3px solid var(--ubc-color-focus); outline-offset: 2px }
-  .field .box input { flex: 1 1 8rem; inline-size: 8rem; min-inline-size: 0; min-block-size: max(44px, 2.75rem); margin: 0; padding-block: 0; border: 0; outline: 0; background: none; scroll-margin-block: 5rem 1rem }
+  .field .box input { flex: 1 1 8rem; inline-size: 8rem; min-inline-size: 0; min-block-size: max(44px, 2.75rem); margin: 0; margin-inline-end: max(44px, 2.75rem); padding-block: 0; border: 0; outline: 0; background: none; scroll-margin-block: 5rem 1rem }
   .field .chosen, .field .chosen ul:not([hidden]) { display: contents }
   .field .none { display: none }
-  .field .chosen li { gap: 0; max-inline-size: 100%; min-block-size: 0; padding: 0; padding-inline-start: 0.75rem; border: 1px solid transparent; border-radius: var(--ubc-radius); background: var(--ubc-color-surface); line-height: 1.25; cursor: auto }
+  .field .chosen li { flex-wrap: nowrap; gap: 0; max-inline-size: 100%; min-block-size: 0; padding: 0; padding-inline-start: 0.75rem; border: 1px solid transparent; border-radius: var(--ubc-radius); background: var(--ubc-color-surface); line-height: 1.25; cursor: auto }
   .field .chosen li:has(button[hidden]) { min-block-size: max(44px, 2.75rem); padding-inline-end: 0.75rem }
+  .field .chosen li > span { flex: 0 1 auto }
   .field .chosen .name { margin-inline-end: 0.375rem }
   .field .chosen .name, .field .chosen .note { display: inline-block }
   .field .chosen .note:empty { display: none }
   .field .chosen button { min-block-size: max(44px, 2.75rem); min-inline-size: max(44px, 2.75rem); padding: 0; border: 0; color: inherit; font-size: 0 }
   .field .chosen button::before { content: "×"; content: "×" / ""; font-size: 1.375rem; font-weight: 700 }
+  @container (width < 11rem) { /* large words on a phone: × goes below them */
+    .field .chosen li { flex-wrap: wrap; padding-block-start: 0.375rem }
+    .field .chosen li > span { flex-basis: 100% }
+  }
   .field .arrow { position: absolute; inset-block-end: 0.375rem; inset-inline-end: 0.25rem; inline-size: 2.75rem; min-inline-size: 44px; min-block-size: max(44px, 2.75rem); padding: 0; border: 0; color: var(--ubc-color-text); font-size: 1.25rem }
   .field .end { position: absolute; inset-block-start: 100%; inline-size: 1px; block-size: 0; visibility: hidden; pointer-events: none }
   .field .drop { position: absolute; z-index: 4; inset-block-start: calc(100% + 0.375rem); inset-inline: 0; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius); background: var(--ubc-color-page); box-shadow: 0 10px 28px rgb(0 0 0 / 0.2) }
   .field .drop > * { box-sizing: border-box; max-block-size: max(6rem, min(19rem, var(--_pick-room, 19rem))); margin: 0; overflow: auto; overscroll-behavior: contain }
-  .field .drop .nothing { padding: 1rem }
+  .field .drop .nothing, .field .drop .hint { padding: 1rem }
   .field .drop ul { position: relative; padding: 0.25rem }
   .field .drop li { align-items: start; justify-content: start; gap: 0.5rem; min-block-size: max(44px, 2.75rem); padding: 0.5rem 0.625rem; border: 0; border-radius: var(--ubc-radius); line-height: 1.3; cursor: pointer }
   .field .drop li:hover { background: var(--ubc-color-surface) }
@@ -70,10 +75,11 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   }
   const most = limit(), label = search.firstElementChild!
   const arrow = make('button', 'arrow'), list = make('ul', '')
-  const box = make('div', 'box', chosen, input, arrow), drop = make('div', 'drop', list, nothing)
+  const box = make('div', 'box', chosen, input, arrow), hint = make('p', 'hint'), drop = make('div', 'drop', list, nothing, hint)
   const end = make('div', 'end'), combo = make('div', 'combo', box, drop, end)
   const real = make('div', '', slot)
   real.hidden = true
+  setWords(hint, ['Type to search.'])
   title.id = 'title'
   search.replaceChildren(label, most, error, combo)
   const group = make('div', 'field', title, search)
@@ -117,8 +123,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   }
   const draw = () => {
     const isShown = isOpen && found.length > 0
-    drop.hidden = !isShown && (!isOpen || nothing.hidden)
+    drop.hidden = !isOpen
     list.hidden = !isShown
+    hint.hidden = isShown || !nothing.hidden // a server searches, and nothing is chosen yet
     if (isShown) {
       list.ariaMultiSelectable = String(found[0]!.input.type === 'checkbox')
       drawEach(list, found, ({ input }) => idOf(input), (id) => {
@@ -158,18 +165,18 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const fit = () => {
     if (!drop.hidden) give(`${Math.floor(view.offsetTop + view.height - topOf(drop) - 12)}px`)
   }
-  /** Puts the lower edge of the field at this place on the screen. What is above it moves, and not what is under a finger. */
+  /** Puts the field at this place on the screen: the arrow is always at its lower edge. What is above it moves, and not what is under a finger. */
   const keep = (top: number) => {
     if (drop.hidden) return
     combo.style.marginBlockStart = ''
-    let moved = back(host, end, top)
+    let moved = back(host, arrow, top)
     if (moved >= 1) { // the page ends too soon, so it gets longer until the list closes
       end.style.blockSize = `${Math.ceil(Math.max(innerHeight, document.documentElement.clientHeight) - topOf(end) + moved)}px`
-      moved = back(host, end, top)
+      moved = back(host, arrow, top)
     }
     if (moved <= -1) { // the page is at its top
       combo.style.marginBlockStart = `calc(0.5rem + ${-moved}px)`
-      back(host, end, top)
+      back(host, arrow, top)
     }
     fit()
   }
@@ -180,7 +187,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     const above = topOf(input) - view.offsetTop
     const more = Math.max(0, drop.getBoundingClientRect().bottom + 8 - view.offsetTop - view.height)
     const most = above - Math.min(80, view.height / 6)
-    keep(topOf(end) - (above < 8 ? above - 8 : Math.min(more, Math.max(0, most))))
+    keep(topOf(arrow) - (above < 8 ? above - 8 : Math.min(more, Math.max(0, most))))
   }
   const open = () => {
     if (isOpen) return
@@ -188,6 +195,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     isOpen = true
     draw()
     bring()
+    if (!hint.hidden) say(() => ['Type to search.'])
   }
   const close = () => {
     if (!isOpen) return
@@ -201,7 +209,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const cannot = () => say(() => ['You cannot change this one.'])
   /** Chooses, or takes away, and says so. At the most, the element itself says why nothing happens. */
   const set = (choice: Choice, on: boolean) => {
-    const { input, label } = choice, more = detail(choice), top = topOf(end)
+    const { input, label } = choice, more = detail(choice), top = topOf(arrow)
     if (!host.set(input, on)) {
       if (input.matches(':disabled')) cannot()
       return false
@@ -308,7 +316,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       if (isOpen) draw()
     },
     searched(now, words) {
-      const isNew = words !== typed, first = now[0], top = topOf(end)
+      const isNew = words !== typed, first = now[0], top = topOf(arrow)
       const isSame = now.length === found.length && now.every(({ input }, i) => input === found[i]!.input)
       found = now
       typed = words

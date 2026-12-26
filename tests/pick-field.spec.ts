@@ -213,6 +213,41 @@ test('Clear the search: a screen reader does not hear or find the old words', as
   await server.close()
 })
 
+test('a server searches and nothing is chosen: the arrow opens a part that says what to do', async ({ page }) => {
+  const server = await start(page, wrap('', '<div slot="find"><label for="q">Search</label><input id="q" name="q"></div>'))
+  await page.getByRole('button', { name: 'Open the list' }).click()
+  await expect(page.locator('ubc-pick .hint')).toBeVisible()
+  await expect(page.locator('ubc-pick .hint')).toHaveText('Type to search.')
+  await expect(status(page)).toHaveText('Type to search.')
+  expect(await state(page), 'and there is no list yet').toEqual(['false', null])
+  await page.getByRole('button', { name: 'Close the list' }).click()
+  await expect(page.locator('ubc-pick .hint')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Open the list' })).toBeVisible()
+  await server.close()
+})
+
+for (const layout of ['sheet', 'list', 'field'])
+  test(`at 320 px with 200% text, no word of what is chosen is broken in ${layout}`, async ({ page }) => {
+    const server = await start(page, wrap('', line('checkbox', 'a', 'Explain the greenhouse effect <small>Chapter, 24 pages</small>', 'checked') + line('checkbox', 'b', 'Introduction', 'checked')).replace('layout="field"', `layout="${layout}"`), [320, 640])
+    await adjust(page, ':root { font-size: 200% }')
+    const broken = await page.locator('ubc-pick').evaluate((el) => [...el.shadowRoot!.querySelectorAll('.chosen li :is(.name, .note)')].flatMap((part) => {
+      const text = part.firstChild instanceof Text ? part.firstChild : part.firstChild?.firstChild
+      return [...(text?.textContent ?? '').matchAll(/\S+/g)].filter(({ 0: word, index }) => {
+        const range = document.createRange()
+        range.setStart(text!, index)
+        range.setEnd(text!, index + word.length)
+        return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1
+      }).map(([word]) => word)
+    }))
+    expect(broken).toEqual([])
+    expect(await sideways(page)).toBe(0)
+    for (const button of await page.getByRole('button', { name: /^Remove/ }).all()) {
+      const { x, width, height } = (await button.boundingBox())!
+      expect([x >= 0, x + width <= 320, width >= 44, height >= 44]).toEqual([true, true, true, true])
+    }
+    await server.close()
+  })
+
 test('radio buttons: a choice takes the place of the old one, empties the field and closes the list', async ({ page }) => {
   const server = await start(page, pick('', 'radio', ['Ice']))
   await field(page).fill('riv')

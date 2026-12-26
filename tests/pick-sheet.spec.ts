@@ -216,3 +216,25 @@ for (const colorScheme of ['light', 'dark'] as const)
     }
     expect(said).toEqual([])
   })
+
+for (const [how, wrap, hide] of [
+  ['hides the form', (html: string) => html, () => { document.querySelector('form')!.hidden = true }],
+  ['closes its own dialog around it', (html: string) => `<dialog id="app">${html}</dialog>`, () => { document.querySelector<HTMLDialogElement>('#app')!.close() }],
+] as const)
+  test(`the app ${how} while the sheet is open: the page takes a press and scrolls again`, async ({ page }) => {
+    const server = await start(page, `${wrap(pick())}<button id="other">Go on</button><p id="after">After</p>`)
+    await addCss(page, '#after { margin-block-end: 200vh }')
+    await page.evaluate(() => document.querySelector<HTMLDialogElement>('#app')?.showModal())
+    await opener(page, 'Choose topics (none chosen)').click()
+    await expect(search(page)).toBeFocused()
+    await page.evaluate(hide)
+    const other = page.getByRole('button', { name: 'Go on' })
+    await other.click({ timeout: 3000 })
+    await other.focus()
+    await settle(page)
+    await expect(other, 'nothing takes the focus away').toBeFocused()
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden')
+    await page.evaluate(() => scrollBy(0, 300))
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
+    await server.close()
+  })
