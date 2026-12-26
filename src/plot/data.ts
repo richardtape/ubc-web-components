@@ -100,10 +100,17 @@ function binsIn(rows: HTMLTableCellElement[][]): { from: number; to: number }[] 
   return bins
 }
 
+/** The cells with the headings of the columns. */
+function headCells(table: HTMLTableElement): HTMLTableCellElement[] {
+  const head = table.tHead?.rows[table.tHead.rows.length - 1] ?? [...table.rows].find((row) => !row.querySelector('td'))
+  return head ? shown(head) : []
+}
+/** The headings of the columns, each with its language. */
+export const headsOf = (table: HTMLTableElement): Series[] => headCells(table).map((cell) => nameIn(table, cell))
+
 function readTable(table: HTMLTableElement, kind: Kind): Plotted {
   const rows = dataRows(table).map(shown)
-  const head = table.tHead?.rows[table.tHead.rows.length - 1] ?? [...table.rows].find((row) => !row.querySelector('td'))
-  const heads = head ? shown(head) : []
+  const heads = headCells(table)
   const width = rows.reduce((most, row) => Math.max(most, row.length), heads.length)
   /** The columns from `first` to the last. */
   const columnsFrom = (first: number) => Array.from({ length: Math.max(width - first, 0) }, (_, i) => first + i)

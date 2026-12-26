@@ -18,7 +18,7 @@ export function five(values: number[]): Five {
 }
 
 /** A step of 1, 2 or 5 × 10ⁿ: the first that is not under `size`, or the nearest one. */
-function stepOf(size: number, nearest = false): number {
+export function stepOf(size: number, nearest = false): number {
   const power = 10 ** Math.floor(Math.log10(size))
   const part = tidy(size / power)
   const step = nearest
@@ -28,7 +28,7 @@ function stepOf(size: number, nearest = false): number {
 }
 
 /** The whole multiples of the step, from `first` to `last` steps. */
-const multiples = (first: number, last: number, step: number) => Array.from({ length: last - first + 1 }, (_, i) => tidy((first + i) * step))
+export const multiples = (first: number, last: number, step: number) => Array.from({ length: last - first + 1 }, (_, i) => tidy((first + i) * step))
 
 /** The edges of the bins: `count` equal bins, at most 100, from the lowest value to the highest. Without a count, about as many as Sturges says, at round numbers. */
 export function edgesOf(values: number[], count?: number): number[] {

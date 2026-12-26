@@ -1,0 +1,377 @@
+import { UbcElement, setText, type Setting } from '../base.ts'
+import { plain, setLanguage, setWords, type Theirs } from '../language.ts'
+import { wordsIn } from '../table.ts'
+import { fromData, fromTable, headsOf, type Kind, type Plotted } from '../plot/data.ts'
+import { add, addLine, addMark, drawPanel, nameOf, widthOf, type Options, type Picture } from '../plot/draw.ts'
+import { fillTable } from '../plot/numbers.ts'
+
+export type PlotX = number | string
+/** `points` is for a line and a scatter, and `values` for a histogram and a box. */
+export type PlotSeries = { name: string; points?: [x: PlotX, y: number | string | null][]; values?: (number | string | null)[]; lang?: string }
+export type PlotData = { series: PlotSeries[] }
+
+const kinds: readonly string[] = ['line', 'scatter', 'histogram', 'box']
+const layouts: readonly string[] = ['plain', 'reader', 'panels']
+
+const makePart = (name: string, tag = 'p') => Object.assign(document.createElement(tag), { className: name })
+
+/**
+ * A line, scatter, histogram or box plot. It always has its numbers as a table, under "The numbers".
+ *
+ * Put a table in it, or give it `data`. Do not do both: the plot does not read the rows of its table after the app sets `data`.
+ * The caption of the table is the name of the picture, also with `data`.
+ *
+ * A quartile is between two values, by linear interpolation, as in `QUARTILE.INC` of Excel. A bin has its lower edge and not
+ * its upper one, and the last bin has both.
+ * @element ubc-plot
+ * @attr {"line"|"scatter"|"histogram"|"box"} kind - What it draws. The default is "line".
+ * @attr {"plain"|"reader"|"panels"} layout - How it stands. The default is "plain".
+ * @attr {string} x-label - The words below the x axis. The default is the heading of the first column, when it says that.
+ * @attr {string} y-label - The words above the y axis. The default is the heading of the only column of values.
+ * @attr {string} unit - The unit of the values, such as "°C". In a histogram it is what is counted, such as "students".
+ * @attr {number} min - The low end of the axis of values. A histogram always starts at 0.
+ * @attr {number} max - The high end of the axis of values.
+ * @attr {number} bins - How many bins a histogram has, from 1 to 100. The default follows the number of values.
+ * @attr {"all"|"1.5"} whiskers - Where the whiskers of a box end. "all" is the default: at the lowest and the highest value. With "1.5" they end within 1.5 times the length of the box, and each value beyond is a point.
+ * @fires {CustomEvent<null>} ubc-refit - The plot needs more or less space than before. `<ubc-stage>` uses this.
+ * @slot - A table with a row for each place, and a column for each series. It shows when the script does not load. The plot follows each change in it.
+ * @csspart caption - The caption of the table.
+ * @csspart key - The names of the series, each with its line and its shape.
+ * @csspart picture - The box with the picture.
+ * @csspart tip - The values near the pointer.
+ * @csspart numbers - The part that opens to show the table.
+ */
+export class UbcPlot extends UbcElement {
+  static tag = 'ubc-plot'
+  static observedAttributes = ['kind', 'layout', 'x-label', 'y-label', 'unit', 'min', 'max', 'bins', 'whiskers']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare kind: Kind | null | undefined
+  declare layout: 'plain' | 'reader' | 'panels' | null | undefined
+  declare xLabel: Setting
+  declare yLabel: Setting
+  declare unit: Setting
+  declare min: Setting<number>
+  declare max: Setting<number>
+  declare bins: Setting<number>
+  declare whiskers: 'all' | '1.5' | null | undefined
+  static styles = `
+    :host { display: block; min-inline-size: 0; margin-block-end: var(--ubc-space-4); font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.5; overflow-wrap: anywhere }
+    .all { container-type: inline-size; display: flex; flex-direction: column }
+    p, ul { margin: 0; padding: 0 }
+    .caption { margin-block-end: 0.5em }
+    .caption, .x, .y, .none { color: var(--ubc-color-muted) }
+    .x, .y { font-size: 0.875em }
+    .x { text-align: center }
+    .key { display: flex; flex-wrap: wrap; gap: 0.25em 1.25em; margin-block-end: 0.5em; list-style: none; font-weight: 650 }
+    .key li { display: flex; align-items: center; gap: 0.5em }
+    .key svg { flex: none; inline-size: 2.125em; block-size: 1em }
+    .key .line { font-size: 14px } /* it is as large as the picture of 34 by 16 */
+
+    /* The picture never changes the size of its box, or it would draw again and again. */
+    .picture { position: relative; block-size: 21.4em; font-size: 0.875em }
+    @container (width > 32.5em) { .picture { block-size: 28.5em } }
+    .picture > svg { position: absolute; inset: 0; max-inline-size: 100%; overflow: visible; direction: ltr }
+    .probe { position: absolute; inline-size: 1em; block-size: var(--ubc-plot-point-size, 0.6em); visibility: hidden }
+    .none { position: absolute; inset: 0; display: grid; place-content: center }
+    text { fill: var(--ubc-color-muted) }
+    .name, .count { fill: var(--ubc-color-text); font-weight: 700 }
+    .grid { stroke: var(--ubc-plot-grid, var(--ubc-color-line)) }
+    .zero { stroke: var(--ubc-color-control) }
+    .rule { stroke: var(--ubc-color-text) }
+    .s1 { color: var(--ubc-plot-1, var(--ubc-color-action)) }
+    .s2 { color: var(--ubc-plot-2, light-dark(#d4580a, #e76624)) }
+    .s3 { color: var(--ubc-plot-3, light-dark(#00a088, #00a888)) }
+    .s4 { color: var(--ubc-plot-4, light-dark(#8a3ffc, #c77dff)) }
+    .bars { color: var(--ubc-plot-bar, var(--ubc-plot-1, var(--ubc-color-action))) }
+    .off { opacity: 0.4 }
+    .mark, .bar { fill: currentColor }
+    .line, .whisker, .box { fill: none; stroke: currentColor; stroke-width: 0.15em }
+    .line { stroke-width: var(--ubc-plot-line-width, calc(1.5px + 0.07em)); stroke-linejoin: round }
+    .ring .mark { stroke: var(--ubc-color-page); stroke-width: 0.1em }
+    .box { fill: color-mix(in oklab, currentColor 30%, var(--ubc-color-page)) }
+    .middle { stroke: var(--ubc-color-text); stroke-width: 0.3em }
+
+    .tip { position: absolute; z-index: 1; inline-size: max-content; max-inline-size: min(17rem, 90vw); padding: 0.5rem 0.75rem; border: 1px solid transparent; border-radius: var(--ubc-radius); background: var(--ubc-color-text); color: var(--ubc-color-page); line-height: 1.4 }
+
+    summary { display: flex; align-items: center; inline-size: fit-content; min-block-size: max(44px, 2.75rem); margin-block-start: 0.5em; color: var(--ubc-color-action); font-weight: 700; cursor: pointer }
+    summary::-webkit-details-marker { display: none }
+    summary::before { content: ""; inline-size: 0.4em; block-size: 0.6em; margin-inline-end: 0.6em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); forced-color-adjust: none }
+    [open] > summary::before { rotate: 90deg }
+    .numbers { overflow-x: auto }
+    table { margin-block-end: 1em; border-collapse: collapse; overflow-wrap: normal; font-variant-numeric: tabular-nums }
+    th, td { padding: 0.5em 0.75em; border-block-end: 1px solid var(--ubc-color-line); text-align: end }
+    :first-child:is(th, td) { padding-inline-start: 0; text-align: start }
+
+    :host(:state(stage)) { flex: 1 0 auto; display: flex; flex-direction: column; margin: 0; line-height: 1.25 }
+    :host(:state(stage)) :is(.all, .picture) { flex: 1 0 auto }
+    :host(:state(stage)) .picture { block-size: auto; min-block-size: 11em; font-size: 1em }
+    :host(:state(stage)) .caption { order: 1; margin: 0.25em 0 0; font-size: max(0.8em, min(1em, 24px)) }
+
+    @media (forced-colors: active) {
+      .s1, .s2, .s3, .s4, .bars { color: CanvasText }
+      .rule, .middle, .grid { stroke: CanvasText }
+      .grid { stroke-dasharray: 1 3 }
+      text, .name, .count { fill: CanvasText }
+      .ring .mark { stroke: Canvas }
+      .box { fill: Canvas }
+    }
+  `
+  #data: PlotData | undefined
+  /** The last data that could be read. */
+  #good: PlotData | undefined
+  /** The app set the data, so the rows of the table do not matter. */
+  #isSet = false
+  /** Live data can have another wrong value each second. */
+  #hasWarned = false
+  #caption = makePart('caption')
+  #key = makePart('key', 'ul')
+  #y = makePart('y')
+  #picture = makePart('picture', 'div')
+  #none = makePart('none')
+  #probe = makePart('probe', 'div')
+  #tip = makePart('tip', 'div')
+  #x = makePart('x')
+  #details = document.createElement('details')
+  #numbers = makePart('numbers', 'div')
+  #made = document.createElement('table')
+  #slot = document.createElement('slot')
+  #states = this.attachInternals().states
+  #plotted: Plotted | undefined
+  #options: Omit<Options, 'width' | 'height' | 'em' | 'ends'> = { kind: 'line' }
+  #svg: Picture | undefined
+  #name = ''
+  /** Where the pointer was when the tip came. */
+  #pointer = { clientX: 0, clientY: 0 }
+  #found = -1
+  /** The words that decide how much space the plot needs. */
+  #size = ''
+  /** The probe is as large as one letter, because a stage changes the size of the words and not of the box. */
+  #sizes = new ResizeObserver(() => this.#paint())
+
+  constructor() {
+    super()
+    for (const part of [this.#caption, this.#key, this.#picture, this.#tip]) part.part.add(part.className)
+    this.#details.part.add('numbers')
+    this.#key.setAttribute('role', 'list') // Safari takes the role away from a list with no markers
+    setWords(this.#none, ['No data yet'])
+    const summary = document.createElement('summary')
+    setWords(summary, ['The numbers'])
+    this.#numbers.tabIndex = 0
+    this.#numbers.role = 'region'
+    this.#numbers.ariaLabel = 'The numbers'
+    this.#numbers.append(this.#made)
+    this.#tip.hidden = true
+    this.#picture.append(this.#probe, this.#none, this.#tip)
+    this.#details.append(summary, this.#numbers)
+    const all = makePart('all', 'div')
+    all.append(this.#caption, this.#key, this.#y, this.#picture, this.#x, this.#details, this.#slot)
+    this.shadowRoot.append(all)
+    for (const name of ['pointermove', 'pointerdown'] as const) this.#picture.addEventListener(name, (event) => {
+      if (!event.composedPath().includes(this.#tip)) this.#point(event)
+    })
+    // A finger leaves at the end of each tap, and the tip stays.
+    this.#picture.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType !== 'touch') this.#hide() })
+    new MutationObserver(() => this.changed()).observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden'] })
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback()
+    this.#sizes.observe(this.#picture)
+    this.#sizes.observe(this.#probe)
+  }
+
+  disconnectedCallback(): void {
+    this.#sizes.disconnect()
+    this.#hide()
+  }
+
+  /**
+   * The data, as `{ series: [{ name, points }] }` for a line and a scatter, and `{ series: [{ name, values }] }` for a histogram and a box. Give all of it each time.
+   * A point is `[x, y]`. The x is a number, an ISO date such as "2026-03-02", or a word. A y of `null` breaks the line.
+   * A series can also have `lang`, the language of its name, such as "ar".
+   * When a value is wrong, the plot does not change. The console names the first wrong value.
+   */
+  get data(): PlotData | undefined { return this.#data }
+  set data(value: PlotData | null | undefined) {
+    this.#data = value ?? undefined
+    this.#isSet = value != null
+    this.changed()
+  }
+
+  protected render(): void {
+    const kind = this.#oneOf('kind', kinds) as Kind
+    this.#oneOf('layout', layouts)
+    const isStage = !!this.closest('ubc-stage')
+    this.#states[isStage ? 'add' : 'delete']('stage')
+    const table = this.querySelector('table')
+    const p = this.#read(kind, table)
+    const cannotRead = !this.#isSet && !!table && !p
+    const { series = [] } = p ?? {}
+    const counts = series.map(({ points, values, bins, five }) => values?.length ?? bins?.length ?? five?.length ?? points.filter(({ y }) => y !== null).length)
+    const isEmpty = !counts.some(Boolean)
+    this.#plotted = isEmpty ? undefined : p
+    if (counts.reduce((sum, count) => sum + count, 0) > 2000) this.warn('has more than 2,000 values, so it can be slow. Give it fewer, such as the mean of each day.')
+    const isPlot = kind === 'line' || kind === 'scatter'
+    if (isPlot && series.length > 4) this.warn(`has ${series.length} series, and only four looks. Use layout="panels".`)
+    const isTukey = this.#oneOf('whiskers', ['all', '1.5']) === '1.5'
+    if (isTukey && kind === 'box' && series.some(({ five }) => five)) this.warn('has five numbers for a group, so whiskers="1.5" does nothing. It needs each value.')
+
+    const [min, max] = [this.#number('min'), this.#number('max')]
+    const isWrong = min !== undefined && max !== undefined && min >= max
+    if (isWrong) this.warn('has a min that is not less than its max. The values set the ends.')
+    const bins = this.#number('bins')
+    const unit = this.#own('unit')?.theirs ?? ''
+    const [x, y] = this.#labels(kind, series, table && !this.#isSet ? headsOf(table) : [])
+    this.#options = { kind, isTukey, unit, x, y, bins, ...(!isWrong && { min, max }) }
+
+    const caption = table?.caption
+    setText(this.#caption, caption ? wordsIn(caption) : '')
+    setLanguage(this.#caption, caption?.lang)
+    const across = kind === 'box' // its values are on the x axis
+    const withUnit = (words: Theirs | undefined, hasUnit: boolean) => [...(words ? [words] : []), ...(hasUnit && unit ? [words ? ', ' : '', { theirs: unit }] : [])]
+    const [below, above] = [withUnit(x, across), withUnit(y, !across)]
+    setWords(this.#x, below)
+    setWords(this.#y, above)
+    this.#name = this.#caption.textContent || [above, below].map(plain).filter(Boolean).join(', ') || series.map(({ name }) => name).filter(Boolean).join(', ') || 'Plot'
+
+    for (const [part, isShown] of [[this.#caption, this.#caption.textContent], [this.#x, below.length && !isEmpty], [this.#y, above.length && !isEmpty], [this.#picture, true]] as const) part.hidden = !isShown || cannotRead
+    this.#picture.style.minBlockSize = across ? `${series.length * 3.4 + 3}em` : '' // each group has room for its name and its box
+    this.#none.hidden = !isEmpty
+    this.#details.hidden = isEmpty || isStage
+    this.#key.replaceChildren(...(isPlot && series.length > 1 ? series.map((each, i) => {
+      const [item, name] = [document.createElement('li'), document.createElement('bdi')]
+      const svg = add(item, 'svg', { viewBox: '0 0 34 16', class: `s${(i % 4) + 1}`, 'aria-hidden': 'true' })
+      if (kind === 'line') addLine(svg, i, 'M0 8H34', 14)
+      addMark(svg, i, 17, 8, 5)
+      name.textContent = each.name
+      setLanguage(name, each.lang)
+      item.append(name)
+      return item
+    }) : []))
+
+    // A screen reader does not find the sums in the picture, so raw values get a table of them too.
+    const hasMade = this.#isSet || series.some(({ values }) => values)
+    this.#made.hidden = !hasMade
+    if (hasMade && p) fillTable(this.#made, p, this.#options)
+    this.#slot.hidden = this.#isSet
+    const home = cannotRead ? this.#details.parentElement! : this.#numbers
+    if (this.#slot.parentElement !== home) home.append(this.#slot)
+    this.#paint()
+
+    const size = JSON.stringify([kind, cannotRead, isEmpty, this.#caption.textContent, plain(below), plain(above), series.map(({ name }) => name)])
+    if (size !== this.#size) this.send('ubc-refit', null)
+    this.#size = size
+  }
+
+  /** The data of the app, or of the table. When it is wrong, it warns. */
+  #read(kind: Kind, table: HTMLTableElement | null): Plotted | undefined {
+    if (!this.#isSet) {
+      const found = table ? fromTable(table, kind) : undefined
+      if (typeof found !== 'string') return found
+      this.warn(`cannot read its table: ${found}`)
+      return undefined
+    }
+    let found = fromData(this.#data, kind)
+    if (typeof found === 'string') {
+      if (!this.#hasWarned) this.warn(`cannot read its data: ${found}`)
+      this.#hasWarned = true
+      this.#data = this.#good
+      found = fromData(this.#good, kind)
+    } else this.#good = this.#data
+    return typeof found === 'string' ? undefined : found
+  }
+
+  /** A setting with a list of values. The first is the default. */
+  #oneOf(name: string, list: readonly string[]): string {
+    const value = this.getAttribute(name)
+    if (value === null || list.includes(value)) return value ?? list[0]!
+    this.warn(`does not know ${name}="${value}". It is one of: ${list.join(', ')}.`)
+    return list[0]!
+  }
+
+  #number(name: string): number | undefined {
+    const words = this.getAttribute(name)?.trim()
+    if (!words) return undefined
+    const number = Number(words)
+    if (Number.isFinite(number) && (name !== 'bins' || number >= 1)) return number
+    this.warn(`has ${name}="${words}", which is not a number that it can use.`)
+    return undefined
+  }
+
+  #own(name: string): Theirs | undefined {
+    const theirs = this.getAttribute(name)?.trim()
+    return theirs ? { theirs } : undefined
+  }
+
+  /** The words of the two axes: from the app, or from a heading that says it. */
+  #labels(kind: Kind, series: Plotted['series'], heads: Plotted['series']): (Theirs | undefined)[] {
+    const [only] = series.length === 1 ? series : []
+    const isRaw = kind === 'box' || (kind === 'histogram' && !series[0]?.bins)
+    const isGrouped = kind === 'scatter' && heads.length === 3 && heads[1]!.name !== series[0]?.name
+    const x = isRaw ? kind === 'histogram' && only : heads[0]
+    const y = isGrouped ? heads[1] : !isRaw && only
+    return [['x-label', x], ['y-label', y]].map(([name, head]) => this.#own(name as string) ?? (head && (head as typeof only)!.name ? nameOf(head as NonNullable<typeof only>) : undefined))
+  }
+
+  /** Draws the picture for the room that it has now. */
+  #paint(): void {
+    const { clientWidth: width, clientHeight: height } = this.#picture
+    const p = this.#plotted
+    this.#svg?.remove()
+    this.#svg = undefined
+    if (!p || !width || !height) return this.#hide()
+    const look = getComputedStyle(this.#probe)
+    const em = parseFloat(look.fontSize)
+    const { series } = p
+    // On a stage this does not depend on the size of the words, or the key would come and go while the stage fits them.
+    const ends = this.#options.kind === 'line' && series.length > 1 && series.length < 5 && width > (this.matches(':state(stage)') ? 600 : em * 37)
+      && series.every(({ name }) => widthOf(name, `700 ${em}px ${look.fontFamily}`) < em * 10)
+    this.#key.hidden = ends || !this.#key.childElementCount
+    const svg = drawPanel(p, { ...this.#options, width, height, em, ends, font: look.fontFamily, point: parseFloat(look.blockSize) })
+    svg.ariaLabel = this.#name
+    setLanguage(svg, this.#caption.lang)
+    this.#picture.prepend(svg)
+    this.#svg = svg
+    this.#found = -1
+    if (!this.#tip.hidden) this.#point(this.#pointer)
+  }
+
+  /** Shows the values that are nearest to the pointer. */
+  #point({ clientX, clientY }: { clientX: number; clientY: number }): void {
+    const { left, top } = this.#picture.getBoundingClientRect()
+    let [found, nearest] = [-1, Infinity]
+    this.#svg?.places.forEach(({ x = clientX - left, y = clientY - top, reach }, i) => {
+      const far = Math.hypot(x - clientX + left, y - clientY + top)
+      if (far <= reach && far < nearest) [found, nearest] = [i, far]
+    })
+    if (found < 0) return this.#hide()
+    this.#pointer = { clientX, clientY }
+    // At the same place the tip stays where it is, so the pointer can go to it.
+    if (found === this.#found) return
+    this.#found = found
+    const { x, words } = this.#svg!.places[found]!
+    setWords(this.#tip, words())
+    this.#tip.hidden = false
+    const { offsetWidth, offsetHeight } = this.#tip
+    const above = clientY - offsetHeight - 12
+    this.#tip.style.left = `${Math.max(6, Math.min(document.documentElement.clientWidth - offsetWidth - 6, clientX - offsetWidth / 2)) - left}px`
+    this.#tip.style.top = `${(above < 6 ? clientY + 12 : above) - top}px`
+    const rule = this.#options.kind === 'line' && this.#svg!.querySelector('.rule')
+    if (rule) for (const [name, value] of [['x1', x], ['x2', x], ['visibility', 'visible']]) rule.setAttribute(String(name), String(value))
+    document.addEventListener('keydown', this.#leave)
+    document.addEventListener('pointerdown', this.#leave)
+  }
+
+  /** Escape, or a press at another place. */
+  #leave = (event: Event) => {
+    if (event instanceof KeyboardEvent ? event.key === 'Escape' : !event.composedPath().includes(this.#picture)) this.#hide()
+  }
+
+  #hide(): void {
+    this.#found = -1
+    this.#tip.hidden = true
+    this.#svg?.querySelector('.rule')?.setAttribute('visibility', 'hidden')
+    document.removeEventListener('keydown', this.#leave)
+    document.removeEventListener('pointerdown', this.#leave)
+  }
+}

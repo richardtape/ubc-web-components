@@ -157,6 +157,14 @@ Layer 3: one element
   --ubc-upload-width | 46rem | The widest that ubc-upload becomes. layout="sheets" takes all the width.
   --ubc-upload-line | var(--ubc-color-line) | The thin lines above and below each file.
   --ubc-upload-name-weight | 650 | The weight of the name of a file.
+  --ubc-plot-1 | var(--ubc-color-action) | The first colour of ubc-plot. Keep each of the four 3 to 1 on the page.
+  --ubc-plot-2 | light-dark(#d4580a, #e76624) | The second colour of ubc-plot.
+  --ubc-plot-3 | light-dark(#00a088, #00a888) | The third colour of ubc-plot.
+  --ubc-plot-4 | light-dark(#8a3ffc, #c77dff) | The fourth colour of ubc-plot.
+  --ubc-plot-bar | var(--ubc-plot-1, var(--ubc-color-action)) | The bars of a histogram and the boxes of a box plot.
+  --ubc-plot-grid | var(--ubc-color-line) | The thin lines behind the marks.
+  --ubc-plot-line-width | calc(1.5px + 0.07em) | The thickness of a line. It follows the size of the words.
+  --ubc-plot-point-size | 0.6em | The width of a point. It follows the size of the words.
 
 An element sets these values for the elements inside it. Read them, and do not set them.
   --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
@@ -1972,9 +1980,9 @@ An element sets these values for the elements inside it. Read them, and do not s
      list has the parts that keep their own links and focus ring. A new element belongs in both. ubc-sources is
      only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. A mark
      stands in a line of a text, so it is only in the second too. */
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, ubc-plot, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
   [data-ubc-band] :is(table, .table-scroll) ubc-menu { background: none; box-shadow: none } /* it would cover the lines of the table */
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, ubc-plot, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }
@@ -2194,4 +2202,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> .ubc-why))::after { border-width: 4px }
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
   }
+
+  /* ubc-plot before its script comes, and without it: the table. */
+  ubc-plot:not(:defined) { display: block; overflow-x: auto }
+  ubc-plot:not(:defined) > table { font-size: var(--ubc-text-s) }
 }
