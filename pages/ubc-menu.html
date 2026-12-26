@@ -44,7 +44,7 @@
 <li><strong>The button:</strong> write the word in <code>&lt;summary&gt;</code>, such as <em>Manage</em>. An empty <code>&lt;summary&gt;</code> gives “Actions”.</li>
 <li><strong>Its name for a screen reader:</strong> the element adds “for” and <code>about</code> to the word. In another language, write the whole name in <code>aria-label</code> on <code>&lt;summary&gt;</code>. Start it with the word on the button.</li>
 <li><strong>The Close button of <code>sheet</code>:</strong> <code>close="Fermer"</code>.</li>
-<li><strong>When the menu asks again:</strong> <code>changed="Quelque chose a changé. Vérifiez avant de répondre."</code>. <a href="#again">It asks again</a> when something changes under the question. Without this setting, it says “Something changed. Look again before you answer.”</li>
+<li><strong>When the menu asks again:</strong> <code>again="Quelque chose a changé. Vérifiez avant de répondre."</code>. <a href="#again">It asks again</a> when something changes under the question. Without this setting, it says “Something changed. Look again before you answer.”</li>
 <li><strong>The question:</strong> <code>data-asks</code> on the button of the action.</li>
 <li><strong>What a person must know before the answer:</strong> <code>data-note</code>, such as “21 students have opened it.”</li>
 <li><strong>The two answers:</strong> <code>data-yes</code> and <code>data-no</code>. Without them, they are the words of the action, and “Keep it”.</li>
@@ -130,11 +130,15 @@
 <ul>
 <li>Let your server write the HTML of the table. <code>rows</code> of <a href="ubc-table.html">ubc-table</a> takes no buttons.</li>
 <li>Give the menu a column of its own, with a heading such as “Actions”. In a table with <code>wide</code>, the column of names stays in place. A menu in that column has little room.</li>
-<li>With <code>layout="strip"</code>, do not use <code>rowspan</code>. The strip belongs to one row.</li>
+<li>With <code>layout="strip"</code>, do not use <code>rowspan</code> in the body of the table. If you do, the strip opens inside its cell, and has little room.</li>
 <li>With <code>layout="strip"</code>, do not place other things in that row with <code>position: absolute</code>. They can move while the menu is open.</li>
 <li>The search of <code>ubc-table</code> does not read the menus. So a search for “delete” does not find every row.</li>
 <li>When the table sorts, hides the row or changes to blocks, the menu closes.</li>
 </ul>
+
+<h2 id="list">In a list</h2>
+<p>A menu can also stand in each item of an ordinary list, such as a list of messages. Give each item its own form and its own <code>about</code>.</p>
+<!-- live menu/list.html phone | A menu for each message -->
 
 <h2 id="frame">In a frame, such as Canvas</h2>
 <p>Canvas can show a tool in a tall frame, and a person sees only a part of it. The menu opens in the part that the person sees. You set nothing for this.</p>
