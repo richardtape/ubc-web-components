@@ -12,7 +12,12 @@ export async function serveLocal(pages: Record<string, string> = {}) {
     const { pathname } = new URL(request.url!, 'http://localhost')
     if (request.method === 'POST') {
       const parts: Buffer[] = []
-      for await (const part of request) parts.push(part)
+      try {
+        for await (const part of request) parts.push(part)
+      } catch (error) {
+        if (request.complete) throw error
+        return // the browser left before all of it came, as when a test ends: there is no post, and nobody to answer
+      }
       posts.push(Buffer.concat(parts).toString('latin1'))
       if (pages[pathname] === undefined) return response.writeHead(204).end()
     }
