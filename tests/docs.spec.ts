@@ -552,7 +552,16 @@ test.describe('the files', () => {
       for (const [, , part] of html.matchAll(/<(p|li|td|dd|h\d)\b[^>]*>([\s\S]*?)<\/\1>/g))
         check(path, asWords(part!), 25)
     }
-    for (const path of [...words, 'CREATING.md', 'STANDARDS.md', 'AGENTS.md'])
+    for (const path of [
+      ...words,
+      'CREATING.md',
+      'STANDARDS.md',
+      'AGENTS.md',
+      'CHANGELOG.md',
+      'CONTRIBUTING.md',
+      'ARCHITECTURE.md',
+      'SECURITY.md',
+    ])
       for (const line of read(path)
         .replace(/^---[\s\S]*?---|```[\s\S]*?```/g, '')
         .split(/\n\n|\n(?=[-|\d#])/))
