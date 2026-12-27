@@ -3,8 +3,8 @@ import { makeVoice, type Voice } from '../announce.ts'
 import { cleanPhoto } from '../clean-photo.ts'
 import { plain, setWords, type Theirs, type Words } from '../language.ts'
 import { isOurs, makeId, removeFile, sendFile } from '../send-file.ts'
-import { changePost, pressOf, runAll, submitAgain, type Press } from '../upload-form.ts'
-import { everyLook, line, list, places, sheets } from '../upload-looks.ts'
+import { changePost, pressOf, runAll, submitAgain, type Press } from '../upload/post.ts'
+import { everyLook, line, list, places, sheets } from '../upload/looks.ts'
 import {
   canLeave,
   endOf,
@@ -25,7 +25,7 @@ import {
   type Answer,
   type Place,
   type Row,
-} from '../upload-rows.ts'
+} from '../upload/rows.ts'
 
 /** Our words. A second one is for one file, for a limit of one, or for a place. A name in `{}` is filled in. */
 const defaults = {

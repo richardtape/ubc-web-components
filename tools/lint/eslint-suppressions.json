@@ -649,10 +649,5 @@
     "no-nested-ternary": {
       "count": 1
     }
-  },
-  "src/upload-rows.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
   }
 }

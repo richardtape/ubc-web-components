@@ -1,6 +1,6 @@
 // The rules for the files of ubc-upload: what is sent next, what an answer means, and what may leave the list. It knows no page, so a test needs none.
-import type { WordName } from './elements/upload.ts'
-import type { Sent } from './send-file.ts'
+import type { WordName } from '../elements/upload.ts'
+import type { Sent } from '../send-file.ts'
 
 /** An input of the app, with its label and the list of what the server has. On a page that only shows files, the input is one that is not in the page. */
 export type Place = {
@@ -162,18 +162,17 @@ export function takes(accept: string, file: { name: string; type: string }): boo
       .replace(/\bjpeg$/, 'jpg')
   const kinds = accept.split(',').map(same).filter(Boolean)
   const [name, type] = [same(file.name), same(file.type)]
+  const isKind = (kind: string) => {
+    if (kind.startsWith('.')) return name.endsWith(kind)
+    if (kind.endsWith('/*')) return type.startsWith(kind.slice(0, -1))
+    return type === kind || name.endsWith(`.${kind.split('/').pop()}`)
+  }
   return (
     !kinds.length ||
     kinds.some((kind) => /^(\*\/)?\*$/.test(kind)) ||
     !type ||
     type === 'application/octet-stream' ||
     !name.includes('.') ||
-    kinds.some((kind) =>
-      kind.startsWith('.')
-        ? name.endsWith(kind)
-        : kind.endsWith('/*')
-          ? type.startsWith(kind.slice(0, -1))
-          : type === kind || name.endsWith(`.${kind.split('/').pop()}`),
-    )
+    kinds.some(isKind)
   )
 }

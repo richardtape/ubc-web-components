@@ -25,7 +25,7 @@ Some old code breaks these rules. Do not copy it. New code follows them, and a c
 
 - A folder does not import from the folder of another element. What two elements need is a file in `src/`, such as `src/announce.ts`.
 - A part takes only types from `src/elements/`, with `import type`.
-- Decisions stay apart from the page, so a test can call them. `src/upload-rows.ts` does this for `ubc-upload`.
+- Decisions stay apart from the page, so a test can call them. `src/upload/rows.ts` does this for `ubc-upload`.
 - A file has at most 500 lines of code. Blank lines and comments do not count. `[lint]`
 - A function has at most 60 lines of code, and at most 15 paths through it. `[lint]`
 - Each name and import is in use. `[lint]`

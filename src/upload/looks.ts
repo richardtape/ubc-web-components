@@ -1,5 +1,5 @@
 // The styles of ubc-upload. Each layout has a constant of its own. scripts/styles.ts makes a string small when its name ends in `Styles`.
-import { quietButton } from './quiet.ts'
+import { quietButton } from '../quiet.ts'
 
 /** What every layout has: the buttons, the words of a state, and the bar. */
 const everyStyles = `

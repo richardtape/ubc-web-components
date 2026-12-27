@@ -3,9 +3,9 @@
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { expect, test } from '@playwright/test'
-import { changePost, runAll } from '../src/upload-form.ts'
-import * as formRules from '../src/upload-form.ts'
-import * as rows from '../src/upload-rows.ts'
+import { changePost, runAll } from '../src/upload/post.ts'
+import * as formRules from '../src/upload/post.ts'
+import * as rows from '../src/upload/rows.ts'
 
 type Answer = { ok: boolean; why?: string; words?: string }
 type Ask = { id: string; name: string; to: string; fields: [string, string][]; answer(answer: Answer): void }
