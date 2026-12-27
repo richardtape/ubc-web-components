@@ -51,6 +51,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --project=chromium --shard=${{ matrix.part }}/4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: chromium-${{ matrix.part }}
+          path: test-results/
+          retention-days: 7
 
   content:
     name: Chromium, the second package
@@ -66,3 +72,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c content --project=chromium
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: content-chromium
+          path: content/test-results/
+          retention-days: 7

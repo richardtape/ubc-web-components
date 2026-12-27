@@ -7,14 +7,14 @@ permissions:
 
 jobs:
   core:
-    name: ${{ matrix.browser }}, part ${{ matrix.part }} of 4
+    name: ${{ matrix.browser }}, part ${{ matrix.part }} of 8
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,7 +24,13 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.part }}/4
+      - run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.part }}/8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ${{ matrix.browser }}-${{ matrix.part }}
+          path: test-results/
+          retention-days: 7
 
   content:
     name: ${{ matrix.browser }}, the second package
@@ -44,3 +50,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test -c content --project=${{ matrix.browser }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: content-${{ matrix.browser }}
+          path: content/test-results/
+          retention-days: 7
