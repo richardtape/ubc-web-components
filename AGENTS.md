@@ -6,11 +6,14 @@ Web components that make a class app at a university look finished and work for 
 - To use the elements in an app, read `SKILL.md`. Then read the section of each element in `GUIDE.md` or `EXTRAS.md`.
 - To make a new element, read `CREATING.md` from the first line. Do its steps in order.
 - To change an element, read its page in `docs/`, its tests, and parts 4 to 6 of `CREATING.md`.
+- To write or review any code, follow `STANDARDS.md`.
 
 ## Commands
 You need Node 24.
 
-- `npm ci` installs the tools.
+- `npm ci` installs the tools. `npm ci --prefix tools/lint` installs the lint tools.
+- `npm run format` writes the format of the code. `npm run lint` checks the format and the rules.
+- `npm run check` runs `npm run docs`, `npx tsc` and `npm run lint`. Run it before each commit.
 - `npm run docs` builds `dist/`, `docs/`, `GUIDE.md`, `EXTRAS.md` and `custom-elements.json`.
 - `npx tsc` checks the types.
 - `npx playwright test tests/chart.spec.ts --project=chromium` runs one file of tests in one browser.

@@ -1,4 +1,4 @@
-// CREATING.md and AGENTS.md: what they name is there, and who follows CREATING.md gets an extra that works.
+// CREATING.md, STANDARDS.md and AGENTS.md: what they name is there, and who follows CREATING.md gets an extra that works.
 import { spawnSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -25,16 +25,18 @@ const pictures = {
 test.describe('the words', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
 
-  test('CREATING.md and AGENTS.md are short, and CLAUDE.md is one line that gives AGENTS.md', () => {
+  test('CREATING.md, STANDARDS.md and AGENTS.md are short, and CLAUDE.md is one line that gives AGENTS.md', () => {
     expect(read('CREATING.md').length).toBeLessThanOrEqual(14_000)
+    expect(read('STANDARDS.md').length).toBeLessThanOrEqual(8_000)
     expect(read('AGENTS.md').trimEnd().split('\n').length).toBeLessThanOrEqual(40)
     expect(read('CLAUDE.md')).toMatch(/^[^\n]*AGENTS\.md[^\n]*\n$/)
     expect(read('AGENTS.md')).toContain('CREATING.md')
     expect(read('AGENTS.md')).toContain('SKILL.md')
+    for (const file of ['AGENTS.md', 'CREATING.md']) expect(read(file), file).toContain('STANDARDS.md')
   })
 
   test('they are for a stranger: nothing about our own machines and ways of work', () => {
-    for (const file of ['CREATING.md', 'AGENTS.md', 'CLAUDE.md', 'EXTRAS.md'])
+    for (const file of ['CREATING.md', 'STANDARDS.md', 'AGENTS.md', 'CLAUDE.md', 'EXTRAS.md'])
       expect(read(file), file).not.toMatch(/\.superpowers|\/Users\/|\/private\/|\bRich\b|coordinator|worktree|turn\.sh|\bsessions?\b|Manifest\b|localhost:\d/)
   })
 
@@ -48,7 +50,7 @@ test.describe('the words', () => {
     /** A path that has <name> in it is there for at least one element. */
     const isThere = (path: string) => later.includes(path) || /^(?:dist|node_modules)\b/.test(path) || existsSync(join(root, path)) || globSync(path.replace(/<[^>]+>/g, '*'), { cwd: root }).length > 0
     const faults: string[] = []
-    for (const file of ['CREATING.md', 'AGENTS.md']) {
+    for (const file of ['CREATING.md', 'STANDARDS.md', 'AGENTS.md']) {
       const text = read(file)
       const prose = text.replace(/```[\s\S]*?```/g, '')
       const spans = [...prose.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!)
@@ -56,6 +58,8 @@ test.describe('the words', () => {
       for (const command of [...spans, ...shell]) {
         const [, script] = /^npm run ([\w-]+)/.exec(command) ?? []
         if (script && !scripts[script]) faults.push(`${file}: package.json has no script "${script}"`)
+        const [, folder] = /^npm .*--prefix ([\w./-]+)/.exec(command) ?? []
+        if (folder && !isThere(folder)) faults.push(`${file}: there is no folder "${folder}" for "${command}"`)
         const [, tool] = /^npx ([\w-]+)/.exec(command) ?? []
         if (tool && !existsSync(join(root, 'node_modules/.bin', tool))) faults.push(`${file}: there is no command "${command}"`)
       }

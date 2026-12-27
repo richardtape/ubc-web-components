@@ -1,6 +1,6 @@
 # Make an extra component
 
-An extra is an element that few pages need. It has a script of its own, and only a page with its tag loads that. This text is for an agent or a person who makes one, in any faculty. Do the steps in order. Read the files that a step names.
+An extra is an element that few pages need. It has a script of its own, and only a page with its tag loads that. This text is for an agent or a person who makes one, in any faculty. Do the steps in order. Read the files that a step names. Your code follows [STANDARDS.md](STANDARDS.md).
 
 **The name.** Until we adopt your extra, its tag has the prefix of your faculty, such as `arts-`, and never `ubc-`. A tag must not say that it is ours when nobody here has read it. Its events and its own named values have the same prefix: `arts-raffled`, `--arts-raffle-size`. When we adopt it, the prefix becomes `ubc-`, and each app that uses it changes that one word. After the prefix comes one word in small letters.
 
@@ -250,7 +250,8 @@ This uses three browsers. Add `--project=chromium` for one.
 
 1. In a copy of the repository, take out one part of your element at a time. Run `npm run build` first: when that fails, the tests say nothing about your part. When no test fails, write one.
 2. Ask a new agent or person to read the change, without your reasons. Mend what they find.
-3. Before step 8, run `npm test` once. It runs all tests in three browsers, and takes a long time.
+3. Run `npm ci --prefix tools/lint` once, then `npm run format` and `npm run check`. The last one must pass.
+4. Before step 8, run `npm test` once. It runs all tests in three browsers, and takes a long time.
 
 ## 7. Use it before we adopt it
 `dist/raffle.js` stands alone. So an app can use it beside our package.
@@ -266,7 +267,7 @@ Commit each file by its name, and `docs` as a folder. Push the branch to your fo
 
 - One clear need, and nothing there does it.
 - Each rule of step 5 has a test, and the tests pass in three browsers.
-- It is small. `tests/docs.spec.ts` has the limits.
+- It is small. `tests/docs.spec.ts` has the limits of each script, and `STANDARDS.md` those of the code.
 - No dependency, and we may use all of it.
 
 We can say no: we must look after each element for years. We say no when it is for one app, or when something there does it. Your apps can still use it.
