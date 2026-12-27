@@ -186,7 +186,7 @@ export class UbcMessage extends UbcElement {
     this.#shape.setAttribute('d', shapes[kind])
     this.#name(kind === 'failed' ? 'Problem' : '')
 
-    const hasWords = this.textContent!.trim() !== ''
+    const hasWords = this.textContent.trim() !== ''
     this.#state[hasWords ? 'delete' : 'add']('gone')
     if (document.hidden && this.#isNew) return // it is news when a person comes back to the tab
     const isInOpeningPage = this.#isInOpeningPage

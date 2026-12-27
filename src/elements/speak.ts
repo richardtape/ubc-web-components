@@ -1,6 +1,6 @@
 import { makeVoice } from '../announce.ts'
 import { describe, makeNote } from '../answer.ts'
-import { UbcElement, arrange, setText, type Setting } from '../base.ts'
+import { UbcElement, arrange, setText } from '../base.ts'
 import { setWords, type Words } from '../language.ts'
 import { openMicrophone, type MicProblem, type Microphone, type Recording } from '../microphone.ts'
 import { addSheet } from '../sheet.ts'
@@ -190,7 +190,8 @@ function listenTo(mic: Microphone, signal: AbortSignal, begun: () => void): Read
           to.close()
         }
         worklet.port.onmessage = ({ data }) => {
-          data ? isOver || to.enqueue(data) : close()
+          if (!data) close()
+          else if (!isOver) to.enqueue(data)
         }
         context.createMediaStreamSource(mic.stream).connect(worklet)
         begun()
@@ -706,7 +707,6 @@ export class UbcSpeak extends UbcElement {
       signal.addEventListener('abort', () => fail(signal.reason))
     })
     recording.catch(() => {}) // the app can leave it alone
-    this.#begun = undefined
     const words = this.#ask(recording, signal, mic)
     if (!words) return this.#leave('Nothing can write your words down now. You can still type.')
     const answered = this.#settle(words, signal) // it can fail while the person still speaks, so it has its listeners at once
@@ -838,6 +838,7 @@ export class UbcSpeak extends UbcElement {
     let words: Promise<Heard> | AsyncIterable<Heard> | undefined
     let pieces: ReadableStream<ArrayBuffer> | undefined
     let isLate = false
+    this.#begun = undefined // until the app reads the pieces
     const makePieces = () => {
       if (!mic) return cut(recording, signal)
       let begun = () => {}

@@ -410,7 +410,7 @@ const labelOf = (option: HTMLOptionElement) => option.getAttribute('label')?.rep
 
 /** Each line has its list. The list of a browser shows only plain words, so partners with a formula or a picture are open choices. */
 const match: Look = (question, face) => {
-  const { parts, source, shared } = question,
+  const { parts, shared } = question,
     note = make('p', 'ubc-note'),
     tie = makeTie(question)
   const open = new Map(
@@ -535,7 +535,7 @@ function boxUnits({ parts, source }: Question): void {
     if (parts.some(({ field }) => node.contains(field))) unit = undefined
     else if (node.className === 'ubc-unit') unit = node
     else if (unit) unit.append(node)
-    else if (node.nodeType !== 8 && node.textContent!.trim()) {
+    else if (node.nodeType !== 8 && node.textContent.trim()) {
       node.before((unit = make('span', 'ubc-unit')))
       unit.append(node)
     }
@@ -554,9 +554,7 @@ const number: Look = (question, face) => {
   // A screen reader hears the unit with its field, if the label of the app does not have it.
   unit.hidden = true
   unit.lang = languageOf(question.source)
-  unit.textContent = [...question.source.querySelectorAll('.ubc-unit')]
-    .map((each) => each.textContent!.trim())
-    .join(' ')
+  unit.textContent = [...question.source.querySelectorAll('.ubc-unit')].map((each) => each.textContent.trim()).join(' ')
   describe(field, unit, !!unit.textContent && !name.includes(unit.textContent))
   reads.lang = 'en'
   face.append(unit, reads)

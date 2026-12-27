@@ -24,8 +24,8 @@ function read({ words, order, isBroken }: Cell): { number: number; way: string }
     return number !== undefined && /^[-−]/.test(text) ? -number : number
   }
   const [, part, mark, total = ''] = /^(.+?) ?(%|(?:\/|\bout of\b|\bof\b) ?(.+))$/.exec(words) ?? [undefined, words, '']
-  const [number, all] = [plain(part!), plain(total)]
-  return number === undefined || (total && !all) ? undefined : { number, way: total ? `/${all}` : mark! }
+  const [number, all] = [plain(part), plain(total)]
+  return number === undefined || (total && !all) ? undefined : { number, way: total ? `/${all}` : mark }
 }
 
 /** 24-hour times. The words of a column of them are in the right order. */

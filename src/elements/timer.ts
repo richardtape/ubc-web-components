@@ -39,7 +39,9 @@ let isHidden = false
 const inStorage = (use: (storage: Storage) => void) => {
   try {
     use(sessionStorage)
-  } catch {}
+  } catch {
+    // nothing is lost: `isHidden` still has the choice for this page
+  }
 }
 
 /** Puts these parts in a place, in this order and before the last one of it. What is there already does not move, so it keeps the focus. */
@@ -776,13 +778,13 @@ export class UbcTimer extends UbcElement {
       !isSentence || !hasFigures || said === 'left' ? '' : said === 'Paused' ? 'Paused, with' : `${said}.`,
     )
     setText(this.#words, !isSentence ? said : hasFigures ? 'left.' : `${said}.`)
-    setText(this.#digits, this.#figures.textContent!)
+    setText(this.#digits, this.#figures.textContent)
     setText(this.#button, isHid ? 'Show the time' : 'Hide the time')
     if (isOnStage) this.#tellStyles(this.#line.hidden ? 0 : left / this.#whole)
 
     for (const part of this.#atEnd.assignedElements() as HTMLElement[])
       if (part.hidden === isUp && (isUp || !part.matches(':focus-within'))) part.hidden = !isUp // each write is a change for the stage
-    this.#figures.classList.toggle('long', this.#figures.textContent!.length > 5)
+    this.#figures.classList.toggle('long', this.#figures.textContent.length > 5)
     const isClock = looks.clock && !isOnStage
     if (!isClock) this.#isPast = false
     const isFace = isClock && !this.#isPast
@@ -793,7 +795,7 @@ export class UbcTimer extends UbcElement {
     place()
 
     if (isRunning && !isUp) this.#tick = setTimeout(() => this.changed(), left % 1000 || 1000)
-    const needs = `${Object.values(states)}${said}${this.#figures.textContent!.length}`
+    const needs = `${Object.values(states)}${said}${this.#figures.textContent.length}`
     const isOther = needs !== this.#needs
     this.#needs = needs
     if (isOther) this.#thin = 0
@@ -814,8 +816,8 @@ export class UbcTimer extends UbcElement {
     this.#strip.classList.toggle('far', !hasControl && share >= 0.5)
     for (const [name, value] of Object.entries({
       share,
-      count: this.#figures.textContent!.length,
-      letters: this.#words.textContent!.length,
+      count: this.#figures.textContent.length,
+      letters: this.#words.textContent.length,
     }))
       this.#strip.style.setProperty(`--_ubc-${name}`, String(value))
   }
@@ -876,7 +878,7 @@ export class UbcTimer extends UbcElement {
     )
     if (this.#isCompact) fill(this.#below, [this.#controls])
     const last = (this.#texts.assignedElements() as HTMLElement[]).findLast((part) => !part.hidden)
-    this.#usual.classList.toggle('apart', last !== undefined && !endMark.test(last.textContent!.trim()))
+    this.#usual.classList.toggle('apart', last !== undefined && !endMark.test(last.textContent.trim()))
   }
 
   /** Puts the strip at the edges of the window, when nothing of the page is beside it. A width of 100vw would be too wide by a
@@ -1065,6 +1067,6 @@ export class UbcTimer extends UbcElement {
     const left = this.#left()
     const words = `${inWords(due - left < 2000 ? due : left)} left.`
     const more = this.querySelector('[data-ubc-more]')
-    return more ? [`${words} To get more time, press “`, { theirs: more.textContent!.trim() }, '”.'] : [words]
+    return more ? [`${words} To get more time, press “`, { theirs: more.textContent.trim() }, '”.'] : [words]
   }
 }

@@ -33,7 +33,8 @@ export function loadExtras(files: Record<string, string>): void {
   const loading = new Set<string>()
   const load = (tag: string, file: string) => {
     loading.add(tag)
-    customElements.whenDefined(tag).then(() => waiting.delete(tag))
+    // It rejects only for a name that no element can have, and the keys of `files` are ours.
+    void customElements.whenDefined(tag).then(() => waiting.delete(tag))
     if (customElements.get(tag)) return // the app loaded it
     import(new URL(`./${file}.js${search}`, import.meta.url).href).catch((error: unknown) => {
       console.warn(

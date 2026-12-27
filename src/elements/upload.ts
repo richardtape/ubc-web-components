@@ -702,7 +702,7 @@ export class UbcUpload extends UbcElement {
 
   /** Whether files are sent, here or for a press of the form. A new file goes with them. */
   get #isSending(): boolean {
-    return (this.#press.isOn ? this.#group : [this]).some((each) => each.#run)
+    return (this.#press.isOn ? this.#group : [this]).some((each) => Boolean(each.#run))
   }
 
   /** Sends files that wait for no press. */
@@ -1342,7 +1342,7 @@ export class UbcUpload extends UbcElement {
       own?.querySelector('[part="choose"]'),
       own?.querySelector('.remove'),
       ...this.shadowRoot.querySelectorAll('[part="choose"], .remove, summary'),
-    ].find(isSeen) as HTMLElement | undefined
+    ].find(isSeen)
     if (this.#press.from === from) this.#press.from = next
     next?.focus()
   }

@@ -654,7 +654,9 @@ export const look: Look = (question, face) => {
     const inside = drawings[kind]()
     inside.forEach((part, i) => {
       const old = face.children[i]
-      if (old !== part) old ? old.replaceWith(part) : face.append(part)
+      if (old === part) return
+      if (old) old.replaceWith(part)
+      else face.append(part)
     })
     while (face.children.length > inside.length) face.lastChild!.remove()
     if (!key || isMoving || activeElement!.isConnected) return

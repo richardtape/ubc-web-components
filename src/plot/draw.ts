@@ -15,7 +15,6 @@ import {
   sumOf,
   ticks,
   tidy,
-  type Bin,
   type Five,
 } from './sums.ts'
 

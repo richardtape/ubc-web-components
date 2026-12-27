@@ -433,7 +433,7 @@ export class UbcChoice extends UbcAnswer {
     for (const mark of marks) {
       const value = mark.dataset.mark!
       if (!results.includes(value)) this.warn(`has data-mark="${value}". Write right, partly or wrong.`)
-      else if (!mark.textContent!.trim()) {
+      else if (!mark.textContent.trim()) {
         this.warn(
           'has a mark with no words, and put English words in it. Write the words in the HTML: without the script, nobody can read them.',
         )

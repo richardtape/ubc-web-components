@@ -115,7 +115,7 @@ export class UbcCite extends UbcElement {
           .find((each): each is UbcCite => each instanceof UbcCite)
       if (!mark) return
       event.preventDefault()
-      mark.#mark.focus({ focusVisible: true } as FocusOptions)
+      mark.#mark.focus({ focusVisible: true })
     })
   }
 
@@ -130,7 +130,7 @@ export class UbcCite extends UbcElement {
     this.#mark.onclick = () => this.#mark.focus()
     this.#close.onclick = () => this.#shut()
     this.#card.addEventListener('beforetoggle', (event) => {
-      const isOpen = (event as ToggleEvent).newState === 'open'
+      const isOpen = event.newState === 'open'
       if (!isOpen || this.#parts()?.[0]) return this.#turn(isOpen)
       event.preventDefault() // the app took the list away
       this.changed()
@@ -229,7 +229,7 @@ export class UbcCite extends UbcElement {
     return
   }
 
-  #number = () => this.textContent!.replace(/\D/g, '')
+  #number = () => this.textContent.replace(/\D/g, '')
 
   #fill(parts: Element[] = []): void {
     const words = make('div')
@@ -243,7 +243,7 @@ export class UbcCite extends UbcElement {
     this.#words = words
     if (!hadFocus) return
     const link = words.querySelector('a')
-    ;(link?.href === focused!.href ? link : this.#close)!.focus()
+    ;(link?.href === focused!.href ? link : this.#close).focus()
   }
 
   protected render(): void {
@@ -261,7 +261,7 @@ export class UbcCite extends UbcElement {
     this.#mark.hidden = !last
     this.#plain.hidden = !!parts
     this.#slot.hidden = !parts || !!last
-    setText(this.#plain, this.textContent!)
+    setText(this.#plain, this.textContent)
     setText(this.#mark, number)
     if (hadFocus) (parts ? (this.firstElementChild as HTMLElement | null) : this.#plain)?.focus()
     if (!last) return

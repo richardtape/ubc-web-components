@@ -1,7 +1,7 @@
 import { makeVoice } from '../announce.ts'
 import { describe, makeNote } from '../answer.ts'
 import { UbcElement, adopt, arrange, childrenFor, setText, type Setting } from '../base.ts'
-import { languageOf, setWords, type Words } from '../language.ts'
+import { languageOf, type Words } from '../language.ts'
 import { quietButton } from '../quiet.ts'
 import { endings, readReply } from '../read-reply.ts'
 import type { Source } from '../source.ts'
@@ -275,7 +275,7 @@ export class UbcChat extends UbcElement {
       this.#anchor = undefined // the messages come below the button that the person looks at
       this.changed()
     })
-    this.addEventListener('submit', (event) => this.#onSubmit(event as SubmitEvent))
+    this.addEventListener('submit', (event) => this.#onSubmit(event))
     this.addEventListener('keydown', (event) => this.#onKey(event))
     this.addEventListener('ubc-again', (event) => this.#sendAgain((event as CustomEvent<{ id: string }>).detail.id))
     this.#sizes.observe(this.#bar)
@@ -454,7 +454,7 @@ export class UbcChat extends UbcElement {
       const words = from === 'model' ? turn.querySelector(':scope > ubc-prose') : turn.querySelector(':scope > p')
       const text = words?.textContent ?? ''
       this.#shown.set(turn, { state: state ?? 'done', page: text, isPage: true })
-      return { id: turn.id, from, by: get('by'), text, lang: get('lang'), state } as Turn
+      return { id: turn.id, from, by: get('by'), text, lang: get('lang'), state }
     })
     adopt(this, new Map(found.map((turn) => [turn.id, turn])))
     for (const { id } of list) this.#known.add(id)
