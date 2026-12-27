@@ -348,6 +348,20 @@ test.describe('ubc-choice', () => {
     expect(await sideways(page)).toBe(0)
   })
 
+  test('an error has a line of its own above the numbers, also when a line of text is short', async ({ page }) => {
+    // The width of a line is in letters. On Windows and Linux the usual font has narrower ones than on a Mac.
+    for (const width of ['30ch', '68ch', 'none']) {
+      await visit(page, rating, { width: 1440 })
+      await adjust(page, `:root { --ubc-prose-width: ${width} }`)
+      const size = () => page.locator('input').first().boundingBox()
+      const before = (await size())!
+      await send(page)
+      const [error, after] = [(await page.locator('.ubc-error').boundingBox())!, (await size())!]
+      expect(after.y, width).toBeGreaterThanOrEqual(error.y + error.height)
+      expect([after.x, after.width], width).toEqual([before.x, before.width])
+    }
+  })
+
   test('the words at the ends belong to their numbers, and stay inside the group', async ({ page }) => {
     await visit(page, rating, { width: 320 })
     await expect(page.locator('input[name="sure"]').first()).toHaveAccessibleName('1 Not sure')

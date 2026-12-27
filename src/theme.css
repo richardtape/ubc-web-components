@@ -2377,6 +2377,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-choice[kind="rating"] > :not(label, fieldset),
   ubc-choice[kind="rating"] > fieldset > :not(label, legend) {
     flex: 0 0 100%;
+    max-inline-size: none; /* a paragraph has a width in letters. In a font with narrow letters it left room for the numbers beside it */
   }
   ubc-choice[kind="rating"] label:has(> input) {
     display: flow-root;
