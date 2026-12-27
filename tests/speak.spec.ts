@@ -1032,6 +1032,28 @@ test('an app gets the sound in pieces while the person speaks, and the browser l
     .toEqual(['closed', 'ended'])
 })
 
+test('with a sound device that wakes slowly, it says "Listening" only when the pieces come', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { resume } = AudioContext.prototype
+    AudioContext.prototype.resume = async function (this: AudioContext) {
+      await this.suspend()
+      await new Promise((done) => setTimeout(done, 1000))
+      Object.assign(window, { isAwake: true })
+      return resume.call(this)
+    }
+  })
+  await start(page, answer)
+  await page.evaluate(() => {
+    window.speaking.isOwn = true
+    addEventListener('ubc-speak', (event) => {
+      const { pieces, answer } = (event as CustomEvent).detail
+      answer((pieces as ReadableStream).pipeTo(new WritableStream()).then(() => ({ text: 'Words.' })))
+    })
+  })
+  await listening(page)
+  expect(await page.evaluate(() => 'isAwake' in window)).toBe(true)
+})
+
 test('the example sends the pieces to the server of the app, and shows its words as they come', async ({ page }) => {
   const got: (string | number)[] = []
   await page.routeWebSocket('**/words', (socket) =>
