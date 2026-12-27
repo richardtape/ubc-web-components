@@ -1,6 +1,6 @@
 # The documentation: the design for step 3
 
-Status: Rich chose the look on 2026-12-26. This page waits for a yes. Nothing here is built. It starts when step 1 is done.
+Status: Rich chose the look and approved this design on 2026-12-26. Nothing here is built. It starts when step 1 is done.
 
 ## Why
 The documentation is for developers and for agents. Today it is right, and hard to use. The page of `ubc-upload` has 7,252 words on 33 screens, with no list of its contents. No page has a search. The state of accessibility is one page of words, with no version.
