@@ -1,5 +1,5 @@
 // Reads what the choice of tests needs from the repository: the files of each element, what each spec names, and the elements on each page.
-import { existsSync, globSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { extras } from '../../src/extras.ts'
 import { filesOf, stringsIn } from '../manifest.ts'
@@ -22,12 +22,12 @@ export type Test = { file: string; title: string[]; isOnePage?: boolean; helper?
 export type Facts = {
   /** The files that make each element, by its tag: its own file and all that it imports, and the file that defines an extra. */
   elements: Record<string, string[]>
-  /** The files of the script that each page loads, `ubc.js`. */
+  /** The files that each page loads, and that are no element: the start file of `ubc.js`, and what it imports itself. */
   core: string[]
   /** Each spec file, by its path. */
   specs: Record<string, Spec>
   /** The tags on each page of examples/, docs/ and tests/, by its path, and the tags that those elements can make.
-   * A page of the docs has the tags of the examples that it shows. */
+   * A page of the docs has the tags of the examples that it shows. A script of examples/ is here too: a server can write an element. */
   pages: Record<string, string[]>
   /** Each file that git knows, so a path with `*` can find its files. */
   files: string[]
@@ -98,12 +98,15 @@ function readMakers(elements: Record<string, string[]>): (tags: string[]) => str
 /** The tags on each page. */
 function readPages(known: Set<string>, withMade: (tags: string[]) => string[]): Record<string, string[]> {
   const pages: Record<string, string[]> = {}
-  for (const path of find(['examples/**/*.html', 'docs/*.html', 'docs/examples/**/*.html', 'tests/*/*.html'])) {
+  const folders = ['examples/**', 'content/examples/**', 'docs', 'docs/examples/**', 'tests/*']
+  for (const path of find(folders.map((folder) => `${folder}/*.html`))) {
     const html = read(path)
     // In the HTML only an element counts, and not a link to its page of the docs. A script can make an element from its name.
     const written = (html.match(/<ubc-[a-z]+/g) ?? []).map((tag) => tag.slice(1))
     pages[path] = withMade(tagsIn([...written, ...scriptsOf(path, html).map(read)].join('\n'), known))
   }
+  for (const path of find(['examples/**/*.js', 'content/examples/**/*.js']))
+    pages[path] = withMade(tagsIn(read(path), known))
   for (const path of find('docs/*.html')) {
     const frames = [...read(path).matchAll(/<iframe[^>]*\ssrc="([^":]+)"/g)].map(
       ([, src]) => `docs/${src!.split(/[?#]/)[0]}`,
@@ -114,6 +117,8 @@ function readPages(known: Set<string>, withMade: (tags: string[]) => string[]): 
   }
   return pages
 }
+
+const isFile = (path: string) => statSync(join(root, path), { throwIfNoEntry: false })?.isFile() ?? false
 
 /** A helper that serves a whole folder to each spec, as `tests/class-server.ts` does, names no file of it. */
 const isWholeFolder = (name: string) => /^\w+\/[*/]*(\.\w+)?$/.test(name)
@@ -127,9 +132,11 @@ function readSpecs(known: Set<string>, withMade: (tags: string[]) => string[]): 
     const helpers = direct.filter((file) => /^(content\/)?tests\//.test(file)).map(read)
     const written = [...pathsIn(read(path)), ...pathsIn(helpers.join('\n')).filter((name) => !isWholeFolder(name))]
     // The second package writes its paths from its own folder.
-    const names = path.startsWith('content/')
+    const fromRoot = path.startsWith('content/')
       ? written.map((name) => name.replace(/^(?!content\/)/, 'content/'))
       : written
+    // A path that is no file is the start of a path: a folder with no `/` at its end, or the first of two pieces.
+    const names = fromRoot.map((name) => (name.includes('*') || isFile(name) ? name : `${name}*`))
     // A spec loads some files of src/ in a page, with no import that the compiler sees.
     const loaded = names.filter((name) => /^src\/[\w/.-]+\.ts$/.test(name) && existsSync(join(root, name)))
     const imports = [
@@ -156,7 +163,10 @@ export function readFacts(): Facts {
   const withMade = readMakers(elements)
   return {
     elements,
-    core: filesOf('src/index.ts'),
+    // An element is its own thing: we do not follow its imports here.
+    core: filesOf('src/index.ts', { read: (file) => (file.startsWith('src/elements/') ? '' : read(file)) }).filter(
+      (file) => !file.startsWith('src/elements/'),
+    ),
     specs: readSpecs(known, withMade),
     pages: readPages(known, withMade),
     files: find(['{src,examples,pages,scripts,tests,content,docs,tools}/**/*', '*']).filter(

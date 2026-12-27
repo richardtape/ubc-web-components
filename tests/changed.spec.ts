@@ -14,11 +14,11 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'It reads files, and 
 const facts: Facts = {
   elements: {
     'ubc-app': ['src/elements/app.ts', 'src/base.ts'],
-    'ubc-timer': ['src/elements/timer.ts', 'src/base.ts', 'src/clock.ts', 'src/timer.ts'],
+    'ubc-timer': ['src/elements/timer.ts', 'src/base.ts', 'src/clock.ts', 'src/extras.ts', 'src/timer.ts'],
     'ubc-upload': ['src/elements/upload.ts', 'src/base.ts', 'src/send-file.ts', 'src/upload.ts'],
     'ubc-record': ['src/elements/record.ts', 'src/base.ts', 'src/send-file.ts', 'src/record.ts'],
   },
-  core: ['src/index.ts', 'src/elements/app.ts', 'src/base.ts', 'src/extras.ts'],
+  core: ['src/index.ts', 'src/extras.ts'],
   specs: {
     'tests/timer.spec.ts': {
       tags: ['ubc-timer'],
@@ -137,6 +137,12 @@ test.describe('a shared file', () => {
       expect(run).toEqual(all)
       expect(everything).toMatch(why)
     })
+
+  test('a file that each page loads runs everything, also when one element imports it too', () => {
+    // ubc-timer imports src/extras.ts. But src/index.ts imports it for each page, so it is no file of ubc-timer alone.
+    expect(chosen('src/extras.ts').elements).toEqual([])
+    expect(chosen('src/extras.ts').tests).toEqual(all)
+  })
 
   test('a helper runs the specs that import it', () => {
     expect(chosen('tests/upload-server.ts').tests).toEqual([3, 4])
@@ -296,6 +302,36 @@ test.describe('with the real repository', () => {
     expect(spec.imports).toEqual(expect.arrayContaining(['tests/pages.ts', 'tests/open.ts', 'src/extras.ts']))
     // It loads this file in a page, with no import that the compiler sees.
     expect(spec.imports).toContain('src/menu/place.ts')
+  })
+
+  test('a path that is no file is the start of a path, as a folder with no / at its end', () => {
+    // tests/join-phone.spec.ts writes `const folder = 'examples/join'`, and makes each path from it.
+    expect(real.specs['tests/join-phone.spec.ts']!.names).toContain('examples/join*')
+    const run = choose(['examples/join/in.js'], real, [
+      { file: 'tests/join-phone.spec.ts', title: ['in.js asks the app'] },
+    ])
+    expect(run.tests).toHaveLength(1)
+  })
+
+  test('a script of examples/ counts as a page, because a server can write an element', () => {
+    expect(real.pages['examples/question/server.js']).toContain('ubc-message')
+    const server = { file: 'tests/question-server.spec.ts', title: ['the server answers'] }
+    expect(choose(['src/elements/message.ts'], real, [server]).tests).toHaveLength(1)
+  })
+
+  test('the second package writes its paths from its own folder, and its pages have elements of the core', () => {
+    expect(real.specs['content/tests/examples.spec.ts']!.names).toContain('content/examples/*')
+    const page = Object.keys(real.pages).find(
+      (path) => path.startsWith('content/examples/') && real.pages[path]!.includes('ubc-choice'),
+    )
+    expect(page).toBeDefined()
+    const examples = { file: 'content/tests/examples.spec.ts', title: [] }
+    expect(choose(['src/elements/choice.ts'], real, [examples]).tests).toHaveLength(1)
+  })
+
+  test('the files that each page loads are the start file of the core and what it imports itself', () => {
+    expect(real.core).toEqual(expect.arrayContaining(['src/index.ts', 'src/extras.ts']))
+    expect(real.core.filter((file) => file.startsWith('src/elements/'))).toEqual([])
   })
 
   test('a helper that serves a whole folder names no file for the specs that import it', () => {

@@ -79,10 +79,11 @@ function sourceChange(file: string, facts: Facts): Omit<Change, 'file'> {
   const tags = all.filter((tag) => facts.elements[tag]!.includes(file)).sort()
   if (file === 'src/theme.css')
     return { why: 'it has the rules of all elements, so everything runs', tags, isEverything: true }
+  // The start file of the core imports it, so it is on each page, also when an element imports it too.
+  if (facts.core.includes(file)) return { why: 'each page loads it, so everything runs', tags: [], isEverything: true }
   if (tags.length === all.length) return { why: 'each element uses it, so everything runs', tags, isEverything: true }
   if (tags.length) return { why: `a file of ${list(tags)}`, tags, isEverything: false }
-  const why = facts.core.includes(file) ? 'each page loads it' : 'it belongs to no element'
-  return { why: `${why}, so everything runs`, tags, isEverything: true }
+  return { why: 'it belongs to no element, so everything runs', tags, isEverything: true }
 }
 
 /** What one changed file means, before we look at the tests. */
