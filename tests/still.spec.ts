@@ -1,7 +1,7 @@
 import { globSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
-import { visit } from './pages.ts'
+import { onePage, visit } from './pages.ts'
 
 // An element that draws because of its own drawing never stops. That empties the battery of a phone, and in a page that
 // is hidden, as when a person leaves it, it stops the page for ever. These two pages change by themselves.
@@ -10,27 +10,60 @@ const pages = globSync('examples/*/*.html', { cwd: new URL('..', import.meta.url
   .filter((page) => !page.startsWith('examples/look/') && !alive.includes(page))
   .sort()
 
-test('every example page comes to rest, and a person can leave it', async ({ page }) => {
-  test.setTimeout(90_000)
+// With no page, the tests below would be none, and a run would say nothing about it.
+test('there are example pages to look at', () => {
   expect(pages.length).toBeGreaterThan(20)
-  await page.addInitScript(() => {
-    const ask = window.requestAnimationFrame
-    window.requestAnimationFrame = (draw) => {
-      document.documentElement.dataset.frames = String(Number(document.documentElement.dataset.frames ?? 0) + 1)
-      return ask(draw)
-    }
+})
+
+/** Waits this long, and for this many frames of the browser too. A busy computer, and a new window, draw fewer frames in
+ * the same time. A page that starts up draws in each of them, so it needs the frames and not only the time. */
+async function wait(page: Page, ms: number, frames: number) {
+  const end = Date.now() + ms
+  await page.evaluate((frames) => {
+    const { realFrame } = window as unknown as { realFrame: typeof requestAnimationFrame }
+    return new Promise<void>((done) => {
+      const next = () => (frames-- > 0 ? realFrame(next) : done())
+      next()
+    })
+  }, frames)
+  await page.waitForTimeout(Math.max(0, end - Date.now()))
+}
+
+// One test for each page: they run side by side, and a change runs only the pages that it can touch.
+test.describe('each example page', () => {
+  // One window goes from page to page, as a person does. A new window for each page costs more time than the look at the
+  // page, most of all in Firefox.
+  let page: Page
+  test.beforeAll(async ({ browser }, { project }) => {
+    const { viewport, userAgent, deviceScaleFactor } = project.use
+    page = await browser.newPage({ viewport, userAgent, deviceScaleFactor })
+    await page.addInitScript(() => {
+      const ask = window.requestAnimationFrame
+      Object.assign(window, { realFrame: ask.bind(window) }) // the frames of the test do not count
+      window.requestAnimationFrame = (draw) => {
+        document.documentElement.dataset.frames = String(Number(document.documentElement.dataset.frames ?? 0) + 1)
+        return ask(draw)
+      }
+    })
   })
-  const restless: string[] = []
-  for (const path of pages) {
-    await open(page, path) // this also leaves the page before
-    await page.waitForTimeout(250)
-    const frames = () => page.evaluate(() => Number(document.documentElement.dataset.frames ?? 0))
-    const before = await frames()
-    await page.waitForTimeout(150)
-    if ((await frames()) - before > 1) restless.push(path)
-    await page.unroute('http://ubc.test/**')
-  }
-  expect(restless).toEqual([])
+  test.afterAll(() => page.close())
+
+  for (const path of pages)
+    test(`${path} comes to rest, and a person can leave it`, onePage, async () => {
+      await open(page, path)
+      await wait(page, 250, 15) // a page has this long to come to rest: at 60 frames in a second, 15 frames are 250 ms
+      const frames = () => page.evaluate(() => Number(document.documentElement.dataset.frames ?? 0))
+      const before = await frames()
+      await wait(page, 150, 9) // the test counts for this long
+      expect((await frames()) - before, 'the frames that the page asked for at rest').toBeLessThanOrEqual(1)
+      // The next page starts with nothing kept, whichever page was here before.
+      await page.evaluate(() => {
+        localStorage.clear()
+        sessionStorage.clear()
+      })
+      await page.goto('about:blank') // this leaves the page
+      await page.unroute('http://ubc.test/**')
+    })
 })
 
 // A framework sets every setting again each time it draws.
