@@ -1,7 +1,11 @@
 // The choice of `npm run test:changed`: which tests a change can touch. It reads files, and opens no page.
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { choose, pageOf, type Choice } from '../scripts/tests/choose.ts'
 import { pathsIn, readFacts, tagsIn, type Facts, type Test } from '../scripts/tests/facts.ts'
+import { linesFor, listTests } from '../scripts/tests/list.ts'
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'It reads files, and opens no page.')
 
@@ -199,6 +203,27 @@ test.describe('what it says', () => {
 
   test('no change runs nothing', () => {
     expect(chosen().tests).toEqual([])
+  })
+})
+
+test.describe('what it gives to Playwright', () => {
+  test('one line for each test with the file of its code, and one for each spec so that Playwright loads it', () => {
+    const made = { ...tests[0]!, helper: 'tests/pages.ts' }
+    expect(linesFor([made, tests[1]!])).toEqual([
+      'timer.spec.ts ›',
+      'pages.ts › examples/timer/smallest.html › axe finds nothing, light',
+      'timer.spec.ts › the last minute moves nothing',
+    ])
+  })
+
+  test('Playwright finds each test of the real list by its line', () => {
+    const all = listTests()
+    const made = all.filter(({ file }) => file === 'tests/upload-plain.spec.ts' || file === 'tests/number.spec.ts')
+    expect(made.filter(({ helper }) => helper === 'tests/pages.ts').length).toBeGreaterThan(30)
+    expect(made.filter(({ helper }) => !helper).length).toBeGreaterThan(10)
+    const file = join(mkdtempSync(join(tmpdir(), 'ubc-test-changed-')), 'tests.txt')
+    writeFileSync(file, `${linesFor(made).join('\n')}\n`)
+    expect(listTests([`--test-list=${file}`])).toEqual(made)
   })
 })
 

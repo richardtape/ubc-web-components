@@ -14,8 +14,9 @@ export type Spec = {
   names: string[]
 }
 
-/** One test. `title` has the groups around it first, without the file. `isOnePage`: it has the mark `onePage` of tests/pages.ts. */
-export type Test = { file: string; title: string[]; isOnePage?: boolean }
+/** One test. `title` has the groups around it first, without the file. `isOnePage`: it has the mark `onePage` of tests/pages.ts.
+ * `helper` is the file with the code of the test, when a helper makes it for the spec. */
+export type Test = { file: string; title: string[]; isOnePage?: boolean; helper?: string }
 
 /** All that the choice needs to know. */
 export type Facts = {
@@ -124,7 +125,11 @@ function readSpecs(known: Set<string>, withMade: (tags: string[]) => string[]): 
   const all = find(['tests/*.spec.ts', 'content/tests/*.spec.ts']).map((path): [string, Spec] => {
     const direct = filesOf(path).slice(1)
     const helpers = direct.filter((file) => /^(content\/)?tests\//.test(file)).map(read)
-    const names = [...pathsIn(read(path)), ...pathsIn(helpers.join('\n')).filter((name) => !isWholeFolder(name))]
+    const written = [...pathsIn(read(path)), ...pathsIn(helpers.join('\n')).filter((name) => !isWholeFolder(name))]
+    // The second package writes its paths from its own folder.
+    const names = path.startsWith('content/')
+      ? written.map((name) => name.replace(/^(?!content\/)/, 'content/'))
+      : written
     // A spec loads some files of src/ in a page, with no import that the compiler sees.
     const loaded = names.filter((name) => /^src\/[\w/.-]+\.ts$/.test(name) && existsSync(join(root, name)))
     const imports = [

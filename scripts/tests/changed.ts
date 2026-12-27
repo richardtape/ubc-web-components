@@ -69,7 +69,7 @@ function runCore(chosen: Test[], all: Test[]): number {
   const args = [...browser]
   if (chosen.length < all.length) {
     const file = join(mkdtempSync(join(tmpdir(), 'ubc-test-changed-')), 'tests.txt')
-    writeFileSync(file, `${linesFor(chosen, all).join('\n')}\n`)
+    writeFileSync(file, `${linesFor(chosen).join('\n')}\n`)
     args.push(`--test-list=${file}`)
     // A line that Playwright does not find would leave a test out, without a word.
     const found = listTests([`--test-list=${file}`]).length

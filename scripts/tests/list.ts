@@ -4,11 +4,17 @@ import { join } from 'node:path'
 import type { Test } from './facts.ts'
 
 const root = join(import.meta.dirname, '../..')
-type Suite = { title: string; file?: string; suites?: Suite[]; specs?: { title: string; tags?: string[] }[] }
+type Suite = {
+  title: string
+  file?: string
+  suites?: Suite[]
+  specs?: { title: string; file: string; tags?: string[] }[]
+}
 
 /** Runs Playwright from the root. `inherit` shows what it prints. */
 export function playwright(args: string[], inherit = false) {
-  return spawnSync(process.execPath, [join(root, 'node_modules/@playwright/test/cli.js'), 'test', ...args], {
+  const node = ['--disable-warning=ExperimentalWarning', join(root, 'node_modules/@playwright/test/cli.js')]
+  return spawnSync(process.execPath, [...node, 'test', ...args], {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
@@ -26,7 +32,13 @@ export function listTests(args: string[] = []): Test[] {
   const read = (suite: Suite, file: string, groups: string[]) => {
     for (const spec of suite.specs ?? []) {
       const isOnePage = (spec.tags ?? []).some((tag) => tag.replace('@', '') === 'one-page')
-      tests.push({ file, title: [...groups, spec.title], ...(isOnePage && { isOnePage }) })
+      const helper = `tests/${spec.file}`
+      tests.push({
+        file,
+        title: [...groups, spec.title],
+        ...(isOnePage && { isOnePage }),
+        ...(helper !== file && { helper }),
+      })
     }
     for (const inner of suite.suites ?? []) read(inner, file, [...groups, inner.title])
   }
@@ -35,12 +47,14 @@ export function listTests(args: string[] = []): Test[] {
   return tests
 }
 
-/** The lines of a file for `--test-list`. A spec that runs whole is one line. Playwright names a file from the folder of the tests. */
-export function linesFor(chosen: Test[], all: Test[]): string[] {
-  const count = (tests: Test[], file: string) => tests.filter((test) => test.file === file).length
-  const lines = chosen.map(({ file, title }) => {
-    const name = file.slice('tests/'.length)
-    return count(chosen, file) === count(all, file) ? name : [name, ...title].join(' › ')
-  })
+/** The lines of a file for `--test-list`: one for each test, with the file of its code, from the folder of the tests.
+ * Playwright finds a test by that file, which is a helper for the tests that `checkExamples` makes. It loads a spec only when a line
+ * names it. So each spec also has a line of its own, with an empty title that no test has. */
+export function linesFor(chosen: Test[]): string[] {
+  const name = (file: string) => file.slice('tests/'.length)
+  const lines = chosen.flatMap(({ file, title, helper }) => [
+    `${name(file)} ›`,
+    [name(helper ?? file), ...title].join(' › '),
+  ])
   return [...new Set(lines)]
 }
