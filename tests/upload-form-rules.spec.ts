@@ -5,7 +5,9 @@ import { stripTypeScriptTypes } from 'node:module'
 import { expect, test } from '@playwright/test'
 import { changePost, runAll } from '../src/upload/post.ts'
 import * as formRules from '../src/upload/post.ts'
+import { chosenIn, wordsOf, type Page } from '../src/upload/places.ts'
 import * as rows from '../src/upload/rows.ts'
+import * as words from '../src/upload/words.ts'
 
 type Answer = { ok: boolean; why?: string; words?: string }
 type Ask = { id: string; name: string; to: string; fields: [string, string][]; answer(answer: Answer): void }
@@ -19,7 +21,7 @@ const code = stripTypeScriptTypes(readFileSync(new URL('../src/elements/upload.t
   .replace(/\n {2}#showProblem\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #showProblem() { this.problems++ }\n')
   .replace(
     / {4}let choose\b[^]*? {4}(if \(!missing\.length\) return false\n[^\n]*)[^]*? {4}return true/,
-    '    $1\n    this.#group.find((each) => each.#places.includes(missing[0])).asked++\n    return true',
+    '    $1\n    this.#group.find((each) => each.#page.places.includes(missing[0])).asked++\n    return true',
   ) // no words and no focus
 
 /** Turns of the event loop, so that all that can go on goes on. */
@@ -238,9 +240,47 @@ function open(...settings: Record<string, string>[]) {
     removeEventListener() {},
     querySelectorAll: () => form.uploads,
   }
+  /** The page of one upload: its one input, in the one form. When the input is gone, a place stays that takes nothing. */
+  const pageOf = (upload: Upload): Page => {
+    let places: rows.Place[] = []
+    const gone = { isConnected: false, files: [], matches: () => false } as unknown as HTMLInputElement
+    return {
+      get places() {
+        return places
+      },
+      layout: 'list',
+      get open() {
+        return places.filter(({ input }) => input.isConnected && !input.matches(':disabled'))
+      },
+      form: form as unknown as HTMLFormElement,
+      limit: () => Infinity,
+      isRequired: ({ input }) => (input as unknown as Input).attributes.has('required'),
+      read() {
+        const input = upload.input as unknown as HTMLInputElement | undefined
+        const old = places.find((place) => (input ? place.input === input : !place.max))
+        const holder = upload as unknown as HTMLElement
+        places = [old ?? { input: input ?? gone, label: holder, list: null, holder, max: input ? Infinity : 0 }]
+      },
+      stored: () => [],
+      fill(all) {
+        for (const { input } of places)
+          if (input.isConnected)
+            (input as unknown as Input).files = all.flatMap((row) =>
+              row.place.input === input && rows.waits(row, all) ? [row.file!] : [],
+            )
+      },
+      keepFromEnter() {},
+    }
+  }
   const own = {
     ...formRules,
     ...rows,
+    ...words,
+    chosenIn,
+    wordsOf,
+    droppedIn: () => [],
+    fileInput: 'input',
+    makePage: pageOf,
     UbcElement: Base,
     document: page,
     window: { addEventListener: (name: string, run: () => void) => listeners.set(name, run), removeEventListener() {} },
@@ -315,7 +355,7 @@ function open(...settings: Record<string, string>[]) {
   let ids = 0
   const inside = `
     hear(name, event) { heardBy(this).get(name)?.(event) }
-    choose(...names) { this.#add(this.#places[0], names.map((name) => ({ name, file: new File(name.startsWith('empty') ? [] : ['words of ' + name], name) }))) }
+    choose(...names) { this.#add(this.#page.places[0], names.map((name) => ({ name, file: new File(name.startsWith('empty') ? [] : ['words of ' + name], name) }))) }
     again(name) { this.#tryAgain(this.#rows.find((row) => row.name === name)) }
     remove(name) { void this.#remove(this.#rows.find((row) => row.name === name)) }
     state() { return this.#rows.map((row) => row.name + ' ' + row.state) }

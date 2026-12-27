@@ -44,7 +44,7 @@ const tidy = (text: string) =>
 const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
   timer: 11_700, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
-  upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
+  upload: 19_500, // four layouts that Rich chose, in parts that each have one job: Rich chose clear code over bytes on 2026-12-26. Only a page with an upload loads it
   menu: 12_900, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
   'ubc-notes': 16_300, // three layouts that Rich chose. A person can add a note by mouse, finger and keyboard. And what finds the words of a note again after an edit, or says that they are gone. Only pages with notes load it
   pick: 16_400, // three layouts that Rich chose, one of them a combobox of its own, a search that ignores accents or asks the server of the app, and what is chosen, also after Back. Only pages with a pick load it

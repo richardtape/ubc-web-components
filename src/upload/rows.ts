@@ -1,5 +1,4 @@
 // The rules for the files of ubc-upload: what is sent next, what an answer means, and what may leave the list. It knows no page, so a test needs none.
-import type { WordName } from '../elements/upload.ts'
 import type { Sent } from '../send-file.ts'
 
 /** An input of the app, with its label and the list of what the server has. On a page that only shows files, the input is one that is not in the page. */
@@ -11,6 +10,13 @@ export type Place = {
   /** What the app wrote for it: a child of the element, or the element itself when there are no places. */
   holder: HTMLElement
 }
+/** Why a file is not stored. Each one is the name of a sentence in words.ts. */
+export type Why = 'tooLarge' | 'wrongKind' | 'empty' | 'changed' | 'folder' | 'tooMany' | 'lost' | 'server' | 'large'
+/** What else there is to say about a file. Each one is the name of a sentence in words.ts. */
+export type Note = 'notRemoved' | 'mayStay' | 'detailsKept'
+/** A file as it comes from an input or a drop. A folder has no file. */
+export type Chosen = { name: string; file: File | null; isFolder?: boolean }
+/** One file in the list of an upload. */
 export type Row = {
   place: Place
   name: string
@@ -22,8 +28,8 @@ export type Row = {
   state: 'ready' | 'sending' | 'stored' | 'refused' | 'failed'
   percent: number
   /** Why it is not stored, and what else to say about it. */
-  why: WordName | ''
-  note: WordName | ''
+  why: Why | ''
+  note: Note | ''
   /** The limit that it is over: that of its place, or of all places together. */
   limit?: number
   canRemove: boolean
@@ -127,6 +133,10 @@ export function limitRows(places: readonly Place[], rows: readonly Row[], most =
     else if (row.why === 'tooMany') Object.assign(row, { state: 'ready', why: '' })
   }
 }
+
+/** Safari makes a new `File` each time that it reads an input. */
+export const isSame = (a: File, b: File): boolean =>
+  a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
 
 export const megabyte = 1024 * 1024
 
