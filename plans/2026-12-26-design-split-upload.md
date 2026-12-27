@@ -1,6 +1,6 @@
 # Split `ubc-upload`: the design for step 2
 
-Status: waits for Rich's approval. Nothing here is built. It starts when step 1 is done.
+Status: Rich approved it on 2026-12-26, to be done in one phase. Nothing here is built. It starts when step 1 is done.
 
 ## Why
 `src/elements/upload.ts` has about 1,350 lines of code and six jobs. Nobody can hold it in mind, so each change is a risk. It protects the files of students, so it must be easy to understand and to test. It is also the trial: the other 19 large files follow the way that works here.
@@ -24,7 +24,7 @@ Rich, on 2026-12-26: more bytes are fine. "Let's just make it easier to maintain
 | B | Move only words, places and drawing | Quick and safe | The hardest code stays together, in a large file |
 | C | A chain of classes that extend each other | The code moves almost as it is | A reader must know all of them at once, and `#` members cannot be shared |
 
-Rich chose A on 2026-12-26. Its first half is almost B, so it is a safe place to stop.
+Rich chose A on 2026-12-26, all of it in one phase.
 
 ## The files
 | File | Its one job |
@@ -57,14 +57,14 @@ Rich chose A on 2026-12-26. Its first half is almost B, so it is a safe place to
 - The words of the app (`words`), the order of the events and what a screen reader hears are compared before and after.
 
 ## Order
-Each step is a commit that passes all upload tests in Chromium. After steps 3 and 6, they run in three browsers.
+It is one phase. Each step is a commit that passes all upload tests in Chromium, so a fault is easy to trace. After steps 3 and 5, they run in three browsers.
 
 1. Move the three files that are apart already: `rows.ts`, `post.ts`, `looks.ts`.
 2. `words.ts` and `places.ts`.
-3. `voice.ts`, `draw.ts` and `line.ts`. **A safe place to stop.** Rich looks here at a page with all four layouts.
+3. `voice.ts`, `draw.ts` and `line.ts`.
 4. The tests for `list.ts`, `sending.ts` and `form.ts`, against the code of today.
 5. `list.ts`, then `sending.ts`, then `form.ts`.
-6. The whole suite, a fresh reader, and the way of work for the next 19 files in `STANDARDS.md`.
+6. The whole suite, a fresh reader, and the way of work for the next 19 files in `STANDARDS.md`. At the end, Rich sees a page with all four layouts.
 
 These steps depend on each other, so one builder does them. What can run at the same time: the search for rules that no test guards, and the review of the step before. After the trial, the other files can go at the same time, one builder for each.
 
