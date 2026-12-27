@@ -87,6 +87,9 @@ function runSecond(chosen: Test[], all: Test[]): number {
 }
 
 const { from, files } = changedFiles()
+// Some specs import dist/ as they load, so Playwright cannot list the tests of a new copy before a build.
+if (spawnSync(process.execPath, [join(root, 'scripts/build.ts')], { cwd: root, stdio: 'inherit' }).status !== 0)
+  throw new Error('The build failed, so no test can run.')
 const facts = readFacts()
 // One test stands for each spec file of the second package.
 const second = Object.keys(facts.specs)

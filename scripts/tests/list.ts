@@ -22,7 +22,7 @@ export function playwright(args: string[], inherit = false) {
   })
 }
 
-/** Each test of the core, as Playwright lists it with these arguments. It opens no browser, and needs no build. */
+/** Each test of the core, as Playwright lists it with these arguments. It opens no browser. It needs dist/, because some specs import it. */
 export function listTests(args: string[] = []): Test[] {
   const { stdout, status } = playwright(['--list', '--project=chromium', '--reporter=json', ...args])
   const start = stdout.indexOf('{')
