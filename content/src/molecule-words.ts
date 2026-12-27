@@ -203,7 +203,7 @@ export function noteOf({ atoms }: Smiles, joined: readonly Joined[], dots: reado
     .slice(0, 3)
     .map(
       (at) =>
-        `${capital(calledOf(atoms, at))} has ${sums[at] ? several(sums[at]!, 'bond') : 'no bonds'}. That is not usual.`,
+        `${capital(calledOf(atoms, at))} has ${sums[at] ? several(sums[at], 'bond') : 'no bonds'}. That is not usual.`,
     )
   return said.join(' ') + (odd.length > 3 ? ` ${several(odd.length - 3, 'more atom')} like this.` : '')
 }

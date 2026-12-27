@@ -659,7 +659,7 @@ if (!failures.length) {
       const { was } = (both.light ?? both.dark)!
       firstShade[value] ??= (both.light ?? both.dark)!.start
       const [inLight, inDark] = await Promise.all(
-        schemes.map((scheme) =>
+        schemes.map(async (scheme) =>
           both[scheme] ? both[scheme].shade : tabs[scheme].evaluate(holds, { color: was, given }),
         ),
       )

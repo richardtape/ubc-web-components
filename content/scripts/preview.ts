@@ -63,9 +63,10 @@ if (import.meta.main) {
   const port = Number(process.env.PORT ?? 5186)
   // These ports belong to other programs on this computer.
   if (port >= 7100 && port <= 7199) throw new Error('Do not use a port from 7100 to 7199.')
-  createServer(async (request, response) => {
+  createServer((request, response) => {
     // A form of an example posts to a page. The answer is that page: nothing is kept.
-    const { status, headers, body } = await answer(new URL(request.url ?? '/', 'http://localhost').pathname)
-    response.writeHead(status, headers).end(body)
+    void answer(new URL(request.url ?? '/', 'http://localhost').pathname).then(({ status, headers, body }) =>
+      response.writeHead(status, headers).end(body),
+    )
   }).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}`))
 }

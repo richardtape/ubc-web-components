@@ -196,7 +196,7 @@ test('a wider window and a new look fit again', () => {
   const large = model({ ...stage, width: 1770, height: 850 })
   large.fits[0] = small.fits[0]! // the maths keeps its size in px
   fitOnStage(stage, large.boxes, large.refit)
-  expect(large.fits[0]! || Infinity).toBeGreaterThan(small.fits[0]!)
+  expect(large.fits[0] || Infinity).toBeGreaterThan(small.fits[0]!)
   const other = model({ ...stage, all: [{ ...stage.all[0]!, look: 'board' }] })
   fitOnStage(stage, other.boxes, other.refit)
   expect(other.refits()).toBeGreaterThan(0)

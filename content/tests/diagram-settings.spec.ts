@@ -13,7 +13,7 @@ import {
 } from '../src/settings.ts'
 import { open } from './open.ts'
 
-const { diagram, draw, drawIn, formula, molecule }: typeof Content = await import(
+const { diagram, draw, drawIn, formula }: typeof Content = await import(
   new URL('./dist/index.js', import.meta.url).href
 )
 

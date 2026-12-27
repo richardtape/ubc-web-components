@@ -1229,7 +1229,7 @@ function svgOf(
         boxes.filter((_, other) => other !== i),
         2,
       )
-      boxes[i] = boxOf(texts[i]!)
+      boxes[i] = boxOf(texts[i])
     }
 
   const around = at.map((): number[] => [])

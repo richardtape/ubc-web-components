@@ -79,26 +79,51 @@ export function namedValues(): Value[] {
   return [...base, ...listed]
 }
 
+// The few parts of the TypeScript compiler that this file uses. It is the compiler of the analyser: the one of the build has no such functions.
+type Syntax = object
+type Names = { elements?: { isTypeOnly: boolean }[] }
+/** An import or an export has these fields. Any other statement has none of them. */
+type Statement = Syntax & {
+  moduleSpecifier?: { text: string }
+  isTypeOnly?: boolean
+  importClause?: { name?: Syntax; isTypeOnly: boolean; namedBindings?: Names }
+  exportClause?: Names
+}
+type SourceFile = Syntax & { statements: Statement[] }
+type Compiler = {
+  ScriptTarget: { ES2022: number }
+  ModifierFlags: { Private: number; Protected: number }
+  createSourceFile(path: string, source: string, target: number, withParents: boolean): SourceFile
+  forEachChild(node: Syntax, visit: (child: Syntax) => void): void
+  getCombinedModifierFlags(member: Syntax): number
+  isClassDeclaration(node: Syntax): node is Syntax & { members: (Syntax & { name?: { text: string } })[] }
+  isPrivateIdentifier(node: Syntax): boolean
+  isStringLiteralLike(node: Syntax): node is Syntax & { text: string }
+  isTemplateHead(node: Syntax): node is Syntax & { text: string }
+  isTemplateMiddleOrTemplateTail(node: Syntax): node is Syntax & { text: string }
+}
+const loadCompiler = () => load('typescript') as Compiler
+
 const parse = (path: string, source: string) => {
-  const ts = load('typescript')
+  const ts = loadCompiler()
   return ts.createSourceFile(path, source, ts.ScriptTarget.ES2022, true)
 }
 
 /** The relative imports of a file. An import of only types gives the file no styles, so it counts only with `withTypes`. */
 function importsOf(path: string, source: string, withTypes: boolean): string[] {
-  const isOnlyTypes = ({ importClause, exportClause, isTypeOnly }: any) => {
+  const isOnlyTypes = ({ importClause, exportClause, isTypeOnly }: Statement) => {
     const names = (importClause?.namedBindings ?? exportClause)?.elements
     return (
       isTypeOnly ||
       importClause?.isTypeOnly ||
-      (!importClause?.name && names?.length > 0 && names.every((name: any) => name.isTypeOnly))
+      (!importClause?.name && !!names?.length && names.every((name) => name.isTypeOnly))
     )
   }
   return parse(path, source)
-    .statements.filter(
-      (statement: any) => statement.moduleSpecifier?.text.startsWith('.') && (withTypes || !isOnlyTypes(statement)),
-    )
-    .map((statement: any) => posix.join(posix.dirname(path), statement.moduleSpecifier.text))
+    .statements.filter((statement) => withTypes || !isOnlyTypes(statement))
+    .flatMap(({ moduleSpecifier }) => moduleSpecifier?.text ?? [])
+    .filter((from) => from.startsWith('.'))
+    .map((from) => posix.join(posix.dirname(path), from))
 }
 
 /** A file and all that it imports, to the end. Each file is there once, and the nearest are first. */
@@ -111,9 +136,9 @@ export function filesOf(path: string, { withTypes = false, read: readFile = read
 
 /** The words in quotation marks and backticks in a file, so without its comments. Without `withClasses`, it leaves out what is in a class. */
 function stringsIn(path: string, withClasses: boolean): string[] {
-  const ts = load('typescript')
+  const ts = loadCompiler()
   const found: string[] = []
-  const visit = (node: any): void => {
+  const visit = (node: Syntax): void => {
     if (ts.isClassDeclaration(node) && !withClasses) return
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node))
       found.push(node.text)
@@ -164,17 +189,14 @@ function spellOut(type: string, files: string[]): string {
 }
 
 /** The members of each class that a page can use. The analyser also gives private parts, and properties of other objects. */
-function publicMembers(ts: any, file: any): Set<string> {
+function publicMembers(ts: Compiler, file: SourceFile): Set<string> {
   const names = new Set<string>()
   for (const statement of file.statements)
     if (ts.isClassDeclaration(statement))
       for (const member of statement.members) {
         const flags = ts.getCombinedModifierFlags(member)
-        const isHidden =
-          flags & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected) ||
-          !member.name ||
-          ts.isPrivateIdentifier(member.name)
-        if (!isHidden) names.add(member.name.text)
+        const isHidden = flags & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)
+        if (!isHidden && member.name && !ts.isPrivateIdentifier(member.name)) names.add(member.name.text)
       }
   return names
 }
@@ -195,7 +217,7 @@ const ownUse = new Set([
 
 export async function makeManifest() {
   const { create } = await import(load.resolve('./src/create.js'))
-  const ts = load('typescript')
+  const ts = loadCompiler()
   const paths = globSync('src/elements/*.ts', { cwd: root }).sort()
   const files = paths.map((path) => parse(path, read(path)))
   const { modules } = create({ modules: files }) as { modules: Module[] }
@@ -203,7 +225,7 @@ export async function makeManifest() {
 
   const elements = modules.map(({ path, declarations }) => {
     const sources = filesOf(path, { withTypes: true }).map(read)
-    const isPublic = publicMembers(ts, files[paths.indexOf(path)])
+    const isPublic = publicMembers(ts, files[paths.indexOf(path)]!)
     const found = declarations.find(({ tagName }) => tagName)
     if (!found) throw new Error(`${path} has no element with @element in its comment`)
     const list = (entries: Entry[] | undefined) =>

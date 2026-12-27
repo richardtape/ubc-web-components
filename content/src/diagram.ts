@@ -2,10 +2,10 @@
 // downwards, and downwards with narrow boxes. The styles show the one that fits, by the classes that `write` gives them.
 // This file knows nothing of the looks.
 import type { Drawing, Mistake } from './draw.ts'
-import { draw, read, type Form, type Read, type Way } from './mermaid.ts'
+import { draw, read, type Form, type List, type Read, type Way } from './mermaid.ts'
 import { rewrite, type Marked, type Picture } from './mermaid-svg.ts'
 import { escape, longest, mostParts, partsOf } from './safe.ts'
-import { boxesOf, madeNameOf, wordsOf, type Type } from './words.ts'
+import { boxesOf, madeNameOf, wordsOf, type Models, type Type } from './words.ts'
 
 /** The rules of the looks. The build and content.js take them from here. */
 export { diagramStyles as styles } from './diagram-styles.ts'
@@ -41,7 +41,7 @@ const phone = 340
 const questions = /^(?:diam|decision|diamond|question|choice)$/
 
 /** What each type draws, and a drawing with none of it is empty. Groups, starts, ends and notes can stand alone. */
-const thingsIn: Record<Type, string[]> = {
+const thingsIn: Record<Type, List[]> = {
   flowchart: ['vertices', 'subgraphs'],
   sequence: ['participants'],
   state: ['states'],
@@ -90,10 +90,11 @@ async function drawings(
   if (type === 'sequence') {
     for (const width of [84, 100, 120, 140]) if (take(await one('narrow', { config: narrowSequence(width) }))) break
   } else {
-    if (/LR|RL/.test(way ?? model.direction)) take(await one('turned', { way: 'TB', isDown: true }))
+    // Only the model of a sequence has no direction.
+    if (/LR|RL/.test(way ?? model.direction!)) take(await one('turned', { way: 'TB', isDown: true }))
     take(
       await one('narrow', {
-        way: /BT/.test(way ?? model.direction) ? 'BT' : 'TB',
+        way: /BT/.test(way ?? model.direction!) ? 'BT' : 'TB',
         isDown: true,
         width: phone,
         config: narrow,
@@ -142,7 +143,7 @@ export default async function diagram(
   const warnings = [...found.warnings]
 
   const boxes = boxesOf(type, model)
-  if (!thingsIn[type].some((each) => model[each].length)) return { mistake: 'there is nothing to draw' }
+  if (!thingsIn[type].some((each) => model[each]!.length)) return { mistake: 'there is nothing to draw' }
   const here = current ? boxes.find(({ id }) => id === current) : undefined
   if (current && !here)
     warnings.push(
@@ -156,11 +157,12 @@ export default async function diagram(
   // The words that the author wrote for a box. Mermaid does not show them in a small circle or a bar.
   const names = new Map<string, string>()
   const asks = new Set<string>()
-  for (const { id, text, type: shape } of type === 'flowchart' ? model.vertices : []) {
+  for (const { id, text, type: shape } of type === 'flowchart' ? (model as Models['flowchart']).vertices : []) {
     if (text !== id) names.set(id, text)
-    if (questions.test(shape)) asks.add(id)
+    if (shape && questions.test(shape)) asks.add(id)
   }
-  for (const { id, kind } of type === 'state' ? model.states : []) if (kind === 'choice') asks.add(id)
+  for (const { id, kind } of type === 'state' ? (model as Models['state']).states : [])
+    if (kind === 'choice') asks.add(id)
   const marked = boxes.map(
     ({ id, number, marks }): Marked => ({
       id,

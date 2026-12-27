@@ -111,11 +111,7 @@ function holderOf(start: Element, which: string): Element | undefined {
   for (
     let each: Element | null = start;
     each;
-    each =
-      each.parentElement ??
-      each.assignedSlot ??
-      ((each.getRootNode() as ShadowRoot).host as Element | undefined) ??
-      null
+    each = each.parentElement ?? each.assignedSlot ?? (each.getRootNode() as Partial<ShadowRoot>).host ?? null
   )
     if (each !== start && each.matches(which)) return each
   return

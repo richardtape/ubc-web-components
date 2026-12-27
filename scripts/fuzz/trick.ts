@@ -96,5 +96,5 @@ export function readTwice(options: Options): Options {
     const first = name === 'sources' && Array.isArray(value) ? changingSources(value) : value
     Object.defineProperty(made, name, { enumerable: true, get: () => (times++ ? (bad[name] ?? 'bad') : first) })
   }
-  return made as Options
+  return made
 }

@@ -877,7 +877,7 @@ test('ids: 1,000 elements decide once', async ({ page }) => {
           }) // all of one decision, because it is one step
         }
         return find.call(this, names)
-      } as typeof find
+      }
       const main = document.querySelector('main')!
       main.innerHTML = html
       while (main.querySelectorAll('[id]').length < 1000) await new Promise((done) => setTimeout(done, 20))

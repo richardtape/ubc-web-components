@@ -29,7 +29,7 @@ const shown = (page: Page, tag: string) =>
       const words = element.shadowRoot!.querySelector<HTMLElement>('.ubc-problem')
       const slot = element.shadowRoot!.querySelector('slot')!
       const isAfter = !!words && !!(words.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING)
-      return (words?.checkVisibility() ? words.textContent! : '') + (isAfter && !slot.hidden ? element.textContent : '')
+      return (words?.checkVisibility() ? words.textContent : '') + (isAfter && !slot.hidden ? element.textContent : '')
     })
 
 test('a page with only drawings of the server asks for no draw file and no renderer', async ({ page }) => {

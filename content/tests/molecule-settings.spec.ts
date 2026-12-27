@@ -5,7 +5,7 @@ import { captionOf, moleculeLookOf } from '../src/settings.ts'
 import { open } from './open.ts'
 
 // The renderer is the one of tests/renderers/molecule.ts, so this looks only at what we put around a drawing.
-const { diagram, draw, drawIn, formula, molecule }: typeof Content = await import(
+const { draw, drawIn, formula, molecule }: typeof Content = await import(
   new URL('./dist/index.js', import.meta.url).href
 )
 type Drawn = HTMLElement & { source: string } & Record<string, unknown>

@@ -192,7 +192,7 @@ const groundsOf = (page: Page, id: string, part: string): Promise<string[]> =>
       for (
         let each: Element | null = element;
         each;
-        each = each.parentElement ?? ((each.getRootNode() as ShadowRoot).host as Element | undefined) ?? null
+        each = each.parentElement ?? (each.getRootNode() as Partial<ShadowRoot>).host ?? null
       )
         found.unshift(getComputedStyle(each).backgroundColor)
       return ['white', ...found]

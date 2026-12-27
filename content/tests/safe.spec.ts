@@ -285,7 +285,7 @@ test.describe('words that people wrote', () => {
   test('any value becomes words', () => {
     expect(clean(null)).toBe('')
     expect(cleanSource(undefined)).toBe('')
-    expect(cleanSource(12 as never)).toBe('12')
+    expect(cleanSource(12)).toBe('12')
   })
   test('it is quick for a long text', () => {
     for (const piece of [
