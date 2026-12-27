@@ -437,7 +437,8 @@ export const layout: Layout = ({
     () => {
       const isKeyboard = height - view.height > 120 // and not only the bar of the browser, which comes and goes while a person scrolls
       height = view.height
-      isKeyboard ? bring() : fit()
+      if (isKeyboard) bring()
+      else fit()
     },
     { signal },
   )

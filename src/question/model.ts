@@ -73,7 +73,7 @@ export function copyOf<T extends Element>(part: T): T {
   if (ids.size)
     for (const each of all)
       if (each.localName === 'style')
-        each.textContent = each.textContent!.replace(/#([\w-]+)/g, (all, id: string) =>
+        each.textContent = each.textContent.replace(/#([\w-]+)/g, (all, id: string) =>
           ids.has(id) ? `#${ids.get(id)}` : all,
         )
   if (ids.size)
@@ -89,7 +89,7 @@ export function copyOf<T extends Element>(part: T): T {
               )
         if (now === value) continue
         if (name === 'style')
-          (each as Element as HTMLElement).style.cssText = now // a strict policy stops setAttribute here
+          (each as HTMLElement).style.cssText = now // a strict policy stops setAttribute here
         else each.setAttribute(name, now)
       }
   return copy
@@ -117,7 +117,7 @@ function textIn(part: Element, without: string): string {
   const box = document.createElement('i')
   box.append(...wordsIn(part))
   box.querySelectorAll(without).forEach((each) => each.remove())
-  return box.textContent!.replace(/\s+/g, ' ').trim()
+  return box.textContent.replace(/\s+/g, ' ').trim()
 }
 
 /** Turns off the styles of the drawings that are hidden, or turns them on. A `<style>` in an SVG is for the whole page. So the one of a

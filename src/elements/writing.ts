@@ -49,7 +49,9 @@ const layouts = ['toolbar', 'line']
 
 /** Writes a slot only when it is new. An empty name leaves no attribute behind. */
 const putIn = (part: Element, slot: string) => {
-  if (part.slot !== slot) slot ? (part.slot = slot) : part.removeAttribute('slot')
+  if (part.slot === slot) return
+  if (slot) part.slot = slot
+  else part.removeAttribute('slot')
 }
 
 const growsByItself = CSS.supports('field-sizing', 'content')
@@ -252,7 +254,7 @@ export class UbcWriting extends UbcAnswer {
         this.#fit()
         if (!event.isTrusted) return
         this.#showLastLine() // a script that changes the words does not move the page
-        this.#say(() => (this.#isNear ? this.#count.textContent! : ''), 1000)
+        this.#say(() => (this.#isNear ? this.#count.textContent : ''), 1000)
       },
       true,
     ) // before the listeners of the base, so they see what is saved
@@ -605,7 +607,7 @@ export class UbcWriting extends UbcAnswer {
     const key = this.#key
     if (key === undefined || this.#textarea !== this.#opened) return undefined
     // While a person speaks, ubc-speak makes the box read-only for a moment. The offer stays then.
-    if (this.#opened!.matches(':disabled, :read-only') && !this.#isSpoken) return undefined
+    if (this.#opened.matches(':disabled, :read-only') && !this.#isSpoken) return undefined
     const other = this.#findOther()
     const copy = this.#store(() => readCopy(key))
     if (copy && copy.text !== this.#taken && this.#isNew(copy.text)) return copy
@@ -627,7 +629,7 @@ export class UbcWriting extends UbcAnswer {
       setText(this.#putBack, putBack)
       setText(this.#remove, remove)
       if (!this.contains(this.#offerNote)) this.append(this.#offerNote)
-      if (wasHidden) this.#say(() => (this.#offer.hidden ? '' : this.#why.textContent!), 100) // a new live region needs a moment, and the offer can go or change in it
+      if (wasHidden) this.#say(() => (this.#offer.hidden ? '' : this.#why.textContent), 100) // a new live region needs a moment, and the offer can go or change in it
       if (copy.at !== undefined) this.#expires = setTimeout(() => this.#showOffer(), copy.at + hour - Date.now())
     } else this.#offerNote.remove()
     if (this.#textarea) describe(this.#textarea, this.#offerNote, copy !== undefined)
@@ -672,7 +674,7 @@ export class UbcWriting extends UbcAnswer {
     const { other } = this.#before ?? { other: this.#findOther() } // a script and some tools send no `beforeinput`
     this.#before = undefined
     if (key === undefined || this.#textarea !== this.#opened) return
-    const [text, from] = [this.#opened!.value, fromServer(this.#opened!)]
+    const [text, from] = [this.#opened.value, fromServer(this.#opened)]
     this.#store(() => {
       if (text === from) {
         if (other === undefined) removeDraft(key)

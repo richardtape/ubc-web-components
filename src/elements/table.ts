@@ -674,8 +674,7 @@ export class UbcTable extends UbcElement {
     // A cell over the whole table stays in view by its words. A cell over the names and some other columns would let the next one cover the names.
     const isWhole = (cell: HTMLTableCellElement) => cell.colSpan > 1 && cell.colSpan >= columns.length
     const canStay =
-      nameAt >= 0 &&
-      rows.every(([, cells]) => !cells[nameAt] || cells[nameAt]!.colSpan === 1 || isWhole(cells[nameAt]!))
+      nameAt >= 0 && rows.every(([, cells]) => !cells[nameAt] || cells[nameAt].colSpan === 1 || isWhole(cells[nameAt]))
     for (const cell of table.querySelectorAll('[data-ubc-name]')) if (!canStay) cell.removeAttribute('data-ubc-name')
     for (const [row, cells] of rows)
       for (const cell of row.cells) {
@@ -892,7 +891,7 @@ export class UbcTable extends UbcElement {
     clearTimeout(this.#timer)
     setWords(this.#status, []) // so the same words are new words
     this.#timer = setTimeout(
-      () => setWords(this.#status, this.#none.hidden ? [this.#count.textContent!] : this.#whyNone),
+      () => setWords(this.#status, this.#none.hidden ? [this.#count.textContent] : this.#whyNone),
       pause,
     )
   }
@@ -935,7 +934,7 @@ export class UbcTable extends UbcElement {
     if (address !== undefined && !isAddress) this.warn('has a download that is not an address, such as "/results.csv".')
     this.#download.hidden = !isAddress || isOnStage
     if (!isAddress) return
-    setAttribute(this.#download, 'href', address!)
+    setAttribute(this.#download, 'href', address)
     const kind = /\.(\w{2,5})$/.exec(url.pathname)?.[1]
     setText(this.#download, `Download all rows${kind ? ` (${kind.toUpperCase()})` : ''}`)
   }

@@ -498,7 +498,7 @@ export class UbcRecord extends UbcAnswer {
     input.after(this.#length)
   }
 
-  #onSubmit = async (event: Event): Promise<void> => {
+  #onSubmit = (event: Event): void => {
     const form = this.#input?.form
     const { submitter } = event as SubmitEvent
     if (
@@ -517,6 +517,11 @@ export class UbcRecord extends UbcAnswer {
     if (this.#isHeld) return
     this.#isHeld = true
     void this.#mic.stop()
+    void this.#sendAfter(form, submitter)
+  }
+
+  /** Sends the form when the recording is in it. It rejects only when the app took the button out of the form. The console says so, and the next press sends. */
+  async #sendAfter(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
     const isKept = await this.#run
     this.#isHeld = false
     if (isKept || form.noValidate) form.requestSubmit(submitter) // with no checks, such as when the time is up, the other answers go too

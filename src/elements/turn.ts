@@ -262,7 +262,7 @@ export class UbcTurn extends UbcElement {
     this.#details.className = shows ? 'open' : ''
     if (this.#wasOpen !== shows) this.#details.open = this.#wasOpen = shows
 
-    const text = from === 'model' ? (prose?.textContent ?? '') : this.textContent!.trim()
+    const text = from === 'model' ? (prose?.textContent ?? '') : this.textContent.trim()
     this.#words.hidden = from === 'model' ? !prose?.firstChild : !text
     this.#ours.hidden = !words.length && !isPart && !list && !this.#actions.assignedNodes().length
     const isShort =
@@ -337,7 +337,7 @@ export class UbcTurn extends UbcElement {
     const all = items.length
     const open = items.filter((item) =>
       [...item.querySelectorAll('.ubc-trust')].some(
-        (trust) => !trust.textContent!.startsWith('This quotation is in the source.'),
+        (trust) => !trust.textContent.startsWith('This quotation is in the source.'),
       ),
     ).length
     return {

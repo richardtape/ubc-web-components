@@ -87,7 +87,7 @@ async function problemOf({ name }: DOMException): Promise<MicProblem> {
   const { featurePolicy } = document as { featurePolicy?: { allowsFeature(name: string): boolean } }
   const shut = featurePolicy
     ? !featurePolicy.allowsFeature('microphone')
-    : await navigator.permissions?.query({ name: 'microphone' as PermissionName }).then(
+    : await navigator.permissions?.query({ name: 'microphone' }).then(
         ({ state }) => state === 'denied',
         () => false,
       )

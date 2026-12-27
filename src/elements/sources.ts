@@ -5,8 +5,8 @@ import { addPlace, drawMarks, drew, notesOf, proseOf, removePlace, versionOf } f
 import { el, kidsOf, type Part } from '../part.ts'
 
 /** An element of ours with these properties. */
-export const make = <K extends keyof HTMLElementTagNameMap>(tag: K, properties = {}) =>
-  Object.assign(document.createElement(tag), properties) as HTMLElementTagNameMap[K]
+export const make = <K extends keyof HTMLElementTagNameMap>(tag: K, properties = {}): HTMLElementTagNameMap[K] =>
+  Object.assign(document.createElement(tag), properties)
 /** The part with a slot at the start of its first line of words. Before the line, Firefox would give the empty slot a line of its own. */
 const withSlot = <P extends Part>(part: P, name: string): P => {
   if (typeof part === 'string') return part

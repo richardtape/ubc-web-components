@@ -66,7 +66,7 @@ export function fillTable(table: HTMLTableElement, p: Plotted, { kind, x, y, bin
       row.append(
         ...cells.map((words, j) => {
           const cell = document.createElement(i && j ? 'td' : 'th')
-          if (!(i && j)) (cell as HTMLTableCellElement).scope = i ? 'row' : 'col'
+          if (!(i && j)) cell.scope = i ? 'row' : 'col'
           setWords(cell, [typeof words === 'number' ? numberWords(words) : (words ?? '')])
           return cell
         }),

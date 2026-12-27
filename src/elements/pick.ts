@@ -107,8 +107,10 @@ function wordsOf(part: Element | null | undefined): [string, string] {
   let [words, note] = ['', '']
   const read = (node: Node, isNote: boolean) => {
     for (const child of node.childNodes)
-      if (child instanceof Text) isNote ? (note += child.data) : (words += child.data)
-      else if (child.nodeName !== 'SMALL') read(child, isNote)
+      if (child instanceof Text) {
+        if (isNote) note += child.data
+        else words += child.data
+      } else if (child.nodeName !== 'SMALL') read(child, isNote)
       else {
         read(child, true)
         note += ' '
@@ -716,7 +718,10 @@ export class UbcPick extends UbcAnswer {
     for (const part of this.querySelectorAll<HTMLInputElement>('[slot="find"] input:enabled')) part.disabled = true
     for (const part of this.querySelectorAll('[slot="find"] button:not([form=""])')) part.setAttribute('form', '')
     const isEmpty = this.isOn('required') && !this.#boxes.length
-    if (isEmpty !== this.#blank.isConnected) isEmpty ? this.append(this.#blank) : this.#blank.remove()
+    if (isEmpty !== this.#blank.isConnected) {
+      if (isEmpty) this.append(this.#blank)
+      else this.#blank.remove()
+    }
     // The app wrote its boxes again while a search is there. The old answer does not know them, so they show until the next one.
     const { there } = this.#answer ?? {}
     if (there && this.#boxes.some((input) => !there.has(input))) {

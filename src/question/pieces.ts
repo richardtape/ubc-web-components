@@ -128,7 +128,7 @@ export const look: Look = (question, face) => {
   const hear = (...words: Words) => ours('span', 'ubc-hear', ...words)
   const wordsOf = ({ words, name }: Pick<Choice, 'words' | 'name'>) => {
     const part = make('span', '', ...words())
-    if (part.textContent!.replace(/\s+/g, ' ').trim() === name && !part.querySelector('math')) return part
+    if (part.textContent.replace(/\s+/g, ' ').trim() === name && !part.querySelector('math')) return part
     part.ariaHidden = 'true' // a formula or a picture has the name from the page
     return make('span', '', part, make('span', 'ubc-hear', name))
   }
@@ -182,7 +182,7 @@ export const look: Look = (question, face) => {
       'ubc-places',
       ...places.map(({ el, part, value }) => {
         const line = make(isOrder ? 'b' : 'span', 'ubc-line', ...(isOrder ? [value] : part.words()))
-        if (!line.textContent!.trim()) line.append(part.name) // a picture
+        if (!line.textContent.trim()) line.append(part.name) // a picture
         return make('li', '', line, el)
       }),
     )
