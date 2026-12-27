@@ -92,10 +92,12 @@ Part 5 of [CREATING.md](CREATING.md#5-what-always-holds) has the rules, and how 
 - Never skip a test, make a limit larger or switch a rule off to get a pass.
 
 ## Exceptions
-A limit can be wrong for one file. Then ask for an exception:
+The limit of 500 lines can be wrong for one file. Then ask for an exception:
 
 1. Try to split the file by its jobs first.
 2. Add one line to `tools/lint/limits.js`, with the reason. A good reason says why two files would be harder to read.
 3. Name the exception in your pull request. A person who did not write the code says yes or no.
 
-An exception is a size, not a freedom: the file cannot grow past it. When the file gets smaller, make its number smaller too. The list of old faults only gets shorter. Do not switch a rule off in a comment.
+An exception is a size, not a freedom: the file cannot grow past it. When the file gets smaller, make its number smaller too. Do not switch a rule off in a comment.
+
+A new function gets no exception: split it. `tools/lint/eslint-suppressions.json` holds the old functions that are over a limit. That list only gets shorter.
