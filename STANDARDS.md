@@ -4,7 +4,7 @@ These rules are for each person or agent who changes this code. They keep it eas
 
 A tool checks each rule with a mark. `[lint]` is `npm run lint`, `[tsc]` is `npx tsc`, and `[test]` is a test. A person checks the others in a review, and answers yes or no.
 
-Run `npm run format` before you commit. It decides spaces, quotes and line ends, so no review talks about them. Then run `npm run check`: it builds the docs, and runs `npx tsc` and `npm run lint`.
+Run `npm run format` before you commit. It decides spaces, quotes and line ends, so no review talks about them. Then run `npm run check`: it builds the docs, and checks the types and `npm run lint`.
 
 Some old code breaks these rules. Do not copy it. New code follows them, and a change leaves old code no worse.
 

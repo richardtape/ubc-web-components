@@ -36,6 +36,11 @@ export default [
     },
   },
   {
+    // A test loads a file in the page with `import('/src/x.ts' as string)`. Without the cast, tsc looks for that file.
+    files: ['tests/**/*.ts', 'content/tests/**/*.ts'],
+    rules: { '@typescript-eslint/no-unnecessary-type-assertion': ['error', { typesToIgnore: ['string'] }] },
+  },
+  {
     // The limits, for the code that goes to the browser. eslint-suppressions.json has the known faults of the last three.
     files: ['src/**/*.ts', 'content/src/**/*.ts'],
     rules: {

@@ -13,7 +13,7 @@ You need Node 24.
 
 - `npm ci` installs the tools. `npm ci --prefix tools/lint` installs the lint tools.
 - `npm run format` writes the format of the code. `npm run lint` checks the format and the rules.
-- `npm run check` runs `npm run docs`, `npx tsc` and `npm run lint`. Run it before each commit.
+- `npm run check` builds the docs, and checks the types and `npm run lint`. Run it before each commit.
 - `npm run docs` builds `dist/`, `docs/`, `GUIDE.md`, `EXTRAS.md` and `custom-elements.json`.
 - `npx tsc` checks the types.
 - `npx playwright test tests/chart.spec.ts --project=chromium` runs one file of tests in one browser.

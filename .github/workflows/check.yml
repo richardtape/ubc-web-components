@@ -24,7 +24,6 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix tools/lint
       - run: npm run check
-      - run: npx tsc -p content
       - name: The files that npm run docs makes are in the commit
         run: |
           git status --short
