@@ -101,6 +101,11 @@ type Compiler = {
   isStringLiteralLike(node: Syntax): node is Syntax & { text: string }
   isTemplateHead(node: Syntax): node is Syntax & { text: string }
   isTemplateMiddleOrTemplateTail(node: Syntax): node is Syntax & { text: string }
+  isVariableDeclaration(node: Syntax): node is Syntax & { name: { text?: string }; initializer?: Syntax }
+  isAsExpression(node: Syntax): node is Syntax & { expression: Syntax }
+  isObjectLiteralExpression(node: Syntax): node is Syntax & { properties: Syntax[] }
+  isPropertyAssignment(node: Syntax): node is Syntax & { name: { text: string }; initializer: Syntax }
+  isArrayLiteralExpression(node: Syntax): node is Syntax & { elements: Syntax[] }
 }
 const loadCompiler = () => load('typescript') as Compiler
 
@@ -146,6 +151,42 @@ export function stringsIn(path: string, withClasses: boolean): string[] {
   }
   visit(parse(path, read(path)))
   return found
+}
+
+/** Our words of an element that an app can change with its property `words`. `texts` has one text, or two when the second is for a special case. */
+export type OurWords = { about: string; words: { name: string; texts: string[] }[] }
+
+/**
+ * The words of an element, from the object `defaults` in its file or in a file that it imports. `about` is the comment above that object.
+ * An element with no such object has no words to change.
+ */
+export function wordsOf(path: string): OurWords | undefined {
+  const ts = loadCompiler()
+  const textsOf = (node: Syntax): string[] => {
+    if (ts.isStringLiteralLike(node)) return [node.text]
+    if (ts.isArrayLiteralExpression(node)) return node.elements.flatMap(textsOf)
+    throw new Error(`${path}: each of \`defaults\` is a text, or a list of texts`)
+  }
+  for (const file of filesOf(path, { withTypes: true })) {
+    const source = read(file)
+    let found: OurWords | undefined
+    const visit = (node: Syntax): void => {
+      if (ts.isVariableDeclaration(node) && node.name.text === 'defaults' && node.initializer) {
+        const object = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer
+        if (ts.isObjectLiteralExpression(object))
+          found = {
+            about: /\/\*\* (.+?) \*\/\n(?:export )?const defaults = /s.exec(source)?.[1] ?? '',
+            words: object.properties
+              .filter((each) => ts.isPropertyAssignment(each))
+              .map((each) => ({ name: each.name.text, texts: textsOf(each.initializer) })),
+          }
+      }
+      if (!found) ts.forEachChild(node, visit)
+    }
+    visit(parse(file, source))
+    if (found) return found
+  }
+  return undefined
 }
 
 const valuesIn = (css: string) =>

@@ -1,4 +1,53 @@
-// The Copy buttons, and the size of each example. The documentation is readable without this file.
+// The search at the side, old links to a part of a page, the Copy buttons, and the size of each example.
+// The documentation is readable without this file.
+
+const side = document.querySelector('.side')
+const search = side.querySelector('.find')
+const box = search.querySelector('input')
+const found = search.querySelector('[role="status"]')
+/** Each page in the list. The three pages of an element are inside its line, and stay with it. */
+const lines = [...side.querySelectorAll('nav > ul > li')]
+const wordsOf = (line) => `${line.firstElementChild.textContent} ${line.firstElementChild.dataset.find ?? ''}`.toLowerCase()
+
+function find() {
+  const words = box.value.toLowerCase().split(/\s+/).filter(Boolean)
+  for (const line of lines) line.hidden = !words.every((word) => wordsOf(line).includes(word))
+  for (const title of side.querySelectorAll('nav h2')) title.hidden = [...title.nextElementSibling.children].every((line) => line.hidden)
+  const count = lines.filter((line) => !line.hidden).length
+  found.textContent = !words.length ? '' : count ? `${count} of ${lines.length} pages` : 'No page has that word. Try a shorter one.'
+}
+/** On a phone the list is folded. Then only this page shows in it, so the word goes too. */
+function fold() {
+  side.classList.remove('is-open')
+  if (!matchMedia('(width < 56rem)').matches || !box.value) return
+  box.value = ''
+  find()
+}
+const open = () => side.classList.add('is-open')
+
+search.hidden = false
+side.classList.add('folds')
+box.addEventListener('input', () => { open(); find() })
+box.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') fold()
+  const first = lines.find((line) => !line.hidden)
+  if (event.key === 'Enter' && box.value.trim() && first) location.assign(first.firstElementChild.href)
+})
+side.addEventListener('focusin', open)
+// Not when the focus leaves: Safari gives a link no focus at a press, so the list would fold under the finger.
+document.addEventListener('pointerdown', (event) => { if (!side.contains(event.target)) fold() })
+document.querySelector('main').addEventListener('focusin', fold)
+find() // a browser can keep the word after Back
+
+/** An old link to a part that is on another page of this element now. The list at the side knows where each part is. */
+function follow() {
+  const id = decodeURIComponent(location.hash.slice(1))
+  if (!id || document.getElementById(id)) return
+  const link = [...side.querySelectorAll('.parts a[data-ids]')].find((each) => each.dataset.ids.split(' ').includes(id))
+  if (link) location.replace(`${link.href}#${id}`)
+}
+addEventListener('hashchange', follow)
+follow()
 
 for (const button of document.querySelectorAll('[data-copy]')) {
   button.hidden = false

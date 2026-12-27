@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { elementsOf, filesOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
@@ -6,6 +6,9 @@ import { elementsOf, filesOf, nameOf, namedValues, type ElementDoc, type Manifes
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
 const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements.json')) as Manifest)
+/** The page that has the reference of an element: its own page, or the third of its three pages. */
+const referenceOf = (tag: string) =>
+  existsSync(join(root, `docs/${tag}-reference.html`)) ? `docs/${tag}-reference.html` : `docs/${tag}.html`
 const valuesFor = (tag: string) =>
   elements()
     .find(({ tagName }) => tagName === tag)!
@@ -69,7 +72,7 @@ test.describe('the reference', () => {
   test('the page of an element does not say that a value of another element changes only this one', () => {
     const tags = elements().map(({ tagName }) => tagName)
     for (const tag of tags) {
-      const own = /<h3 id="own-values">[^]*?<\/table>/.exec(read(`docs/${tag}.html`))?.[0] ?? ''
+      const own = /<h3 id="own-values">[^]*?<\/table>/.exec(read(referenceOf(tag)))?.[0] ?? ''
       const others = [...own.matchAll(/<th scope="row"><code>(--[\w-]+)/g)]
         .map(([, name]) => name!)
         .filter((name) => tags.some((other) => other !== tag && name.startsWith(`--${other}-`)))
@@ -87,6 +90,33 @@ test.describe('the reference', () => {
       expect(members.find(({ name }) => name === 'words')!.type!.text, tag).toContain(type!)
       expect(read('src/types.ts')).toMatch(new RegExp(`export type \\{[^}]*\\b${type}\\b`))
     }
+  })
+
+  test('the reference names each word that an app can change, with what we say', () => {
+    const plain = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    for (const [tag, file, some] of [
+      [
+        'ubc-notes',
+        'src/notes/words.ts',
+        ['whyGone', 'The text changed. These notes stay, but they have no place now.'],
+      ],
+      ['ubc-record', 'src/record/words.ts', ['silent', 'We hear nothing. Is the microphone on?']],
+      ['ubc-upload', 'src/elements/upload.ts', ['sendingFile', 'Sending {name}, {percent}%']],
+    ] as const) {
+      const part = plain(/<h3 id="word-names">[^]*?<\/table>/.exec(read(referenceOf(tag)))?.[0] ?? '')
+      // A second opinion on the names: the lines of the object, and not the parser of scripts/manifest.ts.
+      const names = [
+        .../const defaults = \{\n([^]*?)\n\} as const/.exec(read(file))![1]!.matchAll(/^ {2}(\w+):/gm),
+      ].map((match) => match[1]!)
+      expect(names.length, tag).toBeGreaterThan(20)
+      expect(
+        [...part.matchAll(/<th scope="row"><code>(\w+)<\/code>/g)].map((match) => match[1]),
+        tag,
+      ).toEqual(names)
+      expect(part, tag).toContain(`<code>${some[0]}</code></th><td>${some[1]}</td>`)
+    }
+    // An element with no such property has no such part.
+    expect(read(referenceOf('ubc-chart'))).not.toContain('id="word-names"')
   })
 
   test('it follows each import once, on one line or on more, and knows an import of only types', () => {

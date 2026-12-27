@@ -1,5 +1,71 @@
-/* The look of the documentation. It adds a layout to theme.css, and uses its named values for everything else. */
-article { min-inline-size: 0; max-inline-size: 52rem }
+/* The look of the documentation. It adds a layout to theme.css, and uses its named values for nearly everything else. */
+
+/* The frame: the list of all pages and the search at the side, and the content beside them. */
+body { padding: 0 }
+.skip { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 2; padding: var(--ubc-space-2) var(--ubc-space-3); background: var(--ubc-color-page); font-weight: 700; translate: 0 -200% }
+.skip:focus { translate: none }
+.bench { display: grid; grid-template-columns: 18rem minmax(0, 1fr) }
+.side { position: sticky; inset-block-start: 0; align-self: start; block-size: 100vh; overflow-y: auto; padding: 1.25rem 1rem 3rem; background: var(--ubc-color-surface); font-size: 0.95rem }
+.brand { margin: 0 0 var(--ubc-space-3); font-size: 1.05rem; font-weight: 800 }
+.brand a { display: inline-flex; align-items: center; min-block-size: 1.5rem; color: inherit; text-decoration: none }
+.brand small { font-size: 0.9em; font-weight: 500 }
+.find label { font-weight: 650 }
+.find input { display: block; inline-size: 100%; min-block-size: 2.75rem; margin-block-start: var(--ubc-space-1) }
+.find [role="status"] { min-block-size: 1.5em; margin: var(--ubc-space-1) 0 0; font-size: var(--ubc-text-s) }
+.side :is(ul, li) { max-inline-size: none; margin: 0; padding: 0; list-style: none }
+.side nav a { display: flex; justify-content: space-between; align-items: center; gap: var(--ubc-space-2); min-block-size: 2.25rem; padding: 0.1rem 0.6rem; border-radius: 0.35rem; color: inherit; text-decoration: none }
+.side nav a:hover { text-decoration: underline }
+.side nav a code { flex: none; font-size: 0.75rem; font-weight: 500 }
+.side nav :is([aria-current], .here) { background: var(--ubc-color-text); color: var(--ubc-color-page) }
+.side nav h2 { margin: var(--ubc-space-3) 0.6rem 0.2rem; font-size: 0.85rem; font-weight: 700; letter-spacing: 0 }
+.side .parts { margin: 0.2rem 0 0.4rem 1rem; border-inline-start: 2px solid var(--ubc-color-control) }
+.side .parts [aria-current] { background: none; color: inherit; font-weight: 800 }
+main { min-inline-size: 0; padding: 2.25rem clamp(1rem, 4vw, 3.5rem) var(--ubc-space-6) }
+article { min-inline-size: 0; max-inline-size: 72rem }
+h1 { max-inline-size: none; font-size: 2.25rem }
+h1 code { font-size: 0.5em; font-weight: 500; letter-spacing: 0; white-space: nowrap }
+
+/* The list “On this page”: above the words, or beside them when the window is wide. */
+.contents { margin-block-end: var(--ubc-space-4); padding: var(--ubc-space-3); border: 1px solid var(--ubc-color-line); border-radius: var(--ubc-radius); font-size: 0.95rem }
+.contents h2 { margin: 0 0 var(--ubc-space-1); font-size: 0.85rem; letter-spacing: 0 }
+.contents :is(ul, li) { max-inline-size: none; margin: 0; padding: 0; list-style: none }
+.contents > ul { columns: 14rem 3; column-gap: var(--ubc-space-4) }
+.contents ul ul { display: none }
+.contents a { display: inline-flex; align-items: center; min-block-size: 2.25rem }
+@media (width >= 82rem) {
+  main:has(> .contents) { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 0 var(--ubc-space-5); align-items: start }
+  .contents { grid-column: 2; grid-row: 1; position: sticky; inset-block-start: var(--ubc-space-3); max-block-size: calc(100vh - 2 * var(--ubc-space-3)); overflow-y: auto; margin: 0; padding: 0 0 0 var(--ubc-space-3); border: 0; border-inline-start: 1px solid var(--ubc-color-line); border-radius: 0 }
+  .contents > ul { columns: auto }
+  .contents ul ul { display: block; padding-inline-start: var(--ubc-space-3); font-size: 0.9em }
+  .contents a { min-block-size: 1.75rem; color: inherit; text-decoration: none }
+  .contents a:hover { text-decoration: underline }
+  .contents ul ul a { font-weight: 400 }
+  .contents > ul > li > a { font-weight: 650 }
+}
+
+/* On a phone the list is above the content. docs.js folds it, and the search opens it. Without the script, all of it shows. */
+@media (width < 56rem) {
+  .bench { display: block }
+  .side { position: static; block-size: auto; padding-block-end: var(--ubc-space-3) }
+  .side.is-open { max-block-size: 70vh }
+  .side nav a { min-block-size: 2.75rem }
+  .side.folds:not(.is-open) nav > :is(h2, ul:not(.first)) > :not(:has([aria-current], .here)), .side.folds:not(.is-open) nav > h2 { display: none }
+  main { padding-block-start: var(--ubc-space-4) }
+}
+
+/* The overview of an element: an example beside its code, and two short lists beside each other. */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-block: var(--ubc-space-4) 0; border: 1px solid var(--ubc-color-line); border-radius: var(--ubc-radius); overflow: hidden }
+.pair .live { align-self: center; border: 0; border-radius: 0 }
+.pair .live.phone { justify-self: center; inline-size: 100% }
+.pair .code { display: flex; flex-direction: column; margin: 0; background: var(--docs-code-page); color: var(--docs-code-text) }
+.pair .code figcaption { padding-inline: var(--ubc-space-3) }
+.pair .code .quiet { border-color: currentColor; background: none; color: inherit }
+.pair .code pre { flex: 1; margin: 0; border-radius: 0 }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--ubc-space-5) }
+.columns { columns: 16rem 2; max-inline-size: none }
+@media (width < 56rem) {
+  .pair, .two { grid-template-columns: minmax(0, 1fr) }
+}
 .lead { max-inline-size: 34em; margin-block-end: var(--ubc-space-4); font-size: var(--ubc-text-l); line-height: 1.4; text-wrap: pretty }
 article > h2 { margin-block-start: var(--ubc-space-6); scroll-margin-block-start: var(--ubc-space-3) }
 article > .lead + h2 { margin-block-start: var(--ubc-space-5) }
@@ -35,5 +101,8 @@ summary::-webkit-details-marker { display: none }
 .code { max-inline-size: none; margin: 0 0 var(--ubc-space-3) }
 figcaption { margin: 0; color: inherit; font-size: inherit; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ubc-space-3); min-block-size: 3.5rem; font-weight: 650 }
 figcaption [role="status"] { margin-inline-start: auto; font-weight: 400 }
-pre { max-inline-size: none; border: 0; font-family: monospace; margin: 0 0 var(--ubc-space-3); padding: var(--ubc-space-3); border-radius: var(--ubc-radius); background: var(--ubc-color-surface); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2 }
+/* Code is light on dark, in light and in dark. */
+:root { --docs-code-page: #0d1b2e; --docs-code-text: #e8eef7 }
+pre { max-inline-size: none; border: 0; font-family: monospace; margin: 0 0 var(--ubc-space-3); padding: var(--ubc-space-3); border-radius: var(--ubc-radius); background: var(--docs-code-page); color: var(--docs-code-text); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2 }
+pre code { color: inherit }
 pre code { display: inline; font-size: 0.875rem }

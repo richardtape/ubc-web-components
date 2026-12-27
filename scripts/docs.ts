@@ -7,6 +7,10 @@
 //   <!-- values shared -->                                     the named values of one layer
 //   <!-- values --ubc-join- -->                                the named values that begin with these words, when there are any
 //   <!-- elements -->                                          the list of the elements
+//   <!-- pair upload/stored.html wide | Stored files | <form | </form> -->  an example that runs, beside its lines from one text to another
+//   <!-- find files homework -->                               more words that the search at the side finds this page by
+//   <!-- build -->                                             in the page of an element: the overview ends here, and “Build with it” starts.
+//                                                              The build then makes three pages. scripts/docs/parts.ts has the headings.
 // pages/GUIDE.md is the guide for AI agents, and pages/EXTRAS.md is the one for the extras. They take only `part`, and EXTRAS.md takes
 // <!-- extras -->, the list of them. Change them there, and not in the files that this makes.
 // The page of an element also gets its other examples, its documentation comment and its reference.
@@ -14,7 +18,18 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
-import { elementsOf, makeManifest, nameOf, namedValues, type ElementDoc, type Entry, type Value } from './manifest.ts'
+import { frame, type Entry, type Group, type Menu } from './docs/frame.ts'
+import { buildHeadings, buildMark, faultOfBuild, headingsOf, idsOf, partsOf as threePagesOf } from './docs/parts.ts'
+import {
+  elementsOf,
+  makeManifest,
+  nameOf,
+  namedValues,
+  wordsOf,
+  type ElementDoc,
+  type Entry as Named,
+  type Value,
+} from './manifest.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
@@ -88,7 +103,7 @@ ${rows.map(([first, ...cells]) => `<tr><th scope="row">${first}</th>${cells.map(
 `
 const code = (text: string) => `<code>${escape(text)}</code>`
 
-const valueTable = (labelledBy: string, values: Entry[]) =>
+const valueTable = (labelledBy: string, values: Named[]) =>
   table(
     labelledBy,
     ['Name', 'What it sets', 'Without a change'],
@@ -109,15 +124,30 @@ function fileOf(path: string): string {
   return existsSync(join(root, source)) ? source : `content/examples/${path}`
 }
 
-/** The code of one file, with a button that copies all of it. */
-function codeOf(path: string): string {
+/** A piece of code with the name of its file, and a button that copies it. */
+function codeFigure(name: string, text: string): string {
   const id = `code-${++count}`
-  const name = path.split('/').at(-1)!
   return `<figure class="code">
 <figcaption><span>${name}</span> <button type="button" class="quiet" data-copy="${id}" aria-label="Copy ${name}" hidden>Copy</button></figcaption>
-<pre><code id="${id}">${escape(read(fileOf(path)).trimEnd())}</code></pre>
+<pre><code id="${id}">${escape(text.trimEnd())}</code></pre>
 </figure>
 `
+}
+
+/** The code of one file, with a button that copies all of it. */
+const codeOf = (path: string) => codeFigure(path.split('/').at(-1)!, read(fileOf(path)))
+
+/** The lines of a file from the first that has one text to the next that has another, with the spaces of the first line taken off each. */
+function someOf(path: string, from: string, to: string): string {
+  const lines = read(fileOf(path)).split('\n')
+  const start = lines.findIndex((line) => line.includes(from))
+  const end = lines.findIndex((line, at) => at >= start && line.includes(to))
+  if (start < 0 || end < 0) throw new Error(`examples/${path} has no lines from "${from}" to "${to}"`)
+  const spaces = /^ */.exec(lines[start]!)![0].length
+  return lines
+    .slice(start, end + 1)
+    .map((line) => line.slice(Math.min(spaces, /^ */.exec(line)![0].length)))
+    .join('\n')
 }
 
 /** Some lines of a file, with no spaces before them. `rest` is what a `part` comment says: the file, and the first and the last text of each part. */
@@ -154,6 +184,22 @@ ${isOpen ? codes : `<details>\n<summary>Show the code</summary>\n${codes}</detai
 `
 }
 
+/** An example beside its code, for the overview of an element. The code is the part of the page from one text to another: the whole page is in “Build with it”. */
+const pair = (path: string, shape: string, words: string, from: string, to: string) => `<div class="pair">
+<div class="live ${shape}"><iframe src="examples/${path}" title="Example: ${escape(words)}" loading="lazy"></iframe></div>
+${codeFigure(path.split('/').at(-1)!, someOf(path, from, to))}</div>
+<p class="alone"><a href="examples/${path}">Open this example alone</a></p>
+`
+
+/** The end of an overview: where the other two pages of the element are, and what “Build with it” has. */
+const otherPages = (tag: string) => `<h2 id="pages">The other pages</h2>
+<p><a href="${tag}-build.html">Build with it</a> has these parts:</p>
+<ul class="columns">
+${buildHeadings.map(({ id, title }) => `<li><a href="${tag}-build.html#${id}">${title}</a></li>`).join('\n')}
+</ul>
+<p><a href="${tag}-reference.html">Reference</a> lists each setting, event, slot, part and named value.</p>
+`
+
 /** The parts of the reference of an element. A part with nothing in it is left out. */
 function reference(element: ElementDoc): string {
   const part = (
@@ -161,13 +207,13 @@ function reference(element: ElementDoc): string {
     title: string,
     words: string,
     head: string[],
-    entries: Entry[],
-    row: (entry: Entry) => string[],
+    entries: Named[],
+    row: (entry: Named) => string[],
   ) =>
     entries.length
       ? `<h3 id="${id}">${title}</h3>\n${words && `<p>${words}</p>\n`}${table(id, head, entries.map(row))}`
       : ''
-  const type = (entry: Entry) => code(entry.type?.text.replace(/\s*\|\s*/g, ' | ') ?? '')
+  const type = (entry: Named) => code(entry.type?.text.replace(/\s*\|\s*/g, ' | ') ?? '')
   const properties = element.members.filter(({ kind, attribute }) => kind === 'field' && attribute === undefined)
   const methods = element.members.filter(({ kind }) => kind === 'method')
   const hasSwitch = element.attributes.some((entry) => entry.type?.text === 'boolean')
@@ -210,14 +256,29 @@ ${part(
   (entry) => [code(entry.name), type(entry), inline(entry.description!)],
 )}
 ${part('slots', 'Slots', '', ['Slot', 'What goes in it'], element.slots, (entry) => [entry.name ? code(entry.name) : 'No name', inline(entry.description!)])}
-`
+${wordNames(element)}`
+}
+
+/** The names that the property `words` of an element takes, with what we say for each. */
+function wordNames(element: ElementDoc): string {
+  if (!element.members.some(({ name }) => name === 'words')) return ''
+  const ours = wordsOf(`src/elements/${nameOf(element.tagName)}.ts`)
+  if (!ours) throw new Error(`${element.tagName} has \`words\`, and no object \`defaults\` with our words`)
+  return `<h3 id="word-names">Words</h3>
+<p>Set <code>words</code> in a script, with only the names that you change. These are the names, and what we say.</p>
+<p>${inline(ours.about)}</p>
+${table(
+  'word-names',
+  ['Name', 'Our words'],
+  ours.words.map(({ name, texts }) => [code(name), texts.map(escape).join('<br>')]),
+)}`
 }
 
 function look(element: ElementDoc, values: Value[], elements: ElementDoc[]): string {
   // A value of another element that this one uses too changes both, so it is a shared value here.
   const isOfAnother = (name: string) =>
     elements.some(({ tagName }) => tagName !== element.tagName && name.startsWith(`--${tagName}-`))
-  const layer = ({ name }: Entry) => {
+  const layer = ({ name }: Named) => {
     const { layer } = values.find((value) => value.name === name)!
     return layer === 'element' && isOfAnother(name) ? 'shared' : layer
   }
@@ -225,7 +286,7 @@ function look(element: ElementDoc, values: Value[], elements: ElementDoc[]): str
   const shared = element.cssProperties.filter((entry) => layer(entry) === 'shared')
   const given = element.cssProperties.filter((entry) => layer(entry) === 'given')
   const base = element.cssProperties.filter((entry) => layer(entry) === 'base')
-  const heads = (id: string, title: string, words: string, entries: Entry[]) =>
+  const heads = (id: string, title: string, words: string, entries: Named[]) =>
     entries.length ? `<h3 id="${id}">${title}</h3>\n<p>${words}</p>\n${valueTable(id, entries)}` : ''
   return `<h2 id="look">Change its look</h2>
 <p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
@@ -249,53 +310,66 @@ ${table(
 `
 }
 
-const page = (file: string, title: string, content: string, elements: ElementDoc[]) => {
-  const link = (to: string, words: string) => `<li><a href="${to}">${words}</a></li>`
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}${file === 'index.html' ? '' : ', UBC Web Components'}</title>
-  <link rel="stylesheet" href="../dist/theme.css">
-  <link rel="stylesheet" href="docs.css">
-  <script type="module" src="../dist/ubc.js"></script>
-  <script type="module" src="docs.js"></script>
-</head>
-<body>
-<ubc-app layout="side" name="UBC Web Components">
-<div slot="nav">
-<h2>Guides</h2>
-<ul>
-${link('index.html', 'Start')}
-${link('app.html', 'A whole app')}
-${link('chat.html', 'Conversations')}
-${link('safe-text.html', 'Safe text')}
-${link('join.html', 'Join code')}
-${link('steps.html', 'Steps')}
-${link('question-server.html', 'A quiz and its server')}
-${link('look.html', 'The look')}
-${link('times.html', 'Times to book')}
-${link('themes.html', 'Your own colours')}
-${link('accessibility.html', 'Accessibility')}
-${link('formula.html', 'Maths and chemical equations')}
-${link('molecule.html', 'Molecules')}
-${link('diagrams.html', 'Diagrams')}
-</ul>
-</div>
-<div slot="nav">
-<h2>Elements</h2>
-<ul>
-${elements.map(({ tagName }) => link(`${tagName}.html`, tagName)).join('\n')}
-</ul>
-</div>
-<article>
-${content.trim()}
-</article>
-</ubc-app>
-</body>
-</html>
-`
+/** The pages that are no element, by their group in the list at the side. Add the page of a new guide or pattern here. */
+const guides: Group[] = [
+  {
+    title: 'Guides',
+    entries: [
+      { file: 'app.html', name: 'A whole app' },
+      { file: 'chat.html', name: 'Conversations' },
+      { file: 'safe-text.html', name: 'Safe text' },
+      { file: 'question-server.html', name: 'A quiz and its server' },
+      { file: 'look.html', name: 'The look' },
+      { file: 'themes.html', name: 'Your own colours' },
+    ],
+  },
+  {
+    title: 'Patterns',
+    entries: [
+      { file: 'join.html', name: 'Join code' },
+      { file: 'times.html', name: 'Times to book' },
+      { file: 'steps.html', name: 'Steps' },
+    ],
+  },
+  {
+    title: 'Second package',
+    entries: [
+      { file: 'formula.html', name: 'Maths and chemical equations' },
+      { file: 'molecule.html', name: 'Molecules' },
+      { file: 'diagrams.html', name: 'Diagrams' },
+    ],
+  },
+]
+const first: Entry[] = [
+  { file: 'index.html', name: 'Start here' },
+  { file: 'accessibility.html', name: 'Accessibility' },
+]
+
+const h1Of = (words: string) => /<h1>(.*?)<\/h1>/.exec(words)![1]!
+/** The name of an element in words: its h1 without the tag. The page of a new extra can have only the tag. */
+const nameIn = (h1: string) => h1.replace(/\s*<code>.*?<\/code>/, '')
+/** More words to find a page by, such as "homework" for the upload: <!-- find files homework --> in its source. */
+const findOf = (file: string) => /^<!-- find (.+?) -->$/m.exec(read(`pages/${file}`))?.[1]
+
+/** The list at the side of each page. An element is in the core, or its script loads when a page uses it. */
+function menuOf(elements: ElementDoc[]): Menu {
+  const entryOf = ({ tagName }: ElementDoc): Entry => {
+    const name = nameIn(h1Of(read(`pages/${tagName}.html`)))
+    return { file: `${tagName}.html`, name, ...(name !== tagName && { tag: tagName }) }
+  }
+  const [guide, ...others] = guides
+  const groups = [
+    guide!,
+    { title: 'Core', entries: elements.filter(({ tagName }) => !(tagName in extras)).map(entryOf) },
+    { title: 'Loaded when used', entries: elements.filter(({ tagName }) => tagName in extras).map(entryOf) },
+    ...others,
+  ]
+  const withWords = (entry: Entry): Entry => ({ ...entry, find: findOf(entry.file) })
+  return {
+    first: first.map(withWords),
+    groups: groups.map(({ title, entries }) => ({ title, entries: entries.map(withWords) })),
+    version: (JSON.parse(read('package.json')) as { version: string }).version,
+  }
 }
 
 /** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. An extra is never here: the extras are last. */
@@ -385,50 +459,96 @@ export async function build(): Promise<Map<string, string | Buffer>> {
         .replace(/^<!-- extras -->$/m, tags ? `This version has ${tags}.` : 'This version has no extras.'),
     )
 
+  const menu = menuOf(elements)
+  const inMenu = [...menu.first, ...menu.groups.flatMap(({ entries }) => entries)].map(({ file }) => file)
   for (const source of globSync('pages/*.html', { cwd: root }).sort()) {
     const file = source.split('/').at(-1)!
+    if (!inMenu.includes(file)) throw new Error(`${source}: add this page to \`guides\` in scripts/docs.ts`)
     const words = read(source)
     const element = elements.find(({ tagName }) => file === `${tagName}.html`)
-    count = 0
-    let shown = 0
-    const seen = new Set<string>()
-    const fill = (text: string) =>
-      text.replace(/^<!-- (\w+) ?(.*?) -->$/gm, (_, what: string, rest: string) => {
-        const [where = '', title = ''] = rest.split(' | ')
-        const [path = '', shape = 'wide'] = where.split(' ')
-        if (what === 'live') {
-          seen.add(path)
-          return live(path, shape, title, shown++ === 0 && element !== undefined)
-        }
-        if (what === 'code') return codeOf(path)
-        if (what === 'part') return `<pre><code>${escape(linesOf(rest))}</code></pre>`
-        if (what === 'values') {
-          const some = values.filter(
-            ({ layer, name }) => layer === path || (path.startsWith('--') && name.startsWith(path)),
-          )
-          return some.length ? valueTable(path.startsWith('--') ? 'look' : path, some) : ''
-        }
-        if (what === 'elements')
-          return `<dl class="elements">\n${elements
-            .map(
-              ({ tagName }) =>
-                `<div><dt><a href="${tagName}.html">${tagName}</a></dt><dd>${leadOf(tagName)}</dd></div>`,
+    /** Puts the examples, the code and the tables in their places. Each page counts its own examples and pieces of code. */
+    const filler = () => {
+      count = 0
+      let shown = 0
+      const seen: string[] = []
+      const fill = (text: string) =>
+        text.replace(/^<!-- (\w+) ?(.*?) -->$/gm, (_, what: string, rest: string) => {
+          const [where = '', title = '', from = '', to = ''] = rest.split(' | ')
+          const [path = '', shape = 'wide'] = where.split(' ')
+          if (what === 'find') return ''
+          if (what === 'live' || what === 'pair') seen.push(path)
+          if (what === 'live') return live(path, shape, title, shown++ === 0 && element !== undefined)
+          if (what === 'pair') return pair(path, shape, title, from, to)
+          if (what === 'code') return codeOf(path)
+          if (what === 'part') return `<pre><code>${escape(linesOf(rest))}</code></pre>`
+          if (what === 'values') {
+            const some = values.filter(
+              ({ layer, name }) => layer === path || (path.startsWith('--') && name.startsWith(path)),
             )
-            .join('\n')}\n</dl>`
-        throw new Error(`${source}: there is no <!-- ${what} -->`)
-      })
+            return some.length ? valueTable(path.startsWith('--') ? 'look' : path, some) : ''
+          }
+          if (what === 'elements')
+            return `<dl class="elements">\n${elements
+              .map(
+                ({ tagName }) =>
+                  `<div><dt><a href="${tagName}.html">${tagName}</a></dt><dd>${leadOf(tagName)}</dd></div>`,
+              )
+              .join('\n')}\n</dl>`
+          throw new Error(`${source}: there is no <!-- ${what} -->`)
+        })
+      return { fill, seen }
+    }
+    const titleOf = (path: string) => /<title>(.*?)<\/title>/.exec(read(`examples/${path}`))![1]!
+    const isStage = (path: string) => read(`examples/${path}`).includes('<ubc-stage')
+    /** The examples of an element that its page does not put in a place. */
+    const othersOf = (seen: string[]) =>
+      examples.filter(
+        (path) => path.startsWith(`${nameOf(element!.tagName)}/`) && path.endsWith('.html') && !seen.includes(path),
+      )
+    const title = h1Of(words).replace(/<[^>]+>/g, '')
+
+    if (element && buildMark.test(words)) {
+      const { tagName } = element
+      const name = nameIn(h1Of(words))
+      const [top = '', rest = ''] = words.split(buildMark)
+      const h1 = (what: string) => `<h1>${name}: ${what} <code>${tagName}</code></h1>`
+      const overview = filler()
+      const build = filler()
+      const made = {
+        overview: `${overview.fill(top)}\n${otherPages(tagName)}`,
+        build: `${h1('build with it')}\n${build.fill(rest)}`,
+        reference: `${h1('reference')}\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values, elements)}`,
+      }
+      const fault = faultOfBuild(made.build)
+      if (fault) throw new Error(`${source}: ${fault}`)
+      const lost = othersOf([...overview.seen, ...build.seen])
+      if (lost.length)
+        throw new Error(`${source}: put each example in its place with <!-- live -->: ${lost.join(', ')}`)
+      const parts = threePagesOf(tagName).map((part) => ({ ...part, ids: idsOf(made[part.kind]) }))
+      for (const { kind, file: partFile, name: partName } of parts)
+        files.set(
+          `docs/${partFile}`,
+          frame({
+            file: partFile,
+            title: kind === 'overview' ? `${name} (${tagName})` : `${name}: ${partName.toLowerCase()} (${tagName})`,
+            content: made[kind],
+            menu,
+            family: { overview: file, parts },
+            ...(kind !== 'overview' && { contents: headingsOf(made[kind]) }),
+          }),
+        )
+      continue
+    }
+
+    const { fill, seen } = filler()
     let content = fill(words)
     if (element) {
-      const name = nameOf(element.tagName)
-      const others = examples.filter((path) => path.startsWith(`${name}/`) && path.endsWith('.html') && !seen.has(path))
-      const titleOf = (path: string) => /<title>(.*?)<\/title>/.exec(read(`examples/${path}`))![1]!
-      const isStage = (path: string) => read(`examples/${path}`).includes('<ubc-stage')
+      const others = othersOf(seen)
       if (others.length)
         content += `\n<h2>More examples</h2>\n${others.map((path) => live(path, isStage(path) ? 'stage' : 'wide', titleOf(path), false)).join('')}`
       content += `\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values, elements)}`
     }
-    const title = /<h1>(.*?)<\/h1>/.exec(words)![1]!
-    files.set(`docs/${file}`, page(file, title, content, elements))
+    files.set(`docs/${file}`, frame({ file, title, content, menu }))
   }
   for (const { tagName } of elements)
     if (!files.has(`docs/${tagName}.html`)) throw new Error(`Write pages/${tagName}.html`)

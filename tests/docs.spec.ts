@@ -31,6 +31,9 @@ const plain = (html: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
 const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements.json')) as Manifest)
+/** The page that has the reference of an element: its own page, or the third of its three pages. */
+const referenceOf = (tag: string) =>
+  existsSync(join(root, `docs/${tag}-reference.html`)) ? `docs/${tag}-reference.html` : `docs/${tag}.html`
 /** SKILL.md and GUIDE.md are about the core. EXTRAS.md is about the extras. */
 const coreElements = () => elements().filter(({ tagName }) => !(tagName in extras))
 /** The sections of GUIDE.md, by the name of their element. */
@@ -152,9 +155,9 @@ test.describe('the files', () => {
     )
   })
 
-  test('each public thing has a description, and is in the page of its element', () => {
+  test('each public thing has a description, and is in the reference of its element', () => {
     for (const each of elements()) {
-      const page = plain(read(`docs/${each.tagName}.html`))
+      const page = plain(read(referenceOf(each.tagName)))
       expect(each.description, each.tagName).toMatch(/\w/)
       for (const kind of ['attributes', 'members', 'events', 'slots', 'cssParts', 'cssProperties'] as const)
         for (const { name, description } of each[kind]) {
@@ -317,7 +320,13 @@ test.describe('the files', () => {
   test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
     const text = read('docs/index.html').split('<article>')[1]!
     const others = pages.map((path) => path.replace('docs/', '')).filter((path) => path !== 'index.html')
-    expect(others.filter((path) => !text.includes(`href="${path}`))).toEqual([])
+    // The overview of an element links to its two other pages, in its own text too.
+    const isPart = (path: string) => /-(?:build|reference)\.html$/.test(path)
+    expect(others.filter((path) => !isPart(path) && !text.includes(`href="${path}`))).toEqual([])
+    for (const path of others.filter(isPart)) {
+      const overview = read(`docs/${path.replace(/-(?:build|reference)(?=\.html$)/, '')}`).split('<article>')[1]!
+      expect(overview, path).toContain(`href="${path}"`)
+    }
   })
 
   test('the package holds SKILL.md, GUIDE.md, EXTRAS.md and what README.md points to, and nothing that is for us', () => {

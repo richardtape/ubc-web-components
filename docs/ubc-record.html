@@ -3,62 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ubc-record, UBC Web Components</title>
+  <title>Spoken answer ubc-record, UBC Web Components</title>
   <link rel="stylesheet" href="../dist/theme.css">
   <link rel="stylesheet" href="docs.css">
   <script type="module" src="../dist/ubc.js"></script>
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app layout="side" name="UBC Web Components">
-<div slot="nav">
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find">Find</label>
+<input id="find" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="found" role="status"></p>
+</div>
+<nav aria-label="Pages">
+<ul class="first">
+<li><a href="index.html">Start here</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+</ul>
 <h2>Guides</h2>
 <ul>
-<li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
 <li><a href="chat.html">Conversations</a></li>
 <li><a href="safe-text.html">Safe text</a></li>
-<li><a href="join.html">Join code</a></li>
-<li><a href="steps.html">Steps</a></li>
 <li><a href="question-server.html">A quiz and its server</a></li>
 <li><a href="look.html">The look</a></li>
-<li><a href="times.html">Times to book</a></li>
 <li><a href="themes.html">Your own colours</a></li>
-<li><a href="accessibility.html">Accessibility</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio" aria-current="page">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking">Times to book</a></li>
+<li><a href="steps.html">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
 <li><a href="formula.html">Maths and chemical equations</a></li>
 <li><a href="molecule.html">Molecules</a></li>
 <li><a href="diagrams.html">Diagrams</a></li>
 </ul>
-</div>
-<div slot="nav">
-<h2>Elements</h2>
-<ul>
-<li><a href="ubc-app.html">ubc-app</a></li>
-<li><a href="ubc-stage.html">ubc-stage</a></li>
-<li><a href="ubc-chart.html">ubc-chart</a></li>
-<li><a href="ubc-cards.html">ubc-cards</a></li>
-<li><a href="ubc-table.html">ubc-table</a></li>
-<li><a href="ubc-message.html">ubc-message</a></li>
-<li><a href="ubc-choice.html">ubc-choice</a></li>
-<li><a href="ubc-writing.html">ubc-writing</a></li>
-<li><a href="ubc-chat.html">ubc-chat</a></li>
-<li><a href="ubc-cite.html">ubc-cite</a></li>
-<li><a href="ubc-menu.html">ubc-menu</a></li>
-<li><a href="ubc-notes.html">ubc-notes</a></li>
-<li><a href="ubc-pick.html">ubc-pick</a></li>
-<li><a href="ubc-plot.html">ubc-plot</a></li>
-<li><a href="ubc-prose.html">ubc-prose</a></li>
-<li><a href="ubc-question.html">ubc-question</a></li>
-<li><a href="ubc-record.html">ubc-record</a></li>
-<li><a href="ubc-sources.html">ubc-sources</a></li>
-<li><a href="ubc-speak.html">ubc-speak</a></li>
-<li><a href="ubc-timer.html">ubc-timer</a></li>
-<li><a href="ubc-turn.html">ubc-turn</a></li>
-<li><a href="ubc-upload.html">ubc-upload</a></li>
-</ul>
-</div>
+</nav>
+</header>
+<main id="content">
 <article>
-<h1>ubc-record</h1>
+<h1>Spoken answer <code>ubc-record</code></h1>
+
 <p class="lead">A spoken answer: a student records, listens, records again, and sends it with your form. Use it for a language class, an oral answer or a spoken reflection.</p>
 <p>The recording goes into an ordinary file field. So your form posts it as a file that a person chose, and without the script a person can still choose one.</p>
 <h2 id="not">When not to use it</h2>
@@ -712,6 +732,71 @@ if (process.argv[1] === import.meta.filename) {
 </tbody>
 </table></ubc-table>
 
+<h3 id="word-names">Words</h3>
+<p>Set <code>words</code> in a script, with only the names that you change. These are the names, and what we say.</p>
+<p>Our words. <code>{time}</code> is a length, such as &quot;1 minute&quot;, <code>{number}</code> is a number, and <code>{button}</code> is what the button there says. A name with <code>Help</code> says what to do.</p>
+<ubc-table><table aria-labelledby="word-names">
+<thead><tr><th scope="col">Name</th><th scope="col">Our words</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>record</code></th><td>Record</td></tr>
+<tr><th scope="row"><code>stop</code></th><td>Stop</td></tr>
+<tr><th scope="row"><code>again</code></th><td>Record again</td></tr>
+<tr><th scope="row"><code>listen</code></th><td>Listen</td></tr>
+<tr><th scope="row"><code>pause</code></th><td>Pause</td></tr>
+<tr><th scope="row"><code>retry</code></th><td>Try again</td></tr>
+<tr><th scope="row"><code>limit</code></th><td>Up to {time}</td></tr>
+<tr><th scope="row"><code>none</code></th><td>Nothing recorded yet</td></tr>
+<tr><th scope="row"><code>recording</code></th><td>Recording</td></tr>
+<tr><th scope="row"><code>start</code></th><td>Speak now, for up to {time}. Nothing is sent yet.</td></tr>
+<tr><th scope="row"><code>left</code></th><td>{time} left.</td></tr>
+<tr><th scope="row"><code>silent</code></th><td>We hear nothing. Is the microphone on?</td></tr>
+<tr><th scope="row"><code>back</code></th><td>We hear you now.</td></tr>
+<tr><th scope="row"><code>stopped</code></th><td>Recorded: {time}. Nothing is sent yet.</td></tr>
+<tr><th scope="row"><code>full</code></th><td>It stopped at {time}, the longest that you can record. Nothing is sent yet.</td></tr>
+<tr><th scope="row"><code>lost</code></th><td>The recording stopped, because the microphone went away or the page was hidden. We kept {time}. Nothing is sent yet.</td></tr>
+<tr><th scope="row"><code>short</code></th><td>That was too short. Speak for at least 1 second.</td></tr>
+<tr><th scope="row"><code>kept</code></th><td>Your last recording is still here.</td></tr>
+<tr><th scope="row"><code>noSound</code></th><td>This browser cannot play your recording. You can still send it.</td></tr>
+<tr><th scope="row"><code>missing</code></th><td>Record your answer first.</td></tr>
+<tr><th scope="row"><code>missingFile</code></th><td>Choose a recording first.</td></tr>
+<tr><th scope="row"><code>noTakes</code></th><td>No takes yet. Record up to {number}, and send the best one.</td></tr>
+<tr><th scope="row"><code>takes</code></th><td>Your takes. Choose the one to send.</td></tr>
+<tr><th scope="row"><code>take</code></th><td>Take {number}</td></tr>
+<tr><th scope="row"><code>listenTake</code></th><td>Listen to take {number}</td></tr>
+<tr><th scope="row"><code>pauseTake</code></th><td>Pause take {number}</td></tr>
+<tr><th scope="row"><code>another</code></th><td>Record another</td></tr>
+<tr><th scope="row"><code>most</code></th><td>You can keep {number} at most. Remove one to record another.</td></tr>
+<tr><th scope="row"><code>removeTake</code></th><td>Remove take {number}</td></tr>
+<tr><th scope="row"><code>removed</code></th><td>Take {number} is removed.</td></tr>
+<tr><th scope="row"><code>chosen</code></th><td>Take {number} is chosen now.</td></tr>
+<tr><th scope="row"><code>putBack</code></th><td>Put it back</td></tr>
+<tr><th scope="row"><code>isBack</code></th><td>Take {number} is back.</td></tr>
+<tr><th scope="row"><code>of</code></th><td>of {time}</td></tr>
+<tr><th scope="row"><code>recordHelp</code></th><td>Press to record. Nothing is sent until you say so.</td></tr>
+<tr><th scope="row"><code>stopHelp</code></th><td>Press to stop</td></tr>
+<tr><th scope="row"><code>chooseFile</code></th><td>Choose a file</td></tr>
+<tr><th scope="row"><code>anotherFile</code></th><td>Choose another file</td></tr>
+<tr><th scope="row"><code>noFile</code></th><td>No file chosen yet.</td></tr>
+<tr><th scope="row"><code>notSent</code></th><td>Not sent yet</td></tr>
+<tr><th scope="row"><code>remove</code></th><td>Remove</td></tr>
+<tr><th scope="row"><code>heardTitle</code></th><td>What we heard</td></tr>
+<tr><th scope="row"><code>computer</code></th><td>A computer wrote this, and it can be wrong.</td></tr>
+<tr><th scope="row"><code>unsure</code></th><td>It is not sure of the underlined words.</td></tr>
+<tr><th scope="row"><code>refused</code></th><td>The microphone is off for this page.</td></tr>
+<tr><th scope="row"><code>refusedHelp</code></th><td>Allow it in the settings of your browser, then press {button}.</td></tr>
+<tr><th scope="row"><code>noMicrophone</code></th><td>We found no microphone.</td></tr>
+<tr><th scope="row"><code>noMicrophoneHelp</code></th><td>Connect one, then press {button}.</td></tr>
+<tr><th scope="row"><code>busy</code></th><td>Another app uses the microphone.</td></tr>
+<tr><th scope="row"><code>busyHelp</code></th><td>Close that app, then press {button}.</td></tr>
+<tr><th scope="row"><code>cannot</code></th><td>This browser cannot record.</td></tr>
+<tr><th scope="row"><code>cannotHelp</code></th><td>Try another browser.</td></tr>
+<tr><th scope="row"><code>insecure</code></th><td>This page cannot use the microphone, because its address does not begin with https.</td></tr>
+<tr><th scope="row"><code>insecureHelp</code></th><td>Tell the person who runs this page.</td></tr>
+<tr><th scope="row"><code>frame</code></th><td>The microphone is off for this part of the page.</td></tr>
+<tr><th scope="row"><code>frameHelp</code></th><td>Allow it in the settings of your browser, then press {button}. If it stays off, open this page in its own tab.</td></tr>
+<tr><th scope="row"><code>file</code></th><td>Or record with another app or your phone, and choose the file below.</td></tr>
+</tbody>
+</table></ubc-table>
 
 <h2 id="look">Change its look</h2>
 <p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
@@ -737,6 +822,7 @@ if (process.argv[1] === import.meta.filename) {
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
 <p><code>--ubc-color-warn</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-2</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
 </article>
-</ubc-app>
+</main>
+</div>
 </body>
 </html>
