@@ -297,6 +297,7 @@ test('Escape drops nothing, and only the drop button drops', async ({ page }) =>
 
   // The service can be slow, and the person must not wait for ever.
   await listening(page)
+  await expect(page.locator('ubc-speak .time')).toHaveText('0:01') // with no sound yet, it says so and stops by itself
   await button(page, 'Stop, and use the words').click()
   await button(page, 'Drop it').click()
   await expect(speak(page)).toBeFocused()
