@@ -143,8 +143,13 @@ ${part('slots', 'Slots', '', ['Slot', 'What goes in it'], element.slots, (entry)
 `
 }
 
-function look(element: ElementDoc, values: Value[]): string {
-  const layer = ({ name }: Entry) => values.find((value) => value.name === name)!.layer
+function look(element: ElementDoc, values: Value[], elements: ElementDoc[]): string {
+  // A value of another element that this one uses too changes both, so it is a shared value here.
+  const isOfAnother = (name: string) => elements.some(({ tagName }) => tagName !== element.tagName && name.startsWith(`--${tagName}-`))
+  const layer = ({ name }: Entry) => {
+    const { layer } = values.find((value) => value.name === name)!
+    return layer === 'element' && isOfAnother(name) ? 'shared' : layer
+  }
   const own = element.cssProperties.filter((entry) => layer(entry) === 'element')
   const shared = element.cssProperties.filter((entry) => layer(entry) === 'shared')
   const given = element.cssProperties.filter((entry) => layer(entry) === 'given')
@@ -299,7 +304,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
       const titleOf = (path: string) => /<title>(.*?)<\/title>/.exec(read(`examples/${path}`))![1]!
       const isStage = (path: string) => read(`examples/${path}`).includes('<ubc-stage')
       if (others.length) content += `\n<h2>More examples</h2>\n${others.map((path) => live(path, isStage(path) ? 'stage' : 'wide', titleOf(path), false)).join('')}`
-      content += `\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values)}`
+      content += `\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values, elements)}`
     }
     const title = /<h1>(.*?)<\/h1>/.exec(words)![1]!
     files.set(`docs/${file}`, page(file, title, content, elements))
