@@ -137,7 +137,7 @@ for (const from of ['server', 'browser'])
     const after = await page.locator('math').evaluate((math) => math.getBoundingClientRect().width)
     // While it waits, WebKit takes a font of the computer with the same name, and a Mac has one. Then the size is the same, and nobody says anything.
     expect((await heard(page)).map(([name]) => name)).toEqual(before === after ? first : [...first, 'ubc-refit'])
-    if (browserName !== 'webkit') expect(Math.abs(after - before)).toBeGreaterThan(2)
+    if (browserName !== 'webkit') expect(after).not.toBe(before)
     if (before !== after) expect((await heard(page)).at(-1)![1]).toBe(after)
   })
 

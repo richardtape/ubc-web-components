@@ -749,7 +749,10 @@ test('the focus ring of each link is whole', async ({ page }) => {
           .map((note) => {
             const range = document.createRange()
             range.selectNodeContents(note)
-            return range.getBoundingClientRect()
+            const { left, right, top, bottom } = range.getBoundingClientRect()
+            // The letters: some fonts have a box that is higher than the line, with no letter there.
+            const spare = Math.max(0, bottom - top - parseFloat(getComputedStyle(note).fontSize)) / 2
+            return { left, right, top: top + spare, bottom: bottom - spare }
           })
           .filter(
             (note) =>

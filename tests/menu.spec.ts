@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { contrast } from './look.ts'
+import { contrast, hideMessage } from './look.ts'
 import { listen, settle } from './pages.ts'
 import { extrasReady, open } from './open.ts'
 
@@ -1678,6 +1678,7 @@ test('a form that is not valid, or a stopped submit: the menu closes and works a
   }
   await remove()
   await expect(reason).toBeFocused()
+  await hideMessage(page)
   await button(page).click()
   await line(page, 'Copy the link').click()
   await isClosed(page)

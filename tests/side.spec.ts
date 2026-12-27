@@ -1,6 +1,6 @@
 // The side of a stage: the slots `side` and `timer`.
 import { expect, test, type Page } from '@playwright/test'
-import { adjust, contrast, expectFitted, pageScroll, settle, visit as visitPage, words } from './look.ts'
+import { adjust, contrast, expectFitted, pageScroll, settle, useOneFont, visit as visitPage, words } from './look.ts'
 import { axe, checkExamples, listen } from './pages.ts'
 
 const [light, dark, side] = ['light', 'dark', 'side'].map((name) => `examples/stage/${name}.html`) as [
@@ -31,7 +31,8 @@ test.afterEach(({}, { title }) => {
   if (!title.startsWith('without the script')) expect(said).toEqual([]) // that one blocks the script, and each browser says so in its own words
 })
 
-/** A stand-in for ubc-timer, until it is there. It has the states and the event of the real one, and fills the part that it gets. */
+/** A stand-in for ubc-timer, until it is there. It has the states and the event of the real one, and fills the part that it gets. Its
+ * lines are high, because the letters of some fonts have a higher box than the line, and the first line is at the top of the window. */
 const defineTimer = (page: Page) =>
   page.evaluate(() => {
     customElements.define(
@@ -44,7 +45,7 @@ const defineTimer = (page: Page) =>
           super()
           const root = this.attachShadow({ mode: 'open' })
           const sheet = new CSSStyleSheet()
-          sheet.replaceSync(`:host { display: block; background: light-dark(#002145, #0c3059); color: #fff; font-size: 24px } p { margin: 0; font-size: 40px; font-variant-numeric: tabular-nums }
+          sheet.replaceSync(`:host { display: block; background: light-dark(#002145, #0c3059); color: #fff; font-size: 24px } p { margin: 0; font-size: 40px; line-height: 1.6; font-variant-numeric: tabular-nums }
           button { margin: 0 }
           :host(:state(sentence)) { display: flex; align-items: center; gap: 1rem; background: none; color: inherit }
           :host(:state(sentence)) p { font-size: 24px }
@@ -112,7 +113,8 @@ const expectApart = async (page: Page, what: string) => {
 
 checkExamples([side])
 
-/** Where the title, the content and the aside were before the stage had a side: x, y, width, height. */
+/** Where the title, the content and the aside were before the stage had a side: x, y, width, height. Version 0.1.0 gives these
+ * numbers with the font of `useOneFont`. */
 const before = [
   [
     'light',
@@ -139,8 +141,8 @@ const before = [
     390,
     844,
     [
-      [20, 24, 350, 266],
-      [20, 314, 350, 272],
+      [20, 24, 350, 221],
+      [20, 269, 350, 272],
       [20, 729, 350, 115],
     ],
   ],
@@ -159,8 +161,8 @@ const before = [
     1920,
     1080,
     [
-      [77, 49, 1766, 256],
-      [77, 343, 1766, 615],
+      [77, 49, 1766, 190],
+      [77, 276, 1766, 681],
       [77, 957, 1766, 123],
     ],
   ],
@@ -169,9 +171,9 @@ const before = [
     390,
     844,
     [
-      [20, 24, 350, 445],
-      [20, 493, 350, 684],
-      [20, 1177, 350, 115],
+      [20, 24, 350, 400],
+      [20, 448, 350, 684],
+      [20, 1132, 350, 115],
     ],
   ],
   [
@@ -199,8 +201,8 @@ const before = [
     390,
     844,
     [
-      [20, 24, 350, 266],
-      [20, 314, 350, 272],
+      [20, 24, 350, 221],
+      [20, 269, 350, 272],
       [20, 729, 350, 115],
     ],
   ],
@@ -210,6 +212,7 @@ test('with nothing in the two slots, each part is where it was in 0.1.0', async 
   test.skip(browserName !== 'chromium', 'the letters of each browser have their own width')
   for (const [path, width, height, wanted] of before) {
     await visit(page, `examples/stage/${path}.html`, width, height)
+    await useOneFont(page)
     const boxes = await page.locator('ubc-stage').evaluate((el) =>
       ['title', 'content', 'aside'].map((name) => {
         const { x, y, width, height } = el.shadowRoot!.querySelector(`.${name}`)!.getBoundingClientRect()
