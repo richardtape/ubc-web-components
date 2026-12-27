@@ -272,20 +272,21 @@ function problems({
   const nearest = (value: string, start: string, pair: Pair, before: Pair[]) => {
     probe.style.color = `oklch(from ${start} l c h)`
     const now = Number(getComputedStyle(probe).color.match(/[\d.]+/)![0])
+    // A pair that fails only now is all right when another value of the app is the one to change for it, later.
+    const isLater = (other: string) => set.includes(other) && !fixes.some((fix) => fix.value === other)
+    const canFail = (each: Pair) =>
+      toChange(each).value !== value && (before.includes(each) || isLater(toChange(each).value))
+    const isWrong = (each: Pair) => !canFail(each) && failure(each) !== undefined
+    let last = pair // to measure is slow, and what stops one shade often stops the next one too
     for (let step = 0.004; step < 1; step += 0.004)
       for (const lightness of [now - step, now + step]) {
         if (lightness < 0 || lightness > 1) continue
         const shade = hex(paint(`oklch(from ${start} ${lightness} c h)`))
         root.setProperty(value, shade, 'important')
-        if (failure(pair) !== undefined) continue
-        // A pair that fails only now is all right when another value of the app is the one to change for it, later.
-        const isLater = (other: string) => set.includes(other) && !fixes.some((fix) => fix.value === other)
-        if (
-          failing().every(
-            (each) => toChange(each).value !== value && (before.includes(each) || isLater(toChange(each).value)),
-          )
-        )
-          return shade
+        if (failure(pair) !== undefined || isWrong(last)) continue
+        const wrong = pairs.find(isWrong)
+        if (!wrong) return shade
+        last = wrong
       }
     if (given[value]) root.setProperty(value, given[value], 'important')
     else root.removeProperty(value)
