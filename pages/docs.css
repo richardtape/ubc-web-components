@@ -106,3 +106,19 @@ figcaption [role="status"] { margin-inline-start: auto; font-weight: 400 }
 pre { max-inline-size: none; border: 0; font-family: monospace; margin: 0 0 var(--ubc-space-3); padding: var(--ubc-space-3); border-radius: var(--ubc-radius); background: var(--docs-code-page); color: var(--docs-code-text); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2 }
 pre code { color: inherit }
 pre code { display: inline; font-size: 0.875rem }
+
+/* The accessibility checks. Each state has a sign and a word, and the colour only helps. */
+:root { --docs-passed: light-dark(#d9f0df, #173d25); --docs-changed: light-dark(#ffe9b8, #4a3507); --docs-problem: light-dark(#ffd5d5, #5a1a1f) }
+.checks { display: flex; flex-wrap: wrap; gap: var(--ubc-space-2); max-inline-size: none; margin: 0 0 var(--ubc-space-2) }
+.check { display: inline-flex; align-items: center; gap: 0.35em; min-block-size: 2.25rem; padding: 0 0.8rem; border: 1px solid var(--ubc-color-line); border-radius: 9rem; color: inherit; text-decoration: none }
+.check:hover { text-decoration: underline }
+.check.passed { background: var(--docs-passed) }
+.check.changed { background: var(--docs-changed) }
+.check.problem { background: var(--docs-problem) }
+@media (width >= 56rem) { .matrix td { white-space: nowrap } }
+.matrix td b { display: inline-block; inline-size: 1.3em }
+.matrix td.passed { background: var(--docs-passed) }
+.matrix td.changed { background: var(--docs-changed) }
+.matrix td.problem { background: var(--docs-problem) }
+.matrix td.none { background: var(--ubc-color-surface) }
+.shared { padding: var(--ubc-space-2) var(--ubc-space-3); border-inline-start: 4px solid var(--ubc-color-warn); background: var(--ubc-color-surface) }

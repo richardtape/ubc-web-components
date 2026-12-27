@@ -1,6 +1,23 @@
 <h1>Accessibility</h1>
-<p class="lead">We build and test the elements against WCAG 2.2, levels A and AA. This page says what we tested, what we did not test, and what your app must do.</p>
-<p>We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Nobody can say that before people with disabilities try the pages, and that did not happen yet.</p>
+<p class="lead">This page shows what was checked for each element, and in which version. We build and test the elements against WCAG 2.2, levels A and AA.</p>
+<p>We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Nobody can say that before an expert checks each element by hand, and that did not happen yet.</p>
+<!-- checks -->
+<h2 id="states">What each state means</h2>
+<ul>
+<li><strong>Passed</strong>: the check passed in that version. The code of the element did not change since.</li>
+<li><strong>Changed since</strong>: the check passed in that version, and the code of the element changed later. The build finds this by itself. Someone must check it again.</li>
+<li><strong>Problem</strong>: the check found something that is not mended yet. <a href="#results">Each result</a> says what.</li>
+<li><strong>Not yet</strong>: nobody did this check.</li>
+</ul>
+<h2 id="who">Who checks</h2>
+<ul>
+<li><strong>Automated</strong>: a program does the tests below, in three browsers. We write this result only after all tests passed for a version.</li>
+<li><strong>Expert, keyboard</strong> and <strong>Expert, screen reader</strong>: our accessibility tester uses the element by hand. No element has such a result yet.</li>
+<li><strong>Phone</strong>: a person uses the element on a real phone.</li>
+</ul>
+<h2 id="results">Each result</h2>
+<p>The results are in the file <code>accessibility/results.json</code> of the repository. <code>npm run accessibility</code> adds one, and lists what to check again.</p>
+<!-- results -->
 
 <h2 id="tested">What we tested, and how</h2>
 <p>A program opens the pages in Chromium, Firefox and WebKit on a computer, and does each test again after a change. It does these things:</p>
@@ -24,7 +41,7 @@
 <li>A real voice on a phone. One person tried <code>ubc-record</code> and <code>ubc-speak</code> with a real microphone on a laptop.</li>
 <li>The real Safari. WebKit is the engine of Safari, but it is not the same program.</li>
 <li>A Windows contrast theme. We used only the same setting in a test browser.</li>
-<li>A person with a disability who does the work of a class with these pages.</li>
+<li>A check by hand of our accessibility tester, with a keyboard and with a real screen reader.</li>
 </ul>
 
 <h2 id="known">What we know is not perfect</h2>

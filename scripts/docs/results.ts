@@ -1,0 +1,125 @@
+// The results of the accessibility checks: what accessibility/results.json holds, and which results the code has left behind.
+//
+// A result keeps a fingerprint of the code of its element, as it was in the version that was checked. The fingerprint is made
+// without spaces and comments. So a new format keeps a result, and a changed line makes it old: nobody has to remember.
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { transformSync } from 'esbuild'
+import { filesOf, nameOf } from '../manifest.ts'
+
+const root = join(import.meta.dirname, '../..')
+/** Where the results are. `npm run accessibility` writes this file. */
+export const resultsFile = 'accessibility/results.json'
+
+/** The four checks of an element, in the order of the table. */
+export const checks = [
+  { id: 'automated', name: 'Automated' },
+  { id: 'keyboard', name: 'Expert, keyboard' },
+  { id: 'screen-reader', name: 'Expert, screen reader' },
+  { id: 'phone', name: 'Phone' },
+] as const
+export type Check = (typeof checks)[number]['id']
+
+/**
+ * One check of one element. `who` is a role and never a name. `words` say what the problem is, or what a reader must know.
+ * `fingerprint` is that of the code of the element in `version`, and `shared` is that of the code that all elements share.
+ */
+export type Result = {
+  element: string
+  check: Check
+  version: string
+  date: string
+  who: string
+  browser: string
+  screenReader: string
+  result: 'passed' | 'problem'
+  words: string
+  fingerprint: string
+  shared: string
+}
+/** Gives the text of a file of the repository by its path. */
+type Reader = (file: string) => string
+
+const fromDisk: Reader = (file) => readFileSync(join(root, file), 'utf8')
+/** The files as they were at a commit or a tag, such as `v0.5.0`. */
+export const readAt =
+  (ref: string): Reader =>
+  (file) =>
+    execFileSync('git', ['show', `${ref}:${file}`], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+
+/** The code that all elements share. A change here makes no result old: the page says it in one line above the table. */
+export const sharedFiles = ['src/base.ts', 'src/language.ts', 'src/theme.css']
+
+/** The code of a file as the browser gets it: with no types, no comments and no spaces that mean nothing. */
+const bare = (file: string, text: string) =>
+  transformSync(text, {
+    loader: file.endsWith('.css') ? 'css' : 'ts',
+    minifyWhitespace: true,
+    legalComments: 'none',
+    logLevel: 'silent',
+  }).code
+
+const fingerprint = (files: string[], read: Reader) => {
+  const hash = createHash('sha256')
+  for (const file of [...files].sort()) hash.update(`${file}\n${bare(file, read(file))}\n`)
+  return hash.digest('hex').slice(0, 16)
+}
+
+/** The fingerprint of the code of an element: its file and each file that it imports, without the shared ones. */
+export const fingerprintOf = (tag: string, read: Reader = fromDisk): string =>
+  fingerprint(
+    filesOf(`src/elements/${nameOf(tag)}.ts`, { read }).filter((file) => !sharedFiles.includes(file)),
+    read,
+  )
+
+/** The fingerprint of the code that all elements share. */
+export const sharedFingerprint = (read: Reader = fromDisk): string => fingerprint(sharedFiles, read)
+
+export const readResults = (): Result[] => (JSON.parse(fromDisk(resultsFile)) as { results: Result[] }).results
+
+/** What a page shows for one check of one element. */
+export type State = { state: 'none' } | { state: 'passed' | 'changed' | 'problem'; result: Result }
+
+/**
+ * The state of one check. The newest result counts: by its date, and then by its place in the file.
+ * A check that passed is old when the code of the element has another fingerprint now.
+ */
+export function stateOf(results: Result[], tag: string, check: Check, now: string): State {
+  const result = results
+    .filter((each) => each.element === tag && each.check === check)
+    .reduce<Result | undefined>((newest, each) => (!newest || each.date >= newest.date ? each : newest), undefined)
+  if (!result) return { state: 'none' }
+  if (result.result === 'problem') return { state: 'problem', result }
+  return { state: result.fingerprint === now ? 'passed' : 'changed', result }
+}
+
+/** What is wrong with the results, each as a sentence that says what to write. `tags` are the elements that exist. */
+export function faultsOf(results: Result[], tags: readonly string[]): string[] {
+  const faults: string[] = []
+  results.forEach((each, at) => {
+    const fault = (words: string) =>
+      faults.push(`${resultsFile}, result ${at + 1} (${each.element}, ${each.check}): ${words}`)
+    if (!tags.includes(each.element)) fault(`there is no element "${each.element}".`)
+    if (!checks.some(({ id }) => id === each.check))
+      fault(`"${each.check}" is no check. Write one of ${checks.map(({ id }) => id).join(', ')}.`)
+    if (!/^\d+\.\d+\.\d+$/.test(each.version)) fault('write `version` as in package.json, such as 0.5.0.')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(each.date)) fault('write `date` as 2026-12-27.')
+    if (!each.who) fault('write in `who` the role of the person, such as "accessibility tester". Never write a name.')
+    if (each.result !== 'passed' && each.result !== 'problem') fault('write "passed" or "problem" in `result`.')
+    if (each.result === 'problem' && !each.words) fault('write in `words` what the problem is.')
+    if (each.check === 'screen-reader' && !each.screenReader)
+      fault('write in `screenReader` which screen reader it was, with its version.')
+    if (each.check !== 'automated' && !each.browser && !each.words)
+      fault('write the `browser`, or say in `words` why it is not known.')
+    for (const name of ['fingerprint', 'shared'] as const)
+      if (!/^[0-9a-f]{16}$/.test(each[name]))
+        fault(`\`${name}\` is not a fingerprint. Add a result with \`npm run accessibility\`.`)
+  })
+  return faults
+}

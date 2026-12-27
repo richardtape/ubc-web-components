@@ -9,6 +9,8 @@
 //   <!-- elements -->                                          the list of the elements
 //   <!-- pair upload/stored.html wide | Stored files | <form | </form> -->  an example that runs, beside its lines from one text to another
 //   <!-- find files homework -->                               more words that the search at the side finds this page by
+//   <!-- checks -->                                            the accessibility checks of each element, from accessibility/results.json
+//   <!-- results -->                                           each result of that file, with who made it and how
 //   <!-- build -->                                             in the page of an element: the overview ends here, and “Build with it” starts.
 //                                                              The build then makes three pages. scripts/docs/parts.ts has the headings.
 // pages/GUIDE.md is the guide for AI agents, and pages/EXTRAS.md is the one for the extras. They take only `part`, and EXTRAS.md takes
@@ -18,6 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
+import { listOf, marksOf, statesOf, tableOf } from './docs/checks.ts'
 import { frame, type Entry, type Group, type Menu } from './docs/frame.ts'
 import { buildHeadings, buildMark, faultOfBuild, headingsOf, idsOf, partsOf as threePagesOf } from './docs/parts.ts'
 import {
@@ -460,6 +463,10 @@ export async function build(): Promise<Map<string, string | Buffer>> {
     )
 
   const menu = menuOf(elements)
+  const names = new Map(
+    menu.groups.flatMap(({ entries }) => entries.map(({ file, name }) => [file.replace('.html', ''), name])),
+  )
+  const states = statesOf(elements.map(({ tagName }) => tagName))
   const inMenu = [...menu.first, ...menu.groups.flatMap(({ entries }) => entries)].map(({ file }) => file)
   for (const source of globSync('pages/*.html', { cwd: root }).sort()) {
     const file = source.split('/').at(-1)!
@@ -476,6 +483,8 @@ export async function build(): Promise<Map<string, string | Buffer>> {
           const [where = '', title = '', from = '', to = ''] = rest.split(' | ')
           const [path = '', shape = 'wide'] = where.split(' ')
           if (what === 'find') return ''
+          if (what === 'checks') return tableOf(states, names, menu.version)
+          if (what === 'results') return listOf(names, escape)
           if (what === 'live' || what === 'pair') seen.push(path)
           if (what === 'live') return live(path, shape, title, shown++ === 0 && element !== undefined)
           if (what === 'pair') return pair(path, shape, title, from, to)
@@ -515,7 +524,8 @@ export async function build(): Promise<Map<string, string | Buffer>> {
       const overview = filler()
       const build = filler()
       const made = {
-        overview: `${overview.fill(top)}\n${otherPages(tagName)}`,
+        // The four checks come after the first sentence.
+        overview: `${overview.fill(top).replace(/(<p class="lead">.*?<\/p>\n)/, `$1${marksOf(tagName, states.get(tagName)!)}`)}\n${otherPages(tagName)}`,
         build: `${h1('build with it')}\n${build.fill(rest)}`,
         reference: `${h1('reference')}\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values, elements)}`,
       }
