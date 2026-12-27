@@ -8,7 +8,7 @@ import { build, order } from '../scripts/docs.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
 import { faultsOfExtras, faultsOfSkill, notNamed, notThere, patterns, sectionsOf } from './guides.ts'
-import { axe, listen, settle, sideways, visit } from './pages.ts'
+import { axe, listen, onePage, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
 import { extrasReady } from './open.ts'
 
@@ -612,34 +612,42 @@ test('the parts and the slots of each element are the ones in the reference', as
 
 test.describe('each example', () => {
   for (const path of examples)
-    test(`${path} writes nothing in the console, and axe finds nothing in light and in dark`, async ({ page }) => {
-      const said = listen(page)
-      for (const colorScheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme })
-        await visit(page, path)
-        expect(await axe(page), colorScheme).toEqual([])
-      }
-      expect(said).toEqual([])
-    })
+    test(
+      `${path} writes nothing in the console, and axe finds nothing in light and in dark`,
+      onePage,
+      async ({ page }) => {
+        const said = listen(page)
+        for (const colorScheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme })
+          await visit(page, path)
+          expect(await axe(page), colorScheme).toEqual([])
+        }
+        expect(said).toEqual([])
+      },
+    )
 })
 
 test.describe('each example with a script of its own, on a slow network', () => {
   const own = /<script type="module" src="([\w-]+\.js)"/g
   for (const path of examples.filter((path) => read(path).search(own) >= 0))
-    test(`${path} writes nothing in the console when its script and its data are 400 ms late`, async ({ page }) => {
-      const said = listen(page)
-      let late = 0
-      await visit(page, 'examples/app/smallest.html') // it makes the routes, and the one below comes before them
-      await page.route(/\/examples\/.*\.(js|json)$/, async (route) => {
-        late++
-        await new Promise((done) => setTimeout(done, 400))
-        await route.fallback()
-      })
-      await page.goto(`http://ubc.test/${path}`)
-      await page.waitForTimeout(1300) // the element that waits longest for its other data waits 1 s
-      expect(late).toBeGreaterThan(0)
-      expect(said).toEqual([])
-    })
+    test(
+      `${path} writes nothing in the console when its script and its data are 400 ms late`,
+      onePage,
+      async ({ page }) => {
+        const said = listen(page)
+        let late = 0
+        await visit(page, 'examples/app/smallest.html') // it makes the routes, and the one below comes before them
+        await page.route(/\/examples\/.*\.(js|json)$/, async (route) => {
+          late++
+          await new Promise((done) => setTimeout(done, 400))
+          await route.fallback()
+        })
+        await page.goto(`http://ubc.test/${path}`)
+        await page.waitForTimeout(1300) // the element that waits longest for its other data waits 1 s
+        expect(late).toBeGreaterThan(0)
+        expect(said).toEqual([])
+      },
+    )
 })
 
 for (const name of ['projector', 'laptop'])
@@ -692,27 +700,29 @@ const showAll = async (page: Page) => {
 
 test.describe('each page of the docs', () => {
   for (const path of pages) {
-    test(`${path} writes nothing in the console, and axe finds nothing, wide and at 320 px, in light and in dark`, async ({
-      page,
-    }) => {
-      test.slow()
-      const said = listen(page)
-      for (const colorScheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme })
-        for (const width of [1440, 320]) {
-          await visit(page, path, width)
-          await page.locator('details').evaluateAll((all) => {
-            for (const each of all) (each as HTMLDetailsElement).open = true
-          })
-          await showAll(page)
-          expect(await axe(page), `${colorScheme} ${width}`).toEqual([])
-          expect(await sideways(page), `${colorScheme} ${width}`).toBe(0)
+    test(
+      `${path} writes nothing in the console, and axe finds nothing, wide and at 320 px, in light and in dark`,
+      onePage,
+      async ({ page }) => {
+        test.slow()
+        const said = listen(page)
+        for (const colorScheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme })
+          for (const width of [1440, 320]) {
+            await visit(page, path, width)
+            await page.locator('details').evaluateAll((all) => {
+              for (const each of all) (each as HTMLDetailsElement).open = true
+            })
+            await showAll(page)
+            expect(await axe(page), `${colorScheme} ${width}`).toEqual([])
+            expect(await sideways(page), `${colorScheme} ${width}`).toBe(0)
+          }
         }
-      }
-      expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
-    })
+        expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
+      },
+    )
 
-    test(`${path} has room for the text spacing of WCAG 1.4.12 at 320 px`, async ({ page }) => {
+    test(`${path} has room for the text spacing of WCAG 1.4.12 at 320 px`, onePage, async ({ page }) => {
       await visit(page, path, 320)
       await page.evaluate((css) => {
         const sheet = new CSSStyleSheet()

@@ -135,7 +135,7 @@ export function filesOf(path: string, { withTypes = false, read: readFile = read
 }
 
 /** The words in quotation marks and backticks in a file, so without its comments. Without `withClasses`, it leaves out what is in a class. */
-function stringsIn(path: string, withClasses: boolean): string[] {
+export function stringsIn(path: string, withClasses: boolean): string[] {
   const ts = loadCompiler()
   const found: string[] = []
   const visit = (node: Syntax): void => {

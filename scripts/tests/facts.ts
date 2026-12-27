@@ -1,0 +1,161 @@
+// Reads what the choice of tests needs from the repository: the files of each element, what each spec names, and the elements on each page.
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { join, posix } from 'node:path'
+import { extras } from '../../src/extras.ts'
+import { filesOf, stringsIn } from '../manifest.ts'
+
+/** What one spec file says about itself. All paths are from the root, with `/`. */
+export type Spec = {
+  /** The tags that it writes, in its own text and in the helpers of tests/ that it imports. */
+  tags: string[]
+  /** The files that it imports, to the end. */
+  imports: string[]
+  /** The paths that it writes. One that ends with `*` is the start of a path that the spec makes while it runs. */
+  names: string[]
+}
+
+/** One test. `title` has the groups around it first, without the file. `isOnePage`: it has the mark `onePage` of tests/pages.ts. */
+export type Test = { file: string; title: string[]; isOnePage?: boolean }
+
+/** All that the choice needs to know. */
+export type Facts = {
+  /** The files that make each element, by its tag: its own file and all that it imports, and the file that defines an extra. */
+  elements: Record<string, string[]>
+  /** The files of the script that each page loads, `ubc.js`. */
+  core: string[]
+  /** Each spec file, by its path. */
+  specs: Record<string, Spec>
+  /** The tags on each page of examples/, docs/ and tests/, by its path, and the tags that those elements can make.
+   * A page of the docs has the tags of the examples that it shows. */
+  pages: Record<string, string[]>
+  /** Each file that git knows, so a path with `*` can find its files. */
+  files: string[]
+}
+
+const root = join(import.meta.dirname, '../..')
+const read = (file: string) => readFileSync(join(root, file), 'utf8')
+const find = (pattern: string | string[]) => globSync(pattern, { cwd: root }).sort()
+
+/** The folders and the files of the root that a test can name. */
+const pathShape =
+  /(?<![\w.-])(?:(?:src|examples|docs|dist|pages|scripts|content|tests|tools|ui)\/[\w./*-]*|(?:[A-Z]+\.md|custom-elements\.json|package(?:-lock)?\.json)\b)(\$\{)?/g
+
+/** The tags of our elements in a text. `--ubc-table-gap` counts for `ubc-table`: the text is about that element. */
+export function tagsIn(text: string, known: Set<string>): string[] {
+  const found = [...text.matchAll(/(?<!\w)ubc-[a-z]+/g)].map(([tag]) => tag).filter((tag) => known.has(tag))
+  return [...new Set(found)].sort()
+}
+
+/** The paths that a text names. `/ui/` is `dist/` in a test, as in an app. */
+export function pathsIn(text: string): string[] {
+  const found = [...text.matchAll(pathShape)].map(([all, computed]) => {
+    const path = (computed ? all.slice(0, -2) : all).replace(/^ui\//, 'dist/').replace(/\.$/, '')
+    // A path with a part that the spec makes later, or the path of a folder, is the start of a path.
+    return computed || path.endsWith('/') ? `${path}*` : path
+  })
+  return [...new Set(found)].sort()
+}
+
+/** The files of each element. An extra also has the file that defines it. */
+function readElements(): Record<string, string[]> {
+  const all = find('src/elements/*.ts').map((path): [string, string[]] => {
+    const tag = /^ \* @element (\S+)/m.exec(read(path))?.[1] ?? `ubc-${posix.basename(path, '.ts')}`
+    const entry = extras[tag] ? [`src/${extras[tag]}.ts`] : []
+    return [tag, [...filesOf(path), ...entry]]
+  })
+  return Object.fromEntries(all)
+}
+
+/** The scripts of its own that a page loads. They can make elements too. A copy in docs/ loads `ubc.js` with such a path: that is ours. */
+function scriptsOf(path: string, html: string): string[] {
+  return [...html.matchAll(/<script[^>]*\ssrc="([^"/][^":]*)"/g)]
+    .map(([, src]) => posix.join(posix.dirname(path), src!.split('?')[0]!))
+    .filter((file) => !file.startsWith('dist/') && existsSync(join(root, file)))
+}
+
+/** The elements that each element can put in a page. An element makes another with `createElement`, or writes its tag in HTML.
+ * The elements of one script count as one: `ubc-prose` makes a `ubc-cite` for each source, and no line of it says so. */
+function readMakers(elements: Record<string, string[]>): (tags: string[]) => string[] {
+  const known = new Set(Object.keys(elements))
+  const shared = Object.values(elements).reduce((all, files) => all.filter((file) => files.includes(file)))
+  const made = new Map<string, string[]>()
+  for (const [tag, files] of Object.entries(elements)) {
+    const own = files.filter((file) => !shared.includes(file))
+    const written = own.flatMap((file) => stringsIn(file, true)).flatMap((text) => text.match(/<ubc-[a-z]+/g) ?? [])
+    const created = own.flatMap((file) => read(file).match(/createElement\(\s*['"`]ubc-[a-z]+/g) ?? [])
+    const together = Object.keys(elements).filter((other) => extras[tag] && extras[other] === extras[tag])
+    made.set(tag, [...together, ...tagsIn([...written, ...created].join('\n'), known)])
+  }
+  return (tags) => {
+    const all = new Set(tags)
+    // A Set also gives the tags that we add while we go through it.
+    for (const tag of all) for (const each of made.get(tag) ?? []) all.add(each)
+    return [...all].sort()
+  }
+}
+
+/** The tags on each page. */
+function readPages(known: Set<string>, withMade: (tags: string[]) => string[]): Record<string, string[]> {
+  const pages: Record<string, string[]> = {}
+  for (const path of find(['examples/**/*.html', 'docs/*.html', 'docs/examples/**/*.html', 'tests/*/*.html'])) {
+    const html = read(path)
+    // In the HTML only an element counts, and not a link to its page of the docs. A script can make an element from its name.
+    const written = (html.match(/<ubc-[a-z]+/g) ?? []).map((tag) => tag.slice(1))
+    pages[path] = withMade(tagsIn([...written, ...scriptsOf(path, html).map(read)].join('\n'), known))
+  }
+  for (const path of find('docs/*.html')) {
+    const frames = [...read(path).matchAll(/<iframe[^>]*\ssrc="([^":]+)"/g)].map(
+      ([, src]) => `docs/${src!.split(/[?#]/)[0]}`,
+    )
+    const own = posix.basename(path, '.html')
+    const tags = [...pages[path]!, ...frames.flatMap((frame) => pages[frame] ?? []), ...(known.has(own) ? [own] : [])]
+    pages[path] = [...new Set(tags)].sort()
+  }
+  return pages
+}
+
+/** A helper that serves a whole folder to each spec, as `tests/class-server.ts` does, names no file of it. */
+const isWholeFolder = (name: string) => /^\w+\/[*/]*(\.\w+)?$/.test(name)
+
+/** What each spec file imports and names. The helpers of tests/ count as its own text. */
+function readSpecs(known: Set<string>, withMade: (tags: string[]) => string[]): Record<string, Spec> {
+  // The second package builds all its source before its tests, so each of its specs has all of it.
+  const second = [...new Set(find('content/src/*.ts').flatMap((file) => filesOf(file)))]
+  const all = find(['tests/*.spec.ts', 'content/tests/*.spec.ts']).map((path): [string, Spec] => {
+    const direct = filesOf(path).slice(1)
+    const helpers = direct.filter((file) => /^(content\/)?tests\//.test(file)).map(read)
+    const names = [...pathsIn(read(path)), ...pathsIn(helpers.join('\n')).filter((name) => !isWholeFolder(name))]
+    // A spec loads some files of src/ in a page, with no import that the compiler sees.
+    const loaded = names.filter((name) => /^src\/[\w/.-]+\.ts$/.test(name) && existsSync(join(root, name)))
+    const imports = [
+      ...direct,
+      ...loaded.flatMap((file) => filesOf(file)),
+      ...(path.startsWith('content/') ? second : []),
+    ]
+    return [
+      path,
+      {
+        tags: withMade(tagsIn([read(path), ...helpers].join('\n'), known)),
+        imports: [...new Set(imports)],
+        names: [...new Set(names)].sort(),
+      },
+    ]
+  })
+  return Object.fromEntries(all)
+}
+
+/** Reads the repository. It takes about a second. */
+export function readFacts(): Facts {
+  const elements = readElements()
+  const known = new Set(Object.keys(elements))
+  const withMade = readMakers(elements)
+  return {
+    elements,
+    core: filesOf('src/index.ts'),
+    specs: readSpecs(known, withMade),
+    pages: readPages(known, withMade),
+    files: find(['{src,examples,pages,scripts,tests,content,docs,tools}/**/*', '*']).filter(
+      (file) => !file.includes('node_modules/') && !/(^|\/)dist\//.test(file),
+    ),
+  }
+}

@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { pageIn, pages, themes } from '../examples/themes/build.ts'
 import { adjust, expectFitted, settle, spacing, visit, wcag, windows, words } from './look.ts'
 import { open } from './open.ts'
+import { onePage } from './pages.ts'
 import { declared, documented } from './values.ts'
 
 const root = new URL('../', import.meta.url).pathname
@@ -91,7 +92,7 @@ for (const path of [
   'examples/themes/default/presenter.html',
   'examples/themes/default/phone.html',
 ])
-  test(`in each theme, ${path}`, async ({ page, browserName }) => {
+  test(`in each theme, ${path}`, onePage, async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium' && !path.startsWith('examples/themes/'), 'Chromium has every page')
     test.setTimeout(60_000)
     await page.setViewportSize({ width: 1440, height: 900 })

@@ -129,12 +129,16 @@ export const words = (page: Page): Promise<Words[]> =>
     return found
   })
 
+/** The mark of a test that opens only the page in its title, and adds no element to it.
+ * `npm run test:changed` runs such a test for the elements of that page, and not for all that its spec names. */
+export const onePage = { tag: '@one-page' }
+
 /** The checks that every example page passes. `ready` brings a page with a story to its end. */
 export function checkExamples(paths: string[], ready: (page: Page) => Promise<void> = async () => {}) {
   for (const path of paths)
     test.describe(path, () => {
       for (const colorScheme of ['light', 'dark'] as const)
-        test(`axe finds nothing, ${colorScheme}, wide and at 320 px`, async ({ page }) => {
+        test(`axe finds nothing, ${colorScheme}, wide and at 320 px`, onePage, async ({ page }) => {
           await page.emulateMedia({ colorScheme })
           for (const width of [1440, 320]) {
             await visit(page, path, width)
@@ -144,7 +148,7 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
           }
         })
 
-      test('it is a page to copy, with one main landmark and nothing in the console', async ({ page }) => {
+      test('it is a page to copy, with one main landmark and nothing in the console', onePage, async ({ page }) => {
         const said = listen(page)
         await visit(page, path)
         await ready(page)
@@ -156,7 +160,7 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
         expect(said).toEqual([])
       })
 
-      test('without the script it is readable, in light and dark, wide and at 320 px', async ({ page }) => {
+      test('without the script it is readable, in light and dark, wide and at 320 px', onePage, async ({ page }) => {
         const html = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
           .split('<body>')[1]!
           .replace(/<!--[\s\S]*?-->/g, '')
@@ -179,31 +183,33 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
         }
       })
 
-      test('at 320 px nothing scrolls sideways or is cut, also with the text spacing of WCAG 1.4.12', async ({
-        page,
-      }) => {
-        await visit(page, path, 320, 640)
-        await ready(page)
-        for (const spacing of [false, true]) {
-          if (spacing) {
-            // An element's own styles are out of reach of a sheet on the page, so this goes into each element too.
-            await page.evaluate(() => {
-              const css = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }`
-              const add = (root: Document | ShadowRoot) => {
-                const sheet = new CSSStyleSheet()
-                sheet.replaceSync(css)
-                root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet]
-                for (const el of root.querySelectorAll('*')) if (el.shadowRoot) add(el.shadowRoot)
-              }
-              add(document)
-            })
-            await settle(page)
+      test(
+        'at 320 px nothing scrolls sideways or is cut, also with the text spacing of WCAG 1.4.12',
+        onePage,
+        async ({ page }) => {
+          await visit(page, path, 320, 640)
+          await ready(page)
+          for (const spacing of [false, true]) {
+            if (spacing) {
+              // An element's own styles are out of reach of a sheet on the page, so this goes into each element too.
+              await page.evaluate(() => {
+                const css = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }`
+                const add = (root: Document | ShadowRoot) => {
+                  const sheet = new CSSStyleSheet()
+                  sheet.replaceSync(css)
+                  root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet]
+                  for (const el of root.querySelectorAll('*')) if (el.shadowRoot) add(el.shadowRoot)
+                }
+                add(document)
+              })
+              await settle(page)
+            }
+            expect(await sideways(page)).toBe(0)
+            expect(
+              (await words(page)).filter(({ scrolls, left, right }) => !scrolls && (left < 0 || right > 320)),
+            ).toEqual([])
           }
-          expect(await sideways(page)).toBe(0)
-          expect(
-            (await words(page)).filter(({ scrolls, left, right }) => !scrolls && (left < 0 || right > 320)),
-          ).toEqual([])
-        }
-      })
+        },
+      )
     })
 }
