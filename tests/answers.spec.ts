@@ -1840,7 +1840,8 @@ test.describe('what a browser keeps of the words', () => {
   }
   /** Does the steps in a new tab, until the last one shows a page from the cache. Chromium sometimes makes the page again in its first seconds. */
   const untilCached = async (browser: Browser, steps: Step[]): Promise<State> => {
-    for (let i = 0; i < 5; i++) {
+    // By time and not by a count: on Linux, five tries take 2 seconds, and that is too soon.
+    for (const start = Date.now(); Date.now() - start < 20_000; ) {
       const context = await browser.newContext()
       const tab = await drive(context, server, 1)
       for (const step of steps) await tab.step(step)
