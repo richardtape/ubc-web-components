@@ -978,7 +978,7 @@ form.addEventListener('submit', async (event) =&gt; {
 <tbody>
 <tr><th scope="row"><code>notes</code></th><td><code>{ id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }[]</code></td><td><p>All the notes, for an app that draws with a script. They take the place of the list in the HTML. Each one is <code>{ id, quote, text }</code>. It can have <code>before</code> and <code>after</code> (the words around the quotation), <code>at</code> (its place in the text), <code>by</code>, <code>kind</code> and <code>lang</code>. An item that is in the HTML too keeps its <code>&lt;li&gt;</code>. Only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its children change. Its other parts, such as a form or a menu, stay. When the list or a note in it is not right, it warns, and the last notes stay.</p>
 </td></tr>
-<tr><th scope="row"><code>words</code></th><td><code>Partial&lt;Record&lt;WordName, string&gt;&gt;</code></td><td><p>The app's own words, by name. Without a name, the English words stay. A name in <code>{}</code>, such as <code>{count}</code>, is filled in.</p>
+<tr><th scope="row"><code>words</code></th><td><code>NoteWords</code></td><td><p>The app's own words, by name. Without a name, the English words stay. A name in <code>{}</code>, such as <code>{count}</code>, is filled in.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>

@@ -3405,7 +3405,7 @@
               "kind": "field",
               "name": "words",
               "type": {
-                "text": "Partial<Record<WordName, string>>"
+                "text": "NoteWords"
               },
               "description": "The app's own words, by name. Without a name, the English words stay. A name in `{}`, such as `{count}`, is filled in."
             }
@@ -4594,7 +4594,7 @@
               "kind": "field",
               "name": "words",
               "type": {
-                "text": "Partial<Record<WordName, string>>"
+                "text": "RecordWords"
               },
               "description": "The app's own words, by name. Without a name, the English words stay."
             }
@@ -5371,7 +5371,7 @@
               "kind": "field",
               "name": "words",
               "type": {
-                "text": "Partial<Record<WordName, string>>"
+                "text": "UploadWords"
               },
               "description": "The app's own words, by name. Without a name, the English words stay."
             }

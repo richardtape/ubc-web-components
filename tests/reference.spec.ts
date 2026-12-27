@@ -77,6 +77,18 @@ test.describe('the reference', () => {
     }
   })
 
+  test('a type that only names another one of ours keeps its name, which an app can import', () => {
+    for (const [tag, type] of [
+      ['ubc-notes', 'NoteWords'],
+      ['ubc-record', 'RecordWords'],
+      ['ubc-upload', 'UploadWords'],
+    ]) {
+      const { members } = elements().find(({ tagName }) => tagName === tag)!
+      expect(members.find(({ name }) => name === 'words')!.type!.text, tag).toContain(type!)
+      expect(read('src/types.ts')).toMatch(new RegExp(`export type \\{[^}]*\\b${type}\\b`))
+    }
+  })
+
   test('it follows each import once, on one line or on more, and knows an import of only types', () => {
     const made: Record<string, string> = {
       'src/elements/made.ts': `import {\n  one, // it's a word\n  type One,\n} from '../made/one.ts'\nimport type { Two } from '../made/two.ts'\nimport { type Three } from "../made/three.ts"\nimport { join } from 'node:path'`,

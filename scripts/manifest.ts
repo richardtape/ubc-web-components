@@ -178,7 +178,12 @@ function spellOut(type: string, files: string[]): string {
   const shape = files
     .map((file) => new RegExp(`^export type ${name} = (\\{\\n[^]*?^\\}|.+)`, 'm').exec(file)?.[1])
     .find(Boolean)
-  if (!shape?.includes('\n')) return shape ? `${shape}${list}` : type
+  if (!shape) return type
+  if (!shape.includes('\n')) {
+    // A reader does not have that other type, so the name says more.
+    const isOurs = (word: string) => files.some((file) => new RegExp(`^export type ${word} = `, 'm').test(file))
+    return (shape.match(/\b[A-Z]\w+/g) ?? []).some(isOurs) ? type : `${shape}${list}`
+  }
   const lines = shape
     .replace(/\/\*[^]*?\*\/|\/\/.*/g, '')
     .split('\n')
