@@ -372,6 +372,7 @@ test.describe('on a server', () => {
       expect(rest).toMatch(/^<(?:div|span)/) // the tag ends where it should
     })
   test('drawIn keeps the names and the values of the attributes, for some thousand random mixes', async () => {
+    test.slow() // it only calculates, for about 25 s on a busy computer
     // A copy of its own: each says a warning once, and other tests listen for the same ones.
     const { drawIn }: typeof Content = await import(new URL('./dist/index.js?random', import.meta.url).href)
     let seed = 7
