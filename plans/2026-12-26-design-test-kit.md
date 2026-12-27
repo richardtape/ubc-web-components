@@ -1,6 +1,6 @@
 # A test kit for the accessibility expert: the design
 
-Status: Rich liked the idea on 2026-12-26. This page waits for a yes, and for what the expert says about the sample sheet.
+Status: on hold since 2026-12-26. Rich liked the idea, and speaks to the expert first. Nothing here is approved or built.
 
 ## Why
 Programs check the elements today. They cannot say if a page makes sense to someone who hears it. The team has an expert tester. The kit makes each hour of that person count, and gives the accessibility page of the docs results that are true.
