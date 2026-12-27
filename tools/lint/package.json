@@ -1,0 +1,16 @@
+{
+  "name": "ubc-web-components-lint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The tools that check the format and the rules of the code. They have a TypeScript of their own.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

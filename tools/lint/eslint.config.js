@@ -1,0 +1,52 @@
+// The rules of the code. The paths start at the root of the repository, because run.js starts ESLint there.
+import tseslint from 'typescript-eslint'
+import { limits } from './limits.js'
+import { fileLimit, lineCount } from './sizes.js'
+
+const free = '^_'
+
+export default [
+  { ignores: ['**/*.js', '**/*.mjs', '**/*.cjs', 'tests/dist/', 'content/tests/dist/', 'content/tests/real/'] },
+  {
+    files: ['**/*.ts'],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { project: './tsconfig.json', tsconfigRootDir: import.meta.dirname },
+    },
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    // These rules must pass everywhere.
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: free,
+          varsIgnorePattern: free,
+          caughtErrorsIgnorePattern: free,
+          destructuredArrayIgnorePattern: free,
+        },
+      ],
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/no-explicit-any': 'error',
+      'no-empty': 'error',
+      '@typescript-eslint/no-unused-expressions': 'error',
+      '@typescript-eslint/no-unnecessary-type-assertion': 'error',
+    },
+  },
+  {
+    // The limits, for the code that goes to the browser. eslint-suppressions.json has the known faults of the last three.
+    files: ['src/**/*.ts', 'content/src/**/*.ts'],
+    rules: {
+      'max-lines': ['error', { ...lineCount, max: fileLimit }],
+      'max-lines-per-function': ['error', { ...lineCount, max: 60 }],
+      complexity: ['error', 15],
+      'no-nested-ternary': 'error',
+    },
+  },
+  ...Object.entries(limits).map(([path, { lines }]) => ({
+    files: [path],
+    rules: { 'max-lines': ['error', { ...lineCount, max: lines }] },
+  })),
+]
