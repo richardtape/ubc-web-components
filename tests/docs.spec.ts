@@ -66,7 +66,7 @@ test.describe('the files', () => {
       const source = read(`src/${file}.ts`)
       expect(core.includes(`./${file}.ts'`), `${tagName}: src/index.ts defines the core, and src/extras.ts lists each extra. An element is in one of the two`).toBe(!(tagName in extras))
       expect(types, `${tagName}: add it to src/types.ts, as the others are`).toContain(`'${tagName}': `)
-      const observed = /static observedAttributes = \[(.*?)\]/.exec(source)?.[1]!.match(/[\w-]+/g) ?? []
+      const observed = /static observedAttributes = \[([^\]]*)\]/.exec(source)?.[1]!.match(/[\w-]+/g) ?? []
       expect(attributes.map(({ name }) => name), `${tagName}: @attr and observedAttributes`).toEqual(observed)
       // tsc made this file, so it is a second opinion on what is public.
       const declared = [...read(`dist/${file}.d.ts`).split('export declare class')[1]!.matchAll(/^ {4}(?:static )?(?:get |set )?(\w+)(?:\(|:)/gm)].map((match) => match[1]!)

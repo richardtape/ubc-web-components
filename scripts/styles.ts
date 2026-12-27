@@ -5,10 +5,10 @@ const comment = String.raw`\/\*[\s\S]*?\*\/`
 /** What stays: a string, a url() and the code in ${}. What becomes one space: comments and line ends, with the space around them. */
 const parts = new RegExp(String.raw`(${string}|url\((?:${string}|\\[\s\S]|[^)"'\\])*\)|\$\{[^}]*\})|\s*(?:${comment}\s*)+|\s*\n\s*`, 'g')
 
-/** One file of TypeScript, with small styles. It changes only the text after `styles = ` and `quietButton = `. A space stays where a line ended, because a space can have a meaning in CSS. */
+/** One file of TypeScript, with small styles. It changes only the text after `styles = ` and `quietButton = `, on the same line or the next one. A space stays where a line ended, because a space can have a meaning in CSS. */
 export function smallStyles(source: string, path: string): string {
   const stop = (what: string, near: string): never => { throw new Error(`${path}: ${what} Near: ${near.trim().slice(0, 80)}`) }
-  return source.replace(/(?<=(?:[sS]tyles|quietButton) = `)[^`]*(?=`)/g, (css) => {
+  return source.replace(/(?<=(?:[sS]tyles|quietButton) =\s+`)[^`]*(?=`)/g, (css) => {
     if (/\\$|\$\{[^}]*$/.test(css)) stop('the styles have a backtick in them, so the build cannot find their end. Put that part in a constant.', css.slice(-80))
     return css.replace(parts, (found: string, keep: string | undefined, at: number) => {
       if (keep !== undefined) return keep

@@ -6,11 +6,11 @@ import { smallStyles, smallTheme } from '../scripts/styles.ts'
 import { quietButton } from '../src/quiet.ts'
 
 /** The styles that a file has in one more place: the words of a source are in the list and in the card. */
-const sourceStyles = /sourceStyles = `([^`]*)`/.exec(readFileSync(join(import.meta.dirname, '../src/elements/sources.ts'), 'utf8'))![1]!
+const sourceStyles = /sourceStyles =\s+`([^`]*)`/.exec(readFileSync(join(import.meta.dirname, '../src/elements/sources.ts'), 'utf8'))![1]!
 
 const root = join(import.meta.dirname, '..')
 /** The styles in a file, as the script has them when it runs. */
-const stylesIn = (source: string) => [...source.matchAll(/(?:[sS]tyles|quietButton) = (`[^`]*`)/g)]
+const stylesIn = (source: string) => [...source.matchAll(/(?:[sS]tyles|quietButton) =\s+(`[^`]*`)/g)]
   .map((match) => new Function('quietButton', 'sourceStyles', `return ${match[1]}`)(quietButton, sourceStyles) as string)
 /** What the browser reads. */
 const rules = (page: Page, css: string) => page.evaluate((css) => {
@@ -31,7 +31,7 @@ test('each file of styles gives the same rules, and no comment or line end stays
       expect(await rules(page, after[i]!), path).toEqual(found)
       count += found.length
     }
-    for (const [, css] of smallStyles(source, path).matchAll(/(?:[sS]tyles|quietButton) = `([^`]*)`/g)) expect(css, path).not.toMatch(/\/\*|\n/)
+    for (const [, css] of smallStyles(source, path).matchAll(/(?:[sS]tyles|quietButton) =\s+`([^`]*)`/g)) expect(css, path).not.toMatch(/\/\*|\n/)
   }
   expect(count).toBeGreaterThan(100)
 })
@@ -51,6 +51,14 @@ for (const [what, css] of Object.entries({
     expect(found.length).toBeGreaterThan(0)
     expect(await rules(page, stylesIn(small(css))[0]!)).toEqual(found)
   })
+
+test('styles that begin on the line after the = get as small as the others', () => {
+  const css = '\n  a { color: red }\n  /* why */\n  b { color: blue }\n'
+  const [near, far] = ['static styles = ', 'static styles =\n    '].map((start) => smallStyles(`${start}\`${css}\``, 'made-up.ts'))
+  expect(near).toBe('static styles = ` a { color: red } b { color: blue } `')
+  expect(far).toBe('static styles =\n    ` a { color: red } b { color: blue } `')
+  expect(stylesIn(`static styles =\n    \`${css}\``)).toEqual([css])
+})
 
 test('code in the styles stays as it is', () => {
   const css = 'a { color: ${on // a remark\n ? 1 : 2} }'
