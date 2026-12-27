@@ -1,13 +1,39 @@
-# All tests in three browsers. A person starts it, always before a release. It can only read the repository.
+# All tests in three browsers. A person starts it, always before a release. It also runs each night when `next` changed that day,
+# so a fault in Safari or Firefox waits a day at most. It can only read the repository, and it writes to nobody but the page of the run.
 # WebKit runs on macOS: on Linux it cannot record sound, and Safari is only on Apple's systems.
 name: Three browsers
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * *' # 02:17 or 03:17 in Vancouver. GitHub runs a schedule only from the default branch.
 permissions:
   contents: read
 
 jobs:
+  changed:
+    name: Is there something new to test?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'next' || github.ref }}
+          fetch-depth: 50
+      - id: look
+        name: A person started it, or next has a commit of the last 24 hours
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != schedule ] || [ -n "$(git log -1 --since='24 hours ago' --format=%h)" ]; then
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
+
   core:
+    needs: changed
+    if: needs.changed.outputs.run == 'yes'
     name: ${{ matrix.browser }}, part ${{ matrix.part }} of 8
     runs-on: ${{ matrix.browser == 'webkit' && 'macos-15' || 'ubuntu-24.04' }}
     timeout-minutes: 60
@@ -20,6 +46,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'next' || github.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -40,6 +67,8 @@ jobs:
           retention-days: 7
 
   content:
+    needs: changed
+    if: needs.changed.outputs.run == 'yes'
     name: ${{ matrix.browser }}, the second package
     runs-on: ${{ matrix.browser == 'webkit' && 'macos-15' || 'ubuntu-24.04' }}
     timeout-minutes: 60
@@ -51,6 +80,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'next' || github.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

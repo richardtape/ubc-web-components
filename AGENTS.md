@@ -17,7 +17,10 @@ You need Node 24.
 - `npm run docs` builds `dist/`, `docs/`, `GUIDE.md`, `EXTRAS.md` and `custom-elements.json`.
 - `npx tsc` checks the types.
 - `npx playwright test tests/chart.spec.ts --project=chromium` runs one file of tests in one browser.
-- `npm test` runs all tests in three browsers. It takes a long time.
+- `npm run test:changed` runs the tests that your changes since `next` can touch, in Chromium. It says what it left out.
+- `npm run test:changed -- --since=<commit>` compares with another commit. `--list` only says what would run.
+- `npm test` runs all tests in three browsers. It takes a long time. A pull request runs all of Chromium.
+- `npm run test:slow` prints the slowest tests of the last run.
 
 ## Always
 - Write the test first. See it fail.

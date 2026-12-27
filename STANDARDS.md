@@ -90,6 +90,10 @@ Part 5 of [CREATING.md](CREATING.md#5-what-always-holds) has the rules, and how 
 - A mended fault has a test that fails without the mend.
 - A test does what a person does, and finds a control with `getByRole`. A test of a decision calls the function.
 - Never skip a test, make a limit larger or switch a rule off to get a pass.
+- While you work, run `npm run test:changed`. It runs the tests that your change can touch, and says what it left out.
+- A pull request runs all tests in Chromium. A release needs all tests in three browsers.
+- A test that opens only the page in its title, and adds no element, gets the mark `onePage` of `tests/pages.ts`.
+- `npm run test:changed` runs a test with that mark only for the elements of its page. Any other test is as wide as its file.
 
 ## Exceptions
 The limit of 500 lines can be wrong for one file. Then ask for an exception:

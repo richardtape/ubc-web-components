@@ -246,7 +246,7 @@ For more than this example has:
 npx playwright test tests/raffle.spec.ts tests/base.spec.ts tests/extras.spec.ts tests/docs.spec.ts tests/theme.spec.ts tests/themes.spec.ts
 ```
 
-This uses three browsers. Add `--project=chromium` for one.
+This uses three browsers. Add `--project=chromium` for one. While you work, `npm run test:changed` runs what your change can touch.
 
 1. In a copy of the repository, take out one part of your element at a time. Run `npm run build` first: when that fails, the tests say nothing about your part. When no test fails, write one.
 2. Ask a new agent or person to read the change, without your reasons. Mend what they find.
