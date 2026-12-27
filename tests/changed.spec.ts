@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { choose, pageOf, type Choice } from '../scripts/tests/choose.ts'
 import { pathsIn, readFacts, tagsIn, type Facts, type Test } from '../scripts/tests/facts.ts'
 import { linesFor, listTests } from '../scripts/tests/list.ts'
+import { slowReport, type Time } from '../scripts/tests/slow.ts'
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'It reads files, and opens no page.')
 
@@ -300,5 +301,39 @@ test.describe('with the real repository', () => {
   test('a helper that serves a whole folder names no file for the specs that import it', () => {
     expect(real.specs['tests/upload-list.spec.ts']!.names).not.toContain('src/**/*.ts')
     expect(real.specs['tests/menu-server.spec.ts']!.names).not.toContain('examples/*')
+  })
+})
+
+test.describe('the times of the tests', () => {
+  const times: Time[] = [
+    {
+      file: 'tests/timer.spec.ts',
+      title: 'the last minute moves nothing',
+      browser: 'chromium',
+      ms: 4000,
+      status: 'passed',
+    },
+    { file: 'tests/timer.spec.ts', title: 'a pause holds the clock', browser: 'firefox', ms: 61_000, status: 'passed' },
+    { file: 'tests/clock.spec.ts', title: 'a minute has 60 seconds', browser: 'chromium', ms: 20, status: 'passed' },
+    { file: 'tests/clock.spec.ts', title: 'it opens no page', browser: 'webkit', ms: 0, status: 'skipped' },
+  ]
+
+  test('the report has the time of each browser and each file, and the slowest tests first', () => {
+    expect(slowReport(times, 2)).toEqual([
+      '3 tests ran, in 1.1 minutes of test time. 1 did not run.',
+      'By browser: firefox 1.0 min, chromium 0.1 min',
+      'By file:',
+      '     1.1 min  tests/timer.spec.ts',
+      '     0.0 min  tests/clock.spec.ts',
+      'The slowest 2 tests:',
+      '      61 s  firefox   tests/timer.spec.ts › a pause holds the clock',
+      '       4 s  chromium  tests/timer.spec.ts › the last minute moves nothing',
+    ])
+  })
+
+  test('with no times it says how to get them', () => {
+    expect(slowReport([], 30)).toEqual([
+      'There are no times yet. Run some tests first: the times are then in test-results/times.json.',
+    ])
   })
 })
