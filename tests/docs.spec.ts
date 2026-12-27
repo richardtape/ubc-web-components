@@ -332,7 +332,7 @@ test.describe('the files', () => {
     expect(status).toBe(0)
   })
 
-  test('each sentence is short: 20 words in a step, and 25 in other words', () => {
+  test('each sentence is short: 20 words in a step or a rule, and 25 in other words', () => {
     // Code and an address count as one word.
     const asWords = (html: string) => plain(html.replace(/<code>[\s\S]*?<\/code>/g, 'CODE').replace(/<[^>]+>/g, ' '))
     const long: string[] = []
@@ -344,9 +344,9 @@ test.describe('the files', () => {
       for (const [, list] of html.matchAll(/<ol.*?>([\s\S]*?)<\/ol>/g)) for (const [, step] of list!.matchAll(/<li>([\s\S]*?)<\/li>/g)) check(path, asWords(step!), 20)
       for (const [, , part] of html.matchAll(/<(p|li|td|dd|h\d)\b[^>]*>([\s\S]*?)<\/\1>/g)) check(path, asWords(part!), 25)
     }
-    for (const path of [...words, 'CREATING.md', 'AGENTS.md'])
+    for (const path of [...words, 'CREATING.md', 'STANDARDS.md', 'AGENTS.md'])
       for (const line of read(path).replace(/^---[\s\S]*?---|```[\s\S]*?```/g, '').split(/\n\n|\n(?=[-|\d#])/))
-        for (const cell of line.split('|')) check(path, cell.replace(/`[^`]+`/g, 'CODE').replace(/\]\([^)]*\)/g, ']'), /^\s*\d+\. /.test(line) ? 20 : 25)
+        for (const cell of line.split('|')) check(path, cell.replace(/`[^`]+`/g, 'CODE').replace(/\]\([^)]*\)/g, ']'), path === 'STANDARDS.md' || /^\s*\d+\. /.test(line) ? 20 : 25)
     expect(long).toEqual([])
   })
 })
