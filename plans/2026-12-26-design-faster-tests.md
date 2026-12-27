@@ -1,6 +1,6 @@
 # Faster tests: the design
 
-Status: waits for Rich's yes. Nothing here is built. It starts when step 1 is done, and before the split of `ubc-upload` and the documentation, because both run tests all day.
+Status: Rich approved it on 2026-12-26. Nothing here is built. It starts when step 1 is done, and before the split of `ubc-upload` and the documentation, because both run tests all day.
 
 ## Why
 The whole suite is about 17,000 results in three browsers, and takes about two hours on one Mac. So people wait, or they skip it. Both are bad for a library that is built often.
