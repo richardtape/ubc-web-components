@@ -1,4 +1,5 @@
-// The rules for the files of ubc-upload: what is sent next, what an answer means, and what may leave the list. It knows no page, so a test needs none.
+// The rules for the files of ubc-upload: what a file is, each way that its state changes, what is sent next, and what may leave
+// the list. It knows no page and no other part, so a test needs none.
 import type { Sent } from '../send-file.ts'
 
 /** An input of the app, with its label and the list of what the server has. On a page that only shows files, the input is one that is not in the page. */
@@ -52,6 +53,84 @@ export type Row = {
 }
 /** What came of one file. A photo can be too large after its details are taken out, and a file can change on the disk. */
 export type Answer = Sent | { ok: false; why: 'tooLarge' | 'changed'; words?: undefined }
+
+/** A file that nothing is known about yet. */
+export const makeRow = (place: Place, id: string): Row => ({
+  id,
+  place,
+  name: '',
+  size: '',
+  state: 'ready',
+  percent: 0,
+  why: '',
+  note: '',
+  canRemove: true,
+  asked: false,
+  tried: false,
+})
+
+/** Why the page does not take a chosen file, or nothing. `most` is the largest size, in bytes. */
+export function whyNot({ file, isFolder }: Chosen, accept: string, most: number): Why | '' {
+  if (isFolder || !file) return 'folder'
+  if (!file.size) return 'empty'
+  if (file.size > most) return 'tooLarge'
+  return takes(accept, file) ? '' : 'wrongKind'
+}
+
+/** The row of a file that a person chose. It is refused at once when the page does not take it. With `asked`, it goes with no new press. */
+export function chosenRow(place: Place, id: string, chosen: Chosen, most: number, asked: boolean): Row {
+  const { name, file, isFolder } = chosen
+  const why = whyNot(chosen, place.input.accept, most)
+  return {
+    ...makeRow(place, id),
+    name,
+    size: file && !isFolder ? sizeOf(file.size) : '',
+    file: file ?? undefined,
+    state: why ? 'refused' : 'ready',
+    why,
+    asked,
+  }
+}
+
+/** The list of the app has this file, so it is stored, whatever we thought of it. `line` is what that list says. */
+export function storeRow(row: Row, line: Pick<Row, 'place' | 'id' | 'name' | 'size' | 'canRemove' | 'from'>): Row {
+  return Object.assign(row, line, {
+    state: 'stored',
+    note: row.note === 'mayStay' ? '' : row.note,
+    why: '',
+    said: undefined,
+    file: undefined,
+  })
+}
+
+/** The person asks for this file. One that failed is ready again. */
+export function askFor(row: Row): void {
+  row.asked = true
+  if (row.state === 'failed') Object.assign(row, { state: 'ready', why: '', said: undefined, note: '' })
+}
+
+/** The post of this file begins. */
+export function startRow(row: Row): void {
+  Object.assign(row, { state: 'sending', percent: 0 })
+}
+
+/** The post of this file stops, and the file stays in the list. As `failed`, it says that the connection is lost. */
+export function stopRow(row: Row, state: 'ready' | 'failed'): void {
+  Object.assign(row, { state, why: state === 'failed' ? 'lost' : '', percent: 0, asked: false })
+}
+
+/** The element left the page. Nothing is asked for now, and a file that was on its way is ready again. */
+export function putBack(rows: readonly Row[]): void {
+  for (const row of rows) {
+    row.asked = row.retried = false
+    if (row.state === 'sending') Object.assign(row, { state: 'ready', percent: 0 })
+  }
+}
+
+/** A mistake of ours ended the run. No file stays "Sending". */
+export function failSending(rows: readonly Row[]): void {
+  for (const row of rows) if (row.state === 'sending') Object.assign(row, { state: 'failed', why: 'server' })
+}
 
 /** When the new file leaves the list, the old one counts again. */
 export const isReplaced = ({ replacedBy }: Row, rows: readonly Row[]): boolean =>

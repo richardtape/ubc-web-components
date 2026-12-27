@@ -1,42 +1,15 @@
-// How ubc-upload works with its form: one press for all uploads in it, and the post of a larger form. A test needs no browser.
+// What goes in a post of ubc-upload: the fields that go with each file, and the post of the larger form at the end.
 
 type Button = HTMLButtonElement | HTMLInputElement
-/** What a person asked of a form. All uploads in it share this. */
-export type Press = {
-  /** The person pressed a button of the form, so the form goes on when all files are stored. For one file, `asked` in its row says that it goes. */
-  isOn: boolean
-  /** The upload that heard the press. It ends the press when it leaves the page. */
-  owner?: object
-  /** The form is a larger one, also when the app takes `to` away before the end. */
-  isPart?: boolean
-  button?: Button | null
-  /** Where the focus was at the last press. It is undefined when the element tries by itself. */
-  from?: Element | null | undefined
-  /** The last submit since the page opened or was reset, or the move to `next`. */
-  last?: { defaultPrevented?: boolean }
-}
-const presses = new WeakMap<Element, Press>()
-
-export function pressOf(form: Element): Press {
-  let press = presses.get(form)
-  if (!press) presses.set(form, (press = { isOn: false }))
-  return press
-}
-
-/**
- * Runs all uploads until none has anything to do. While one sends, a person can add, remove or try again in another, so it
- * looks again after each round. It is true when all files of all of them are stored.
- */
-export async function runAll<T>(
-  all: () => T[],
-  run: (one: T) => Promise<boolean>,
-  isBusy: (one: T) => boolean,
-  isStored: (one: T) => boolean,
-): Promise<boolean> {
-  for (;;) {
-    const went = (await Promise.all(all().map(run))).every(Boolean)
-    if (!all().some(isBusy) && (!went || all().every(isStored))) return went
-  }
+/** What goes with each file: the other fields. A larger form gives only its hidden ones, such as a security token. */
+export function fieldsOf(form: HTMLFormElement, isPart: boolean, button?: Button | null): [string, string][] {
+  const isField = (entry: [string, FormDataEntryValue]): entry is [string, string] => typeof entry[1] === 'string'
+  if (!isPart) return [...new FormData(form, button?.form === form ? button : null)].filter(isField)
+  return [...form.elements].flatMap((field): [string, string][] =>
+    field instanceof HTMLInputElement && field.type === 'hidden' && field.name && !field.matches(':disabled')
+      ? [[field.name, field.value]]
+      : [],
+  )
 }
 
 /**

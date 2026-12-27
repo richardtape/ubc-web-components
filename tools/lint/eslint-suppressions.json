@@ -338,14 +338,6 @@
       "count": 5
     }
   },
-  "src/elements/upload.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 3
-    }
-  },
   "src/elements/writing.ts": {
     "complexity": {
       "count": 2

@@ -18,6 +18,8 @@ export type Page = {
   readonly open: Place[]
   /** The form of an input, or the form around the element. */
   readonly form: HTMLFormElement | null
+  /** The app wrote an input for files. */
+  readonly hasInput: boolean
   /** `max-files` or `max-mb` of the element, or no limit. It warns about a number that is wrong. */
   limit(name: 'max-files' | 'max-mb'): number
   /** The app asks for a file in this place. */
@@ -32,8 +34,7 @@ export type Page = {
   keepFromEnter(): void
 }
 
-/** Finds each input that takes files. */
-export const fileInput = 'input[type="file"]'
+const fileInput = 'input[type="file"]'
 const required = new WeakSet<HTMLInputElement>()
 const taken = new WeakSet<HTMLInputElement>()
 
@@ -105,6 +106,10 @@ class PageOfUpload implements Page {
 
   get form(): HTMLFormElement | null {
     return this.#places.find(({ input }) => input.form)?.input.form ?? this.#host.closest('form')
+  }
+
+  get hasInput(): boolean {
+    return Boolean(this.#host.querySelector(fileInput))
   }
 
   limit(name: 'max-files' | 'max-mb'): number {
