@@ -7,7 +7,6 @@ import { extrasReady } from './open.ts'
 import { adjust, axe, listen, pass, settle, stopClock, visit, words } from './pages.ts'
 
 const second = 1000
-const minute = 60 * second
 const start = Date.parse('2027-01-14T19:00:00Z')
 const at = (seconds: number) => new Date(start + seconds * second).toISOString()
 
@@ -137,7 +136,7 @@ async function expectClear(page: Page, what: string) {
       const { fontWeight, fontSize, fontFamily } = getComputedStyle(each)
       pen.font = `${fontWeight} ${fontSize} ${fontFamily}`
       const { fontBoundingBoxAscent, actualBoundingBoxAscent, actualBoundingBoxDescent } = pen.measureText(
-        each.textContent!,
+        each.textContent,
       )
       const lines = Math.max(1, new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size)
       const [y, bottom] = [
@@ -146,7 +145,7 @@ async function expectClear(page: Page, what: string) {
       ]
       const height = bottom - y
       return {
-        name: each.textContent!,
+        name: each.textContent,
         size: parseFloat(fontSize),
         measured: parseFloat(pen.font.match(/[\d.]+(?=px)/)![0]),
         isButton: each.localName === 'button' && !each.closest('ubc-timer'),
@@ -737,7 +736,7 @@ test('the tail of a large "p" touches nothing', async ({ page }) => {
           pen.font = `${fontWeight} ${fontSize} ${fontFamily}`
           const range = document.createRange()
           range.selectNodeContents(el)
-          const { fontBoundingBoxAscent, actualBoundingBoxDescent } = pen.measureText(el.textContent!)
+          const { fontBoundingBoxAscent, actualBoundingBoxDescent } = pen.measureText(el.textContent)
           return range.getBoundingClientRect().top + fontBoundingBoxAscent + actualBoundingBoxDescent
         })
       expect((await box(page, 'ubc-timer [slot="up"]')).y, `${each}, ${width}`).toBeGreaterThan(bottom + 4)

@@ -87,7 +87,7 @@ const focused = (page: Page) =>
     const hit = (el.getRootNode() as Document).elementFromPoint(left + width / 2, top + height / 2)
     const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el)
     return {
-      name: el.textContent!.trim(),
+      name: el.textContent.trim(),
       clear: hit !== null && el.contains(hit),
       ring: `${outlineStyle} ${outlineWidth}`,
       color: outlineColor,
@@ -287,7 +287,7 @@ for (const menu of menus)
         const back = await page.evaluate(
           (menu) =>
             getComputedStyle(
-              menu === 'full' ? document.body : document.querySelector('ubc-app')!.shadowRoot!.querySelector('header')!,
+              menu === 'full' ? document.body : document.querySelector('ubc-app')!.shadowRoot.querySelector('header')!,
             ).backgroundColor,
           menu,
         )
@@ -486,10 +486,10 @@ for (const menu of menus)
         const place = () =>
           page.evaluate(() => [
             Math.round(scrollY),
-            Math.round(document.querySelector('ubc-app')!.shadowRoot!.querySelector('dialog')?.scrollTop ?? 0),
+            Math.round(document.querySelector('ubc-app')!.shadowRoot.querySelector('dialog')?.scrollTop ?? 0),
           ])
         await page.evaluate((isFull) => {
-          if (isFull) document.querySelector('ubc-app')!.shadowRoot!.querySelector('dialog')!.scrollTop = 200
+          if (isFull) document.querySelector('ubc-app')!.shadowRoot.querySelector('dialog')!.scrollTop = 200
           else scrollTo(0, 200)
         }, menu === 'full')
         const before = await place()
@@ -799,7 +799,7 @@ test.describe('full: the line of the person stays at the bottom of the screen', 
       while (el.shadowRoot?.activeElement) el = el.shadowRoot.activeElement
       const [{ top, bottom }, who] = [
         el.getBoundingClientRect(),
-        document.querySelector('ubc-app')!.shadowRoot!.querySelector('.who')!,
+        document.querySelector('ubc-app')!.shadowRoot.querySelector('.who')!,
       ]
       return {
         top: top - 6,

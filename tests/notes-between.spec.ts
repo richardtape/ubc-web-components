@@ -17,7 +17,7 @@ const places = (page: Page) =>
         .filter((each) => each.checkVisibility())
         .map(
           (each) =>
-            `${(each as HTMLElement).dataset.note}: ${each.parentElement!.previousElementSibling!.textContent!.trim().slice(0, 12)}`,
+            `${(each as HTMLElement).dataset.note}: ${each.parentElement!.previousElementSibling!.textContent.trim().slice(0, 12)}`,
         ),
     )
 const top = (part: Locator) => part.evaluate((each) => Math.round(each.getBoundingClientRect().top))

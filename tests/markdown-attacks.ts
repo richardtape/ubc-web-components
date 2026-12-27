@@ -128,8 +128,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           ]
         }, text)
         for (const [how, time] of [
-          ['nodes', nodes!],
-          ['html', html!],
+          ['nodes', nodes],
+          ['html', html],
         ] as const)
           if (time > 1500) slow.push(`${JSON.stringify(part)} ${how}: ${Math.round(time)} ms`)
       }
@@ -221,7 +221,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
               at += size
               prose.draw(true)
             }
-            const arriving = place.textContent!.endsWith('…')
+            const arriving = place.textContent.endsWith('…')
             prose.draw(false)
             const whole = document.createElement('div')
             whole.append(reader.fromServer(text, {}))
@@ -2447,8 +2447,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           const said = () =>
             [...document.querySelectorAll('ubc-sources')].map(
               (each) =>
-                each.shadowRoot.textContent!.replace(/\s+/g, ' ').includes('T”') ||
-                each.shadowRoot.textContent!.includes('too long'),
+                each.shadowRoot.textContent.replace(/\s+/g, ' ').includes('T”') ||
+                each.shadowRoot.textContent.includes('too long'),
             )
           const out: Record<string, boolean[][]> = {}
           const run = async (name: string, html: string, act: () => void | Promise<void>) => {
@@ -3125,7 +3125,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
             tag,
             class extends HTMLElement {
               connectedCallback() {
-                made.push(this.textContent!)
+                made.push(this.textContent)
               }
             },
           )
@@ -3216,7 +3216,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         ([text, sources]) => {
           const place = document.querySelector('#place')!
           for (const make of [reader.markdownToHtml, reader.notesToHtml])
-            place.append(reader.fromServer(text as string, { key: 'k', sources: sources as never }, make))
+            place.append(reader.fromServer(text as string, { key: 'k', sources }, make))
           return [...place.querySelectorAll('ubc-cite')].flatMap((cite) => {
             const number = cite.getAttribute('place') ?? '1'
             const id = cite.getAttribute('source')!
@@ -3226,7 +3226,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
               .cloneNode(true) as Element
             for (const back of inList.querySelectorAll('a[href^="#cite-"]')) back.closest('p')?.remove()
             const card = document.createElement('div')
-            card.append(reader.sourceNodes(id, Number(number), { sources: sources as never }))
+            card.append(reader.sourceNodes(id, Number(number), { sources }))
             const inCard = card.querySelector(`[data-place="${number}"]`)!
             return inCard.isEqualNode(inList) && !card.querySelector('[id], a[href^="#"]')
               ? []

@@ -450,7 +450,7 @@ test.describe('layout="days"', () => {
 /** Everything that the status of the element said, in order, from now on. */
 const listen = (page: Page) =>
   page.evaluate(() => {
-    const status = document.querySelector('ubc-choice')!.shadowRoot!.querySelector('[role="status"]')!
+    const status = document.querySelector('ubc-choice')!.shadowRoot.querySelector('[role="status"]')!
     const heard: string[] = []
     new MutationObserver(() => {
       if (status.textContent) heard.push(status.textContent.trim())

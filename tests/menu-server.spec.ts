@@ -1,6 +1,6 @@
 // The rules of examples/menu/server.js.
 import { spawn } from 'node:child_process'
-import { request as ask, type Server as Http } from 'node:http'
+import { request as ask, type IncomingMessage, type Server as Http } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { expect, test, type BrowserContext } from '@playwright/test'
 // @ts-ignore: the example is JavaScript with no types, as an app copies it.
@@ -344,11 +344,14 @@ test.describe('the rules', () => {
       })
       let isEarly = true
       const answer = new Promise<{ status: number; html: string; isEarly: boolean }>((done, fail) => {
-        request.on('error', fail).on('response', async (response) => {
+        const read = async (response: IncomingMessage) => {
           const early = isEarly
           let html = ''
           for await (const piece of response.setEncoding('utf8')) html += piece
           done({ status: response.statusCode!, html, isEarly: early })
+        }
+        request.on('error', fail).on('response', (response) => {
+          read(response).catch(fail)
         })
       })
       answer.catch(() => {}) // the test looks at it below

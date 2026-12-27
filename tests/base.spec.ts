@@ -1,7 +1,7 @@
 import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { cp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { isAbsolute, join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -523,7 +523,7 @@ test.describe('drawing a list again', () => {
     page.locator('test-tally').evaluate(async (el: TestTally, all) => {
       el.rows = [...all].map((id) => ({ id, label: `row ${id}` }))
       await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
-      return [...el.shadowRoot.querySelectorAll('li span')].map((span) => span.textContent!.at(-1)).join('')
+      return [...el.shadowRoot.querySelectorAll('li span')].map((span) => span.textContent.at(-1)).join('')
     }, ids)
 
   test('keeps the focus, the selection and the scroll position, in any order', async ({ page }) => {
@@ -695,7 +695,7 @@ test('a server can serve the built files from assetsDir, and ubc.js loads alone'
   )
   expect(isAbsolute(assetsDir)).toBe(true)
   const missing: string[] = []
-  const server = createServer(async (request, response) => {
+  const answerTo = async (request: IncomingMessage, response: ServerResponse) => {
     const { pathname } = new URL(request.url!, 'http://localhost')
     response.setHeader('content-security-policy', policy)
     if (pathname === '/') {
@@ -710,7 +710,8 @@ test('a server can serve the built files from assetsDir, and ubc.js loads alone'
     if (!file) missing.push(pathname)
     response.setHeader('content-type', pathname.endsWith('.css') ? 'text/css' : 'text/javascript')
     response.writeHead(file ? 200 : 404).end(file)
-  })
+  }
+  const server = createServer((request, response) => void answerTo(request, response))
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   try {
     const { port } = server.address() as AddressInfo
@@ -743,9 +744,9 @@ test('an element that moves to the document of a frame keeps its look', async ({
     document.body.append(message)
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     frame.contentDocument!.body.append(message)
-    const voice = message.shadowRoot!.querySelector('.voice')!
+    const voice = message.shadowRoot.querySelector('.voice')!
     return {
-      sheets: message.shadowRoot!.adoptedStyleSheets.length,
+      sheets: message.shadowRoot.adoptedStyleSheets.length,
       position: frame.contentWindow!.getComputedStyle(voice).position,
     }
   })

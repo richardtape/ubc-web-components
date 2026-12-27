@@ -30,7 +30,7 @@ const read = (page: Page, html: string, kind: Kind) =>
       const made = document.createElement('table')
       made.innerHTML = html
       document.body.append(made)
-      const found = window.plot.fromTable(made, kind as Kind)
+      const found = window.plot.fromTable(made, kind)
       made.remove()
       return found
     },
@@ -594,10 +594,7 @@ test('a cell that is not one number is a fault, with its row and column', async 
 
 test.describe('data', () => {
   const give = (page: Page, data: string, kind: Kind) =>
-    page.evaluate(([data, kind]) => window.plot.fromData(new Function(`return ${data}`)(), kind as Kind), [
-      data,
-      kind,
-    ] as const)
+    page.evaluate(([data, kind]) => window.plot.fromData(new Function(`return ${data}`)(), kind), [data, kind] as const)
 
   test('has words in the order given, each once', async ({ page }) => {
     expect(

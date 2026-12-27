@@ -17,7 +17,7 @@ const isOnMark = (page: Page, n = 0) =>
   page.evaluate(
     (n) =>
       document.activeElement === document.querySelectorAll('ubc-cite')[n] &&
-      document.activeElement!.shadowRoot!.activeElement?.getAttribute('part') === 'mark',
+      document.activeElement.shadowRoot!.activeElement?.getAttribute('part') === 'mark',
     n,
   )
 /** Safari goes to a button and a link only with Option. */
@@ -202,7 +202,7 @@ test.describe('the files', () => {
       ['可再生能源很便宜', '非\n可再生能源很便宜'],
       ['冰反射', '新的冰反射阳光'],
     ] as const)
-      expect(quoteIsIn(quote!, source!), `${quote} in ${source}`).toBe(false)
+      expect(quoteIsIn(quote, source), `${quote} in ${source}`).toBe(false)
     for (const [quote, source] of [
       ['Snow is white.', 'Snow is white. It'],
       ['Snow is white', 'Snow is white, and'],
@@ -982,7 +982,7 @@ test('when the app takes away the list of a text from the server, a mark opens n
   // In one step, so no mark has drawn again before the press.
   await page.evaluate(() => {
     document.querySelector('ubc-sources')!.remove()
-    document.querySelector('ubc-cite')!.shadowRoot!.querySelector<HTMLElement>('[part="mark"]')!.click()
+    document.querySelector('ubc-cite')!.shadowRoot.querySelector<HTMLElement>('[part="mark"]')!.click()
   })
   await settle(page)
   await expect(card(page)).toHaveCount(0)
@@ -1042,11 +1042,11 @@ test('lines with marks are as far apart as lines without; a mark is 24 by 24 px 
 const where = (page: Page) =>
   page.evaluate(() => {
     const host = [...document.querySelectorAll('ubc-cite')].find((each) =>
-      each.shadowRoot!.querySelector('[part="card"]:popover-open'),
+      each.shadowRoot.querySelector('[part="card"]:popover-open'),
     )!
     const box = (part: string) => {
-      const { left, right, top, bottom, width, height } = host
-        .shadowRoot!.querySelector(`[part="${part}"]`)!
+      const { left, right, top, bottom, width, height } = host.shadowRoot
+        .querySelector(`[part="${part}"]`)!
         .getBoundingClientRect()
       return { left, right, top, bottom, width, height }
     }
@@ -1137,7 +1137,7 @@ test('forced colours: the mark and the card have an edge', async ({ page, browse
         getComputedStyle(document.body).backgroundColor,
       ]
     })
-    expect(parseFloat(width!), part).toBeGreaterThanOrEqual(1)
+    expect(parseFloat(width), part).toBeGreaterThanOrEqual(1)
     expect(line).toBe('solid')
     expect(color).not.toBe(back)
     expect(color).not.toMatch(/^rgba\(.*, 0\)$/)
@@ -1192,8 +1192,8 @@ test('the words of a mark are readable and its edge is 3 to 1, in light, in dark
         const style = getComputedStyle(el)
         return [style.color, /^(\w+\([^)]*\))/.exec(style.boxShadow)![1]!]
       })
-      expect(contrast(color!, back), 'words').toBeGreaterThanOrEqual(4.5)
-      expect(contrast(edge!, back), 'edge').toBeGreaterThanOrEqual(3)
+      expect(contrast(color, back), 'words').toBeGreaterThanOrEqual(4.5)
+      expect(contrast(edge, back), 'edge').toBeGreaterThanOrEqual(3)
       await press(page)
       await settle(page)
       const [words, paper, open, openBack] = await card(page).evaluate((el) => {
@@ -1205,8 +1205,8 @@ test('the words of a mark are readable and its edge is 3 to 1, in light, in dark
           mark.backgroundColor,
         ]
       })
-      expect(contrast(words!, paper!)).toBeGreaterThanOrEqual(4.5)
-      expect(contrast(open!, openBack!)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(words, paper)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(open, openBack)).toBeGreaterThanOrEqual(4.5)
       expect(await axe(page)).toEqual([])
       await page.keyboard.press('Escape')
     }

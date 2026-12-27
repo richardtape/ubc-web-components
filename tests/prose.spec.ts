@@ -489,9 +489,9 @@ test('the gaps between parts', async ({ page }) => {
           box.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom,
         ]
       })
-      expect(Math.abs(bottom! - space), `${last}, the last part of ${what}: ${bottom}`).toBeLessThanOrEqual(1)
+      expect(Math.abs(bottom - space), `${last}, the last part of ${what}: ${bottom}`).toBeLessThanOrEqual(1)
       if (what === 'a cell')
-        expect(Math.abs(top! - space), `${last}, the first part of ${what}: ${top}`).toBeLessThanOrEqual(1)
+        expect(Math.abs(top - space), `${last}, the first part of ${what}: ${top}`).toBeLessThanOrEqual(1)
     }
 })
 

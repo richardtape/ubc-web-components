@@ -341,7 +341,7 @@ test.describe('what people wrote', () => {
           { id: 5, text: 'RUDE' },
           { id: 6, text: 'Fine' },
         ]
-        await set(page, (isFirst ? [change, ...good] : [...good, change]) as never)
+        await set(page, isFirst ? [change, ...good] : [...good, change])
         await expect(cards(page)).toHaveText(['Fine'], { useInnerText: true })
       }
   })
@@ -411,7 +411,7 @@ test.describe('an empty list', () => {
         const next = document.createElement('ubc-cards')
         next.innerHTML = '<ul><li>From the server</li></ul>'
         document.querySelector('ubc-cards')!.replaceWith(next)
-        const isShown = [next.querySelector('li')!, next.shadowRoot!.querySelector('.empty')!].map((el) =>
+        const isShown = [next.querySelector('li')!, next.shadowRoot.querySelector('.empty')!].map((el) =>
           el.checkVisibility(),
         )
         return isShown

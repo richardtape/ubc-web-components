@@ -541,7 +541,7 @@ test('a new answer takes the box with the focus away: the focus goes to the sear
 test('before the first answer, the page does not say that there is nothing', async ({ page }) => {
   const server = await start(page)
   await page.evaluate(() => {
-    const words = document.querySelector('ubc-pick')!.shadowRoot!
+    const words = document.querySelector('ubc-pick')!.shadowRoot
     const seen = Object.assign(window, { seen: '' })
     new MutationObserver(() => {
       for (const part of words.querySelectorAll<HTMLElement>('.nothing:not([hidden])')) seen.seen += part.textContent

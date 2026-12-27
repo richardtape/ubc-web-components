@@ -492,7 +492,7 @@ test('a clock that ticks does not fit the stage again, and a new place does so a
       for (let i = 0; i < many; i++) await new Promise((done) => requestAnimationFrame(done))
     }
     const clock = stage.querySelector('ubc-timer')!
-    const figures = clock.shadowRoot!.querySelector('p')!
+    const figures = clock.shadowRoot.querySelector('p')!
     for (let i = 60; i > 0; i--) {
       figures.textContent = `4:${String(i - 1).padStart(2, '0')}`
       await frames(1)
@@ -675,6 +675,6 @@ test('in forced colours the parts are readable', async ({ page, browserName }) =
       getComputedStyle(el).color,
       getComputedStyle(el.assignedSlot!.closest('.side')!).backgroundColor,
     ])
-  expect(contrast(text!, back!)).toBeGreaterThanOrEqual(4.5)
+  expect(contrast(text, back)).toBeGreaterThanOrEqual(4.5)
   await expectApart(page, 'forced colours')
 })

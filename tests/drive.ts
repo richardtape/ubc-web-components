@@ -89,7 +89,7 @@ function follow(tab: number) {
       box()!.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, inputType: 'deleteContentForward' }))
     if (step.do === 'press')
       buttons()
-        .find((button) => button.textContent!.startsWith(step.what))!
+        .find((button) => button.textContent.startsWith(step.what))!
         .click()
     if (step.do === 'clear') (document.querySelector('ubc-writing') as HTMLElement & { clear(): void }).clear()
     if (step.do === 'signOut') (customElements.get('ubc-writing') as unknown as { clearAll(): void }).clearAll()

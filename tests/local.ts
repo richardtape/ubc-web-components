@@ -1,4 +1,4 @@
-import { createServer } from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { answerFor, policy } from './open.ts'
 
@@ -8,7 +8,7 @@ import { answerFor, policy } from './open.ts'
  * not in `pages` gets 204, so the page stays. */
 export async function serveLocal(pages: Record<string, string> = {}) {
   const posts: string[] = []
-  const server = createServer(async (request, response) => {
+  const answer = async (request: IncomingMessage, response: ServerResponse) => {
     const { pathname } = new URL(request.url!, 'http://localhost')
     if (request.method === 'POST') {
       const parts: Buffer[] = []
@@ -29,7 +29,8 @@ export async function serveLocal(pages: Record<string, string> = {}) {
       .end(
         `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test</title></head><body>${page}</body></html>`,
       )
-  })
+  }
+  const server = createServer((request, response) => void answer(request, response))
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const { port } = server.address() as AddressInfo
   const other = `http://localhost:${port}`

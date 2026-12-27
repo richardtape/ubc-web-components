@@ -79,7 +79,7 @@ export const install = (page: Page) =>
         refuse = stop
       })
     }
-    const region = document.querySelector('ubc-chat')!.shadowRoot!.querySelector('.voice')!
+    const region = document.querySelector('ubc-chat')!.shadowRoot.querySelector('.voice')!
     new MutationObserver(() => {
       if (region.textContent) rig.heard.push(region.textContent)
     }).observe(region, { childList: true, characterData: true, subtree: true })

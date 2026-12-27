@@ -119,7 +119,7 @@ const test = base.extend<{ clock: Clock; module: Module; start: (onProgress?: (p
         percents,
         stop,
         result: async () => {
-          for (let turn = 0; turn < 9; turn++) await null
+          for (let turn = 0; turn < 9; turn++) await Promise.resolve()
           return result
         },
       }

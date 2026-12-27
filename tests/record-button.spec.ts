@@ -139,7 +139,7 @@ test('with large text, Record again is where Stop was, and a second press there 
           'ubc-recorded',
           () =>
             setTimeout(() => {
-              const there = document.querySelector('ubc-record')!.shadowRoot!.elementFromPoint(x, y) as HTMLElement
+              const there = document.querySelector('ubc-record')!.shadowRoot.elementFromPoint(x, y) as HTMLElement
               there.click()
               done(there.textContent)
             }, 100),

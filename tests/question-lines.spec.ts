@@ -191,7 +191,7 @@ const hear = (page: Page) =>
   page.evaluate(() => {
     const log: string[] = []
     Object.assign(window, { log })
-    const part = document.querySelector('ubc-question')!.shadowRoot!.querySelector('[role="status"]')!
+    const part = document.querySelector('ubc-question')!.shadowRoot.querySelector('[role="status"]')!
     new MutationObserver(() => {
       if (part.textContent) log.push(part.textContent)
     }).observe(part, { childList: true, characterData: true, subtree: true })
@@ -631,7 +631,7 @@ test('a screen reader hears "Condensation, now 2 of 4", once', async ({ page }) 
   // Our words are English, and the words of the page keep their language.
   expect(
     await page.evaluate(
-      () => document.querySelector('ubc-question')!.shadowRoot!.querySelector('[role="status"]')!.innerHTML,
+      () => document.querySelector('ubc-question')!.shadowRoot.querySelector('[role="status"]')!.innerHTML,
     ),
   ).toBe('<span lang="fr">Condensation</span>, now 2 of 4')
   await expect(button(page, 'Condensation', 'down').locator('[lang="en"] > [lang="fr"]')).toHaveText('Condensation')
@@ -926,7 +926,7 @@ test('a sentence with no spaces, in Chinese, Japanese and Thai, breaks as before
       await put(page, question('blank', `<p lang="${lang}">${before}${type('v', 1, 1)}${after}</p>`))
       expect(await sideways(page), `${lang} at ${width}`).toBe(0)
       expect(await cut(page, width), `${lang} at ${width}`).toEqual([])
-      const bound = await page.locator('.ubc-own').evaluate((el) => el.textContent!)
+      const bound = await page.locator('.ubc-own').evaluate((el) => el.textContent)
       expect([...bound].length, `${lang}: ${bound}`).toBeLessThanOrEqual(4)
       expect(await page.locator('fieldset > p').evaluate((el) => el.textContent)).toBe(`${before}${after}`)
     }

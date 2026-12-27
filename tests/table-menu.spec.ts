@@ -140,7 +140,7 @@ test('a cell with a menu and no words sorts by its data-sort', async ({ page }) 
   )
   await page.locator('td[data-sort]').evaluateAll((cells, order) => {
     for (const cell of cells)
-      (cell as HTMLElement).dataset.sort = String(order[cell.closest('tr')!.querySelector('th')!.textContent!])
+      (cell as HTMLElement).dataset.sort = String(order[cell.closest('tr')!.querySelector('th')!.textContent])
   }, order)
   await settle(page)
   await manage(page).click()

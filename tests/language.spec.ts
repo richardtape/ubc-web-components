@@ -321,14 +321,12 @@ test.describe('`lang` on what a person wrote', () => {
     await expect(page.locator('ubc-chart').getByRole('status').locator('[lang="ar"]')).toHaveText('أوزون')
 
     await page.evaluate(() => {
-      document
-        .querySelector('ubc-chart')!
-        .replaceWith(
-          Object.assign(document.createElement('ubc-chart'), {
-            innerHTML:
-              '<table><caption lang="ar">الغازات</caption><tr><th scope="row" lang="ar">أوزون</th><td>4</td></tr><tr lang="fr"><th scope="row">Méthane</th><td>1</td></tr><tr><th scope="row">Water</th><td>1</td></tr></table>',
-          }),
-        )
+      document.querySelector('ubc-chart')!.replaceWith(
+        Object.assign(document.createElement('ubc-chart'), {
+          innerHTML:
+            '<table><caption lang="ar">الغازات</caption><tr><th scope="row" lang="ar">أوزون</th><td>4</td></tr><tr lang="fr"><th scope="row">Méthane</th><td>1</td></tr><tr><th scope="row">Water</th><td>1</td></tr></table>',
+        }),
+      )
     })
     await settle(page)
     expect(await langs(page, 'ubc-chart')).toEqual(['ar', 'fr', null])

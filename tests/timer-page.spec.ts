@@ -189,7 +189,7 @@ function checkLook(look: string) {
         await pass(page, 100)
         expect(
           await figures(page).evaluate((el) =>
-            el.textContent!.split(':').reduce((all, part) => all * 60 + Number(part), 0),
+            el.textContent.split(':').reduce((all, part) => all * 60 + Number(part), 0),
           ),
           'this time shows',
         ).toBe(left)
@@ -261,7 +261,7 @@ function checkLook(look: string) {
   const three =
     'Your time ends at 11:24 am, and this quiz has one limit for all of its questions. Send your answers before that, or ask for more time with the button below.'
   const all: [string, string, string?][] = [
-    ...(Object.entries(places) as [string, string][]),
+    ...Object.entries(places),
     ['with three lines', places['first in ubc-app'].replace('Your time ends at 11:24 am.', three)],
     ['with margins of the app', places['below a heading'], 'p, form { margin: 1em 0 }'],
     [
@@ -553,7 +553,7 @@ const sentence = (page: Page) =>
     const ours = [...el.shadowRoot!.querySelectorAll('.lead, .figures, .words')]
     return [...el.querySelectorAll(':scope > p'), ...ours]
       .filter((each) => each.checkVisibility({ visibilityProperty: true }) && each.textContent)
-      .map((each) => each.textContent!.trim())
+      .map((each) => each.textContent.trim())
       .join(' ')
   })
 const sentences: [string, TimerTime, string][] = [
@@ -943,7 +943,7 @@ test.describe('the sentence on a stage', () => {
               ...time,
               now: later(time.now),
               ...('ends' in time && { ends: later(time.ends) }),
-            } as TimerTime)
+            })
             await pass(page, 200)
             await expectFits(page, `${name}, ${finish}`)
             expect((await sentence(page)).endsWith(said), `${name}, ${finish}`).toBe(true)
@@ -1343,8 +1343,7 @@ async function expectFocusInSight(page: Page, browserName: string) {
         const part = el.matches('ubc-choice input') ? el.closest('label')! : el
         const [{ top, bottom }, over] = [part.getBoundingClientRect(), bar.getBoundingClientRect()]
         return {
-          name:
-            el === document.body ? '' : `${el.localName} ${el.textContent!.trim()}${el.getAttribute('value') ?? ''}`,
+          name: el === document.body ? '' : `${el.localName} ${el.textContent.trim()}${el.getAttribute('value') ?? ''}`,
           isIn,
           top,
           bottom,

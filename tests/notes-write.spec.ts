@@ -204,7 +204,7 @@ for (const layout of layouts)
   }) => {
     const { notes, close } = await start(page, layout)
     await page.evaluate(() => {
-      const region = document.querySelector('ubc-notes')!.shadowRoot!.querySelector('[role="status"]')!
+      const region = document.querySelector('ubc-notes')!.shadowRoot.querySelector('[role="status"]')!
       new MutationObserver(() => {
         if (region.textContent) console.log(region.textContent)
       }).observe(region, { childList: true, characterData: true, subtree: true })
@@ -266,8 +266,8 @@ for (const layout of layouts)
           innerHeight,
         ]
       })
-      expect(top).toBeGreaterThanOrEqual(row!)
-      expect(bottom).toBeLessThanOrEqual(height!)
+      expect(top).toBeGreaterThanOrEqual(row)
+      expect(bottom).toBeLessThanOrEqual(height)
       await expect(button(page, 'Choose this sentence')).toBeInViewport({ ratio: 1 })
     }
     await expect(button(page, 'Next sentence')).toBeDisabled()
@@ -476,7 +476,7 @@ for (const layout of layouts)
           ...[...text.querySelectorAll(':scope > p')].map((p) => {
             const copy = p.cloneNode(true) as Element
             for (const each of copy.querySelectorAll('[data-ubc-note]')) each.remove()
-            return Object.assign(document.createElement('p'), { textContent: copy.textContent!.replace(from, to) })
+            return Object.assign(document.createElement('p'), { textContent: copy.textContent.replace(from, to) })
           }),
         )
       }, change)

@@ -47,16 +47,12 @@ const give = async (page: Page, turns: Turn[]) => {
   await settle(page)
 }
 const many = (count: number, from = 0): Turn[] =>
-  Array.from(
-    { length: count },
-    (_, n) =>
-      ({
-        id: `x${from + n}`,
-        from: n % 2 ? 'person' : 'me',
-        by: n % 2 ? 'Priya' : undefined,
-        text: `Message ${from + n}. A street is safe when people look at it.`,
-      }) as Turn,
-  )
+  Array.from({ length: count }, (_, n) => ({
+    id: `x${from + n}`,
+    from: n % 2 ? 'person' : 'me',
+    by: n % 2 ? 'Priya' : undefined,
+    text: `Message ${from + n}. A street is safe when people look at it.`,
+  }))
 
 checkExamples(names.map(at))
 
@@ -1083,7 +1079,7 @@ test.describe('the person who reads', () => {
     await settle(page)
     await settle(page)
     const changes = await page.evaluate(async () => {
-      const root = document.querySelector('ubc-chat')!.shadowRoot!
+      const root = document.querySelector('ubc-chat')!.shadowRoot
       let count = 0
       const watcher = new MutationObserver((all) => {
         count += all.length
@@ -1209,7 +1205,7 @@ test.describe('the person who reads', () => {
         const place = await page.evaluate(() => {
           let part = document.activeElement
           while (part?.shadowRoot?.activeElement) part = part.shadowRoot.activeElement
-          const bar = document.querySelector('ubc-chat')!.shadowRoot!.querySelector('[part="bar"]')!
+          const bar = document.querySelector('ubc-chat')!.shadowRoot.querySelector('[part="bar"]')!
           if (!part || part === document.body || bar.contains(part) || part.closest('form')) return null
           return {
             bottom: part.getBoundingClientRect().bottom,
@@ -1248,7 +1244,7 @@ test.describe('the person who reads', () => {
           range.setEnd(text, n + 1)
           return range.getBoundingClientRect().left
         }
-        return at(each.textContent!.length - 1) - at(0)
+        return at(each.textContent.length - 1) - at(0)
       })
     expect(goes).toBeGreaterThan(100)
   })

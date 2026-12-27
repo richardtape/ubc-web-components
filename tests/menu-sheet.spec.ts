@@ -88,7 +88,7 @@ test('every state is as in the drawing', async ({ page }) => {
       .evaluateAll((all) =>
         all
           .filter((el) => getComputedStyle(el).outlineStyle === 'solid')
-          .map((el) => el.querySelector('th, h2')!.textContent!.trim()),
+          .map((el) => el.querySelector('th, h2')!.textContent.trim()),
       )
 
   await openPage(page, 'table', laptop)
@@ -240,7 +240,7 @@ test('320 px, 200% text, wide spacing, forced colours, dark, right to left: noth
           const { left, right } = await box(panel(page))
           const mine = new Set(
             await panel(page).evaluate((el) =>
-              [...el.querySelectorAll('h2, li > *, small, p, button')].map((part) => part.textContent!.trim()),
+              [...el.querySelectorAll('h2, li > *, small, p, button')].map((part) => part.textContent.trim()),
             ),
           )
           expect(
@@ -901,10 +901,10 @@ test.describe('with a finger', () => {
         const ran = (event: Event, part: Element | null | undefined) => {
           if (part) {
             event.preventDefault()
-            seen.ran.push(part.textContent!.trim())
+            seen.ran.push(part.textContent.trim())
           }
         }
-        addEventListener('submit', (event) => ran(event, (event as SubmitEvent).submitter))
+        addEventListener('submit', (event) => ran(event, event.submitter))
         addEventListener('click', (event) => ran(event, (event.target as Element).closest('li a')))
       })
       const opener = button(page)

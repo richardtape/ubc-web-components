@@ -72,7 +72,7 @@ const lines = (page: Page, at = 0) =>
     .evaluate((el) =>
       [...el.shadowRoot!.querySelectorAll('li')].map((li) =>
         [li.querySelector('.name')!, li.querySelector('.state')!].map((part) =>
-          part.textContent!.replace(/\s+/g, ' ').trim(),
+          part.textContent.replace(/\s+/g, ' ').trim(),
         ),
       ),
     )
@@ -276,8 +276,8 @@ test('a submit listener of the app hears one submit, when the files are stored, 
     Object.assign(window, { heard })
     document.querySelector('form')!.addEventListener('submit', (event) => {
       event.preventDefault()
-      const states = [...document.querySelector('ubc-upload')!.shadowRoot!.querySelectorAll('.state')].map((each) =>
-        each.textContent!.trim(),
+      const states = [...document.querySelector('ubc-upload')!.shadowRoot.querySelectorAll('.state')].map((each) =>
+        each.textContent.trim(),
       )
       heard.push({
         states,
@@ -610,7 +610,7 @@ test('without at-once, a Remove sends nothing; and a reset with at-once sends no
       const said: string[] = []
       Object.assign(window, { said })
       for (const region of el.shadowRoot!.querySelectorAll('[role="status"]'))
-        new MutationObserver(() => said.push(region.textContent!)).observe(region, {
+        new MutationObserver(() => said.push(region.textContent)).observe(region, {
           childList: true,
           subtree: true,
           characterData: true,

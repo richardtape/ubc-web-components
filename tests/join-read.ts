@@ -13,7 +13,7 @@ prepareZXingModule({
   },
 })
 // The package is CommonJS, so its types and its value do not agree about `default`.
-const readWithJsqr = ((jsqr as any).default ?? jsqr) as typeof jsqr.default
+const readWithJsqr = jsqr.default ?? (jsqr as unknown as typeof jsqr.default)
 
 /** What each decoder reads in the page as it looks now. */
 export async function readCode(page: Page): Promise<{ jsqr: string | undefined; zxing: string | undefined }> {

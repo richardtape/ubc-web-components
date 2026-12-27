@@ -58,7 +58,7 @@ const boxes = (where: Locator) =>
     all.filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
   )
 const css = (where: Locator, property: string, pseudo?: string) =>
-  where.evaluate((el, [property, pseudo]) => getComputedStyle(el, pseudo).getPropertyValue(property!), [
+  where.evaluate((el, [property, pseudo]) => getComputedStyle(el, pseudo).getPropertyValue(property), [
     property,
     pseudo,
   ] as const)
@@ -71,7 +71,7 @@ const cut = (page: Page) =>
     .evaluateAll((all) =>
       all
         .filter((el) => {
-          if (!el.checkVisibility() || !el.textContent!.trim()) return false
+          if (!el.checkVisibility() || !el.textContent.trim()) return false
           const range = document.createRange()
           range.selectNodeContents(el)
           const [words, own] = [range.getBoundingClientRect(), el.getBoundingClientRect()]
@@ -95,7 +95,7 @@ const red = async (page: Page, clip: { x: number; y: number; width: number; heig
       const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!
       context.drawImage(image, 0, 0)
       const { data, width, height } = context.getImageData(0, 0, image.width, image.height)
-      const scale = width / Math.ceil(wide as number)
+      const scale = width / Math.ceil(wide)
       const found: [number, number][] = []
       for (let y = 0; y < height; y++)
         for (let x = 0; x < width; x++) {
@@ -389,8 +389,8 @@ test.describe('days', () => {
         const at = async (y: number) =>
           page.evaluate(
             ([x, y]) => {
-              scrollTo(0, y! - 200)
-              return [...document.querySelectorAll('.ubc-open')].indexOf(document.elementFromPoint(x!, y! - scrollY)!)
+              scrollTo(0, y - 200)
+              return [...document.querySelectorAll('.ubc-open')].indexOf(document.elementFromPoint(x, y - scrollY)!)
             },
             [line.left + 30, y] as const,
           )

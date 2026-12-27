@@ -469,7 +469,7 @@ test('a script of the app that listens to submit reads asked=yes there', async (
   await page.evaluate(() =>
     addEventListener('submit', (event) => {
       event.preventDefault()
-      const { target, submitter } = event as SubmitEvent
+      const { target, submitter } = event
       console.log(
         new URLSearchParams(
           new FormData(target as HTMLFormElement, submitter) as unknown as Record<string, string>,
@@ -1585,7 +1585,7 @@ test('the menu closes when its row moves, is hidden or goes', async ({ page }) =
   const change = (act: string) =>
     page.evaluate((act) => {
       const row = [...document.querySelectorAll('tbody tr')].find((row) =>
-        row.textContent!.includes('Ice'),
+        row.textContent.includes('Ice'),
       )! as HTMLElement
       if (act === 'moves') row.parentElement!.append(row)
       if (act === 'is hidden') row.hidden = true

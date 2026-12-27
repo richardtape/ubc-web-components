@@ -204,7 +204,6 @@ const long = (count: number) => {
   const all = Array.from({ length: count }, (_, i) => `${i + 1}`)
   return `<ubc-question kind="order" layout="pieces"><fieldset><legend>Put the steps in order.</legend><ol>${all.map((n) => `<li><label for="s${n}">Do step number ${n} of it</label> <select id="s${n}" name="s${n}"><option value="">Place</option>${all.map((place) => `<option>${place}</option>`).join('')}</select></li>`).join('')}</ol></fieldset></ubc-question>`
 }
-const inOrder = ['Evaporation', 'Condensation', 'Precipitation', 'Runoff']
 
 test('a press sends a piece to the next empty place, and the tray keeps its height', async ({ page }) => {
   for (const width of [1280, 390]) {
