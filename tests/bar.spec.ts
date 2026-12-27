@@ -258,14 +258,17 @@ test.describe('which bar', () => {
     said = said.filter((each) => !each.includes('too little room'))
   })
 
-  test('a long thing: at every width from 480 to 767 px the header is drawn once, and then rests', async ({ page }) => {
-    test.setTimeout(120_000)
-    for (const menu of ['over', 'push', 'full']) {
+  for (const menu of ['over', 'push', 'full'])
+    test(`a long thing, with menu="${menu}": at every width from 480 to 767 px the header is drawn once, and then rests`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000)
+      // In each font it is too long at 480 px, and has room before 767 px.
       await show(page, 480, {
         name: long,
         links: 1,
         signIn: false,
-        thing: `<span slot="bar">${tooLong}</span>`,
+        thing: `<span slot="bar">${tooLong}, in two rooms</span>`,
         settings: `menu="${menu}"`,
       })
       for (const open of [false, true]) {
@@ -289,10 +292,9 @@ test.describe('which bar', () => {
         }
         expect(restless, `${menu} ${open}`).toEqual([])
       }
-    }
-    expect(said.length).toBe(3)
-    said = said.filter((each) => !each.includes('too little room'))
-  })
+      expect(said.length).toBe(1)
+      said = said.filter((each) => !each.includes('too little room'))
+    })
 })
 
 test.describe('the phone’s bar', () => {

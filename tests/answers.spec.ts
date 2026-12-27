@@ -427,7 +427,7 @@ test.describe('ubc-choice', () => {
       )
       await expect(page.getByRole('group')).not.toHaveAccessibleName(await error.innerText())
 
-      await page.locator('input').nth(1).check()
+      await page.locator('input').last().check() // on Linux, Firefox shows its own message over the choice after the first
       await expect(error).toHaveCount(0)
       await expect(first).toHaveAccessibleDescription('')
       expect(await send(page)).toContain('=')
@@ -650,12 +650,15 @@ test.describe('after a send that is not complete', () => {
   /** Where the parts of the first wrong question are, and whether something covers them. */
   const where = (page: Page, name: string) =>
     page.locator(name).evaluate((el) => {
+      const control = document.activeElement!
+      const box = control.getBoundingClientRect()
       const place = (part: Element) => {
         const { left, top, bottom } = part.getBoundingClientRect()
         const at = document.elementFromPoint(left + 5, top + 5)
-        return { top, bottom, isOpen: at !== null && (part.contains(at) || at.contains(part)) }
+        // On Linux, WebKit draws its own message below the control for some seconds. It gives the control for a point outside the control.
+        const isMessage = at === control && top + 5 > box.bottom
+        return { top, bottom, isOpen: at !== null && (part.contains(at) || at.contains(part) || isMessage) }
       }
-      const control = document.activeElement!
       return {
         hasFocus: el.contains(control),
         parts: [el.querySelector('legend, label')!, el.querySelector('.ubc-error')!, control].map(place),
