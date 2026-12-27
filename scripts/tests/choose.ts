@@ -83,6 +83,11 @@ function sourceChange(file: string, facts: Facts): Omit<Change, 'file'> {
   if (facts.core.includes(file)) return { why: 'each page loads it, so everything runs', tags: [], isEverything: true }
   if (tags.length === all.length) return { why: 'each element uses it, so everything runs', tags, isEverything: true }
   if (tags.length) return { why: `a file of ${list(tags)}`, tags, isEverything: false }
+  // After a move, the new path is a file of its element, and each file that imported the old one changed its import.
+  if (!facts.files.includes(file))
+    return { why: 'it is gone, and the files that imported it changed too', tags, isEverything: false }
+  if (facts.inNoScript.includes(file))
+    return { why: 'it is in no script, so only the types of the package change', tags, isEverything: false }
   return { why: 'it belongs to no element, so everything runs', tags, isEverything: true }
 }
 
