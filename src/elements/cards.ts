@@ -426,15 +426,22 @@ export class UbcCards extends UbcElement {
     place.focus({ preventScroll: true })
   }
 
-  /** Keeps the card that a person reads where it is when cards above it come or go. A browser with scroll anchoring does this itself. */
+  /**
+   * Keeps the card that a person reads where it is when cards above it come or go. A browser with scroll anchoring does this
+   * itself. But when the page gets too short for its scroll position, WebKit scrolls to the new end and loses the place.
+   */
   #keepPlace(draw: () => void): void {
-    const scroller = CSS.supports('overflow-anchor', 'auto') ? undefined : scrollerOf(this)
-    if (!scroller?.scrollTop) return draw()
+    const scroller = scrollerOf(this)
+    const before = scroller?.scrollTop
+    if (!scroller || !before) return draw()
     const edge = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top
     const inView = [...this.#list.children]
       .map((card) => ({ card, top: card.getBoundingClientRect().top, bottom: card.getBoundingClientRect().bottom }))
       .filter(({ bottom }) => bottom > edge)
     draw()
+    const { scrollTop, scrollHeight, clientHeight } = scroller
+    const isCut = scrollTop < before && scrollTop >= scrollHeight - clientHeight - 1
+    if (CSS.supports('overflow-anchor', 'auto') && !isCut) return
     const stays = inView.find(({ card }) => card.isConnected)
     if (stays) scroller.scrollTop += stays.card.getBoundingClientRect().top - stays.top
   }

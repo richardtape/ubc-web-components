@@ -1298,6 +1298,17 @@ test.describe('a person who reads', () => {
       expect(await page.evaluate(() => scrollY)).toBe(0)
     })
 
+  test('keeps their place near the end of the page when cards above go', async ({ page }) => {
+    await visit(page, presenter, 390, 844)
+    await set(page, some(45, 100))
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight - innerHeight - 100)) // the page gets shorter than this
+    await settle(page)
+    const top = () => card(page, 'Answer 140').evaluate((el) => el.getBoundingClientRect().top)
+    const before = await top()
+    await set(page, some(35, 110))
+    expect(Math.abs((await top()) - before)).toBeLessThan(2)
+  })
+
   test('keeps selected words when others arrive', async ({ page }) => {
     await visit(page, phone)
     await set(page, some(3))
