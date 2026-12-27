@@ -13,7 +13,7 @@ type Removal = { id: string; answer(isRemoved: boolean): void }
 type Told = { name: string; detail: { stored: number } }
 
 const code = stripTypeScriptTypes(readFileSync(new URL('../src/elements/upload.ts', import.meta.url), 'utf8'))
-  .replace(/^import .*$/gm, '')
+  .replace(/^import [^]*? from .*$/gm, '')
   .replace(/^export (type .*)?/gm, '')
   .replace(/\n {2}#draw\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #draw() {}\n') // no looks
   .replace(/\n {2}#showProblem\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #showProblem() { this.problems++ }\n')
