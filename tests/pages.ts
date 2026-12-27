@@ -31,7 +31,9 @@ export async function stopClock(page: Page) {
     Object.assign(window, { realFrame: requestAnimationFrame.bind(window) })
     // The answer to the request of the page came at this moment, on the clock of the test too.
     let start = 0
-    document.addEventListener('readystatechange', () => { start ||= performance.now() })
+    document.addEventListener('readystatechange', () => {
+      start ||= performance.now()
+    })
     Object.defineProperty(PerformanceNavigationTiming.prototype, 'responseStart', { get: () => start })
   })
   await page.clock.install({ time: 0 })
@@ -67,11 +69,15 @@ export const adjust = (page: Page, css: string) =>
     document.adoptedStyleSheets = [sheet]
   }, css)
 
-export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+export const sideways = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 /** What a person presses or types in, and that is less than 44 px high, in the page and inside its elements. */
 export const tooSmall = (page: Page) =>
-  page.locator('button:visible, select:visible, textarea:visible, summary:visible, input:visible:not([type=radio], [type=checkbox])')
+  page
+    .locator(
+      'button:visible, select:visible, textarea:visible, summary:visible, input:visible:not([type=radio], [type=checkbox])',
+    )
     .evaluateAll((all) => all.filter((each) => each.getBoundingClientRect().height < 44).map((each) => each.outerHTML))
 
 export const axe = async (page: Page) => (await new AxeBuilder({ page }).withTags(wcag).analyze()).violations
@@ -98,11 +104,25 @@ export const words = (page: Page): Promise<Words[]> =>
           continue
         }
         const parent = node.parentElement
-        if (!node.textContent!.trim() || !parent?.checkVisibility({ visibilityProperty: true }) || parent.closest('.voice, .skip')) continue
+        if (
+          !node.textContent!.trim() ||
+          !parent?.checkVisibility({ visibilityProperty: true }) ||
+          parent.closest('.voice, .skip')
+        )
+          continue
         const range = document.createRange()
         range.selectNodeContents(node)
         const { left, right, top, bottom, width } = range.getBoundingClientRect()
-        if (width) found.push({ text: node.textContent!.trim(), size: parseFloat(getComputedStyle(parent).fontSize), scrolls: isInBox(parent), left, right, top, bottom })
+        if (width)
+          found.push({
+            text: node.textContent!.trim(),
+            size: parseFloat(getComputedStyle(parent).fontSize),
+            scrolls: isInBox(parent),
+            left,
+            right,
+            top,
+            bottom,
+          })
       }
     }
     read(document.body)
@@ -137,16 +157,21 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
       })
 
       test('without the script it is readable, in light and dark, wide and at 320 px', async ({ page }) => {
-        const html = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').split('<body>')[1]!.replace(/<!--[\s\S]*?-->/g, '')
+        const html = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+          .split('<body>')[1]!
+          .replace(/<!--[\s\S]*?-->/g, '')
           .replace(/<option[\s\S]*?<\/option>/g, '') // a closed list shows only its choice
           .replace(/<\/summary>[\s\S]*?<\/details>/g, '</summary></details>') // closed, until a person opens it
-        const all = html.match(/(?<=>)[^<>]*[^\s<>][^<>]*(?=<)/g)!.map((text) => text.trim().replaceAll('&#39;', "'").replaceAll('&quot;', '"'))
+        const all = html
+          .match(/(?<=>)[^<>]*[^\s<>][^<>]*(?=<)/g)!
+          .map((text) => text.trim().replaceAll('&#39;', "'").replaceAll('&quot;', '"'))
         for (const colorScheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme })
           for (const width of [1440, 320]) {
             await visit(page, path, width, 900, false)
             const seen = await words(page)
-            for (const text of all.filter((each) => !html.includes(`>${each}</textarea>`))) expect(seen.map((each) => each.text)).toContain(text)
+            for (const text of all.filter((each) => !html.includes(`>${each}</textarea>`)))
+              expect(seen.map((each) => each.text)).toContain(text)
             expect(seen.filter(({ scrolls, left, right }) => !scrolls && (left < 8 || right > width - 8))).toEqual([])
             expect(await sideways(page)).toBe(0)
             expect(await axe(page)).toEqual([])
@@ -154,7 +179,9 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
         }
       })
 
-      test('at 320 px nothing scrolls sideways or is cut, also with the text spacing of WCAG 1.4.12', async ({ page }) => {
+      test('at 320 px nothing scrolls sideways or is cut, also with the text spacing of WCAG 1.4.12', async ({
+        page,
+      }) => {
         await visit(page, path, 320, 640)
         await ready(page)
         for (const spacing of [false, true]) {
@@ -173,7 +200,9 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
             await settle(page)
           }
           expect(await sideways(page)).toBe(0)
-          expect((await words(page)).filter(({ scrolls, left, right }) => !scrolls && (left < 0 || right > 320))).toEqual([])
+          expect(
+            (await words(page)).filter(({ scrolls, left, right }) => !scrolls && (left < 0 || right > 320)),
+          ).toEqual([])
         }
       })
     })

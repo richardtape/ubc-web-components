@@ -6,14 +6,28 @@ import { policy } from './open.ts'
 /** What happens to a form that is sent. `late` accepts it after a moment, `reset` breaks the connection, and `slow` never answers. */
 export type Mode = 'accept' | 'late' | 'fail' | 'sign-in' | 'reset' | 'slow'
 
-const page = (body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test</title><link rel="stylesheet" href="/ui/theme.css">
+const page = (
+  body: string,
+) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test</title><link rel="stylesheet" href="/ui/theme.css">
 <script type="module" src="/ui/ubc.js"></script></head><body><main>${body}</main></body></html>`
 
 /** A real server on a free port, so a test of sending has a real network and a real navigation. */
 export async function serve() {
-  const state = { mode: 'accept' as Mode, posted: [] as string[], port: 0, pages: {} as Record<string, string>, scriptWaits: Promise.resolve() }
+  const state = {
+    mode: 'accept' as Mode,
+    posted: [] as string[],
+    port: 0,
+    pages: {} as Record<string, string>,
+    scriptWaits: Promise.resolve(),
+  }
   const html = (response: ServerResponse, status: number, body: string) =>
-    response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policy, 'cache-control': 'no-cache' }).end(page(body))
+    response
+      .writeHead(status, {
+        'content-type': 'text/html; charset=utf-8',
+        'content-security-policy': policy,
+        'cache-control': 'no-cache',
+      })
+      .end(page(body))
   /** For each tab: the page that waits for a step, and the test that waits for a page. See drive.ts. */
   const waiting = new Map<number, (step: string) => void>()
   const turns = new Map<number, (state: string) => void>()
@@ -40,7 +54,9 @@ export async function serve() {
     if (pathname.startsWith('/ui/')) {
       if (pathname === '/ui/ubc.js') await state.scriptWaits
       const file = await readFile(new URL(`../dist/${pathname.slice(4)}`, import.meta.url)).catch(() => undefined)
-      return response.writeHead(file ? 200 : 404, { 'content-type': pathname.endsWith('.css') ? 'text/css' : 'text/javascript' }).end(file)
+      return response
+        .writeHead(file ? 200 : 404, { 'content-type': pathname.endsWith('.css') ? 'text/css' : 'text/javascript' })
+        .end(file)
     }
     const found = state.pages[request.url!] ?? state.pages[pathname]
     if (found) return html(response, 200, found)
@@ -49,13 +65,27 @@ export async function serve() {
     if (pathname === '/other') return html(response, 200, '<h1>Another page</h1>')
     response.writeHead(404).end()
   })
-  const start = () => new Promise<void>((done) => server.listen(state.port, '127.0.0.1', () => { state.port = (server.address() as AddressInfo).port; done() }))
+  const start = () =>
+    new Promise<void>((done) =>
+      server.listen(state.port, '127.0.0.1', () => {
+        state.port = (server.address() as AddressInfo).port
+        done()
+      }),
+    )
   /** After this, the connection is refused, until `start`. */
-  const stop = () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections() })
-  const nextTurn = (tab: number) => new Promise<string>((done, fail) => {
-    const late = setTimeout(() => fail(new Error(`tab ${tab} did not answer`)), 8000)
-    turns.set(tab, (body) => { clearTimeout(late); done(body) })
-  })
+  const stop = () =>
+    new Promise<void>((done) => {
+      server.close(() => done())
+      server.closeAllConnections()
+    })
+  const nextTurn = (tab: number) =>
+    new Promise<string>((done, fail) => {
+      const late = setTimeout(() => fail(new Error(`tab ${tab} did not answer`)), 8000)
+      turns.set(tab, (body) => {
+        clearTimeout(late)
+        done(body)
+      })
+    })
   const tell = (tab: number, step: string) => {
     waiting.get(tab)!(step)
     waiting.delete(tab)

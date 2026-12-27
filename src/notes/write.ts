@@ -49,7 +49,10 @@ const hasWord = (text: string) => /[\p{L}\p{N}]/u.test(text)
 const fields = 'textarea, select, input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"])'
 /** A person typed in this field. Escape by habit must not take that out of sight. */
 export const isTypedIn = (part: EventTarget | null): boolean =>
-  part instanceof Element && part.matches(fields) && !part.matches('select, [type="hidden"]') && !!(part as HTMLInputElement).value.trim()
+  part instanceof Element &&
+  part.matches(fields) &&
+  !part.matches('select, [type="hidden"]') &&
+  !!(part as HTMLInputElement).value.trim()
 
 type Around = {
   element: HTMLElement
@@ -111,18 +114,25 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
 
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '') => {
     const part = document.createElement(tag)
-    if (className) { part.className = className; part.setAttribute(ours, '') }
+    if (className) {
+      part.className = className
+      part.setAttribute(ours, '')
+    }
     return part
   }
   const buttons: [HTMLElement, WordName][] = []
   const button = (name: WordName, press: () => void, className = 'quiet') => {
     const part = Object.assign(document.createElement('button'), { type: 'button', className })
-    part.addEventListener('click', () => { if (part.ariaDisabled !== 'true') press() })
+    part.addEventListener('click', () => {
+      if (part.ariaDisabled !== 'true') press()
+    })
     buttons.push([part, name])
     return part
   }
   /** Not `disabled`, which loses the focus. */
-  const allow = (part: HTMLElement, isOn: boolean) => { part.ariaDisabled = isOn ? null : 'true' }
+  const allow = (part: HTMLElement, isOn: boolean) => {
+    part.ariaDisabled = isOn ? null : 'true'
+  }
 
   const row = make('div', 'ubc-notes-bar')
   const bar = make('span')
@@ -131,20 +141,31 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
   const add = button('add', () => (anchor ? open() : choose()))
   const back = button('sentenceBefore', () => go(sentence - 1))
   const on = button('nextSentence', () => go(sentence + 1))
-  const take = button('chooseThis', () => { const now = sentences[sentence]; if (now) write(now, false) }, '')
+  const take = button(
+    'chooseThis',
+    () => {
+      const now = sentences[sentence]
+      if (now) write(now, false)
+    },
+    '',
+  )
   const end = button('stop', () => rest())
   const choosing = [hint, back, on, take, end]
 
-  const pick = button('addHere', () => {
-    if (!picked || pickedIn !== read.text) return
-    // A note that waits stays on its own words. An empty one can have others.
-    if (mode === 'rest' && anchor && isTyped()) {
-      getSelection()?.removeAllRanges()
-      open()
-      isUnfinished = true
-      say([word('unfinished')])
-    } else write(picked, true)
-  }, 'ubc-notes-pick')
+  const pick = button(
+    'addHere',
+    () => {
+      if (!picked || pickedIn !== read.text) return
+      // A note that waits stays on its own words. An empty one can have others.
+      if (mode === 'rest' && anchor && isTyped()) {
+        getSelection()?.removeAllRanges()
+        open()
+        isUnfinished = true
+        say([word('unfinished')])
+      } else write(picked, true)
+    },
+    'ubc-notes-pick',
+  )
   pick.setAttribute(ours, '')
   pick.hidden = true
 
@@ -179,16 +200,21 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
   /** The sentences of the text. One never goes from a paragraph into the next. */
   const sentencesOf = () => {
     const split = splitter('sentence')
-    return read.starts.flatMap((from, i) => [...split.segment(read.text.slice(from, read.starts[i + 1]))]
-      .filter(({ segment }) => hasWord(segment))
-      .map(({ segment, index }) => ({ start: from + index, end: from + index + segment.trimEnd().length })))
+    return read.starts.flatMap((from, i) =>
+      [...split.segment(read.text.slice(from, read.starts[i + 1]))]
+        .filter(({ segment }) => hasWord(segment))
+        .map(({ segment, index }) => ({ start: from + index, end: from + index + segment.trimEnd().length })),
+    )
   }
   /** Half a word at an end becomes a whole one, where the language has a space between words. */
   const grow = ({ start, end }: Place): Place => {
     const all = splitter('word').segment(read.text)
     const cutAt = (i: number) => isCut(read.text.slice(Math.max(0, i - 2), i), read.text.slice(i, i + 2))
     const last = all.containing(end - 1)!
-    return { start: cutAt(start) ? all.containing(start)!.index : start, end: cutAt(end) ? last.index + last.segment.length : end }
+    return {
+      start: cutAt(start) ? all.containing(start)!.index : start,
+      end: cutAt(end) ? last.index + last.segment.length : end,
+    }
   }
   const setPlace = (now: Place) => {
     place = now
@@ -203,10 +229,14 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     begin()
     mode = 'write'
     isUnfinished = false
-    next = { part: () => {
-      const all = [...form!.elements].filter((part): part is HTMLElement => part.checkVisibility() && part.matches(':enabled'))
-      return all.find((part) => part.matches(fields)) ?? all[0]
-    } }
+    next = {
+      part: () => {
+        const all = [...form!.elements].filter(
+          (part): part is HTMLElement => part.checkVisibility() && part.matches(':enabled'),
+        )
+        return all.find((part) => part.matches(fields)) ?? all[0]
+      },
+    }
     changed()
   }
   const write = (now: Place, isFromSelection: boolean) => {
@@ -216,7 +246,9 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     getSelection()?.removeAllRanges()
     open()
   }
-  const toRow = () => { next = { part: () => add, stays: isFar } }
+  const toRow = () => {
+    next = { part: () => add, stays: isFar }
+  }
   const close = () => {
     mode = 'rest'
     anchor = place = undefined
@@ -234,7 +266,10 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     next = { part: () => on, stays: true }
     tell(word('choose'), ' ')
   }
-  const go = (to: number) => { sentence = to; tell() }
+  const go = (to: number) => {
+    sentence = to
+    tell()
+  }
   const tell = (...before: Words) => {
     isNews = true
     const now = sentences[sentence]
@@ -253,26 +288,41 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     const words = wordsOf(quoteOf(place!))
     const last = words.at(-1 - fromEnd)!
     // At the side that stays, the signs beside the word stay too.
-    setPlace({ start: fromStart ? start + words[1]!.index : start, end: fromEnd ? start + last.index + last.segment.length : place!.end })
+    setPlace({
+      start: fromStart ? start + words[1]!.index : start,
+      end: fromEnd ? start + last.index + last.segment.length : place!.end,
+    })
     sayText(anchor!.quote)
     changed()
   }
 
   /** While a person chooses, a press on a sentence takes it, also on a link in it. */
-  element.addEventListener('click', (event) => {
-    const target = event.target as Element
-    if (mode !== 'choose' || !text.contains(target) || target.closest(`[${ours}], button, input, select, textarea, label, summary`)) return
-    if (!getSelection()?.isCollapsed) return // they select words, and that has its own button
-    event.preventDefault()
-    let nearest = 40 // between two lines there is room that belongs to none
-    let found: Place | undefined
-    for (const each of sentences)
-      for (const { left, right, top, bottom } of read.rangeOf(each.start, each.end).getClientRects()) {
-        const away = Math.hypot(Math.max(left - event.clientX, 0, event.clientX - right), Math.max(top - event.clientY, 0, event.clientY - bottom))
-        if (away < nearest) [nearest, found] = [away, each]
-      }
-    if (found) write(found, true)
-  }, true)
+  element.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target as Element
+      if (
+        mode !== 'choose' ||
+        !text.contains(target) ||
+        target.closest(`[${ours}], button, input, select, textarea, label, summary`)
+      )
+        return
+      if (!getSelection()?.isCollapsed) return // they select words, and that has its own button
+      event.preventDefault()
+      let nearest = 40 // between two lines there is room that belongs to none
+      let found: Place | undefined
+      for (const each of sentences)
+        for (const { left, right, top, bottom } of read.rangeOf(each.start, each.end).getClientRects()) {
+          const away = Math.hypot(
+            Math.max(left - event.clientX, 0, event.clientX - right),
+            Math.max(top - event.clientY, 0, event.clientY - bottom),
+          )
+          if (away < nearest) [nearest, found] = [away, each]
+        }
+      if (found) write(found, true)
+    },
+    true,
+  )
 
   /** An app that sends with a script empties its form when its server has the note. */
   element.addEventListener('reset', (event) => {
@@ -311,7 +361,9 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     // The server sends the form back when it refused the note. The browser can put words in it too, when a person loads the page again.
     const { value } = field('quote')
     if (!value.trim()) return
-    const [before, after] = ['before', 'after'].map((name) => form!.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value)
+    const [before, after] = ['before', 'after'].map(
+      (name) => form!.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value,
+    )
     anchor = { quote: value, before, after, at: parseInt(field('at').value) }
     known = undefined
     mode = 'write'
@@ -391,20 +443,36 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(look)
   }
-  pick.addEventListener('pointerdown', () => { isHeld = true })
+  pick.addEventListener('pointerdown', () => {
+    isHeld = true
+  })
   pick.addEventListener('mousedown', (event) => event.preventDefault()) // the selection stays
-  pick.addEventListener('click', () => { isHeld = false })
+  pick.addEventListener('click', () => {
+    isHeld = false
+  })
   const onDown = ({ pointerType, target }: PointerEvent) => {
     isTab = false
     isDragging = pointerType === 'mouse' && target !== pick
   }
-  const onKey = ({ key }: KeyboardEvent) => { isTab = key === 'Tab' || (isTab && /^(Alt|Shift)$/.test(key)) }
+  const onKey = ({ key }: KeyboardEvent) => {
+    isTab = key === 'Tab' || (isTab && /^(Alt|Shift)$/.test(key))
+  }
   const onUp = () => {
     isDragging = false
     lookSoon()
-    if (isHeld) setTimeout(() => { isHeld = false; look() }, 400) // the finger went away from the button, so no click comes
+    if (isHeld)
+      setTimeout(() => {
+        isHeld = false
+        look()
+      }, 400) // the finger went away from the button, so no click comes
   }
-  const listeners = [['selectionchange', lookSoon], ['keydown', onKey], ['pointerdown', onDown], ['pointerup', onUp], ['pointercancel', onUp]] as [string, EventListener][]
+  const listeners = [
+    ['selectionchange', lookSoon],
+    ['keydown', onKey],
+    ['pointerdown', onDown],
+    ['pointerup', onUp],
+    ['pointercancel', onUp],
+  ] as [string, EventListener][]
 
   return {
     bar,
@@ -412,7 +480,8 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
       text = now
       const found = element.querySelector<HTMLFormElement>(':scope > form[slot="write"]')
       if (found && found !== form) learn(found)
-      else if (form && (home.parentNode !== element || (isHome && !element.contains(form)))) forget() // the app took it away
+      else if (form && (home.parentNode !== element || (isHome && !element.contains(form))))
+        forget() // the app took it away
       else if (form && !element.contains(form)) home.after(form) // the app wrote its text again, and a layout had put the form there
 
       if (text.previousElementSibling !== row) text.before(row)
@@ -463,9 +532,10 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
       }
 
       const input = field('quote')
-      for (const part of [input, ...input.labels ?? []]) part.hidden = true
+      for (const part of [input, ...(input.labels ?? [])]) part.hidden = true
       fill('quote', anchor?.quote ?? '')
-      for (const name of ['before', 'after', 'at'] as const) fill(name, `${anchor?.[name] || (name === 'at' && place ? 0 : '')}`)
+      for (const name of ['before', 'after', 'at'] as const)
+        fill(name, `${anchor?.[name] || (name === 'at' && place ? 0 : '')}`)
       if (mode !== 'write') return { at: 0 }
 
       if (quote.textContent !== anchor!.quote) quote.textContent = anchor!.quote
@@ -482,7 +552,14 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
       const range = document.createRange()
       if (!size) range.selectNodeContents(text)
       return {
-        form: { id: '', number: undefined, item: form, button: undefined, isOpen: true, range: size ? read.rangeOf(at.start, at.end) : range },
+        form: {
+          id: '',
+          number: undefined,
+          item: form,
+          button: undefined,
+          isOpen: true,
+          range: size ? read.rangeOf(at.start, at.end) : range,
+        },
         at: at.start,
         lit: place && read.rangeOf(at.start, at.end),
       }
@@ -499,7 +576,11 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
           const { top, bottom } = read.rangeOf(each.start, each.end).getBoundingClientRect()
           const over = row.getBoundingClientRect().bottom
           const air = 16
-          if (top < over + air || bottom > innerHeight - air) scrollBy({ top: top - size - Math.max(air, (innerHeight - size - (bottom - top)) / 3), behavior: 'instant' })
+          if (top < over + air || bottom > innerHeight - air)
+            scrollBy({
+              top: top - size - Math.max(air, (innerHeight - size - (bottom - top)) / 3),
+              behavior: 'instant',
+            })
         }
       } else element.style.removeProperty('--_ubc-bar')
       isNews = false
@@ -510,7 +591,9 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     },
 
     isIn: (part) => !!form?.contains(part as Node),
-    pause() { mode = 'rest' },
+    pause() {
+      mode = 'rest'
+    },
     escape(target) {
       if (mode === 'choose') rest()
       else if (mode !== 'write' || !form!.contains(target as Node)) return false
@@ -525,7 +608,9 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
       form.style.top = ''
       if (home.nextSibling !== form) home.after(form)
     },
-    listen() { for (const [name, on] of listeners) document.addEventListener(name, on) },
+    listen() {
+      for (const [name, on] of listeners) document.addEventListener(name, on)
+    },
     stop() {
       for (const [name, on] of listeners) document.removeEventListener(name, on)
       cancelAnimationFrame(frame)

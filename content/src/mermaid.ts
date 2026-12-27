@@ -31,8 +31,10 @@ const without = (object: Any, names: string): Any => {
 const leftOut = {
   settings: 'has settings of Mermaid in %%{…}%%. We ignore them. Write look, direction or fit on the element.',
   head: 'has settings between two lines of ---. We read only a title there.',
-  classDef: 'has classDef. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
-  style: 'has style. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
+  classDef:
+    'has classDef. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
+  style:
+    'has style. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
   sign: 'has words for a choice, a fork or a join. We draw it as a box with those words, and the list says what it is. If you wrote no words, write its line before the arrows.',
   nobody: 'has style for a name that no box has. We draw no box for it.',
   linkStyle: 'has linkStyle. We ignore the colours and curves of arrows.',
@@ -63,12 +65,15 @@ function tidy(type: Type, { model: given, ast }: Any): Any {
   const left = new Set<LeftOut>()
   const known = new Set((given.classes ?? []).concat(given.styleClasses ?? []).map((each: Any) => each.id ?? each.name))
   /** Keeps only our marks. */
-  const classes = (own: string[] = []) => own.filter((each) => {
-    if (!marks.includes(each) && !known.has(each) && each !== 'default' && each !== 'clickable') left.add('class')
-    return marks.includes(each)
-  })
+  const classes = (own: string[] = []) =>
+    own.filter((each) => {
+      if (!marks.includes(each) && !known.has(each) && each !== 'default' && each !== 'clickable') left.add('class')
+      return marks.includes(each)
+    })
   const has = (value: unknown) => (Array.isArray(value) ? value.length > 0 : value !== undefined && value !== '')
-  const see = (what: LeftOut, ...values: unknown[]) => { if (values.some(has)) left.add(what) }
+  const see = (what: LeftOut, ...values: unknown[]) => {
+    if (values.some(has)) left.add(what)
+  }
   const model = without(given, 'title defaultStyle defaultInterpolate')
   const found: Found = { left, name: given.accTitle || given.title || '', describe: given.accDescr || '' }
   model.accTitle = model.accDescr = ''
@@ -78,13 +83,25 @@ function tidy(type: Type, { model: given, ast }: Any): Any {
     see('click', given.links, given.callbacks, given.tooltips)
     Object.assign(model, { classes: [], links: [], callbacks: [], tooltips: [] })
     // `style X` makes a box X when there is none. Only such a box goes away, and never one that the source declares before or after it.
-    const real = new Set([...given.subgraphs.map((each: Any) => each.id), ...[...mentions(ast)].map((each) => each.name)])
+    const real = new Set([
+      ...given.subgraphs.map((each: Any) => each.id),
+      ...[...mentions(ast)].map((each) => each.name),
+    ])
     model.vertices = given.vertices.flatMap((each: Any) => {
       see('style', each.styles)
       see('picture', each.img, each.icon)
       see('place', each.pin, each.assetWidth, each.assetHeight)
-      if (!real.has(each.id)) { left.add('nobody'); return [] }
-      return [{ ...without(each, 'link linkTarget img icon form pos constraint pin assetWidth assetHeight metadata'), styles: [], classes: classes(each.classes) }]
+      if (!real.has(each.id)) {
+        left.add('nobody')
+        return []
+      }
+      return [
+        {
+          ...without(each, 'link linkTarget img icon form pos constraint pin assetWidth assetHeight metadata'),
+          styles: [],
+          classes: classes(each.classes),
+        },
+      ]
     })
     model.edges = given.edges.map((each: Any) => {
       see('linkStyle', each.style, each.interpolate)
@@ -92,16 +109,35 @@ function tidy(type: Type, { model: given, ast }: Any): Any {
       return { ...without(each, 'style interpolate animate animation step'), classes: [] }
     })
     // A group that somebody folded is open here, so that the drawing and the list say the same.
-    model.subgraphs = given.subgraphs.map((each: Any) => ({ ...without(each, 'metadata'), classes: classes(each.classes) }))
+    model.subgraphs = given.subgraphs.map((each: Any) => ({
+      ...without(each, 'metadata'),
+      classes: classes(each.classes),
+    }))
   } else if (type === 'sequence') {
-    model.participants = given.participants.map((each: Any) => { see('click', each.links); return without(each, 'links properties') })
-    model.boxes = given.boxes.map((each: Any) => { see('colour', each.color); return without(each, 'color') })
-    const own = (list: Any[]): Any[] => list.flatMap((each) => {
-      if (each.kind === 'autonumber') { see('count', each.start, each.step); return [] }
-      if (each.kind === 'rect') { see('colour', each.color); return [{ ...each, color: '', statements: own(each.statements) }] }
-      if (each.kind === 'fragment') return [{ ...each, sections: each.sections.map((part: Any) => ({ ...part, statements: own(part.statements) })) }]
-      return [each]
+    model.participants = given.participants.map((each: Any) => {
+      see('click', each.links)
+      return without(each, 'links properties')
     })
+    model.boxes = given.boxes.map((each: Any) => {
+      see('colour', each.color)
+      return without(each, 'color')
+    })
+    const own = (list: Any[]): Any[] =>
+      list.flatMap((each) => {
+        if (each.kind === 'autonumber') {
+          see('count', each.start, each.step)
+          return []
+        }
+        if (each.kind === 'rect') {
+          see('colour', each.color)
+          return [{ ...each, color: '', statements: own(each.statements) }]
+        }
+        if (each.kind === 'fragment')
+          return [
+            { ...each, sections: each.sections.map((part: Any) => ({ ...part, statements: own(part.statements) })) },
+          ]
+        return [each]
+      })
     model.statements = own(given.statements)
   } else {
     see('classDef', type === 'class' ? given.styleClasses : given.classes)
@@ -111,18 +147,25 @@ function tidy(type: Type, { model: given, ast }: Any): Any {
       see('click', each.link, each.tooltip, each.haveCallback)
       return { ...without(each, 'link linkTarget tooltip haveCallback'), styles: [], classes: classes(each.classes) }
     }
-    if (type === 'class') Object.assign(model, { classes: given.classes.map(one), styleClasses: [], callbacks: [], namespaces: given.namespaces.map((each: Any) => ({ ...each, classes: classes(each.classes) })) })
+    if (type === 'class')
+      Object.assign(model, {
+        classes: given.classes.map(one),
+        styleClasses: [],
+        callbacks: [],
+        namespaces: given.namespaces.map((each: Any) => ({ ...each, classes: classes(each.classes) })),
+      })
     else if (type === 'state') {
       // Mermaid draws a choice, a fork or a join that has words as an ordinary box. So the list says what it is, and the author hears of it.
-      const signs = new Map([...mentions(ast)].flatMap((each) => (each.pseudo ? [[each.name, each.pseudo] as const] : [])))
+      const signs = new Map(
+        [...mentions(ast)].flatMap((each) => (each.pseudo ? [[each.name, each.pseudo] as const] : [])),
+      )
       const states = given.states.map((each: Any) => {
         const meant = each.kind === 'plain' && signs.get(each.id)
         if (meant) left.add('sign')
         return { ...one(each), ...(meant && { meant }) }
       })
       Object.assign(model, { states, classes: [], links: [] })
-    }
-    else Object.assign(model, { entities: given.entities.map(one), subgraphs: given.subgraphs.map(one), classes: [] })
+    } else Object.assign(model, { entities: given.entities.map(one), subgraphs: given.subgraphs.map(one), classes: [] })
   }
   foundIn.set(model, found)
   return model
@@ -166,7 +209,14 @@ const load: Record<Type, () => Promise<Any>> = {
   class: () => import('@mermaid-js/diagram-class'),
   er: () => import('@mermaid-js/diagram-er'),
 }
-const typeOf: Record<string, Type> = { 'flowchart-v2': 'flowchart', 'flowchart-elk': 'flowchart', sequence: 'sequence', stateDiagram: 'state', classDiagram: 'class', er: 'er' }
+const typeOf: Record<string, Type> = {
+  'flowchart-v2': 'flowchart',
+  'flowchart-elk': 'flowchart',
+  sequence: 'sequence',
+  stateDiagram: 'state',
+  classDiagram: 'class',
+  er: 'er',
+}
 
 /** A person can set more space between letters and words (WCAG 1.4.12), and the words must still be inside their box. Mermaid cannot
  * draw again then, so each box has room for it from the start. The tables of letters are Mermaid's own, and the same everywhere. */
@@ -181,24 +231,44 @@ const line = 150
 const drawing = { deterministic: false, measurer: roomy }
 
 let started: Promise<ReturnType<typeof createMermaid>> | undefined
-const start = () => (started ??= (async () => {
-  const mermaid = createMermaid()
-  const plugins = (Object.keys(load) as Type[]).map((id) => ({ id, loader: async () => ({ default: wrap(id, (await load[id]()).default) }) }))
-  await mermaid.registerPlugins(plugins as never)
-  mermaid.initialize({
-    // Its own tables of letters, not the canvas of a browser. So a server and each browser give the same drawing.
-    deterministic: true,
-    theme: 'neutral', layout: 'layered', securityLevel: 'strict', startOnLoad: false,
-    limits: { maxSourceLength: 20_000, maxNodes: most.boxes, maxEdges: most.arrows, maxDepth: most.levels, maxLayoutWork: 500_000, maxOutputLength: 1_500_000 },
-    themeVariables: { classTerminalFontSize: '14px' },
-    // Two of the packages read ** and * in every label. The list of words does not, and x*2*y is maths. Only "`**x**`" is markdown.
-    markdownAlwaysOn: false, class: { markdownAlwaysOn: false },
-    flowchart: { markdownAlwaysOn: false, wrappingWidth: line }, state: { markdownAlwaysOn: false, wrappingWidth: line }, er: { markdownAlwaysOn: false, wrappingWidth: line },
-    sequence: { showSequenceNumbers: true, mirrorActors: false, messageMargin: 30, markdownAlwaysOn: false },
-  } as never)
-  await mermaid.preload({ themes: ['neutral'] })
-  return mermaid
-})().catch((error: unknown) => { started = undefined; throw error }))
+const start = () =>
+  (started ??= (async () => {
+    const mermaid = createMermaid()
+    const plugins = (Object.keys(load) as Type[]).map((id) => ({
+      id,
+      loader: async () => ({ default: wrap(id, (await load[id]()).default) }),
+    }))
+    await mermaid.registerPlugins(plugins as never)
+    mermaid.initialize({
+      // Its own tables of letters, not the canvas of a browser. So a server and each browser give the same drawing.
+      deterministic: true,
+      theme: 'neutral',
+      layout: 'layered',
+      securityLevel: 'strict',
+      startOnLoad: false,
+      limits: {
+        maxSourceLength: 20_000,
+        maxNodes: most.boxes,
+        maxEdges: most.arrows,
+        maxDepth: most.levels,
+        maxLayoutWork: 500_000,
+        maxOutputLength: 1_500_000,
+      },
+      themeVariables: { classTerminalFontSize: '14px' },
+      // Two of the packages read ** and * in every label. The list of words does not, and x*2*y is maths. Only "`**x**`" is markdown.
+      markdownAlwaysOn: false,
+      class: { markdownAlwaysOn: false },
+      flowchart: { markdownAlwaysOn: false, wrappingWidth: line },
+      state: { markdownAlwaysOn: false, wrappingWidth: line },
+      er: { markdownAlwaysOn: false, wrappingWidth: line },
+      sequence: { showSequenceNumbers: true, mirrorActors: false, messageMargin: 30, markdownAlwaysOn: false },
+    } as never)
+    await mermaid.preload({ themes: ['neutral'] })
+    return mermaid
+  })().catch((error: unknown) => {
+    started = undefined
+    throw error
+  }))
 
 // ---- Reading a source
 
@@ -211,10 +281,19 @@ function withoutSettings(source: string): { own: string; found: LeftOut[]; title
   for (let tries = 0; tries < 20; tries++) {
     own = own.replace(/^[^\S\n]*%%[^\S\n]*$/gm, (all) => ' '.repeat(all.length))
     // Also behind a semicolon, but not in the words between two quotation marks.
-    own = own.replace(/;[^\S\n]*%%[^\S\n]*$/gm, (all, at: number) => (own.slice(own.lastIndexOf('\n', at) + 1, at).split('"').length % 2 ? ';'.padEnd(all.length) : all))
+    own = own.replace(/;[^\S\n]*%%[^\S\n]*$/gm, (all, at: number) =>
+      own.slice(own.lastIndexOf('\n', at) + 1, at).split('"').length % 2 ? ';'.padEnd(all.length) : all,
+    )
     const { frontMatter, directives, diagnostics } = preprocess(own)
     const open = diagnostics.find((each) => /^UNCLOSED_/.test(each.code))
-    if (open) return { mistake: open.code === 'UNCLOSED_DIRECTIVE' ? 'a setting that starts with %%{ has no }%% at its end' : 'the lines after --- have no second ---', line: lineOf(own, open.code === 'UNCLOSED_DIRECTIVE' ? open.range.start : own.indexOf('---')) }
+    if (open)
+      return {
+        mistake:
+          open.code === 'UNCLOSED_DIRECTIVE'
+            ? 'a setting that starts with %%{ has no }%% at its end'
+            : 'the lines after --- have no second ---',
+        line: lineOf(own, open.code === 'UNCLOSED_DIRECTIVE' ? open.range.start : own.indexOf('---')),
+      }
     const ranges = directives.map((each) => each.range)
     if (directives.length) found.add('settings')
     if (frontMatter) {
@@ -223,7 +302,8 @@ function withoutSettings(source: string): { own: string; found: LeftOut[]; title
       if (Object.keys(frontMatter.data ?? { config: 1 }).some((each) => each !== 'title')) found.add('head')
     }
     if (!ranges.length) return { own, found: [...found], title }
-    for (const { start, end } of ranges) own = own.slice(0, start) + own.slice(start, end).replace(/[^\n]/g, ' ') + own.slice(end)
+    for (const { start, end } of ranges)
+      own = own.slice(0, start) + own.slice(start, end).replace(/[^\n]/g, ' ') + own.slice(end)
   }
   return { mistake: 'it has too many settings' }
 }
@@ -242,28 +322,61 @@ export async function read(source: string): Promise<Read | Mistake> {
   const settled = withoutSettings(plain)
   if ('mistake' in settled) return settled
   const { own, found, title } = settled
-  if (/^\s*(?:```|~~~)/.test(own)) return { mistake: 'take away the marks ``` around the diagram', line: lineOf(own, own.search(/\S/)) }
-  if (/^(?:\s|%%.*\n)*(?:(?:flowchart|graph)(?:[ \t]+\w\w)?|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram)[\s;]*$/.test(own)) return { mistake: 'there is nothing to draw' }
+  if (/^\s*(?:```|~~~)/.test(own))
+    return { mistake: 'take away the marks ``` around the diagram', line: lineOf(own, own.search(/\S/)) }
+  if (
+    /^(?:\s|%%.*\n)*(?:(?:flowchart|graph)(?:[ \t]+\w\w)?|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram)[\s;]*$/.test(
+      own,
+    )
+  )
+    return { mistake: 'there is nothing to draw' }
   let mermaid: Awaited<ReturnType<typeof start>>
   let type: Type | undefined
-  try { mermaid = await start() } catch { return late }
-  try { type = typeOf[mermaid.detectType(own)] } catch { /* no type */ }
+  try {
+    mermaid = await start()
+  } catch {
+    return late
+  }
+  try {
+    type = typeOf[mermaid.detectType(own)]
+  } catch {
+    /* no type */
+  }
   if (!type) {
     const begin = own.replace(/^(?:\s*%%.*\n)*\s*/, '')
     const name = first.exec(begin)?.[0]
-    const right = name && ['flowchart', 'graph', 'sequenceDiagram', 'stateDiagram-v2', 'stateDiagram', 'classDiagram', 'erDiagram'].find((each) => each.toLowerCase() === name.toLowerCase())
+    const right =
+      name &&
+      ['flowchart', 'graph', 'sequenceDiagram', 'stateDiagram-v2', 'stateDiagram', 'classDiagram', 'erDiagram'].find(
+        (each) => each.toLowerCase() === name.toLowerCase(),
+      )
     return { mistake: right && right !== name ? `the first word is ${right}, with exactly these letters` : five }
   }
   // In the body of a class, Mermaid reads the rest of the source again for each {. A right source has one for each class and group.
   if (type === 'class' && own.split('{').length > mostBraces) return { mistake: 'it has too many {' }
-  try { await load[type]() } catch { return late }
+  try {
+    await load[type]()
+  } catch {
+    return late
+  }
   try {
     const { parse, warnings } = await mermaid.prepare(own)
-    if ((parse as Any).embeds?.length) return { mistake: 'a box holds another diagram. Write it as a diagram of its own' }
+    if ((parse as Any).embeds?.length)
+      return { mistake: 'a box holds another diagram. Write it as a diagram of its own' }
     const model = parse.model as Any
     const { left, name, describe } = foundIn.get(model)!
     for (const each of found) left.add(each)
-    return { type, own, model, name: name || title, describe, warnings: [...(Object.keys(leftOut) as LeftOut[]).filter((each) => left.has(each)).map((each) => leftOut[each]), ...warningsOf(warnings)] }
+    return {
+      type,
+      own,
+      model,
+      name: name || title,
+      describe,
+      warnings: [
+        ...(Object.keys(leftOut) as LeftOut[]).filter((each) => left.has(each)).map((each) => leftOut[each]),
+        ...warningsOf(warnings),
+      ],
+    }
   } catch (error) {
     return mistakeOf(type, own, error as Any)
   }
@@ -274,12 +387,17 @@ export async function draw(source: string, how: Form = {}): Promise<{ svg: strin
   const mermaid = await start()
   form = how
   try {
-    const { svg, warnings } = mermaid.renderSync(source, { config: { ...drawing, ...how.config }, ...(how.width && { availableWidth: how.width }) } as never) as Any
+    const { svg, warnings } = mermaid.renderSync(source, {
+      config: { ...drawing, ...how.config },
+      ...(how.width && { availableWidth: how.width }),
+    } as never) as Any
     return { svg, warnings: warningsOf(warnings) }
   } catch (error) {
     if ((error as Any).code === 'LIMIT') return
     throw error
-  } finally { form = {} }
+  } finally {
+    form = {}
+  }
 }
 
 // ---- What Mermaid says, in our words
@@ -303,9 +421,14 @@ const tooMany: Record<string, string> = {
 /** What a person sees for a mistake: a reason that we know, and the line. */
 function mistakeOf(type: Type, source: string, error: Any): Mistake {
   if (error.code === 'LIMIT') return { mistake: tooMany[error.limit] ?? 'it is too large to draw' }
-  const problem = error.diagnostics?.[0] as { code: string; range: { start: number; end: number }; expected?: string[] } | undefined
+  const problem = error.diagnostics?.[0] as
+    | { code: string; range: { start: number; end: number }; expected?: string[] }
+    | undefined
   if (!problem) return { mistake: '' }
-  return { mistake: reasonOf(type, source, problem.code, problem.range.start, problem.expected?.join(' ') ?? ''), line: error.line as number }
+  return {
+    mistake: reasonOf(type, source, problem.code, problem.range.start, problem.expected?.join(' ') ?? ''),
+    line: error.line as number,
+  }
 }
 const arrow = /--|==|-\.|~~~/
 function reasonOf(type: Type, source: string, code: string, at: number, wanted: string): string {
@@ -315,7 +438,8 @@ function reasonOf(type: Type, source: string, code: string, at: number, wanted: 
   if (code === 'UNCLOSED' && /^\s*(?:\||--|==|-\.)/.test(here)) return 'the words of an arrow have no end'
   if (code === 'UNCLOSED' || code === 'UNCLOSED_SHAPE') return 'a box has no closing bracket'
   if (code === 'UNCLOSED_SUBGRAPH') return 'a group has no "end"'
-  if (/^UNCLOSED_(?:BODY|COMPOSITE|NAMESPACE|SHAPE_DATA)$/.test(code) || (code === 'UNCLOSED_BLOCK' && type === 'er')) return 'a { has no }'
+  if (/^UNCLOSED_(?:BODY|COMPOSITE|NAMESPACE|SHAPE_DATA)$/.test(code) || (code === 'UNCLOSED_BLOCK' && type === 'er'))
+    return 'a { has no }'
   if (code === 'UNCLOSED_BLOCK') return `"${/^\s*(\w+)/.exec(here)?.[1] ?? 'loop'}" has no "end"`
   if (code === 'UNCLOSED_NOTE') return 'a note has no end'
   if (code === 'UNEXPECTED_END') return 'this "end" closes nothing'
@@ -328,9 +452,20 @@ function reasonOf(type: Type, source: string, code: string, at: number, wanted: 
   if (code === 'MULTI_WORD_STATE') return 'the name of a state is one word'
   if (/^%%/.test(here)) return 'a comment stands on a line of its own'
   if (type === 'flowchart') {
-    if (/label text/.test(wanted) && /^[[({]/.test(here)) return arrow.test(before.slice(before.search(/[[({]/))) ? 'a box has no closing bracket' : 'words with brackets stand between quotation marks, as in A["a (b)"]'
-    if (/a node id/.test(wanted)) return /^end\b/.test(here) ? 'a box cannot have the name end. Write End' : /^\s*(?:$|\n|;)/.test(here) ? 'an arrow goes to nothing' : 'an arrow goes to something that is not a box'
-    if (/^[\])}]/.test(here)) return /label text/.test(wanted) ? 'a box opens and closes with different brackets' : 'this bracket closes nothing'
+    if (/label text/.test(wanted) && /^[[({]/.test(here))
+      return arrow.test(before.slice(before.search(/[[({]/)))
+        ? 'a box has no closing bracket'
+        : 'words with brackets stand between quotation marks, as in A["a (b)"]'
+    if (/a node id/.test(wanted))
+      return /^end\b/.test(here)
+        ? 'a box cannot have the name end. Write End'
+        : /^\s*(?:$|\n|;)/.test(here)
+          ? 'an arrow goes to nothing'
+          : 'an arrow goes to something that is not a box'
+    if (/^[\])}]/.test(here))
+      return /label text/.test(wanted)
+        ? 'a box opens and closes with different brackets'
+        : 'this bracket closes nothing'
     if (/^[-=.<>]/.test(here)) return 'an arrow is written as -->'
     if (/`graph` or `flowchart`/.test(wanted)) return 'a flowchart starts with flowchart TD or flowchart LR'
     if (/a line break/.test(wanted)) return 'after a box comes an arrow or a new line'
@@ -340,7 +475,8 @@ function reasonOf(type: Type, source: string, code: string, at: number, wanted: 
     if (/an arrow/.test(wanted)) return 'a message is written as A->>B: words'
   }
   if (type === 'state' && /^-/.test(here)) return 'an arrow is written as -->'
-  if (type === 'class' && /a relationship/.test(wanted)) return 'there is no such arrow between classes. Write <|-- or -->'
+  if (type === 'class' && /a relationship/.test(wanted))
+    return 'there is no such arrow between classes. Write <|-- or -->'
   if (type === 'er') {
     if (/a label/.test(wanted)) return 'a line between two entities needs words, as in A ||--o{ B : has'
     if (/attribute type or name/.test(wanted)) return 'an attribute is a type and then a name'

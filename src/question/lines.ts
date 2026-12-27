@@ -150,8 +150,17 @@ const nameOf = ({ field, name }: Part) => ({ theirs: name, lang: languageOf(fiel
 
 /** What scrolls around a part. A stage scrolls inside its shadow root. */
 function scrollerOf(inside: Element): Element {
-  for (let part: Element | null = inside; part; part = part.assignedSlot ?? part.parentElement ?? (part.getRootNode() as Partial<ShadowRoot>).host ?? null)
-    if (/auto|scroll/.test(getComputedStyle(part).overflowY) && part.scrollHeight > part.clientHeight && part !== document.body) return part
+  for (
+    let part: Element | null = inside;
+    part;
+    part = part.assignedSlot ?? part.parentElement ?? (part.getRootNode() as Partial<ShadowRoot>).host ?? null
+  )
+    if (
+      /auto|scroll/.test(getComputedStyle(part).overflowY) &&
+      part.scrollHeight > part.clientHeight &&
+      part !== document.body
+    )
+      return part
   return document.scrollingElement!
 }
 
@@ -170,19 +179,49 @@ function makeTie(question: Question) {
 
 /** The list itself moves. A list always shows some order, so a line has no number until a person moved one or ticked the box. */
 const order: Look = (question, face) => {
-  const { parts, source } = question, tie = makeTie(question)
+  const { parts, source } = question,
+    tie = makeTie(question)
   /** The lines as they are in sight. */
   let now = [...parts]
-  let drag: { id: number; row: HTMLElement; part: Part; start: number; y: number; hold: number; before: Part[]; isMoving: boolean } | undefined
-  const rows = new Map<Part, HTMLElement>(parts.map((part) => [part, make('li', '', make('b', 'ubc-place'), make('span', 'ubc-words', ...part.words()), make('span', 'ubc-moves', ...['up', 'down'].map((how) => {
-    const words = make('span', ''), button = make('button', '', words)
-    button.type = 'button'
-    button.value = how
-    button.dataset.field = part.key
-    setWords(words, ['Move ', nameOf(part), ` ${how}`])
-    return button
-  })))]))
-  const list = makeList('ol', 'ubc-rows', ...rows.values()), box = makeInput('checkbox', parts[0]!), help = makeNote('small')
+  let drag:
+    | {
+        id: number
+        row: HTMLElement
+        part: Part
+        start: number
+        y: number
+        hold: number
+        before: Part[]
+        isMoving: boolean
+      }
+    | undefined
+  const rows = new Map<Part, HTMLElement>(
+    parts.map((part) => [
+      part,
+      make(
+        'li',
+        '',
+        make('b', 'ubc-place'),
+        make('span', 'ubc-words', ...part.words()),
+        make(
+          'span',
+          'ubc-moves',
+          ...['up', 'down'].map((how) => {
+            const words = make('span', ''),
+              button = make('button', '', words)
+            button.type = 'button'
+            button.value = how
+            button.dataset.field = part.key
+            setWords(words, ['Move ', nameOf(part), ` ${how}`])
+            return button
+          }),
+        ),
+      ),
+    ]),
+  )
+  const list = makeList('ol', 'ubc-rows', ...rows.values()),
+    box = makeInput('checkbox', parts[0]!),
+    help = makeNote('small')
   const mine = make('div', 'ubc-mine', make('label', '', box, make('span', '', 'This order is my answer')), help)
   mine.lang = 'en'
   describe(box, help, true)
@@ -196,7 +235,8 @@ const order: Look = (question, face) => {
     if (all.some((row, i) => row !== list.children[i])) {
       const tops = all.map((row) => row.offsetTop)
       // Only the others move in the page. So the line that a person moves keeps the focus and the pointer.
-      const held = drag?.row ?? all.find((row) => row.matches(':focus-within')) ?? all[0]!, at = all.indexOf(held)
+      const held = drag?.row ?? all.find((row) => row.matches(':focus-within')) ?? all[0]!,
+        at = all.indexOf(held)
       held.before(...all.slice(0, at))
       held.after(...all.slice(at + 1))
       // Before it glides, because a line that glides is at its old place. The line can be longer than the window, so the button comes last.
@@ -207,7 +247,9 @@ const order: Look = (question, face) => {
       })
     }
     box.checked = now.every(({ field }, i) => field.value === `${i + 1}`)
-    help.textContent = box.checked ? 'You can still move a line.' : 'No answer yet. Move a line, or tick this if the order is right.'
+    help.textContent = box.checked
+      ? 'You can still move a line.'
+      : 'No answer yet. Move a line, or tick this if the order is right.'
     now.forEach(({ field }, i) => {
       all[i]!.firstChild!.textContent = drag ? `${i + 1}` : field.value
       const [up, down] = all[i]!.querySelectorAll('button')
@@ -224,7 +266,9 @@ const order: Look = (question, face) => {
   const tell = (part: Part) => question.say(() => [nameOf(part), `, now ${now.indexOf(part) + 1} of ${now.length}`])
   const partOf = (row: Element) => now[[...list.children].indexOf(row)]!
   const step = (row: Element, by: number, byKey: boolean) => {
-    const part = partOf(row), from = now.indexOf(part), to = Math.max(0, Math.min(now.length - 1, from + by))
+    const part = partOf(row),
+      from = now.indexOf(part),
+      to = Math.max(0, Math.min(now.length - 1, from + by))
     if (to === from) return question.say(() => [nameOf(part), ` is ${from ? 'last' : 'first'} already`])
     move(part, to)
     isKey = byKey
@@ -239,8 +283,12 @@ const order: Look = (question, face) => {
   let last: { button: HTMLButtonElement; x: number; y: number; at: number; top: number } | undefined
   const isNear = (x: number, y: number) => !!last && Math.hypot(x - last.x, y - last.y) < 12
   // A pointer that goes away and comes back means what is there now. A finger leaves after each tap.
-  list.addEventListener('pointermove', ({ clientX, clientY }) => { if (!isNear(clientX, clientY)) last = undefined })
-  list.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType !== 'touch') last = undefined })
+  list.addEventListener('pointermove', ({ clientX, clientY }) => {
+    if (!isNear(clientX, clientY)) last = undefined
+  })
+  list.addEventListener('pointerleave', ({ pointerType }) => {
+    if (pointerType !== 'touch') last = undefined
+  })
   list.addEventListener('click', ({ detail, target, clientX: x, clientY: y, timeStamp: at }) => {
     const { top } = list.getBoundingClientRect() // it is another one after a scroll
     const isSame = detail && last && at - last.at < 1200 && Math.abs(top - last.top) < 1 && isNear(x, y)
@@ -251,7 +299,8 @@ const order: Look = (question, face) => {
     button.focus({ preventScroll: true })
   })
   list.addEventListener('keydown', (event) => {
-    const by = { ArrowUp: -1, ArrowDown: 1, Home: -Infinity, End: Infinity }[event.key], row = (event.target as Element).closest('li')
+    const by = { ArrowUp: -1, ArrowDown: 1, Home: -Infinity, End: Infinity }[event.key],
+      row = (event.target as Element).closest('li')
     if (!by || !row || event.altKey || event.ctrlKey || event.metaKey) return
     event.preventDefault()
     step(row, by, true)
@@ -259,19 +308,31 @@ const order: Look = (question, face) => {
 
   // A drag by the number is only an addition. The words stay free, so a person can select them.
   list.addEventListener('pointerdown', (event) => {
-    const grip = (event.target as Element).closest('.ubc-place'), { clientY: y, pointerId: id } = event
+    const grip = (event.target as Element).closest('.ubc-place'),
+      { clientY: y, pointerId: id } = event
     if (!grip || event.button || drag) return
     event.preventDefault()
     const row = grip.closest('li')!
-    drag = { id, row, part: partOf(row), start: y, y, hold: y - row.getBoundingClientRect().top, before: now, isMoving: false }
+    drag = {
+      id,
+      row,
+      part: partOf(row),
+      start: y,
+      y,
+      hold: y - row.getBoundingClientRect().top,
+      before: now,
+      isMoving: false,
+    }
     grip.setPointerCapture(id)
   })
   /** Puts the line below the pointer, and the others around it. */
   const follow = () => {
-    const { row, part, hold, y } = drag!, top = y - hold
+    const { row, part, hold, y } = drag!,
+      top = y - hold
     row.style.translate = ''
     // Without this line, the others stand one below the other. It goes after each one whose middle is above its top.
-    let edge = list.getBoundingClientRect().top, to = 0
+    let edge = list.getBoundingClientRect().top,
+      to = 0
     for (const { offsetHeight } of [...list.children].filter((each) => each !== row) as HTMLElement[]) {
       if (edge + offsetHeight / 2 < top) to++
       edge += offsetHeight
@@ -281,12 +342,22 @@ const order: Look = (question, face) => {
     row.style.translate = `0 ${top - row.getBoundingClientRect().top}px`
   }
   /** Near an edge of what scrolls, the page moves on, until the end of the list is in sight. Only toward the side to which the person drags. */
-  const scroller = scrollerOf(list), zone = 64
+  const scroller = scrollerOf(list),
+    zone = 64
   const roll = () => {
     if (!drag || !list.isConnected) return
-    const isPage = scroller === document.scrollingElement, box = scroller.getBoundingClientRect()
-    const first = isPage ? 0 : box.top, end = isPage ? innerHeight : box.bottom, { top, bottom } = list.getBoundingClientRect(), { y, start } = drag
-    const by = y > start && bottom > end ? Math.max(0, y - end + zone) : y < start && top < first + zone ? Math.min(0, y - first - zone) : 0
+    const isPage = scroller === document.scrollingElement,
+      box = scroller.getBoundingClientRect()
+    const first = isPage ? 0 : box.top,
+      end = isPage ? innerHeight : box.bottom,
+      { top, bottom } = list.getBoundingClientRect(),
+      { y, start } = drag
+    const by =
+      y > start && bottom > end
+        ? Math.max(0, y - end + zone)
+        : y < start && top < first + zone
+          ? Math.min(0, y - first - zone)
+          : 0
     if (by) {
       scroller.scrollBy({ top: by / 4, behavior: 'instant' })
       follow()
@@ -303,17 +374,18 @@ const order: Look = (question, face) => {
     }
     follow()
   })
-  for (const name of ['pointerup', 'pointercancel'] as const) list.addEventListener(name, ({ pointerId }) => {
-    if (pointerId !== drag?.id) return
-    const { row, part, before } = drag
-    drag = undefined
-    row.classList.remove('ubc-dragged')
-    row.removeAttribute('style')
-    if (name === 'pointercancel') now = before
-    if (now.indexOf(part) === before.indexOf(part)) return show()
-    write()
-    tell(part)
-  })
+  for (const name of ['pointerup', 'pointercancel'] as const)
+    list.addEventListener(name, ({ pointerId }) => {
+      if (pointerId !== drag?.id) return
+      const { row, part, before } = drag
+      drag = undefined
+      row.classList.remove('ubc-dragged')
+      row.removeAttribute('style')
+      if (name === 'pointercancel') now = before
+      if (now.indexOf(part) === before.indexOf(part)) return show()
+      write()
+      tell(part)
+    })
 
   return {
     draw() {
@@ -323,7 +395,9 @@ const order: Look = (question, face) => {
     },
     // Before an answer, the tick or a move is what is missing. After it, the person is at a line.
     // A list of one line has no arrow to press.
-    focus(part) { ((box.checked && rows.get(part)!.querySelector<HTMLElement>('button[aria-disabled="false"]')) || box).focus() },
+    focus(part) {
+      ;((box.checked && rows.get(part)!.querySelector<HTMLElement>('button[aria-disabled="false"]')) || box).focus()
+    },
   }
 }
 
@@ -336,32 +410,48 @@ const labelOf = (option: HTMLOptionElement) => option.getAttribute('label')?.rep
 
 /** Each line has its list. The list of a browser shows only plain words, so partners with a formula or a picture are open choices. */
 const match: Look = (question, face) => {
-  const { parts, source, shared } = question, note = make('p', 'ubc-note'), tie = makeTie(question)
-  const open = new Map(parts.filter(({ choices }) => choices.some(({ words }) => words().some(isDrawn))).map((part) => {
-    const { field, name, choices } = part, group = question.own(make('div', 'ubc-choices'))
-    group.role = 'radiogroup'
-    group.ariaLabel = name
-    groups++
-    const inputs = choices.map((choice) => {
-      const input = makeInput('radio', part)
-      input.name = `ubc-choices-${groups}`
-      input.value = choice.value
-      input.ariaLabel = choice.name
-      input.addEventListener('change', () => question.set(new Map([[part, choice.value]])))
-      group.append(make('label', '', input, ...choice.words()))
-      return input
-    })
-    question.hide(field)
-    field.after(group)
-    // Our words can name this line, so a person must see its name.
-    const own = field.closest('li')!.dataset.name
-    if (own) field.closest('li')!.querySelector('label')?.append(question.own(make('span', 'ubc-name', own)))
-    return [part, { group, inputs }]
-  }))
+  const { parts, source, shared } = question,
+    note = make('p', 'ubc-note'),
+    tie = makeTie(question)
+  const open = new Map(
+    parts
+      .filter(({ choices }) => choices.some(({ words }) => words().some(isDrawn)))
+      .map((part) => {
+        const { field, name, choices } = part,
+          group = question.own(make('div', 'ubc-choices'))
+        group.role = 'radiogroup'
+        group.ariaLabel = name
+        groups++
+        const inputs = choices.map((choice) => {
+          const input = makeInput('radio', part)
+          input.name = `ubc-choices-${groups}`
+          input.value = choice.value
+          input.ariaLabel = choice.name
+          input.addEventListener('change', () => question.set(new Map([[part, choice.value]])))
+          group.append(make('label', '', input, ...choice.words()))
+          return input
+        })
+        question.hide(field)
+        field.after(group)
+        // Our words can name this line, so a person must see its name.
+        const own = field.closest('li')!.dataset.name
+        if (own)
+          field
+            .closest('li')!
+            .querySelector('label')
+            ?.append(question.own(make('span', 'ubc-name', own)))
+        return [part, { group, inputs }]
+      }),
+  )
   // Lines that are all pictures leave more room for the choices.
-  face.classList.toggle('ubc-pictures', parts.every(({ field }) => field.closest('li')!.querySelector('label :is(svg, img)')))
+  face.classList.toggle(
+    'ubc-pictures',
+    parts.every(({ field }) => field.closest('li')!.querySelector('label :is(svg, img)')),
+  )
   // A copy of this question had radio buttons with the names of the original, so the browser took away the ticks there. The fields know the answers.
-  for (const input of (question.host.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLInputElement>('.ubc-choices input'))
+  for (const input of (question.host.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLInputElement>(
+    '.ubc-choices input',
+  ))
     input.checked = input.value === (input.closest('.ubc-choices')!.previousElementSibling as Field | null)?.value
   if (!open.size && question.host.closest('ubc-stage'))
     face.append(makeList('ul', 'ubc-partners', ...parts[0]!.choices.map((choice) => make('li', '', ...choice.words()))))
@@ -379,7 +469,8 @@ const match: Look = (question, face) => {
       for (const part of parts) {
         const { field, choices } = part
         for (const option of (field as HTMLSelectElement).options) {
-          const other = option.value && option.value !== field.value && parts.find((each) => each.field.value === option.value)
+          const other =
+            option.value && option.value !== field.value && parts.find((each) => each.field.value === option.value)
           const own = labelOf(option)
           if (other) option.label = `${own ?? option.text} (now with ${other.name})`
           else if (own === undefined || own === option.text) option.removeAttribute('label')
@@ -387,9 +478,14 @@ const match: Look = (question, face) => {
         }
         const same = parts.filter((each) => field.value && each.field.value === field.value)
         if (same.length < 2 || same[0] !== part) continue
-        words.push('“', { ...nameOf(part), theirs: choices.find(({ value }) => value === field.value)?.name ?? field.value }, '” is with ')
+        words.push(
+          '“',
+          { ...nameOf(part), theirs: choices.find(({ value }) => value === field.value)?.name ?? field.value },
+          '” is with ',
+        )
         let i = 0
-        for (const { type, value } of new Intl.ListFormat('en').formatToParts(same.map(({ name }) => name))) words.push(type === 'element' ? nameOf(same[i++]!) : value)
+        for (const { type, value } of new Intl.ListFormat('en').formatToParts(same.map(({ name }) => name)))
+          words.push(type === 'element' ? nameOf(same[i++]!) : value)
         words.push('. ')
       }
       if (words.length) words.push('Each answer fits one line.')
@@ -411,13 +507,17 @@ const match: Look = (question, face) => {
 // Chinese, Japanese, Thai and some others write no spaces between words. There only the nearest letter stays with a blank. In other
 // languages it is the word that touches it, such as j’ or a prefix, but not a very long one. With a mark of punctuation, all such marks stay.
 const word = String.raw`(?:[^\s\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Bopomofo}\p{sc=Yi}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}\p{sc=Tibetan}]{1,12}|[^\s\p{M}]\p{M}*)`
-const [wordBefore, wordAfter] = [new RegExp(`${word}[\\u00a0\\u202f]?$`, 'u'), new RegExp(`^[\\u00a0\\u202f]?${word}`, 'u')]
+const [wordBefore, wordAfter] = [
+  new RegExp(`${word}[\\u00a0\\u202f]?$`, 'u'),
+  new RegExp(`^[\\u00a0\\u202f]?${word}`, 'u'),
+]
 
 /** What touches a blank stays on its line. */
 function keepTogether({ parts, own }: Question): void {
   for (const { field } of parts) {
     const { previousSibling: before, nextSibling: after } = field
-    const start = before?.nodeType === 3 ? wordBefore.exec(before.textContent!)?.[0] ?? '' : '', end = after?.nodeType === 3 ? wordAfter.exec(after.textContent!)?.[0] ?? '' : ''
+    const start = before?.nodeType === 3 ? (wordBefore.exec(before.textContent!)?.[0] ?? '') : '',
+      end = after?.nodeType === 3 ? (wordAfter.exec(after.textContent!)?.[0] ?? '') : ''
     // A person can type here before the script comes. A field that moves in the page loses the place in its words.
     if ((!start && !end) || field.matches(':focus')) continue
     const whole = own(make('span', ''))
@@ -436,7 +536,7 @@ function boxUnits({ parts, source }: Question): void {
     else if (node.className === 'ubc-unit') unit = node
     else if (unit) unit.append(node)
     else if (node.nodeType !== 8 && node.textContent!.trim()) {
-      node.before(unit = make('span', 'ubc-unit'))
+      node.before((unit = make('span', 'ubc-unit')))
       unit.append(node)
     }
   }
@@ -454,26 +554,32 @@ const number: Look = (question, face) => {
   // A screen reader hears the unit with its field, if the label of the app does not have it.
   unit.hidden = true
   unit.lang = languageOf(question.source)
-  unit.textContent = [...question.source.querySelectorAll('.ubc-unit')].map((each) => each.textContent!.trim()).join(' ')
+  unit.textContent = [...question.source.querySelectorAll('.ubc-unit')]
+    .map((each) => each.textContent!.trim())
+    .join(' ')
   describe(field, unit, !!unit.textContent && !name.includes(unit.textContent))
   reads.lang = 'en'
   face.append(unit, reads)
   let said: string | undefined, waiting: ReturnType<typeof setTimeout> | undefined
   return {
     draw() {
-      const written = writeNumber(field.value), words = written ? `We read this as ${written}.` : ''
+      const written = writeNumber(field.value),
+        words = written ? `We read this as ${written}.` : ''
       reads.hidden = !words
       reads.textContent = words
       describe(field, reads, !!words)
       // Not at each key: only when the person stops. An answer that was there already is no news.
       clearTimeout(waiting)
-      if (said !== undefined && words && words !== said) waiting = setTimeout(() => {
-        said = words
-        if (reads.closest('.ubc-face') === face && face.isConnected) question.say(() => [words])
-      }, 1000)
+      if (said !== undefined && words && words !== said)
+        waiting = setTimeout(() => {
+          said = words
+          if (reads.closest('.ubc-face') === face && face.isConnected) question.say(() => [words])
+        }, 1000)
       said ??= words
     },
-    focus(part) { part.field.focus() },
+    focus(part) {
+      part.field.focus()
+    },
   }
 }
 
@@ -489,7 +595,7 @@ function drawResult(question: Question, face: HTMLElement): void {
     const box = make('span', 'ubc-result')
     given.removeAttribute('data-mark') // the mark itself stands below it
     given.replaceWith(box)
-    box.append(given, ...mark ? [' ', copyOf(mark)] : [])
+    box.append(given, ...(mark ? [' ', copyOf(mark)] : []))
     if (answer) box.after(' ', make('span', 'ubc-result', copyOf(answer)))
   })
   face.querySelector('.ubc-rows')?.remove()
@@ -497,11 +603,25 @@ function drawResult(question: Question, face: HTMLElement): void {
 
 export const look: Look = (question, face) => {
   const { kind, parts, isClosed } = question
-  face.classList.toggle('ubc-long', parts.some(({ name }) => name.length > 48))
-  if (isClosed) return { draw() { drawResult(question, face) }, focus() {} }
+  face.classList.toggle(
+    'ubc-long',
+    parts.some(({ name }) => name.length > 48),
+  )
+  if (isClosed)
+    return {
+      draw() {
+        drawResult(question, face)
+      },
+      focus() {},
+    }
   if (kind === 'order') return order(question, face)
   if (kind === 'match') return match(question, face)
   if (kind === 'number') return number(question, face)
   keepTogether(question)
-  return { draw() {}, focus(part) { part.field.focus() } }
+  return {
+    draw() {},
+    focus(part) {
+      part.field.focus()
+    },
+  }
 }

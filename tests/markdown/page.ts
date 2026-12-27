@@ -24,10 +24,22 @@ const notesOf = (prose: GrowingProse) => {
   return box
 }
 /** What is wrong with a complete text, and with our words about it, against the HTML of the server. */
-function compare(text: string, options: ProseOptions, prose: GrowingProse, place: Element, isAllowed: (address: string) => boolean): string[] {
-  const whole = boxOf(fromServer(text, options)), notes = boxOf(fromServer(text, options, notesToHtml)), ours = notesOf(prose)
+function compare(
+  text: string,
+  options: ProseOptions,
+  prose: GrowingProse,
+  place: Element,
+  isAllowed: (address: string) => boolean,
+): string[] {
+  const whole = boxOf(fromServer(text, options)),
+    notes = boxOf(fromServer(text, options, notesToHtml)),
+    ours = notesOf(prose)
   // Any address of a source that the app knows can be a link in our words, so there each test looks for itself.
-  const found = [...wrong(whole, isAllowed, kindOf(options)), ...wrong(notes, () => true, 'notes'), ...wrong(ours, () => true, 'notes')]
+  const found = [
+    ...wrong(whole, isAllowed, kindOf(options)),
+    ...wrong(notes, () => true, 'notes'),
+    ...wrong(ours, () => true, 'notes'),
+  ]
   if (!whole.isEqualNode(place)) found.push(`not the same:\n  ${whole.innerHTML}\n  ${place.innerHTML}`)
   if (!notes.isEqualNode(ours)) found.push(`the notes are not the same:\n  ${notes.innerHTML}\n  ${ours.innerHTML}`)
   return found
@@ -54,24 +66,69 @@ function check(text: string, pieces: string[], options: ProseOptions = {}, liste
     found.push(...wrong(place, isAllowed, kind).map((each) => `arriving: ${each}`))
   }
   prose.draw(false)
-  found.push(...wrong(place, isAllowed, kind).map((each) => `complete: ${each}`), ...compare(text, options, prose, place, isAllowed))
+  found.push(
+    ...wrong(place, isAllowed, kind).map((each) => `complete: ${each}`),
+    ...compare(text, options, prose, place, isAllowed),
+  )
   return [...new Set(found)]
 }
 
 define(UbcProse, UbcSources)
 
 const reader = {
-  GrowingProse, sourceNodes, markdownToHtml, notesToHtml, notesOf, check, wrong, fromServer,
+  GrowingProse,
+  sourceNodes,
+  markdownToHtml,
+  notesToHtml,
+  notesOf,
+  check,
+  wrong,
+  fromServer,
   /** Short texts of the marks that start a block, one character at a time. A short text reaches states that a long one hides. */
   short(seed: number, count: number) {
     const next = random(seed)
-    const letters = ['-', '-', '|', '|', '\n', '\n', '\n', ' ', ' ', 'a', '1', '.', ':', ';', '>', '#', '`', '~', '*', '_', '$', '\\', '[', ']', '(', ')', '^', '=']
+    const letters = [
+      '-',
+      '-',
+      '|',
+      '|',
+      '\n',
+      '\n',
+      '\n',
+      ' ',
+      ' ',
+      'a',
+      '1',
+      '.',
+      ':',
+      ';',
+      '>',
+      '#',
+      '`',
+      '~',
+      '*',
+      '_',
+      '$',
+      '\\',
+      '[',
+      ']',
+      '(',
+      ')',
+      '^',
+      '=',
+    ]
     const found: string[] = []
     for (let i = 0; i < count && found.length < 3; i++) {
-      const text = Array.from({ length: 3 + Math.floor(next() * 14) }, () => letters[Math.floor(next() * letters.length)]!).join('')
+      const text = Array.from(
+        { length: 3 + Math.floor(next() * 14) },
+        () => letters[Math.floor(next() * letters.length)]!,
+      ).join('')
       const place = document.createElement('div')
       const prose = new GrowingProse(place, {})
-      for (const letter of text) { prose.add(letter); prose.draw(true) }
+      for (const letter of text) {
+        prose.add(letter)
+        prose.draw(true)
+      }
       prose.draw(false)
       if (place.innerHTML !== htmlOf(text)) found.push(text)
     }
@@ -84,7 +141,7 @@ const reader = {
       const text = piecesOf(next)
       const place = document.createElement('div')
       const prose = new GrowingProse(place, options)
-      for (let at = 0; at < text.length;) {
+      for (let at = 0; at < text.length; ) {
         const size = 1 + Math.floor(next() * (next() < 0.5 ? 3 : 25))
         prose.add(text.slice(at, at + size))
         at += size

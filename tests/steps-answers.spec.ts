@@ -11,11 +11,16 @@ const spacing = `* { line-height: 1.5 !important; letter-spacing: 0.12em !import
 /** One row, with the Change that an app writes. `change` false leaves it out. */
 const row = (question: string, answers: string[], change: string | boolean = true) =>
   `<div><dt>${question}</dt>${answers.map((each) => `<dd>${each}</dd>`).join('')}${
-    change === false ? '' : `<dd>${change === true ? `<a href="booking.html" aria-label="Change ${question.toLowerCase()}">Change</a>` : change}</dd>`}</div>`
+    change === false
+      ? ''
+      : `<dd>${change === true ? `<a href="booking.html" aria-label="Change ${question.toLowerCase()}">Change</a>` : change}</dd>`
+  }</div>`
 
 /** Puts rows of its own in the list of the example page. */
 const fill = async (page: Page, rows: string[]) => {
-  await page.locator('dl.answers').evaluate((list, html) => { list.innerHTML = html }, rows.join(''))
+  await page.locator('dl.answers').evaluate((list, html) => {
+    list.innerHTML = html
+  }, rows.join(''))
   await settle(page)
 }
 
@@ -29,21 +34,23 @@ type Row = { box: Box; dt: Box; answers: Box[]; change: Box | null }
 
 /** Where the parts of each row are. The box of a dt or a dd is the box of its words. */
 const rows = (page: Page): Promise<Row[]> =>
-  page.locator('dl.answers > div').evaluateAll((all) => all.map((each) => {
-    const box = (el: Element) => el.getBoundingClientRect().toJSON()
-    const of = (el: Element) => {
-      const range = document.createRange()
-      range.selectNodeContents(el)
-      return range.getBoundingClientRect().toJSON()
-    }
-    const press = each.querySelector('dd ~ dd:last-child > :is(a[aria-label], button, form)')
-    return {
-      box: box(each),
-      dt: of(each.querySelector('dt')!),
-      answers: [...each.querySelectorAll('dd')].filter((dd) => !press || !dd.contains(press)).map(of),
-      change: press ? box(press.matches('form') ? press.querySelector('button')! : press) : null,
-    }
-  }))
+  page.locator('dl.answers > div').evaluateAll((all) =>
+    all.map((each) => {
+      const box = (el: Element) => el.getBoundingClientRect().toJSON()
+      const of = (el: Element) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return range.getBoundingClientRect().toJSON()
+      }
+      const press = each.querySelector('dd ~ dd:last-child > :is(a[aria-label], button, form)')
+      return {
+        box: box(each),
+        dt: of(each.querySelector('dt')!),
+        answers: [...each.querySelectorAll('dd')].filter((dd) => !press || !dd.contains(press)).map(of),
+        change: press ? box(press.matches('form') ? press.querySelector('button')! : press) : null,
+      }
+    }),
+  )
 
 const listBox = (page: Page) => page.locator('dl.answers').evaluate((el) => el.getBoundingClientRect().toJSON() as Box)
 
@@ -51,7 +58,11 @@ const listBox = (page: Page) => page.locator('dl.answers').evaluate((el) => el.g
 const expectWide = async (page: Page) => {
   const list = await listBox(page)
   const all = await rows(page)
-  for (const { dt, answers: [answer], change } of all) {
+  for (const {
+    dt,
+    answers: [answer],
+    change,
+  } of all) {
     if (change) expect(Math.abs(change.right - list.right)).toBeLessThan(1)
     if (!answer!.width) continue // an empty answer has no words to measure
     expect(Math.abs(answer!.top - dt.top)).toBeLessThan(2)
@@ -83,18 +94,26 @@ const expectPressable = async (page: Page) => {
   const all = await rows(page)
   const presses = all.flatMap(({ change }) => (change ? [change] : []))
   for (const each of presses) expect(each.height).toBeGreaterThanOrEqual(44)
-  const over = (a: Box, b: Box) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+  const over = (a: Box, b: Box) =>
+    a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
   expect(presses.filter((a, i) => presses.some((b, j) => i < j && over(a, b)))).toEqual([])
-  expect(presses.filter((press) => all.some(({ dt, answers }) => [dt, ...answers].some((text) => over(press, text))))).toEqual([])
+  expect(
+    presses.filter((press) => all.some(({ dt, answers }) => [dt, ...answers].some((text) => over(press, text)))),
+  ).toEqual([])
 }
 
 const expectInside = async (page: Page, width: number) => {
   expect(await sideways(page)).toBe(0)
   // The name of the app is in the frame. The tests of ubc-app look at that.
-  expect((await words(page)).filter(({ left, right, text }) => text !== 'EOSC 340 office hours' && (left < 0 || right > width))).toEqual([])
+  expect(
+    (await words(page)).filter(
+      ({ left, right, text }) => text !== 'EOSC 340 office hours' && (left < 0 || right > width),
+    ),
+  ).toEqual([])
 }
 
-const style = (at: Locator, property: string) => at.first().evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property)
+const style = (at: Locator, property: string) =>
+  at.first().evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property)
 
 /** Puts the list in a box of its own, which a test can then style. */
 const inPart = (page: Page) =>
@@ -136,7 +155,12 @@ test.describe('the room that the list has decides its form', () => {
   test('it has a width in a box that fits its content', async ({ page }) => {
     await open(page)
     await inPart(page)
-    for (const css of ['display: flex; align-items: flex-start', 'display: grid; justify-content: start', 'display: inline-block', 'float: left']) {
+    for (const css of [
+      'display: flex; align-items: flex-start',
+      'display: grid; justify-content: start',
+      'display: inline-block',
+      'float: left',
+    ]) {
       await adjust(page, `.part { ${css} }`)
       expect((await listBox(page)).width, css).toBeGreaterThanOrEqual(256)
     }
@@ -174,7 +198,9 @@ test.describe('what an app puts in it', () => {
       await form(page)
       await expectPressable(page)
       // One weight for all the answers of a list that a person can change.
-      expect(await page.locator('dd:first-of-type').evaluateAll((all) => all.map((el) => getComputedStyle(el).fontWeight))).toEqual(['600', '600'])
+      expect(
+        await page.locator('dd:first-of-type').evaluateAll((all) => all.map((el) => getComputedStyle(el).fontWeight)),
+      ).toEqual(['600', '600'])
     })
 
     test(`a list only for reading, at ${width} px`, async ({ page }) => {
@@ -189,7 +215,9 @@ test.describe('what an app puts in it', () => {
       const [first, second] = all[1]!.answers
       expect(second!.top).toBeGreaterThan(first!.bottom - 1)
       expect(Math.abs(second!.left - first!.left)).toBeLessThan(1)
-      expect(await page.locator('dd').evaluateAll((list) => [...new Set(list.map((el) => getComputedStyle(el).fontWeight))])).toEqual(['400'])
+      expect(
+        await page.locator('dd').evaluateAll((list) => [...new Set(list.map((el) => getComputedStyle(el).fontWeight))]),
+      ).toEqual(['400'])
     })
 
     test(`several answers come before one Change, at ${width} px`, async ({ page }) => {
@@ -208,7 +236,8 @@ test.describe('what an app puts in it', () => {
     })
 
     test(`Change can be a button in a form, at ${width} px`, async ({ page }) => {
-      const button = '<form method="post" action="sent.html">\n  <input type="hidden" name="step" value="2">\n  <button aria-label="Change place">Change</button>\n</form>'
+      const button =
+        '<form method="post" action="sent.html">\n  <input type="hidden" name="step" value="2">\n  <button aria-label="Change place">Change</button>\n</form>'
       await open(page, width, [row('Place', ['Room 4021'], button), row('Phone', ['No answer'])])
       await form(page)
       await expectPressable(page)
@@ -216,7 +245,9 @@ test.describe('what an app puts in it', () => {
       expect(Math.abs(first!.box.height - second!.box.height), 'as high as a row with a link').toBeLessThan(2)
       // It looks as the link does.
       for (const property of ['color', 'font-weight', 'text-decoration-line', 'background-color'])
-        expect(await style(page.locator('dl button'), property), property).toBe(await style(page.locator('dl a'), property))
+        expect(await style(page.locator('dl button'), property), property).toBe(
+          await style(page.locator('dl a'), property),
+        )
     })
 
     test(`long and strange answers stay inside, at ${width} px`, async ({ page }) => {
@@ -234,7 +265,11 @@ test.describe('what an app puts in it', () => {
 
     test(`one row and thirty rows, at ${width} px`, async ({ page }) => {
       for (const count of [1, 30]) {
-        await open(page, width, Array.from({ length: count }, (_, i) => row(`Answer ${i + 1}`, ['Yes'])))
+        await open(
+          page,
+          width,
+          Array.from({ length: count }, (_, i) => row(`Answer ${i + 1}`, ['Yes'])),
+        )
         await form(page)
         await expectPressable(page)
       }
@@ -245,7 +280,13 @@ test.describe('what an app puts in it', () => {
       await page.locator('html').evaluate((el) => el.setAttribute('dir', 'rtl'))
       await settle(page)
       const list = await listBox(page)
-      const [{ dt, answers: [answer], change }] = await rows(page) as [Row]
+      const [
+        {
+          dt,
+          answers: [answer],
+          change,
+        },
+      ] = (await rows(page)) as [Row]
       expect(Math.abs(dt.right - list.right)).toBeLessThan(1)
       expect(Math.abs(change!.left - list.left)).toBeLessThan(1)
       expect(answer!.right).toBeLessThanOrEqual(dt.right + 1)
@@ -253,7 +294,14 @@ test.describe('what an app puts in it', () => {
   }
 
   test('HTML over several lines has no empty line', async ({ page }) => {
-    await open(page, 1280, [row('Title', ['Glaciers']), row('Title', ['\n          Glaciers\n        '], '\n          <a href="#1" aria-label="Change title">Change</a>\n        ')])
+    await open(page, 1280, [
+      row('Title', ['Glaciers']),
+      row(
+        'Title',
+        ['\n          Glaciers\n        '],
+        '\n          <a href="#1" aria-label="Change title">Change</a>\n        ',
+      ),
+    ])
     const [short, long] = await rows(page)
     expect(long!.box.height).toBe(short!.box.height)
     await expectWide(page)
@@ -268,7 +316,9 @@ test.describe('what an app puts in it', () => {
 
   test('the class on something that is not a dl changes nothing', async ({ page }) => {
     await open(page)
-    await page.locator('dl.answers').evaluate((list) => { list.outerHTML = '<div class="answers"><div id="inner"><label>Yes</label></div></div>' })
+    await page.locator('dl.answers').evaluate((list) => {
+      list.outerHTML = '<div class="answers"><div id="inner"><label>Yes</label></div></div>'
+    })
     expect(await style(page.locator('div.answers'), 'container-type')).toBe('normal')
     expect(await style(page.locator('#inner'), 'display')).toBe('block')
   })
@@ -298,7 +348,8 @@ test.describe('how a person uses it', () => {
   test('each Change has a name that says what it changes', async ({ page }) => {
     await open(page)
     const names = ['day and time', 'place', 'what you want to talk about', 'phone number']
-    for (const name of names) await expect(page.getByRole('link', { name: `Change ${name}`, exact: true })).toHaveText('Change')
+    for (const name of names)
+      await expect(page.getByRole('link', { name: `Change ${name}`, exact: true })).toHaveText('Change')
     await expect(page.locator('dl.answers').getByRole('link')).toHaveCount(names.length)
   })
 
@@ -333,7 +384,11 @@ test.describe('how a person uses it', () => {
           const { left, right } = el.getBoundingClientRect()
           const cut = []
           for (let at = el.parentElement; at && at !== document.documentElement; at = at.parentElement)
-            if (getComputedStyle(at).overflow !== 'visible' || /paint|strict|content/.test(getComputedStyle(at).contain)) cut.push(at.tagName)
+            if (
+              getComputedStyle(at).overflow !== 'visible' ||
+              /paint|strict|content/.test(getComputedStyle(at).contain)
+            )
+              cut.push(at.tagName)
           return { style: getComputedStyle(el).outlineStyle, left: left - 6, right: right + 6, cut }
         })
         expect(ring.style).toBe('solid')
@@ -357,7 +412,8 @@ test.describe('how a person uses it', () => {
   test('at 200% on a phone, Change goes below the answer', async ({ page }) => {
     await open(page, 320)
     await adjust(page, 'html { font-size: 200% }')
-    for (const { answers, change } of await rows(page)) expect(change!.top).toBeGreaterThanOrEqual(answers.at(-1)!.bottom - 1)
+    for (const { answers, change } of await rows(page))
+      expect(change!.top).toBeGreaterThanOrEqual(answers.at(-1)!.bottom - 1)
   })
 
   for (const media of [{ forcedColors: 'active' }, { media: 'print' }, { colorScheme: 'dark' }] as const)
@@ -379,7 +435,12 @@ test.describe('what an app can change', () => {
     await adjust(page, ':root { --ubc-answers-line: rgb(1, 2, 3); --ubc-answers-question-width: 20rem }')
     expect(await style(page.locator('dl.answers > div'), 'border-top-color')).toBe('rgb(1, 2, 3)')
     expect(await style(page.locator('dl.answers'), 'border-bottom-color')).toBe('rgb(1, 2, 3)')
-    const [{ dt, answers: [answer] }] = await rows(page) as [Row]
+    const [
+      {
+        dt,
+        answers: [answer],
+      },
+    ] = (await rows(page)) as [Row]
     expect(answer!.left - dt.left).toBeCloseTo(20 * 16 + 24, 0)
   })
 

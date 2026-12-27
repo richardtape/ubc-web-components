@@ -5,10 +5,14 @@ export type Setting<T = never> = string | T | null | undefined
 
 /** The attributes that every HTML element can have. `aria-*`, `data-*` and event handlers are allowed too.
  * The touch handlers are in this list because a desktop browser can lack them. */
-const everywhere = new Set(`accesskey autocapitalize autocorrect autofocus class contenteditable dir draggable enterkeyhint exportparts
+const everywhere = new Set(
+  `accesskey autocapitalize autocorrect autofocus class contenteditable dir draggable enterkeyhint exportparts
   headingoffset headingreset hidden id inert inputmode is itemid itemprop itemref itemscope itemtype lang nonce
   ontouchcancel ontouchend ontouchmove ontouchstart part popover role slot
-  spellcheck style tabindex title translate virtualkeyboardpolicy writingsuggestions xml:lang xml:space xmlns`.split(/\s+/))
+  spellcheck style tabindex title translate virtualkeyboardpolicy writingsuggestions xml:lang xml:space xmlns`.split(
+    /\s+/,
+  ),
+)
 
 /** What other libraries write on an element: HTMX, Alpine, Vue and Angular. */
 const ofOthers = /^(aria-|data-|hx-|x-|v-|ng-|_ng|:|@)/
@@ -147,9 +151,11 @@ export abstract class UbcElement extends HTMLElement {
         continue
       }
       const near = nearest(name, own)
-      const help = near ? `The nearest is "${near}": write <${this.localName} ${near}${value && '="…"'}>.`
-        : own.length ? `It has: ${own.join(', ')}.`
-        : 'It has none of its own.'
+      const help = near
+        ? `The nearest is "${near}": write <${this.localName} ${near}${value && '="…"'}>.`
+        : own.length
+          ? `It has: ${own.join(', ')}.`
+          : 'It has none of its own.'
       this.warn(`has no attribute "${name}". ${help}`)
     }
   }
@@ -183,7 +189,8 @@ function addSettings(element: typeof UbcElement): void {
       set(this: UbcElement, value: unknown) {
         const now = this.getAttribute(name)
         if (value === false || value == null || (isSwitch && (value === 0 || value === 0n))) this.removeAttribute(name)
-        else if (value === true ? !(isSwitch ? isOn(now) : now === '') : now !== String(value)) this.setAttribute(name, value === true ? '' : String(value))
+        else if (value === true ? !(isSwitch ? isOn(now) : now === '') : now !== String(value))
+          this.setAttribute(name, value === true ? '' : String(value))
       },
     })
   }
@@ -218,17 +225,26 @@ const drawn = new WeakMap<Element, Map<string, HTMLElement>>()
  * `parent` must hold nothing else.
  */
 export function drawEach<T, E extends HTMLElement>(
-  parent: Element, items: readonly T[], keyOf: (item: T, index: number) => string, make: (key: string) => E, update: (child: E, item: T) => void,
+  parent: Element,
+  items: readonly T[],
+  keyOf: (item: T, index: number) => string,
+  make: (key: string) => E,
+  update: (child: E, item: T) => void,
 ): void {
   arrange(parent, childrenFor(parent, items, keyOf, make, update))
 }
 
 /** Children that are in the page already, such as those that the server wrote, by their key. Call it once, before the first drawing. */
-export const adopt = (parent: Element, children: ReadonlyMap<string, HTMLElement>): void => void drawn.set(parent, new Map(children))
+export const adopt = (parent: Element, children: ReadonlyMap<string, HTMLElement>): void =>
+  void drawn.set(parent, new Map(children))
 
 /** The first half of `drawEach`: it makes and updates the children, and removes the old ones. It returns them, and `arrange` puts them in place. */
 export function childrenFor<T, E extends HTMLElement>(
-  parent: Element, items: readonly T[], keyOf: (item: T, index: number) => string, make: (key: string) => E, update: (child: E, item: T) => void,
+  parent: Element,
+  items: readonly T[],
+  keyOf: (item: T, index: number) => string,
+  make: (key: string) => E,
+  update: (child: E, item: T) => void,
 ): E[] {
   const before = drawn.get(parent) as Map<string, E> | undefined
   const now = new Map<string, E>()
@@ -248,7 +264,11 @@ export function childrenFor<T, E extends HTMLElement>(
 /** The second half of `drawEach`: it puts these children in this order. Other children of `parent` stay where they are, and these come before `end`. */
 export function arrange(parent: Element, children: readonly Element[], end: Element | null = null): void {
   const focused = (parent.getRootNode() as Document | ShadowRoot).activeElement
-  const still = inOrder(children, [...parent.children], children.find((child) => child.contains(focused)))
+  const still = inOrder(
+    children,
+    [...parent.children],
+    children.find((child) => child.contains(focused)),
+  )
   let next = end
   for (const child of [...children].reverse()) {
     if (!still.has(child)) parent.insertBefore(child, next)

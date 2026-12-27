@@ -6,66 +6,116 @@ import { notAllowed, type Kind } from '../src/safe.ts'
 const built = new URL('./dist/index.js', import.meta.url).href
 const { diagram, draw, drawIn, formula, molecule }: typeof Content = await import(built)
 
-test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
+test.beforeEach(({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'no page')
+})
 
 let said: string[] = []
 const warn = console.warn
-test.beforeEach(() => { said = []; console.warn = (...words) => { said.push(words.join(' ')) } })
-test.afterEach(() => { console.warn = warn })
+test.beforeEach(() => {
+  said = []
+  console.warn = (...words) => {
+    said.push(words.join(' '))
+  }
+})
+test.afterEach(() => {
+  console.warn = warn
+})
 
 const all: Kind[] = ['formula', 'molecule', 'diagram']
-const hostile = ['<img src=x onerror=a()>', '"><script>a()</script>', '</ubc-formula></span><script>a()</script>', '$& $1 $`', '&lt;b&gt;', "' onclick='a()", '<!--', ']]>', '\u202egnp.exe', '__proto__']
+const hostile = [
+  '<img src=x onerror=a()>',
+  '"><script>a()</script>',
+  '</ubc-formula></span><script>a()</script>',
+  '$& $1 $`',
+  '&lt;b&gt;',
+  "' onclick='a()",
+  '<!--',
+  ']]>',
+  '\u202egnp.exe',
+  '__proto__',
+]
 
-for (const kind of all) test.describe(kind, () => {
-  test('gives the drawing, and says that it is good', async () => {
-    const { html, ok, warnings, message } = await draw(kind, 'abc', { name: 'Letters' })
-    expect({ ok, warnings, message }).toEqual({ ok: true, warnings: [], message: undefined })
-    expect(html).toContain('abc')
-    expect(notAllowed(html)).toEqual([])
-  })
-
-  for (const source of hostile) test(`hostile source, name and description stay words: ${source}`, async () => {
-    for (const options of [{ name: 'n' }, { name: source, describe: source }, { name: source, describe: source, brief: true, block: true }]) {
-      const { html, ok } = await draw(kind, source, options)
-      expect(ok).toBe(true)
-      expect(html).not.toMatch(/<(img|script|ubc-)|\u202e/)
-      expect(notAllowed(html)).toEqual([])
-    }
-  })
-
-  for (const [source, reason] of [['!bad', 'Line 2: a box has no closing bracket.'], ['!throw', 'It has a mistake.'], ['!deep', 'It has a mistake.'],
-    ['!style', 'It has a mistake.'], ['!script', 'It has a mistake.'], ['!many', 'It makes too many parts.'], ['!nothing', 'There is nothing to draw.'], ['!wrong', 'It has a mistake.'], ['!bad-html', '&lt;img src=x']] as const)
-    test(`${source} shows the source and one message`, async () => {
-      const { html, ok, message } = await draw(kind, source, { name: 'n', block: true })
-      expect(ok).toBe(false)
-      expect(html).toContain(reason)
-      expect(html).toContain(source)
-      expect(html).not.toContain('secret')
-      expect(message).toMatch(/^\S.*\.$/)
+for (const kind of all)
+  test.describe(kind, () => {
+    test('gives the drawing, and says that it is good', async () => {
+      const { html, ok, warnings, message } = await draw(kind, 'abc', { name: 'Letters' })
+      expect({ ok, warnings, message }).toEqual({ ok: true, warnings: [], message: undefined })
+      expect(html).toContain('abc')
       expect(notAllowed(html)).toEqual([])
     })
 
-  test('a source over the limit does not reach the renderer', async () => {
-    const { html, ok } = await draw(kind, '!throw'.padEnd(10_001, 'x'), { name: 'n', block: true })
-    expect(ok).toBe(false)
-    expect(html).toContain({ formula: 'longer than 2,000 characters', molecule: 'longer than 300 characters', diagram: 'longer than 10,000 characters' }[kind])
-  })
+    for (const source of hostile)
+      test(`hostile source, name and description stay words: ${source}`, async () => {
+        for (const options of [
+          { name: 'n' },
+          { name: source, describe: source },
+          { name: source, describe: source, brief: true, block: true },
+        ]) {
+          const { html, ok } = await draw(kind, source, options)
+          expect(ok).toBe(true)
+          expect(html).not.toMatch(/<(img|script|ubc-)|\u202e/)
+          expect(notAllowed(html)).toEqual([])
+        }
+      })
 
-  test('an empty source gives the message', async () => {
-    for (const source of ['', ' \n', '\u200b', null, undefined]) expect((await draw(kind, source as string, { block: true })).html).toContain('There is nothing to draw.')
-  })
+    for (const [source, reason] of [
+      ['!bad', 'Line 2: a box has no closing bracket.'],
+      ['!throw', 'It has a mistake.'],
+      ['!deep', 'It has a mistake.'],
+      ['!style', 'It has a mistake.'],
+      ['!script', 'It has a mistake.'],
+      ['!many', 'It makes too many parts.'],
+      ['!nothing', 'There is nothing to draw.'],
+      ['!wrong', 'It has a mistake.'],
+      ['!bad-html', '&lt;img src=x'],
+    ] as const)
+      test(`${source} shows the source and one message`, async () => {
+        const { html, ok, message } = await draw(kind, source, { name: 'n', block: true })
+        expect(ok).toBe(false)
+        expect(html).toContain(reason)
+        expect(html).toContain(source)
+        expect(html).not.toContain('secret')
+        expect(message).toMatch(/^\S.*\.$/)
+        expect(notAllowed(html)).toEqual([])
+      })
 
-  test('options that are wrong, or on every object, do not count', async () => {
-    for (const options of [null, 1, 'x', { name: 12, describe: null }]) expect((await draw(kind, 'a', options as never)).ok).toBe(true)
-    Object.assign(Object.prototype, { describe: 'polluted' })
-    try { expect((await draw(kind, 'a', {})).html).not.toContain('polluted') } finally { Reflect.deleteProperty(Object.prototype, 'describe') }
-  })
+    test('a source over the limit does not reach the renderer', async () => {
+      const { html, ok } = await draw(kind, '!throw'.padEnd(10_001, 'x'), { name: 'n', block: true })
+      expect(ok).toBe(false)
+      expect(html).toContain(
+        {
+          formula: 'longer than 2,000 characters',
+          molecule: 'longer than 300 characters',
+          diagram: 'longer than 10,000 characters',
+        }[kind],
+      )
+    })
 
-  test('a long name and a pile of accents become short', async () => {
-    const { html } = await draw(kind, 'a', { name: `a${'\u0301'.repeat(900)}${'b'.repeat(900)}`, describe: `c${'\ufe7c'.repeat(900)}` })
-    expect(html).not.toMatch(/\u0301{9}|b{201}|\ufe7c{9}/)
+    test('an empty source gives the message', async () => {
+      for (const source of ['', ' \n', '\u200b', null, undefined])
+        expect((await draw(kind, source as string, { block: true })).html).toContain('There is nothing to draw.')
+    })
+
+    test('options that are wrong, or on every object, do not count', async () => {
+      for (const options of [null, 1, 'x', { name: 12, describe: null }])
+        expect((await draw(kind, 'a', options as never)).ok).toBe(true)
+      Object.assign(Object.prototype, { describe: 'polluted' })
+      try {
+        expect((await draw(kind, 'a', {})).html).not.toContain('polluted')
+      } finally {
+        Reflect.deleteProperty(Object.prototype, 'describe')
+      }
+    })
+
+    test('a long name and a pile of accents become short', async () => {
+      const { html } = await draw(kind, 'a', {
+        name: `a${'\u0301'.repeat(900)}${'b'.repeat(900)}`,
+        describe: `c${'\ufe7c'.repeat(900)}`,
+      })
+      expect(html).not.toMatch(/\u0301{9}|b{201}|\ufe7c{9}/)
+    })
   })
-})
 
 test('a kind that does not exist is a clear error for the developer', async () => {
   await expect(draw('toString' as never, 'a')).rejects.toThrow('formula, molecule or diagram')
@@ -100,23 +150,32 @@ test.describe('words', () => {
     expect(described).not.toContain('<li>')
   })
   test('brief without a description warns', async () => {
-    expect((await draw('molecule', 'abc', { name: 'n', brief: true })).warnings).toEqual(['has no describe, so a screen reader reads the whole list. Write a short describe="…".'])
+    expect((await draw('molecule', 'abc', { name: 'n', brief: true })).warnings).toEqual([
+      'has no describe, so a screen reader reads the whole list. Write a short describe="…".',
+    ])
   })
   test('warnings of the renderer come back', async () => {
     expect((await draw('diagram', '!warn', { name: 'n' })).warnings).toEqual(['a colour was ignored'])
   })
   test('maths has only parts that can stand in a paragraph', async () => {
-    for (const source of ['a', '!bad']) for (const block of [true, false])
-      expect((await draw('formula', source, { block, describe: 'x' })).html).not.toMatch(/<(p|div|pre|details|ol|ul)\b/)
+    for (const source of ['a', '!bad'])
+      for (const block of [true, false])
+        expect((await draw('formula', source, { block, describe: 'x' })).html).not.toMatch(
+          /<(p|div|pre|details|ol|ul)\b/,
+        )
   })
 })
 
 test.describe('the three functions', () => {
   test('give the whole element, with its settings', async () => {
-    expect(await formula('x', { block: true, describe: 'the "x"' })).toMatch(/^<ubc-formula block="" describe="the &quot;x&quot;">.*<\/ubc-formula>$/s)
+    expect(await formula('x', { block: true, describe: 'the "x"' })).toMatch(
+      /^<ubc-formula block="" describe="the &quot;x&quot;">.*<\/ubc-formula>$/s,
+    )
     expect(await formula('x')).toMatch(/^<ubc-formula><math>/)
     expect(await molecule('C', { name: '"><script>' })).toMatch(/^<ubc-molecule name="&quot;&gt;&lt;script&gt;">/)
-    expect(await diagram('a', { name: 'n', brief: true, describe: 'd' })).toMatch(/^<ubc-diagram name="n" describe="d" brief="">/)
+    expect(await diagram('a', { name: 'n', brief: true, describe: 'd' })).toMatch(
+      /^<ubc-diagram name="n" describe="d" brief="">/,
+    )
   })
   test('write each warning once to the console', async () => {
     for (let i = 0; i < 3; i++) await diagram('!warn', { name: 'n' })
@@ -129,7 +188,9 @@ test.describe('drawIn', () => {
     const before = '<h1 title="$&">A &amp; b</h1>\n<p>In <ubc-formula>x &lt; y</ubc-formula>, </p><!-- $1 -->'
     const between = '<pre><code>&lt;ubc-formula&gt;x</code></pre>'
     const after = '<ubc-other>x</ubc-other><ubc-formula></ubc-formula><p>£ é 👩‍🔬 \r\n\t</p>'
-    const html = await drawIn(`${before}${between}<ubc-formula block>y</ubc-formula><ubc-diagram name="A &quot;b&quot;">a--&gt;b</ubc-diagram>${after}`)
+    const html = await drawIn(
+      `${before}${between}<ubc-formula block>y</ubc-formula><ubc-diagram name="A &quot;b&quot;">a--&gt;b</ubc-diagram>${after}`,
+    )
     expect(html.startsWith('<h1 title="$&">A &amp; b</h1>\n<p>In <ubc-formula><math>')).toBe(true)
     expect(html).toContain('<mtext>x &lt; y</mtext>')
     expect(html).toContain(`</ubc-formula>, </p><!-- $1 -->${between}<ubc-formula block><`)
@@ -176,7 +237,16 @@ test.describe('drawIn', () => {
     expect(turns).toBeGreaterThan(5)
   })
   test('time does not grow with the square', async () => {
-    for (const piece of ['<ubc-formula', '<ubc-formula>', '<ubc-formula a="', '<ubc-formula a="b" ', '<ubc-formula>x', '</ubc-formula>', '<ubc-formula  ', '<']) {
+    for (const piece of [
+      '<ubc-formula',
+      '<ubc-formula>',
+      '<ubc-formula a="',
+      '<ubc-formula a="b" ',
+      '<ubc-formula>x',
+      '</ubc-formula>',
+      '<ubc-formula  ',
+      '<',
+    ]) {
       const start = performance.now()
       await drawIn(piece.repeat(200_000 / piece.length))
       expect(performance.now() - start, piece).toBeLessThan(700)

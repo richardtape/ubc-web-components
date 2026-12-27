@@ -36,10 +36,29 @@ async function start(page: Page, content: string, height = 700) {
     // Each part changes in each way that it can: new values, new and old records, another order.
     live.update = () => {
       turn++
-      const groups = Array.from({ length: 6 }, (_, i) => ({ id: i, group: `Group ${i + 1}`, answers: (turn * (i + 3)) % 17, ready: (turn + i) % 2 === 0, at: `2026-01-09 18:${String((turn + i) % 60).padStart(2, '0')}:00` }))
-      get('ubc-chart').rows = ['Water vapour', 'Methane', 'Ozone'].map((label, i) => ({ label, count: String(turn * (i + 1)) })).sort((a, b) => ((turn + a.label.length) % 3) - ((turn + b.label.length) % 3))
-      get('ubc-cards').items = Array.from({ length: Math.min(turn, 12) }, (_, i) => ({ id: turn - i, text: `Reason ${turn - i} ${'and more words '.repeat((turn - i) % 5)}`, by: i % 2 ? 'Sam' : null, hidden: 0 }))
-      if (turn === 1) get('ubc-table').columns = [{ key: 'group', label: 'Group', name: true }, { key: 'answers', label: 'Answers', number: true }, { key: 'ready', label: 'Ready' }, { key: 'at', label: 'Last answer' }]
+      const groups = Array.from({ length: 6 }, (_, i) => ({
+        id: i,
+        group: `Group ${i + 1}`,
+        answers: (turn * (i + 3)) % 17,
+        ready: (turn + i) % 2 === 0,
+        at: `2026-01-09 18:${String((turn + i) % 60).padStart(2, '0')}:00`,
+      }))
+      get('ubc-chart').rows = ['Water vapour', 'Methane', 'Ozone']
+        .map((label, i) => ({ label, count: String(turn * (i + 1)) }))
+        .sort((a, b) => ((turn + a.label.length) % 3) - ((turn + b.label.length) % 3))
+      get('ubc-cards').items = Array.from({ length: Math.min(turn, 12) }, (_, i) => ({
+        id: turn - i,
+        text: `Reason ${turn - i} ${'and more words '.repeat((turn - i) % 5)}`,
+        by: i % 2 ? 'Sam' : null,
+        hidden: 0,
+      }))
+      if (turn === 1)
+        get('ubc-table').columns = [
+          { key: 'group', label: 'Group', name: true },
+          { key: 'answers', label: 'Answers', number: true },
+          { key: 'ready', label: 'Ready' },
+          { key: 'at', label: 'Last answer' },
+        ]
       get('ubc-table').rows = turn % 3 ? groups : groups.slice(1).reverse()
       if (turn % 4 === 0) get('ubc-message').textContent = `We saved the results at ${turn} s.`
       if (turn % 4 === 2) get('ubc-message').hidden = false
@@ -48,7 +67,10 @@ async function start(page: Page, content: string, height = 700) {
     // Each drawing asks for a frame, so this finds an element that does not come to rest.
     live.asked = 0
     const ask = window.requestAnimationFrame
-    window.requestAnimationFrame = (draw) => { live.asked++; return ask(draw) }
+    window.requestAnimationFrame = (draw) => {
+      live.asked++
+      return ask(draw)
+    }
   }, content)
   await pass(page, 100)
 }
@@ -58,13 +80,18 @@ const state = (page: Page, isSteady: boolean) =>
   page.evaluate((isSteady) => {
     const box = document.querySelector('textarea')!
     return {
-      words: box.value, caret: [box.selectionStart, box.selectionEnd], hasFocus: document.activeElement === box,
+      words: box.value,
+      caret: [box.selectionStart, box.selectionEnd],
+      hasFocus: document.activeElement === box,
       choice: new FormData(document.querySelector('form')!).get('gas'),
       ...(isSteady && { scroll: Math.round(scrollY), top: Math.round(box.getBoundingClientRect().top) }),
     }
   }, isSteady)
 
-for (const [name, content, isSteady] of [['below the question', question + results, true], ['above the question', results + question, false]] as const)
+for (const [name, content, isSteady] of [
+  ['below the question', question + results, true],
+  ['above the question', results + question, false],
+] as const)
   test(`a person writes while the data ${name} is new every second`, async ({ page }) => {
     test.slow()
     const said = listen(page)
@@ -83,7 +110,13 @@ for (const [name, content, isSteady] of [['below the question', question + resul
       await settle(page)
       const before = await state(page, isSteady)
       await pass(page, 1000)
-      expect(await state(page, isSteady), `after “${part}”`).toEqual({ ...before, words, caret: [words.length, words.length], hasFocus: true, choice: 'methane' })
+      expect(await state(page, isSteady), `after “${part}”`).toEqual({
+        ...before,
+        words,
+        caret: [words.length, words.length],
+        hasFocus: true,
+        choice: 'methane',
+      })
     }
     // The caret in the middle of the words, and then some words selected.
     for (let i = 0; i < 'So I chose it'.length; i++) await page.keyboard.press('ArrowLeft')
@@ -92,12 +125,24 @@ for (const [name, content, isSteady] of [['below the question', question + resul
     words = words.replace('So I', 'Yes. So I')
     const middle = await state(page, isSteady)
     await pass(page, 5000)
-    expect(await state(page, isSteady)).toEqual({ ...middle, words, caret: [at, at], hasFocus: true, choice: 'methane' })
+    expect(await state(page, isSteady)).toEqual({
+      ...middle,
+      words,
+      caret: [at, at],
+      hasFocus: true,
+      choice: 'methane',
+    })
     await page.keyboard.down('Shift')
     for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
     await page.keyboard.up('Shift')
     await pass(page, 2000)
-    expect(await state(page, isSteady)).toEqual({ ...middle, words, caret: [at, at + 4], hasFocus: true, choice: 'methane' })
+    expect(await state(page, isSteady)).toEqual({
+      ...middle,
+      words,
+      caret: [at, at + 4],
+      hasFocus: true,
+      choice: 'methane',
+    })
 
     // The data did change, and the page drew it.
     await expect(page.locator('ubc-cards li').first()).toContainText('Reason 15')

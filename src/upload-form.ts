@@ -19,7 +19,7 @@ const presses = new WeakMap<Element, Press>()
 
 export function pressOf(form: Element): Press {
   let press = presses.get(form)
-  if (!press) presses.set(form, press = { isOn: false })
+  if (!press) presses.set(form, (press = { isOn: false }))
   return press
 }
 
@@ -27,7 +27,12 @@ export function pressOf(form: Element): Press {
  * Runs all uploads until none has anything to do. While one sends, a person can add, remove or try again in another, so it
  * looks again after each round. It is true when all files of all of them are stored.
  */
-export async function runAll<T>(all: () => T[], run: (one: T) => Promise<boolean>, isBusy: (one: T) => boolean, isStored: (one: T) => boolean): Promise<boolean> {
+export async function runAll<T>(
+  all: () => T[],
+  run: (one: T) => Promise<boolean>,
+  isBusy: (one: T) => boolean,
+  isStored: (one: T) => boolean,
+): Promise<boolean> {
   for (;;) {
     const went = (await Promise.all(all().map(run))).every(Boolean)
     if (!all().some(isBusy) && (!went || all().every(isStored))) return went
@@ -56,9 +61,14 @@ export function submitAgain(form: HTMLFormElement | null, button: Button | null 
 /** Takes the files of these inputs out of a post, and puts the ids of stored files in. Another field can have the same name, and stays. */
 export function changePost(data: FormData, inputs: readonly HTMLInputElement[], ids: readonly string[]): void {
   for (const { name, files } of inputs) {
-    const own = [...files ?? []]
-    const others = data.getAll(name).filter((value) => typeof value === 'string'
-      || (value.name && !own.some((file) => file.name === value.name && file.size === value.size)))
+    const own = [...(files ?? [])]
+    const others = data
+      .getAll(name)
+      .filter(
+        (value) =>
+          typeof value === 'string' ||
+          (value.name && !own.some((file) => file.name === value.name && file.size === value.size)),
+      )
     data.delete(name)
     for (const other of others) data.append(name, other)
   }

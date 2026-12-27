@@ -32,7 +32,8 @@ export const sourceNodes = (id: string, place: number, options: ProseOptions): D
 
 /** Changes the children of `parent` from `before` to `after`, from the child at `from` on. It keeps each node that it can, so a selection stays.
  * Only what passed the gate becomes a node. */
-export const change = (parent: Node, before: Passed[], after: Passed[], from = 0): void => changeIn(parent, before, after, from)
+export const change = (parent: Node, before: Passed[], after: Passed[], from = 0): void =>
+  changeIn(parent, before, after, from)
 
 function changeIn(parent: Node, before: Part[], after: Part[], from = 0): void {
   let node = parent.childNodes[from] ?? null
@@ -62,7 +63,8 @@ function keep(node: ChildNode, before: Part | undefined, after: Part): boolean {
     else if (after.length > text.length) text.appendData(after.slice(text.length))
     return true
   }
-  if (typeof before !== 'object' || node.nodeName.toLowerCase() !== after.tag || nameOf(before) !== nameOf(after)) return false
+  if (typeof before !== 'object' || node.nodeName.toLowerCase() !== after.tag || nameOf(before) !== nameOf(after))
+    return false
   if (isWhole(after.tag)) return before.kids[0] === after.kids[0]
   changeIn(node, before.kids, after.kids)
   // The first letter that arrives can turn a block round.

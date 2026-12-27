@@ -49,7 +49,8 @@ export const layout: Layout = ({ host, button, panel, close }) => {
   const isOver = () => panel.scrollHeight > panel.clientHeight + 1
   const arrows = () => {
     const { scrollTop, scrollHeight, clientHeight } = panel
-    if (dataset.more !== undefined) dataset.more = `${scrollTop > 1 ? 'up' : ''} ${scrollHeight - clientHeight - scrollTop > 1 ? 'down' : ''}`
+    if (dataset.more !== undefined)
+      dataset.more = `${scrollTop > 1 ? 'up' : ''} ${scrollHeight - clientHeight - scrollTop > 1 ? 'down' : ''}`
   }
   const bar = () => parseFloat(getComputedStyle(panel).scrollPaddingTop)
   /** Scrolls the list until this line is between the bars. */
@@ -66,7 +67,8 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     if (ask) ask.style.minHeight = ''
     following.place()
     if (!ask) high = panel.clientHeight
-    else if (isOver()) dataset.middle = '' // a person must see the whole question, so there it may cover the button
+    else if (isOver())
+      dataset.middle = '' // a person must see the whole question, so there it may cover the button
     else if (style.maxHeight) {
       // As high as the list was, so nothing jumps. But never higher than the room, or it would go to another side.
       ask.style.minHeight = `calc(min(${high}px, ${style.maxHeight} - 2px) - 0.75rem)`
@@ -85,7 +87,9 @@ export const layout: Layout = ({ host, button, panel, close }) => {
   }
   panel.addEventListener('scroll', arrows)
   // Firefox leaves the focus behind a bar. After a press, a line must not move before the click.
-  panel.addEventListener('focusin', ({ target }) => { if ((target as Element).matches('li > :focus-visible')) show(target as Element) })
+  panel.addEventListener('focusin', ({ target }) => {
+    if ((target as Element).matches('li > :focus-visible')) show(target as Element)
+  })
   // A press on a bar is a press on the panel itself. It scrolls by what shows between the bars,
   // less about one line, so each line is whole at some time.
   panel.addEventListener('click', ({ target, clientY }) => {

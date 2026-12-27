@@ -36,7 +36,10 @@ export function loadExtras(files: Record<string, string>): void {
     customElements.whenDefined(tag).then(() => waiting.delete(tag))
     if (customElements.get(tag)) return // the app loaded it
     import(new URL(`./${file}.js${search}`, import.meta.url).href).catch((error: unknown) => {
-      console.warn(`<${tag}> needs ${file}.js, and it did not load or run. Serve the whole folder that has ubc.js. See the error:`, error)
+      console.warn(
+        `<${tag}> needs ${file}.js, and it did not load or run. Serve the whole folder that has ubc.js. See the error:`,
+        error,
+      )
       addEventListener('online', () => load(tag, file), { once: true }) // a lost connection can be the reason
     })
   }
@@ -50,7 +53,9 @@ export function loadExtras(files: Record<string, string>): void {
   }
   look(document, 0)
   const watcher = new MutationObserver((records) => {
-    for (const { addedNodes } of records) for (const node of addedNodes) if (node instanceof Element) look(node, document.readyState === 'loading' ? 0 : performance.now())
+    for (const { addedNodes } of records)
+      for (const node of addedNodes)
+        if (node instanceof Element) look(node, document.readyState === 'loading' ? 0 : performance.now())
     if (!waiting.size) watcher.disconnect()
   })
   watcher.observe(document, { childList: true, subtree: true })

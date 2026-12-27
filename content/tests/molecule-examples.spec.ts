@@ -15,8 +15,17 @@ const sources = globSync('*.html', { cwd: join(folder, 'source') }).sort()
 const read = (file: string) => readFileSync(join(folder, file), 'utf8')
 type Written = { file: string; smiles: string; settings: Map<string, string> }
 /** Each molecule of a source, as drawIn() finds it. */
-const written: Written[] = sources.flatMap((file) => [...read(`source/${file}`).matchAll(/<ubc-molecule((?: [a-z-]+(?:="[^"<>]*")?)*)>([^<]*)<\/ubc-molecule>/g)]
-  .map(([, settings = '', smiles = '']) => ({ file, smiles, settings: new Map([...settings.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].map(([, name = '', value = '']) => [name, value])) })))
+const written: Written[] = sources.flatMap((file) =>
+  [...read(`source/${file}`).matchAll(/<ubc-molecule((?: [a-z-]+(?:="[^"<>]*")?)*)>([^<]*)<\/ubc-molecule>/g)].map(
+    ([, settings = '', smiles = '']) => ({
+      file,
+      smiles,
+      settings: new Map(
+        [...settings.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].map(([, name = '', value = '']) => [name, value]),
+      ),
+    }),
+  ),
+)
 
 /** The formula and the letters of each molecule, from knowledge and not from the library. The letters are in the order of the alphabet. */
 const known: Record<string, [formula: string, letters?: string]> = {
@@ -25,12 +34,22 @@ const known: Record<string, [formula: string, letters?: string]> = {
   'CC(=O)Oc1ccccc1C(=O)O': ['C9H8O4'], // aspirin
   'COc1cc(C=O)ccc1O': ['C8H8O3'], // vanillin
   'CC(=O)Nc1ccc(O)cc1': ['C8H9NO2'], // acetaminophen
-  'CCC=O': ['C3H6O'], 'CC(C)=O': ['C3H6O'], 'CC(C)O': ['C3H8O'], 'COC(C)=O': ['C3H6O2'],
-  'CC(=O)O': ['C2H4O2'], CCO: ['C2H6O'], CCN: ['C2H7N'], CCOCC: ['C4H10O'],
+  'CCC=O': ['C3H6O'],
+  'CC(C)=O': ['C3H6O'],
+  'CC(C)O': ['C3H8O'],
+  'COC(C)=O': ['C3H6O2'],
+  'CC(=O)O': ['C2H4O2'],
+  CCO: ['C2H6O'],
+  CCN: ['C2H7N'],
+  CCOCC: ['C4H10O'],
   'CC(C)Cc1ccc(cc1)[C@H](C)C(=O)O': ['C13H18O2', 'S'], // dexibuprofen
   'C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C': ['C27H46O', 'RRRRSSSS'], // cholesterol
-  'CC(O)C(=O)O': ['C3H6O3'], 'C[C@H](O)C(=O)O': ['C3H6O3', 'S'], // lactic acid
-  'C/C=C/C': ['C4H8', 'E'], 'NCC(=O)O': ['C2H5NO2'], Cc1ccccc1: ['C7H8'], 'CC(=O)[O-].[Na+]': ['C2H3NaO2'],
+  'CC(O)C(=O)O': ['C3H6O3'],
+  'C[C@H](O)C(=O)O': ['C3H6O3', 'S'], // lactic acid
+  'C/C=C/C': ['C4H8', 'E'],
+  'NCC(=O)O': ['C2H5NO2'],
+  Cc1ccccc1: ['C7H8'],
+  'CC(=O)[O-].[Na+]': ['C2H3NaO2'],
   'CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O': ['C17H19NO3', 'RRRSS'], // morphine
   'C[C@H](N)C(=O)O': ['C3H7NO2', 'S'], // L-alanine
   'CC1=CC[C@H](CC1=O)C(C)=C': ['C10H14O', 'R'], // (R)-carvone
@@ -40,11 +59,17 @@ const known: Record<string, [formula: string, letters?: string]> = {
   'CC1=CN(C(=O)NC1=O)[C@H]2C[C@@H]([C@H](O2)CO)N=[N+]=[N-]': ['C10H13N5O4', 'RSS'], // zidovudine
 }
 /** The atoms of each element, so that the order of the elements in a formula does not matter. */
-const atoms = (formula: string) => Object.fromEntries([...formula.matchAll(/([A-Z][a-z]?)(\d*)/g)].map(([, element, count]) => [element, Number(count || 1)]).sort())
+const atoms = (formula: string) =>
+  Object.fromEntries(
+    [...formula.matchAll(/([A-Z][a-z]?)(\d*)/g)].map(([, element, count]) => [element, Number(count || 1)]).sort(),
+  )
 
 /** The page that a chemist checks. It is ours, and in no package. */
 const paper = readFileSync(join(paperFolder, 'source.html'), 'utf8')
-const onPaper = [...paper.matchAll(/<ubc-molecule [^>]*>([^<]+)</g)].map(([, smiles = '']) => ({ file: 'for-a-chemist', smiles }))
+const onPaper = [...paper.matchAll(/<ubc-molecule [^>]*>([^<]+)</g)].map(([, smiles = '']) => ({
+  file: 'for-a-chemist',
+  smiles,
+}))
 
 test('each SMILES is the molecule that the page says', () => {
   expect(written.length).toBeGreaterThan(30)
@@ -56,8 +81,14 @@ test('each SMILES is the molecule that the page says', () => {
     molecule.ensureHelperArrays(Molecule.cHelperCIP)
     expect(atoms(molecule.getMolecularFormula().formula), smiles).toEqual(atoms(formula))
     const found = [
-      ...Array.from({ length: molecule.getAllAtoms() }, (_, atom) => ['', 'R', 'S', '?'][molecule.getAtomCIPParity(atom)]),
-      ...Array.from({ length: molecule.getAllBonds() }, (_, bond) => ['', 'E', 'Z', '?'][molecule.getBondCIPParity(bond)]),
+      ...Array.from(
+        { length: molecule.getAllAtoms() },
+        (_, atom) => ['', 'R', 'S', '?'][molecule.getAtomCIPParity(atom)],
+      ),
+      ...Array.from(
+        { length: molecule.getAllBonds() },
+        (_, bond) => ['', 'E', 'Z', '?'][molecule.getBondCIPParity(bond)],
+      ),
     ]
     expect(found.sort().join(''), smiles).toBe(letters)
   }
@@ -73,10 +104,21 @@ test('the page for a chemist has ten drawings, and each has its SMILES, its form
   for (const section of sections) {
     const smiles = /<ubc-molecule [^>]*>([^<]+)</.exec(section)![1]!
     expect(section).toContain(`<dd><code>${smiles}</code></dd>`)
-    const formula = /Formula that we expect<\/dt><dd>(.*?)<\/dd>/.exec(section)![1]!.replace(/<sup>.*?<\/sup>|<[^>]+>/g, '')
+    const formula = /Formula that we expect<\/dt><dd>(.*?)<\/dd>/
+      .exec(section)![1]!
+      .replace(/<sup>.*?<\/sup>|<[^>]+>/g, '')
     expect(atoms(formula), smiles).toEqual(atoms(known[smiles]![0]))
     const letters = /Letters that we expect<\/dt><dd>(.*?)<\/dd>/.exec(section)![1]!
-    expect(letters === 'None' ? '' : letters.replace(/[^RSEZ]/g, '').split('').sort().join(''), smiles).toBe(known[smiles]![1] ?? '')
+    expect(
+      letters === 'None'
+        ? ''
+        : letters
+            .replace(/[^RSEZ]/g, '')
+            .split('')
+            .sort()
+            .join(''),
+      smiles,
+    ).toBe(known[smiles]![1] ?? '')
     expect(section, 'paper shows the list only when it is open').toMatch(/<ubc-molecule [^>]* open>/)
     expect(section.match(/type="radio"/g)).toHaveLength(2)
   }
@@ -85,8 +127,13 @@ test('the page for a chemist has ten drawings, and each has its SMILES, its form
 test('the page for a chemist is one file, with no script and no request, and is made from its source as it is now', async () => {
   const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
   const text = await makePaper(drawIn, fileURLToPath(new URL('./real/dist/content/content.css', import.meta.url)))
-  expect(readFileSync(join(paperFolder, 'for-a-chemist.html'), 'utf8'), 'It is old. Run node content/review/for-a-chemist/make.ts').toBe(text)
-  expect(text).not.toMatch(/<script|<link|<img|<iframe|@import|@font-face|url\(|\s(?:src|href|action)=|\son\w+=|class="ubc-problem/)
+  expect(
+    readFileSync(join(paperFolder, 'for-a-chemist.html'), 'utf8'),
+    'It is old. Run node content/review/for-a-chemist/make.ts',
+  ).toBe(text)
+  expect(text).not.toMatch(
+    /<script|<link|<img|<iframe|@import|@font-face|url\(|\s(?:src|href|action)=|\son\w+=|class="ubc-problem/,
+  )
   expect(text.match(/<\/style>/g)).toHaveLength(1)
   expect(text.match(/<svg /g)).toHaveLength(10)
   expect(text.match(/<details [^>]*open=""/g)).toHaveLength(10)
@@ -111,7 +158,9 @@ test('one text with very many molecules does not hold a server for long', async 
 test('each molecule has a name, and no page holds a style or a script in it', () => {
   for (const file of sources) {
     const text = read(`source/${file}`)
-    expect(text.match(/<ubc-molecule\b/g) ?? [], `${file}: drawIn() finds each one`).toHaveLength(written.filter((each) => each.file === file).length)
+    expect(text.match(/<ubc-molecule\b/g) ?? [], `${file}: drawIn() finds each one`).toHaveLength(
+      written.filter((each) => each.file === file).length,
+    )
     expect(text, file).not.toMatch(/\sstyle=|<style|<script(?![^>]*\ssrc=)|\son\w+=|<p>\s*<ubc-molecule/)
   }
   for (const { file, smiles, settings } of written) expect(settings.get('name'), `${file}: ${smiles}`).toMatch(/\w/)
@@ -120,7 +169,9 @@ test('each molecule has a name, and no page holds a style or a script in it', ()
 test('a page that still asks does not give the answer away', () => {
   /** What nobody may read in the page before the answer: the answer in other words. */
   const secrets: Record<string, RegExp> = {
-    'question.html': /ester|vanillin|methoxy|aldehyde/i, 'projector.html': /amide/i, 'choices.html': /ketone|acetone|propanone|carbonyl|amine|\bbase\b/i,
+    'question.html': /ester|vanillin|methoxy|aldehyde/i,
+    'projector.html': /amide/i,
+    'choices.html': /ketone|acetone|propanone|carbonyl|amine|\bbase\b/i,
   }
   for (const [file, secret] of Object.entries(secrets)) {
     const all = written.filter((each) => each.file === file)
@@ -130,11 +181,12 @@ test('a page that still asks does not give the answer away', () => {
       expect(`${settings.get('name')} ${settings.get('describe') ?? ''}`, file).not.toMatch(secret)
     }
   }
-  for (const { file, settings } of written) if (['choices.html', 'marked.html'].includes(file) && settings.has('brief')) {
-    expect(settings.get('name')).toMatch(/^Molecule [A-D]$/)
-    expect(settings.get('describe')).toMatch(/\w/)
-    expect(settings.has('caption')).toBe(false)
-  }
+  for (const { file, settings } of written)
+    if (['choices.html', 'marked.html'].includes(file) && settings.has('brief')) {
+      expect(settings.get('name')).toMatch(/^Molecule [A-D]$/)
+      expect(settings.get('describe')).toMatch(/\w/)
+      expect(settings.has('caption')).toBe(false)
+    }
   // The formula is the answer there, so nothing may show it or count it.
   const second = written.find(({ smiles }) => smiles === 'COc1cc(C=O)ccc1O')!
   expect(second.settings.has('brief')).toBe(true)
@@ -151,7 +203,10 @@ test.describe('the drawn pages', () => {
     page.on('pageerror', (error) => said.push(String(error)))
     await page.route('**/*', async (route) => {
       const { host, pathname } = new URL(route.request().url())
-      if (host !== 'ubc.test') { said.push(`asks for ${route.request().url()}`); return route.abort() }
+      if (host !== 'ubc.test') {
+        said.push(`asks for ${route.request().url()}`)
+        return route.abort()
+      }
       if (pathname === '/favicon.ico') return route.fulfill({ status: 204 })
       const { status, headers, body } = await answer(pathname, dist)
       return route.fulfill({ status, headers, body })
@@ -166,19 +221,31 @@ test.describe('the drawn pages', () => {
 
   test('each is as scripts/examples.ts makes it now', async () => {
     const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
-    const made = new Map([...await make(drawIn)].flatMap(([file, text]) => (file.startsWith('molecule/') ? [[file.slice(9), text] as const] : [])))
+    const made = new Map(
+      [...(await make(drawIn))].flatMap(([file, text]) =>
+        file.startsWith('molecule/') ? [[file.slice(9), text] as const] : [],
+      ),
+    )
     expect(globSync('*.html', { cwd: folder }).sort(), 'a page with no source').toEqual([...made.keys()])
-    for (const [file, text] of made) expect(read(file), `${file} is old. Run node content/scripts/examples.ts`).toBe(text)
+    for (const [file, text] of made)
+      expect(read(file), `${file} is old. Run node content/scripts/examples.ts`).toBe(text)
   })
 
   for (const file of sources)
-    test(`${file} opens with no message under the policy, axe finds nothing, and it does not scroll sideways at 320 px`, async ({ page }) => {
+    test(`${file} opens with no message under the policy, axe finds nothing, and it does not scroll sideways at 320 px`, async ({
+      page,
+    }) => {
       const said = await open(page, file)
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
-        for (const [width, height] of [[1280, 720], [320, 640]] as const) {
+        for (const [width, height] of [
+          [1280, 720],
+          [320, 640],
+        ] as const) {
           await page.setViewportSize({ width, height })
-          const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+          const { violations } = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
           expect(violations, `${colorScheme} ${width}`).toEqual([])
           expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}`).toBeLessThanOrEqual(width)
         }
@@ -189,7 +256,11 @@ test.describe('the drawn pages', () => {
 
   test('the look beside shows its short list from the server, with no script', () => {
     const lists = [...read('looks.html').matchAll(/<details ([^>]*)>/g)].map(([, attributes]) => attributes)
-    expect(lists).toEqual(['class="ubc-words ubc-short"', 'class="ubc-words ubc-short"', 'class="ubc-words ubc-short" open=""'])
+    expect(lists).toEqual([
+      'class="ubc-words ubc-short"',
+      'class="ubc-words ubc-short"',
+      'class="ubc-words ubc-short" open=""',
+    ])
   })
 
   test('the page that asks for a formula does not show it, and does not hold its SMILES', async () => {

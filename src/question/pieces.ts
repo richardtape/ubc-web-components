@@ -112,7 +112,9 @@ export const styles = `
 
 export const look: Look = (question, face) => {
   const { kind, parts, source, isClosed } = question
-  const isOrder = kind === 'order', isBlank = kind === 'blank', isShared = kind === 'match' && question.shared
+  const isOrder = kind === 'order',
+    isBlank = kind === 'blank',
+    isShared = kind === 'match' && question.shared
   const lang = languageOf(source)
   // The face stands beside the list, so it needs what the page wrote there.
   for (const name of ['dir', 'lang']) if (source.hasAttribute(name)) face.setAttribute(name, source.getAttribute(name)!)
@@ -133,24 +135,37 @@ export const look: Look = (question, face) => {
   const newButton = (className: string) => {
     const el = make('button', className)
     el.type = 'button'
-    return isClosed ? make('span', className) as HTMLButtonElement : el
+    return isClosed ? (make('span', className) as HTMLButtonElement) : el
   }
 
-  const pieces = (isOrder ? parts.map((part) => ({ part, name: part.name, words: part.words, group: 0 }))
-    : (isBlank ? parts : parts.slice(0, 1)).flatMap(({ choices }, group) => choices.map((choice) => ({ ...choice, group }))))
-    .map((each): Piece => {
-      const el = newButton('ubc-piece')
-      el.append(wordsOf(each))
-      return { ...each, el }
-    })
+  const pieces = (
+    isOrder
+      ? parts.map((part) => ({ part, name: part.name, words: part.words, group: 0 }))
+      : (isBlank ? parts : parts.slice(0, 1)).flatMap(({ choices }, group) =>
+          choices.map((choice) => ({ ...choice, group })),
+        )
+  ).map((each): Piece => {
+    const el = newButton('ubc-piece')
+    el.append(wordsOf(each))
+    return { ...each, el }
+  })
   const places = parts.map((part, i): Place => {
     const el = newButton('ubc-place')
     // A blank is as wide as the longest word that fits in it. So its width tells nothing, and the sentence never moves.
     const room = isBlank && !isClosed ? part.choices.map((choice) => make('i', '', ...choice.words())) : []
-    return { part, el, room, group: isBlank ? i : 0, value: `${i + 1}`, name: isOrder ? `Place ${i + 1} of ${parts.length}` : part.name }
+    return {
+      part,
+      el,
+      room,
+      group: isBlank ? i : 0,
+      value: `${i + 1}`,
+      name: isOrder ? `Place ${i + 1} of ${parts.length}` : part.name,
+    }
   })
-  const pieceIn = ({ part, group, value }: Place) => pieces.find((each) =>
-    isOrder ? each.part!.field.value === value : each.group === group && each.value === part.field.value)
+  const pieceIn = ({ part, group, value }: Place) =>
+    pieces.find((each) =>
+      isOrder ? each.part!.field.value === value : each.group === group && each.value === part.field.value,
+    )
   const placeOf = (piece: Piece) => places.find((place) => pieceIn(place) === piece)
   /** The page can disable one field. Then its answer stays where it is. */
   const isFixed = (part: Part | undefined) => !!part?.field.matches(':disabled')
@@ -162,28 +177,42 @@ export const look: Look = (question, face) => {
     body.classList.add('ubc-sentence')
     fieldsIn(body).forEach((field, i) => field.replaceWith(places[i]!.el))
   } else {
-    body = makeList(isOrder ? 'ol' : 'ul', 'ubc-places', ...places.map(({ el, part, value }) => {
-      const line = make(isOrder ? 'b' : 'span', 'ubc-line', ...isOrder ? [value] : part.words())
-      if (!line.textContent!.trim()) line.append(part.name) // a picture
-      return make('li', '', line, el)
-    }))
+    body = makeList(
+      isOrder ? 'ol' : 'ul',
+      'ubc-places',
+      ...places.map(({ el, part, value }) => {
+        const line = make(isOrder ? 'b' : 'span', 'ubc-line', ...(isOrder ? [value] : part.words()))
+        if (!line.textContent!.trim()) line.append(part.name) // a picture
+        return make('li', '', line, el)
+      }),
+    )
   }
   question.hide(source)
 
-  const caption = make('p', ''), went = make('div', 'ubc-went'), tray = make('div', 'ubc-tray', ...isBlank || isClosed ? [] : [caption])
+  const caption = make('p', ''),
+    went = make('div', 'ubc-went'),
+    tray = make('div', 'ubc-tray', ...(isBlank || isClosed ? [] : [caption]))
   for (const { group, value, name } of isBlank ? places : places.slice(0, 1)) {
-    const row = make('div', 'ubc-pieces', ...isBlank && places.length > 1 ? [make('b', '', value)] : [], ...pieces.filter((each) => each.group === group).map(({ el }) => el))
+    const row = make(
+      'div',
+      'ubc-pieces',
+      ...(isBlank && places.length > 1 ? [make('b', '', value)] : []),
+      ...pieces.filter((each) => each.group === group).map(({ el }) => el),
+    )
     row.role = 'group'
     row.ariaLabel = isBlank ? name : 'Pieces'
     tray.append(row)
   }
   if (!isClosed) tray.append(went)
   const hasTray = !isClosed || parts.every(({ field, mark, answer }) => !field.value && !mark && !answer) // nobody answered, and the pieces are still a part of the question
-  const work = make('div', `ubc-work ubc-${hasTray ? 'two' : 'one'}`, body, ...hasTray ? [tray] : [])
+  const work = make('div', `ubc-work ubc-${hasTray ? 'two' : 'one'}`, body, ...(hasTray ? [tray] : []))
   if (isBlank) work.className = 'ubc-work'
   // Long words need the whole width of a phone.
   else {
-    work.classList.toggle('ubc-long', pieces.some(({ name }) => name.length > 34))
+    work.classList.toggle(
+      'ubc-long',
+      pieces.some(({ name }) => name.length > 34),
+    )
     work.classList.toggle('ubc-long-lines', !isOrder && places.some(({ name }) => name.length > 24))
   }
   face.append(work)
@@ -193,7 +222,8 @@ export const look: Look = (question, face) => {
     return {
       draw() {
         if (!isDrawn) drawShut()
-        else { // a script changed the answer
+        else {
+          // a script changed the answer
           face.replaceChildren()
           look(question, face).draw()
         }
@@ -214,13 +244,23 @@ export const look: Look = (question, face) => {
   function drawShut(): void {
     const values = parts.map(({ field }) => field.value).filter(Boolean)
     // Places cannot show half an order, or two lines in one place. A form with no script can send both.
-    if (isOrder && (new Set(values).size < parts.length && parts.some(({ field, mark }) => field.value || mark)
-      || parts.some(({ answer }) => answer && !places.some(({ value }) => value === answer.dataset.answer)))) return drawClosed(question, face)
+    if (
+      isOrder &&
+      ((new Set(values).size < parts.length && parts.some(({ field, mark }) => field.value || mark)) ||
+        parts.some(({ answer }) => answer && !places.some(({ value }) => value === answer.dataset.answer)))
+    )
+      return drawClosed(question, face)
     for (const place of places) {
-      const { el, group, value } = place, piece = pieceIn(place), { mark, answer } = (isOrder ? piece?.part : place.part) ?? {}
-      const right = pieces.find((each) => isOrder ? each.part!.answer?.dataset.answer === value : answer && each.group === group && each.value === answer.dataset.answer)
+      const { el, group, value } = place,
+        piece = pieceIn(place),
+        { mark, answer } = (isOrder ? piece?.part : place.part) ?? {}
+      const right = pieces.find((each) =>
+        isOrder
+          ? each.part!.answer?.dataset.answer === value
+          : answer && each.group === group && each.value === answer.dataset.answer,
+      )
       el.classList.toggle('ubc-full', !!piece)
-      el.append(piece ? wordsOf(piece) : ours('span', 'ubc-none', 'No answer'), ...mark ? [noteOf(mark)] : [])
+      el.append(piece ? wordsOf(piece) : ours('span', 'ubc-none', 'No answer'), ...(mark ? [noteOf(mark)] : []))
       if (right && right !== piece) {
         const words = ours('small', '', 'Right answer')
         words.dataset.mark = 'right'
@@ -235,39 +275,65 @@ export const look: Look = (question, face) => {
 
   function draw(): void {
     for (const place of places) place.el.disabled = isFixed(isOrder ? pieceIn(place)?.part : place.part)
-    if (!isBlank && (!now || !isEmpty(now))) now = places.slice(places.indexOf(now!) + 1).find(isEmpty) ?? places.find(isEmpty)
+    if (!isBlank && (!now || !isEmpty(now)))
+      now = places.slice(places.indexOf(now!) + 1).find(isEmpty) ?? places.find(isEmpty)
     const { error } = question
     for (const place of places) {
-      const { el, name, room, value } = place, piece = pieceIn(place), part = isOrder ? piece?.part : place.part, isNow = place === now
+      const { el, name, room, value } = place,
+        piece = pieceIn(place),
+        part = isOrder ? piece?.part : place.part,
+        isNow = place === now
       // The shared part finds the field of a control by this name. An empty place of an order stands for no field.
       if (part) el.dataset.field = part.key
       else delete el.dataset.field
       el.className = `ubc-place${piece ? ' ubc-full' : isNow ? ' ubc-now' : ''}${error && !piece ? ' ubc-bad' : ''}`
-      const text = error ? 'Empty' : isNow ? 'Goes here next' : '', none = ours('span', 'ubc-none', text || (isBlank && places.length > 1 ? value : ''))
+      const text = error ? 'Empty' : isNow ? 'Goes here next' : '',
+        none = ours('span', 'ubc-none', text || (isBlank && places.length > 1 ? value : ''))
       if (!text) none.ariaHidden = 'true'
-      el.replaceChildren(hear(isOrder ? name : { theirs: name, lang }, piece || text ? ': ' : ': empty'), piece ? wordsOf(piece) : none,
-        ...piece ? [held ? hear('Press to put ', { theirs: held.name, lang }, ' here.') : hear('Press to take it back.')] : [], ...room)
+      el.replaceChildren(
+        hear(isOrder ? name : { theirs: name, lang }, piece || text ? ': ' : ': empty'),
+        piece ? wordsOf(piece) : none,
+        ...(piece
+          ? [held ? hear('Press to put ', { theirs: held.name, lang }, ' here.') : hear('Press to take it back.')]
+          : []),
+        ...room,
+      )
       if (error && !piece) el.setAttribute('aria-describedby', error.id)
       else el.removeAttribute('aria-describedby')
     }
     for (const piece of pieces) {
-      const { el, part } = piece, place = placeOf(piece)
+      const { el, part } = piece,
+        place = placeOf(piece)
       el.disabled = (!isShared && !!place) || isFixed(part)
       // Two lines can have one place, as from a form with no script. The place shows the first, and this is what the form sends.
-      if (part) el.replaceChildren(wordsOf(piece), ...!place && part.field.value ? [' ', ours('small', '', `Also place ${part.field.value}`)] : [])
+      if (part)
+        el.replaceChildren(
+          wordsOf(piece),
+          ...(!place && part.field.value ? [' ', ours('small', '', `Also place ${part.field.value}`)] : []),
+        )
       piece.el.ariaPressed = piece === held ? 'true' : null
     }
     caption.className = now ? 'ubc-next' : ''
     setWords(caption, whatNext())
     went.hidden = true
   }
-  const whatNext = (): Words => held ? ['Now press a place for “', { theirs: held.name, lang }, '”.']
-    : isBlank ? []
-    : !now ? ['All places are full. Press one to take it back.']
-    : isOrder ? [`Press one for place ${now.value}`] : ['Press one for “', { theirs: now.name, lang }, '”']
-  const redraw = () => { draw(); question.refit() }
+  const whatNext = (): Words =>
+    held
+      ? ['Now press a place for “', { theirs: held.name, lang }, '”.']
+      : isBlank
+        ? []
+        : !now
+          ? ['All places are full. Press one to take it back.']
+          : isOrder
+            ? [`Press one for place ${now.value}`]
+            : ['Press one for “', { theirs: now.name, lang }, '”']
+  const redraw = () => {
+    draw()
+    question.refit()
+  }
 
-  const say = ({ name }: Piece, words: string, more = '') => question.say(() => [{ theirs: name, lang }, words, { theirs: more, lang }])
+  const say = ({ name }: Piece, words: string, more = '') =>
+    question.say(() => [{ theirs: name, lang }, words, { theirs: more, lang }])
   /** Call it after the page has scrolled: it puts the part back to where it was, and then it moves. */
   const slide = (el: HTMLElement, from: DOMRect) => {
     const to = el.getBoundingClientRect()
@@ -282,14 +348,22 @@ export const look: Look = (question, face) => {
   const sayWhere = (piece: Piece, { el, value, name }: Place) => {
     const { top, bottom } = el.getBoundingClientRect()
     if (top >= 0 && bottom <= innerHeight) return
-    setWords(went, ['“', { theirs: piece.name, lang }, ...isOrder ? [`” is in place ${value}. `] : [isBlank ? '” is in “' : '” is with “', { theirs: name, lang }, '”. '], ...whatNext()])
+    setWords(went, [
+      '“',
+      { theirs: piece.name, lang },
+      ...(isOrder
+        ? [`” is in place ${value}. `]
+        : [isBlank ? '” is in “' : '” is with “', { theirs: name, lang }, '”. ']),
+      ...whatNext(),
+    ])
     went.hidden = false
   }
   const fitsIn = (place: Place) => pieces.filter(({ group, el }) => group === place.group && !el.disabled)
 
   /** Puts a piece in a place. When it comes from another place, it changes places with what is there. `source` is that place, when a shared piece can be in more than one. */
   function move(piece: Piece, place: Place, stays = false, source?: Place): void {
-    const before = source ?? (isShared ? undefined : placeOf(piece)), old = pieceIn(place)
+    const before = source ?? (isShared ? undefined : placeOf(piece)),
+      old = pieceIn(place)
     const from = (before ?? piece).el.getBoundingClientRect()
     held = undefined
     const values = new Map<Part, string>()
@@ -305,10 +379,12 @@ export const look: Look = (question, face) => {
     if (isOrder) say(piece, `, now ${place.value} of ${parts.length}`)
     else say(piece, isBlank ? ', now in ' : ', now with ', place.name)
     // The work goes on in the tray, so the next piece gets the focus. After the last one, it is on what moved.
-    const next = stays ? undefined : now ?? places.find(isEmpty), can = next ? fitsIn(next) : []
+    const next = stays ? undefined : (now ?? places.find(isEmpty)),
+      can = next ? fitsIn(next) : []
     const target = can.find((each) => pieces.indexOf(each) > pieces.indexOf(piece)) ?? can[0]
     if (target) {
-      if (work.classList.contains('ubc-stays')) { // the tray can cover them, and it stays under the finger when the page moves
+      if (work.classList.contains('ubc-stays')) {
+        // the tray can cover them, and it stays under the finger when the page moves
         show(place.el)
         show(next!.el)
       } else sayWhere(piece, place)
@@ -318,7 +394,8 @@ export const look: Look = (question, face) => {
   }
 
   function takeBack(place: Place): void {
-    const piece = pieceIn(place)!, from = place.el.getBoundingClientRect()
+    const piece = pieceIn(place)!,
+      from = place.el.getBoundingClientRect()
     if (!isBlank) now = place
     question.set(new Map([[isOrder ? piece.part! : place.part, '']]))
     say(piece, ', back in the tray')
@@ -326,14 +403,17 @@ export const look: Look = (question, face) => {
     if (!isShared) slide(piece.el, from)
   }
 
-  const partAt = <T extends { el: HTMLElement }>(all: T[], target: EventTarget | null) => all.find(({ el }) => el.contains(target as Node))
-  const isNear = (a: MouseEvent, b: MouseEvent, by: number) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) < by
+  const partAt = <T extends { el: HTMLElement }>(all: T[], target: EventTarget | null) =>
+    all.find(({ el }) => el.contains(target as Node))
+  const isNear = (a: MouseEvent, b: MouseEvent, by: number) =>
+    Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) < by
 
   face.addEventListener('click', (event) => {
     // The second press of a double tap can meet another piece. A key has no detail.
     if (event.detail && last?.detail && event.timeStamp - last.timeStamp < 300 && isNear(event, last, 25)) return
     last = event
-    const place = partAt(places, event.target), piece = partAt(pieces, event.target)
+    const place = partAt(places, event.target),
+      piece = partAt(pieces, event.target)
     if (piece) {
       const to = isBlank ? places[piece.group] : now
       if (to) return move(piece, to)
@@ -362,8 +442,11 @@ export const look: Look = (question, face) => {
     const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -side, ArrowRight: side }[key]
     if (!step || event.altKey || event.ctrlKey || event.metaKey) return
     last = undefined
-    const place = partAt(places, target), next = places[places.indexOf(place!) + step], piece = place && pieceIn(place)
-    const open = pieces.filter(({ el }) => !el.disabled), at = open.findIndex(({ el }) => el === target)
+    const place = partAt(places, target),
+      next = places[places.indexOf(place!) + step],
+      piece = place && pieceIn(place)
+    const open = pieces.filter(({ el }) => !el.disabled),
+      at = open.findIndex(({ el }) => el === target)
     if (isOrder && piece && next && !next.el.disabled) move(piece, next, true)
     else if (at >= 0) go(open.at((at + step) % open.length)!)
     else return
@@ -372,10 +455,14 @@ export const look: Look = (question, face) => {
 
   // A mouse can drag too, and it does the same as the presses. A finger scrolls the page.
   face.addEventListener('pointerdown', (down) => {
-    const source = partAt(places, down.target), piece = source ? pieceIn(source) : partAt(pieces, down.target)
+    const source = partAt(places, down.target),
+      piece = source ? pieceIn(source) : partAt(pieces, down.target)
     if (down.pointerType !== 'mouse' || down.button || !piece || (source ?? piece).el.disabled) return
-    const { el } = source ?? piece, end = new AbortController(), { signal } = end
-    let isMoving = false, over: Place | undefined
+    const { el } = source ?? piece,
+      end = new AbortController(),
+      { signal } = end
+    let isMoving = false,
+      over: Place | undefined
     const follow = (event: PointerEvent) => {
       if (!event.buttons) return stop(event) // the window did not hear the end, as after a change of the app
       if (!isMoving && isNear(event, down, 6)) return
@@ -383,7 +470,13 @@ export const look: Look = (question, face) => {
       el.classList.add('ubc-moving')
       el.style.translate = `${event.clientX - down.clientX}px ${event.clientY - down.clientY}px`
       over?.el.classList.remove('ubc-over')
-      over = places.find((place) => place !== source && !place.el.disabled && place.group === piece.group && (place.el.closest('li') ?? place.el).contains(event.target as Node)) // the piece itself lets the pointer through
+      over = places.find(
+        (place) =>
+          place !== source &&
+          !place.el.disabled &&
+          place.group === piece.group &&
+          (place.el.closest('li') ?? place.el).contains(event.target as Node),
+      ) // the piece itself lets the pointer through
       over?.el.classList.add('ubc-over')
     }
     const stop = (event: PointerEvent) => {
@@ -411,14 +504,22 @@ export const look: Look = (question, face) => {
     work.classList.toggle('ubc-stays', isHere && offsetHeight > 0 && offsetHeight < innerHeight * 0.42)
     work.style.setProperty('--_tray', `${offsetHeight}px`)
   }
-  new IntersectionObserver(([entry]) => {
-    isHere = entry!.isIntersecting
-    stay()
-  }, { rootMargin: '0px 0px -50%' }).observe(work)
+  new IntersectionObserver(
+    ([entry]) => {
+      isHere = entry!.isIntersecting
+      stay()
+    },
+    { rootMargin: '0px 0px -50%' },
+  ).observe(work)
   new ResizeObserver(stay).observe(tray)
 
   return {
     draw,
-    focus: (part) => (places.find((place) => isOrder ? pieceIn(place)?.part === part : place.part === part) ?? places.find(isEmpty) ?? places[0]!).el.focus(),
+    focus: (part) =>
+      (
+        places.find((place) => (isOrder ? pieceIn(place)?.part === part : place.part === part)) ??
+        places.find(isEmpty) ??
+        places[0]!
+      ).el.focus(),
   }
 }

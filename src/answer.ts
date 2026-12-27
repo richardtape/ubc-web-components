@@ -6,19 +6,26 @@ export type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
 /** The first control of the form that the browser refuses. It moves the focus to this one. It skips a control that nobody sees. */
 const firstWrong = (form: HTMLFormElement | null) =>
-  ([...form?.elements ?? []] as HTMLInputElement[]).find((each) => each.willValidate && !each.validity.valid && each.checkVisibility())
+  ([...(form?.elements ?? [])] as HTMLInputElement[]).find(
+    (each) => each.willValidate && !each.validity.valid && each.checkVisibility(),
+  )
 
 /** How far a header that stays in place covers the top of a part, in px. */
 export function coverOf(part: Element): number {
   const { left, top, width } = part.getBoundingClientRect()
   const place = [left + width / 2, top + 1] as const
   let cover = document.elementFromPoint(...place)
-  for (;;) { // the header can be inside an element, as in ubc-app
+  for (;;) {
+    // the header can be inside an element, as in ubc-app
     const inside = cover?.shadowRoot?.elementFromPoint(...place)
     if (!inside || !cover!.shadowRoot!.contains(inside)) break
     cover = inside
   }
-  for (; cover && !cover.contains(part); cover = cover.assignedSlot ?? cover.parentElement ?? ((cover.getRootNode() as ShadowRoot).host ?? null))
+  for (
+    ;
+    cover && !cover.contains(part);
+    cover = cover.assignedSlot ?? cover.parentElement ?? (cover.getRootNode() as ShadowRoot).host ?? null
+  )
     if (/fixed|sticky/.test(getComputedStyle(cover).position)) return cover.getBoundingClientRect().bottom - top
   return 0
 }
@@ -27,7 +34,8 @@ export function coverOf(part: Element): number {
 const own = Math.random().toString(36).slice(2, 8)
 let notes = 0
 /** The notes that our elements made. A copy of an element, as `cloneNode` makes it, has copies of its notes, and those are not in this set. */
-const made: WeakSet<Element> = (globalThis as unknown as Record<symbol, WeakSet<Element>>)[Symbol.for('ubc-notes')] ??= new WeakSet()
+const made: WeakSet<Element> = ((globalThis as unknown as Record<symbol, WeakSet<Element>>)[Symbol.for('ubc-notes')] ??=
+  new WeakSet())
 
 /** A note in the page, not in the shadow root: `aria-describedby` cannot point into a shadow root. */
 export function makeNote(tag: string, className = ''): HTMLElement {
@@ -87,18 +95,27 @@ export abstract class UbcAnswer extends UbcElement {
   constructor() {
     super()
     for (const name of ['input', 'change']) this.addEventListener(name, this.#again)
-    this.addEventListener('invalid', (event) => {
-      const control = event.target as Control
-      if (!this.controls().includes(control)) return
-      // A script can check the form at each key too. Then the person is in this control already, and the page must not move.
-      const isNews = !this.asked || this.focused !== control
-      this.asked = true
-      this.refresh()
-      // In the next frame, because ubc-choice can open a closed day for this event.
-      if (isNews) requestAnimationFrame(() => { if (control === firstWrong(control.form)) this.bringIntoView(control) })
-    }, true)
+    this.addEventListener(
+      'invalid',
+      (event) => {
+        const control = event.target as Control
+        if (!this.controls().includes(control)) return
+        // A script can check the form at each key too. Then the person is in this control already, and the page must not move.
+        const isNews = !this.asked || this.focused !== control
+        this.asked = true
+        this.refresh()
+        // In the next frame, because ubc-choice can open a closed day for this event.
+        if (isNews)
+          requestAnimationFrame(() => {
+            if (control === firstWrong(control.form)) this.bringIntoView(control)
+          })
+      },
+      true,
+    )
     new MutationObserver(() => this.changed()).observe(this, {
-      subtree: true, childList: true, attributeFilter: ['name', 'type', 'value', 'disabled', 'required', 'maxlength', 'data-mark', 'data-explains'],
+      subtree: true,
+      childList: true,
+      attributeFilter: ['name', 'type', 'value', 'disabled', 'required', 'maxlength', 'data-mark', 'data-explains'],
     })
   }
 
@@ -121,7 +138,9 @@ export abstract class UbcAnswer extends UbcElement {
     window[how]('pageshow', this.#again) // the back button can put answers in with no event
   }
 
-  protected get focused(): Element | null { return (this.getRootNode() as Document | ShadowRoot).activeElement }
+  protected get focused(): Element | null {
+    return (this.getRootNode() as Document | ShadowRoot).activeElement
+  }
 
   /**
    * Brings the question, its error and its control into view. The browser scrolls to the control alone, and then the words
@@ -153,7 +172,9 @@ export abstract class UbcAnswer extends UbcElement {
   /** Puts the message in the page. */
   protected abstract place(error: HTMLElement): void
 
-  protected wasReset(): void { this.refresh() }
+  protected wasReset(): void {
+    this.refresh()
+  }
 
   protected refresh(): void {
     this.check()
@@ -164,7 +185,14 @@ export abstract class UbcAnswer extends UbcElement {
       const [first] = wrong as [Control]
       setText(this.#error, first.validationMessage)
       // These are our words, words of the page, or words of the browser.
-      setLanguage(this.#error, first.validationMessage === ours.get(first) ? 'en' : first.validity.customError ? undefined : navigator.language)
+      setLanguage(
+        this.#error,
+        first.validationMessage === ours.get(first)
+          ? 'en'
+          : first.validity.customError
+            ? undefined
+            : navigator.language,
+      )
       if (!this.contains(this.#error)) this.place(this.#error)
     } else this.#error.remove()
     for (const control of controls) describe(control, this.#error, this.asked && wrong.includes(control))

@@ -9,12 +9,19 @@ const isCount = (value: unknown): value is number => typeof value === 'number' &
 const numberOf = (count: unknown) => (typeof count === 'string' && /^\d+$/.test(count) ? Number(count) : count)
 /** A label from a database can be a number, such as a year, or nothing. */
 const textOf = (label: unknown) => (label === null ? '' : Number.isFinite(label) ? String(label) : label)
-const isRow = (row: { label: unknown; count: unknown }): row is ChartRow => typeof row.label === 'string' && isCount(row.count)
+const isRow = (row: { label: unknown; count: unknown }): row is ChartRow =>
+  typeof row.label === 'string' && isCount(row.count)
 const isRows = (rows: { label: unknown; count: unknown }[]): rows is ChartRow[] => rows.every(isRow)
 
 /** A value, as a developer writes it. */
 const show = (value: unknown) =>
-  typeof value === 'string' ? `"${value.length > 80 ? `${value.slice(0, 79)}…` : value}"` : Array.isArray(value) ? 'a list' : typeof value === 'object' && value ? 'an object' : String(value)
+  typeof value === 'string'
+    ? `"${value.length > 80 ? `${value.slice(0, 79)}…` : value}"`
+    : Array.isArray(value)
+      ? 'a list'
+      : typeof value === 'object' && value
+        ? 'an object'
+        : String(value)
 /** What is wrong with a row that is not one. */
 function faultOf(row: { label?: unknown; count?: unknown } | null | undefined): string {
   if (typeof row !== 'object' || row === null || Array.isArray(row)) return `is ${show(row)}`
@@ -24,14 +31,22 @@ function faultOf(row: { label?: unknown; count?: unknown } | null | undefined): 
 /** The chart keeps its own rows, so a change that the app makes to a list does not go round the check. */
 const copyOf = (rows: ChartRow[]): ChartRow[] => rows.map((row) => ({ ...row }))
 /** The language of a row is left out when it has none, or when it is not text. */
-const rowOf = (label: unknown, count: unknown, lang: unknown) => ({ label, count, ...(typeof lang === 'string' && lang && { lang }) })
+const rowOf = (label: unknown, count: unknown, lang: unknown) => ({
+  label,
+  count,
+  ...(typeof lang === 'string' && lang && { lang }),
+})
 
 /** The rows of a table with a label and a number in each row, or undefined when a row has something else. */
 function rowsIn(table: HTMLTableElement): ChartRow[] | undefined {
   const rows = dataRows(table).map(({ cells }) => {
     const [label, count] = [...cells].filter((cell) => !cell.hidden)
     const holder = label?.closest('[lang]')
-    return rowOf(label && wordsIn(label), count && !isBroken(count) ? numberIn(wordsIn(count)) : undefined, label && holder && table.contains(holder) && languageOf(label))
+    return rowOf(
+      label && wordsIn(label),
+      count && !isBroken(count) ? numberIn(wordsIn(count)) : undefined,
+      label && holder && table.contains(holder) && languageOf(label),
+    )
   })
   return isRows(rows) ? rows : undefined
 }
@@ -155,7 +170,12 @@ export class UbcChart extends UbcElement {
     this.#status.className = 'voice'
     this.#status.setAttribute('role', 'status')
     this.shadowRoot.append(this.#caption, this.#list, this.#none, this.#table, this.#status)
-    new MutationObserver(() => this.changed()).observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden'] })
+    new MutationObserver(() => this.changed()).observe(this, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['hidden'],
+    })
   }
 
   /**
@@ -165,13 +185,20 @@ export class UbcChart extends UbcElement {
    * A label is text. It can also be a number, or `null`, which shows as "(no label)".
    * With any other value, such as the count "1,250", "3.5" or `null`, the chart does not change. The console names the first wrong row.
    */
-  get rows(): ChartRow[] { return copyOf(this.#rows ?? []) }
+  get rows(): ChartRow[] {
+    return copyOf(this.#rows ?? [])
+  }
   set rows(value: { label: string | number | null; count: number | string; lang?: string | null }[]) {
-    const rows = Array.isArray(value) ? value.map((row) => rowOf(textOf(row?.label), numberOf(row?.count), row?.lang)) : undefined
+    const rows = Array.isArray(value)
+      ? value.map((row) => rowOf(textOf(row?.label), numberOf(row?.count), row?.lang))
+      : undefined
     if (!rows || !isRows(rows)) {
       const at = rows?.findIndex((row) => !isRow(row)) ?? -1
       const first = at < 0 ? '' : ` Row ${at + 1} ${faultOf(value[at])}.`
-      if (!this.#hasWarned) this.warn(`rows must be a list of { label: string, count: number }.${first} Each count is zero or more. It can be text with only digits, such as "3".`)
+      if (!this.#hasWarned)
+        this.warn(
+          `rows must be a list of { label: string, count: number }.${first} Each count is zero or more. It can be text with only digits, such as "3".`,
+        )
       this.#hasWarned = true
       return
     }
@@ -206,19 +233,39 @@ export class UbcChart extends UbcElement {
     this.#list.hidden = rows.length === 0
     this.#none.hidden = sum > 0 || cannotRead
     setWords(this.#none, ['No ', unit, ' yet'])
-    drawEach(this.#list, rows, ({ label }) => label, makeRow, (item, row) => {
-      setText(item.querySelector('bdi')!, nameOf(row))
-      setLanguage(item.querySelector('bdi')!, row.label.trim() ? row.lang : 'en')
-      setText(item.querySelector('.count')!, inWords(row.count))
-      // The bar shows a share of the total. When that is not the sum, only the bar says it.
-      setText(item.querySelector('.voice')!, given === undefined ? '' : ` of ${inWords(given)}`)
-      moveBar(item.querySelector<HTMLElement>('.bar')!, row.count && Math.min(1, row.count / total))
-    })
+    drawEach(
+      this.#list,
+      rows,
+      ({ label }) => label,
+      makeRow,
+      (item, row) => {
+        setText(item.querySelector('bdi')!, nameOf(row))
+        setLanguage(item.querySelector('bdi')!, row.label.trim() ? row.lang : 'en')
+        setText(item.querySelector('.count')!, inWords(row.count))
+        // The bar shows a share of the total. When that is not the sum, only the bar says it.
+        setText(item.querySelector('.voice')!, given === undefined ? '' : ` of ${inWords(given)}`)
+        moveBar(item.querySelector<HTMLElement>('.bar')!, row.count && Math.min(1, row.count / total))
+      },
+    )
 
     // Before there is any data, there is nothing to compare the first data with.
-    if (this.#rows || this.#said !== undefined) this.#announce(sum ? [ownUnit ? { theirs: `${ownUnit[0]!.toUpperCase()}${ownUnit.slice(1)}` } : 'Answers', `: ${inWords(sum)}. `, ...whoIsFirst(rows)] : ['No ', unit, ' yet'])
+    if (this.#rows || this.#said !== undefined)
+      this.#announce(
+        sum
+          ? [
+              ownUnit ? { theirs: `${ownUnit[0]!.toUpperCase()}${ownUnit.slice(1)}` } : 'Answers',
+              `: ${inWords(sum)}. `,
+              ...whoIsFirst(rows),
+            ]
+          : ['No ', unit, ' yet'],
+      )
 
-    const size = JSON.stringify([cannotRead, caption, sum > 0 || (ownUnit ?? ''), ...rows.map((row) => [row.label, inWords(row.count).length])])
+    const size = JSON.stringify([
+      cannotRead,
+      caption,
+      sum > 0 || (ownUnit ?? ''),
+      ...rows.map((row) => [row.label, inWords(row.count).length]),
+    ])
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
   }
@@ -260,12 +307,15 @@ export class UbcChart extends UbcElement {
 }
 
 function makeRow(): HTMLLIElement {
-  const [item, track, bar, label, count] = [document.createElement('li'), ...['track', 'bar', 'label', 'count'].map((name) => {
-    const part = document.createElement('span')
-    part.className = name
-    part.part.add(name)
-    return part
-  })] as [HTMLLIElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement]
+  const [item, track, bar, label, count] = [
+    document.createElement('li'),
+    ...['track', 'bar', 'label', 'count'].map((name) => {
+      const part = document.createElement('span')
+      part.className = name
+      part.part.add(name)
+      return part
+    }),
+  ] as [HTMLLIElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement]
   item.part.add('row')
   track.append(bar)
   label.append(document.createElement('bdi')) // words in Arabic or Hebrew keep their own direction, and start beside the bar

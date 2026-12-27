@@ -1,13 +1,39 @@
 import { UbcAnswer, describe, makeNote, setProblem } from '../answer.ts'
 import { setText, type Setting } from '../base.ts'
-import { currentToken, hour, keyOf, readCopy, readDraft, readToken, removeCopy, removeDraft, removeEverything, removeOldCopies, writeCopy, writeDraft, type Copy } from '../draft.ts'
+import {
+  currentToken,
+  hour,
+  keyOf,
+  readCopy,
+  readDraft,
+  readToken,
+  removeCopy,
+  removeDraft,
+  removeEverything,
+  removeOldCopies,
+  writeCopy,
+  writeDraft,
+  type Copy,
+} from '../draft.ts'
 import { quietButton } from '../quiet.ts'
 
-try { removeOldCopies() } catch { /* no storage, so no copies */ }
+try {
+  removeOldCopies()
+} catch {
+  /* no storage, so no copies */
+}
 
 const offers = {
-  sent: ['You sent words from this box a short time ago. If they did not arrive, put them back with the button after the box.', 'Put back the words you sent', 'Remove the words you sent'],
-  draft: ['This browser has an earlier draft of this answer, which was not sent. Put it back with the button after the box.', 'Put back the earlier draft', 'Remove the earlier draft'],
+  sent: [
+    'You sent words from this box a short time ago. If they did not arrive, put them back with the button after the box.',
+    'Put back the words you sent',
+    'Remove the words you sent',
+  ],
+  draft: [
+    'This browser has an earlier draft of this answer, which was not sent. Put it back with the button after the box.',
+    'Put back the earlier draft',
+    'Remove the earlier draft',
+  ],
 } as const
 
 /** Which element keeps each draft. Two boxes on a page never keep the same one. */
@@ -22,7 +48,9 @@ const fromServer = (textarea: HTMLTextAreaElement) => textarea.defaultValue.repl
 const layouts = ['toolbar', 'line']
 
 /** Writes a slot only when it is new. An empty name leaves no attribute behind. */
-const putIn = (part: Element, slot: string) => { if (part.slot !== slot) slot ? part.slot = slot : part.removeAttribute('slot') }
+const putIn = (part: Element, slot: string) => {
+  if (part.slot !== slot) slot ? (part.slot = slot) : part.removeAttribute('slot')
+}
 
 const growsByItself = CSS.supports('field-sizing', 'content')
 
@@ -178,7 +206,9 @@ export class UbcWriting extends UbcAnswer {
   /** The width of the element and of the tools. A tool can get more words, and in `line` the box then has less room. */
   #widths = new Map<Element, number>()
   #sizes = new ResizeObserver((entries) => {
-    const isNew = entries.filter(({ target, contentRect: { width } }) => this.#widths.get(target) !== width && this.#widths.set(target, width))
+    const isNew = entries.filter(
+      ({ target, contentRect: { width } }) => this.#widths.get(target) !== width && this.#widths.set(target, width),
+    )
     if (isNew.length) requestAnimationFrame(() => this.#fit())
   })
 
@@ -198,26 +228,34 @@ export class UbcWriting extends UbcAnswer {
     const slot = (name: string) => Object.assign(document.createElement('slot'), { name })
     this.#frame.className = 'frame'
     this.#frame.append(slot('added'), slot('box'), slot('tools'), this.#count, slot('tools-end'))
-    this.#frame.addEventListener('click', ({ target }) => { // the frame looks like one box, so its empty part is the box too
+    this.#frame.addEventListener('click', ({ target }) => {
+      // the frame looks like one box, so its empty part is the box too
       if (this.shadowRoot.contains(target as Node) || (target as Element).slot === 'added') this.#textarea?.focus()
     })
     this.shadowRoot.append(slot(''), this.#frame, slot('below'), this.#end, this.#offer, this.#said)
     this.addEventListener('fit', () => this.#fit()) // from ubc-speak: words come, and `input` comes only at their end
-    this.addEventListener('beforeinput', () => { // the address and the draft can be new, and an app can empty the box with no event
+    this.addEventListener('beforeinput', () => {
+      // the address and the draft can be new, and an app can empty the box with no event
       if (this.#opened) this.#open(false)
       this.#before = { other: this.#findOther() }
-      setTimeout(() => { this.#before = undefined }) // Delete at the end of the box changes nothing, so no `input` comes
+      setTimeout(() => {
+        this.#before = undefined
+      }) // Delete at the end of the box changes nothing, so no `input` comes
     })
-    this.addEventListener('input', (event) => {
-      if (event.target !== this.#textarea) return
-      this.#open()
-      this.#save()
-      this.refresh()
-      this.#fit()
-      if (!event.isTrusted) return
-      this.#showLastLine() // a script that changes the words does not move the page
-      this.#say(() => (this.#isNear ? this.#count.textContent! : ''), 1000)
-    }, true) // before the listeners of the base, so they see what is saved
+    this.addEventListener(
+      'input',
+      (event) => {
+        if (event.target !== this.#textarea) return
+        this.#open()
+        this.#save()
+        this.refresh()
+        this.#fit()
+        if (!event.isTrusted) return
+        this.#showLastLine() // a script that changes the words does not move the page
+        this.#say(() => (this.#isNear ? this.#count.textContent! : ''), 1000)
+      },
+      true,
+    ) // before the listeners of the base, so they see what is saved
   }
 
   connectedCallback(): void {
@@ -251,7 +289,11 @@ export class UbcWriting extends UbcAnswer {
     this.querySelector('ubc-speak')?.dispatchEvent(new Event('sent')) // a sound that failed goes too
     this.#clearFirst = !this.#opened && this.hasAttribute('keep')
     const key = this.#findKey()
-    if (key !== undefined) this.#store(() => { removeDraft(key); removeCopy(key) })
+    if (key !== undefined)
+      this.#store(() => {
+        removeDraft(key)
+        removeCopy(key)
+      })
     this.#token = '' // no browser has this token, so the back button does not show the words
     this.refresh()
   }
@@ -268,7 +310,8 @@ export class UbcWriting extends UbcAnswer {
     this.#sent = undefined
     if (key !== undefined && text.trim()) {
       this.#taken = text
-      this.#store(() => { // the copy comes first: if it fails, the draft stays
+      this.#store(() => {
+        // the copy comes first: if it fails, the draft stays
         writeCopy(key, { kind: 'sent', text, at: Date.now() })
         removeDraft(key)
       })
@@ -276,7 +319,9 @@ export class UbcWriting extends UbcAnswer {
     if (this.#textarea) this.#fill('')
     return () => {
       if (key === undefined) return
-      this.#store(() => { if (readCopy(key)?.text === text) removeCopy(key) })
+      this.#store(() => {
+        if (readCopy(key)?.text === text) removeCopy(key)
+      })
       if (this.#taken === text) this.#taken = undefined
       this.refresh()
     }
@@ -290,12 +335,20 @@ export class UbcWriting extends UbcAnswer {
   static clearAll(): void {
     dispatchEvent(new Event('ubc-forget')) // each ubc-speak hears it, also in a shadow root
     for (const writing of keepers.values()) writing.clear()
-    try { removeEverything() } catch { /* no storage, so no drafts */ }
+    try {
+      removeEverything()
+    } catch {
+      /* no storage, so no drafts */
+    }
   }
 
-  get #textarea(): HTMLTextAreaElement | null { return this.querySelector('textarea') }
+  get #textarea(): HTMLTextAreaElement | null {
+    return this.querySelector('textarea')
+  }
 
-  protected controls(): HTMLTextAreaElement[] { return this.#textarea ? [this.#textarea] : [] }
+  protected controls(): HTMLTextAreaElement[] {
+    return this.#textarea ? [this.#textarea] : []
+  }
 
   protected place(error: HTMLElement): void {
     this.#problem = error
@@ -329,17 +382,23 @@ export class UbcWriting extends UbcAnswer {
     if (!textarea) return this.warn('has nothing to write in. Put a <label> and a <textarea> inside it.')
     const name = this.getAttribute('name')
     if (name && textarea.name !== name) {
-      this.warn(`has a textarea with name="${textarea.name}", and changed it to name="${name}". Write that in the HTML too: without the script, the form posts what is there.`)
+      this.warn(
+        `has a textarea with name="${textarea.name}", and changed it to name="${name}". Write that in the HTML too: without the script, the form posts what is there.`,
+      )
       textarea.name = name
     }
-    if (!textarea.name) this.warn('has a textarea with no name, so the form does not post the words. Write name="…" on both.')
+    if (!textarea.name)
+      this.warn('has a textarea with no name, so the form does not post the words. Write name="…" on both.')
     if (this.hasAttribute('keep') && !textarea.hasAttribute('autocomplete')) {
-      this.warn('has keep, so write autocomplete="off" on its textarea. Without it, the back button can show the words after a person signs out.')
+      this.warn(
+        'has keep, so write autocomplete="off" on its textarea. Without it, the back button can show the words after a person signs out.',
+      )
       textarea.autocomplete = 'off'
     }
     const max = this.#max
     if (max === undefined) {
-      if (this.hasAttribute('max')) this.warn(`has max="${this.getAttribute('max')}". Write a whole number, such as max="500".`)
+      if (this.hasAttribute('max'))
+        this.warn(`has max="${this.getAttribute('max')}". Write a whole number, such as max="500".`)
       this.#limit.remove()
     } else {
       textarea.removeAttribute('maxlength')
@@ -359,20 +418,31 @@ export class UbcWriting extends UbcAnswer {
     if (layout && !layouts.includes(layout)) this.warn(`has layout="${layout}". It can be "toolbar" or "line".`)
     const hasTools = !!this.querySelector(':scope > :is([slot="tools"], [slot="tools-end"])')
     const isFramed = hasTools && textarea.parentElement === this
-    if (hasTools && !isFramed) this.warn('has tools, and its <textarea> is inside another part. Write the <textarea> after its <label>, directly in the element. Until then, the tools have no frame.')
+    if (hasTools && !isFramed)
+      this.warn(
+        'has tools, and its <textarea> is inside another part. Write the <textarea> after its <label>, directly in the element. Until then, the tools have no frame.',
+      )
     const { classList } = this.#frame
     classList.toggle('tools', hasTools)
     classList.toggle('framed', isFramed)
-    const added = [...this.querySelectorAll(':scope > [slot="added"] > *')].map((each) => each.firstElementChild?.textContent ?? '')
+    const added = [...this.querySelectorAll(':scope > [slot="added"] > *')].map(
+      (each) => each.firstElementChild?.textContent ?? '',
+    )
     classList.toggle('added', added.length > 0)
-    const old = [...this.#added ?? []] // names and not nodes, because an app can write the whole list again
+    const old = [...(this.#added ?? [])] // names and not nodes, because an app can write the whole list again
     const news = added.filter((name) => !old.includes(name) || !old.splice(old.indexOf(name), 1))
     // Not the ones that came with the page. After one goes, the old words go too, so the same file can come again.
-    if (this.#added && (news.length || added.length < this.#added.length)) this.#say(() => (news.length ? `${news.join(', ')} added` : ''))
+    if (this.#added && (news.length || added.length < this.#added.length))
+      this.#say(() => (news.length ? `${news.join(', ')} added` : ''))
     this.#added = added
     classList.toggle('line', isFramed && layout === 'line')
     // Tools with words have a line above them. An icon does not need it.
-    classList.toggle('words', isFramed && layout !== 'line' && !!this.querySelector(':scope > :is(button:not([aria-label]), ubc-speak[look="word"])[slot="tools"]'))
+    classList.toggle(
+      'words',
+      isFramed &&
+        layout !== 'line' &&
+        !!this.querySelector(':scope > :is(button:not([aria-label]), ubc-speak[look="word"])[slot="tools"]'),
+    )
     // The browser can take the focus away when a part gets another place.
     const wasIn = this.focused === textarea
     if (textarea.parentElement === this) putIn(textarea, isFramed ? 'box' : '')
@@ -399,24 +469,31 @@ export class UbcWriting extends UbcAnswer {
     const textarea = this.#textarea
     const { classList } = this.#frame
     const isLine = classList.contains('line')
-    if (!textarea?.clientWidth || growsByItself && !isLine) return // a box that nobody sees has no size
+    if (!textarea?.clientWidth || (growsByItself && !isLine)) return // a box that nobody sees has no size
     // The element keeps its height while the box is measured. So the page does not get shorter, and does not jump.
     this.style.minHeight = `${this.offsetHeight}px`
     if (!growsByItself) textarea.style.height = '0'
     if (isLine) {
       classList.remove('long')
       const { lineHeight, fontSize, paddingTop, paddingBottom } = getComputedStyle(textarea)
-      const rows = (textarea.scrollHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / (parseFloat(lineHeight) || 1.5 * parseFloat(fontSize)) // an app can write line-height: normal
-      classList.toggle('long', classList.contains('added') || rows > 1.5 || textarea.clientWidth < 6 * parseFloat(fontSize)) // or nobody can press or read a box this narrow
+      const rows =
+        (textarea.scrollHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) /
+        (parseFloat(lineHeight) || 1.5 * parseFloat(fontSize)) // an app can write line-height: normal
+      classList.toggle(
+        'long',
+        classList.contains('added') || rows > 1.5 || textarea.clientWidth < 6 * parseFloat(fontSize),
+      ) // or nobody can press or read a box this narrow
     }
-    if (!growsByItself) textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`
+    if (!growsByItself)
+      textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`
     this.style.minHeight = ''
   }
 
   /** Not every browser scrolls to the line that a person writes when the box grows. */
   #showLastLine(): void {
     const textarea = this.#textarea!
-    if (textarea.matches(':focus') && textarea.selectionEnd === textarea.value.length) this.#end.scrollIntoView({ block: 'nearest' })
+    if (textarea.matches(':focus') && textarea.selectionEnd === textarea.value.length)
+      this.#end.scrollIntoView({ block: 'nearest' })
   }
 
   #onSubmit = (event: Event) => {
@@ -427,7 +504,10 @@ export class UbcWriting extends UbcAnswer {
     const { submitter } = event as SubmitEvent
     const method = submitter?.getAttribute('formmethod') ?? textarea.form!.getAttribute('method')
     const posts = !textarea.matches(':disabled') && textarea.name !== '' && method?.toLowerCase() !== 'dialog'
-    this.#sent = posts && key !== undefined ? { event: event as SubmitEvent, key, text: textarea.value, token: this.#token } : undefined
+    this.#sent =
+      posts && key !== undefined
+        ? { event: event as SubmitEvent, key, text: textarea.value, token: this.#token }
+        : undefined
   }
 
   /** The page closes. If the form was sent, and no script stopped it later, the words are on their way. */
@@ -436,7 +516,8 @@ export class UbcWriting extends UbcAnswer {
     this.#sent = undefined
     if (!sent || sent.event.defaultPrevented) return
     const { key, text, token } = sent
-    this.#store(() => { // the copy comes first: if it fails, the draft stays
+    this.#store(() => {
+      // the copy comes first: if it fails, the draft stays
       if (token !== readToken()) return // storage was cleared, so a draft in it now is not from this person
       const draft = readDraft(key)
       if (text !== fromServer(this.#opened!)) {
@@ -478,7 +559,9 @@ export class UbcWriting extends UbcAnswer {
     const keeper = keepers.get(key)
     if (keeper && keeper !== this && keeper.isConnected) {
       this.#letGo()
-      return this.warn(`has the same name and the same keep="${this.getAttribute('keep')}" as another one on this page, so it keeps no draft. Give each its own keep.`)
+      return this.warn(
+        `has the same name and the same keep="${this.getAttribute('keep')}" as another one on this page, so it keeps no draft. Give each its own keep.`,
+      )
     }
     const isFirst = this.#opened === undefined
     const isSame = key === this.#key && textarea === this.#opened
@@ -501,7 +584,9 @@ export class UbcWriting extends UbcAnswer {
   }
 
   /** Whether a person can lose these words: the box does not have them, and does not begin with them. */
-  #isNew(text: string): boolean { return !inOneLine(this.#textarea!.value).startsWith(inOneLine(text)) }
+  #isNew(text: string): boolean {
+    return !inOneLine(this.#textarea!.value).startsWith(inOneLine(text))
+  }
 
   /** The words of the draft, if the box does not have them. */
   #findOther(): string | undefined {
@@ -511,7 +596,9 @@ export class UbcWriting extends UbcAnswer {
   }
 
   /** ubc-speak locks the box, from the first word until the words are in it. */
-  get #isSpoken(): boolean { return !!this.querySelector('ubc-speak:state(locked)') }
+  get #isSpoken(): boolean {
+    return !!this.querySelector('ubc-speak:state(locked)')
+  }
 
   /** What the person can put back now. It is read from storage each time, so it is never older than storage. */
   get #offered(): Copy | (Omit<Copy, 'at'> & { at?: undefined }) | undefined {

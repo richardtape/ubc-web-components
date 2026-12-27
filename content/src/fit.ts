@@ -22,10 +22,16 @@ export function fitOf(box: HTMLElement, share = 0.995): number {
 /** What a fit depends on, and what it changes. A new look can change only the height, and a wider window can change only itself. */
 function sizesOf(boxes: HTMLElement[]): string {
   const view = boxes[0]?.ownerDocument.defaultView
-  return [view?.innerWidth, view?.innerHeight, ...boxes.flatMap((box) => {
-    const parts = [box, box.firstElementChild, box.closest('.ubc-equation')].map((each) => each?.getBoundingClientRect())
-    return [getComputedStyle(box).fontSize, ...parts.flatMap((part) => [part?.width, part?.height])]
-  })].join()
+  return [
+    view?.innerWidth,
+    view?.innerHeight,
+    ...boxes.flatMap((box) => {
+      const parts = [box, box.firstElementChild, box.closest('.ubc-equation')].map((each) =>
+        each?.getBoundingClientRect(),
+      )
+      return [getComputedStyle(box).fontSize, ...parts.flatMap((part) => [part?.width, part?.height])]
+    }),
+  ].join()
 }
 
 /** The size that each box has from us. An equation that is drawn again has a new box, and so none. */
@@ -64,5 +70,8 @@ export function fitOnStage(stage: object, boxes: HTMLElement[], refit: () => voi
   const after = sizesOf(boxes)
   const fits = fitsOf(boxes)
   // The same end from other sizes, and nobody else changed our fit: the page went away from it by itself, and another fit would not help.
-  known.set(stage, { fits, sizes: isOurs && fits === seen.fits && seen.sizes.has(after) ? seen.sizes.add(before) : new Set([after]) })
+  known.set(stage, {
+    fits,
+    sizes: isOurs && fits === seen.fits && seen.sizes.has(after) ? seen.sizes.add(before) : new Set([after]),
+  })
 }

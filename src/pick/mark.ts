@@ -12,21 +12,27 @@ export function mark(typed: string, labels: readonly Element[], old: readonly Ab
   if (!marks) return []
   for (const range of old) marks.delete(range)
   const ranges: AbstractRange[] = []
-  if (typed.trim()) for (const label of labels) {
-    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
-    while (walker.nextNode()) {
-      let at = 0
-      for (const { text, hit } of parts(typed, walker.currentNode.nodeValue!)) {
-        if (hit) {
-          // The browser keeps each live Range right at each change of the page, and hundreds make the whole page slow.
-          const range = new StaticRange({ startContainer: walker.currentNode, startOffset: at, endContainer: walker.currentNode, endOffset: at + text.length })
-          marks.add(range)
-          ranges.push(range)
+  if (typed.trim())
+    for (const label of labels) {
+      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        let at = 0
+        for (const { text, hit } of parts(typed, walker.currentNode.nodeValue!)) {
+          if (hit) {
+            // The browser keeps each live Range right at each change of the page, and hundreds make the whole page slow.
+            const range = new StaticRange({
+              startContainer: walker.currentNode,
+              startOffset: at,
+              endContainer: walker.currentNode,
+              endOffset: at + text.length,
+            })
+            marks.add(range)
+            ranges.push(range)
+          }
+          at += text.length
         }
-        at += text.length
       }
     }
-  }
   CSS.highlights.set('ubc-pick', marks)
   return ranges
 }

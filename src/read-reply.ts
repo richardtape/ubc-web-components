@@ -54,7 +54,11 @@ const longest = 50_000_000
  * 60 s with nothing. It always aborts the request at the end, to free the connection. So look at the state, and not at the signal,
  * to know how it ended. The promise fails only if a function of `to` throws.
  */
-export async function readReply(response: Response | Promise<Response>, request: AbortController, to: ReplyParts): Promise<ReplyEnd> {
+export async function readReply(
+  response: Response | Promise<Response>,
+  request: AbortController,
+  to: ReplyParts,
+): Promise<ReplyEnd> {
   const { signal } = request
   let silent = false
   let some = false // words that a person can see
@@ -68,18 +72,24 @@ export async function readReply(response: Response | Promise<Response>, request:
   const listen = () => {
     clearTimeout(timer)
     timer = setTimeout(() => {
-      timer = setTimeout(() => { silent = true; request.abort() }, grace)
+      timer = setTimeout(() => {
+        silent = true
+        request.abort()
+      }, grace)
     }, patience)
   }
 
   const read = (line: string) => {
     if (!line.trim()) return
     let data: unknown
-    try { data = JSON.parse(line) } catch {
+    try {
+      data = JSON.parse(line)
+    } catch {
       lost = true
       return to.warn('A line of the reply is not JSON, so it is left out. The reply is not complete.')
     }
-    if (typeof data !== 'object' || !data || Array.isArray(data)) return to.warn('A line of the reply is not a JSON object, so it is left out.')
+    if (typeof data !== 'object' || !data || Array.isArray(data))
+      return to.warn('A line of the reply is not a JSON object, so it is left out.')
     const { ids, lang, source, add, end, say } = data as Record<string, unknown>
     if ('ids' in data) {
       const { sent, reply } = Object(ids) as Record<string, unknown>
@@ -93,7 +103,10 @@ export async function readReply(response: Response | Promise<Response>, request:
     if ('source' in data) {
       const wrong: string[] = []
       const good = readSource(source, (part) => wrong.push(part))
-      if (wrong.length) to.warn(`A source of the reply has a wrong ${wrong.join(', ')}. ${good ? 'That part' : 'The source'} is left out.`)
+      if (wrong.length)
+        to.warn(
+          `A source of the reply has a wrong ${wrong.join(', ')}. ${good ? 'That part' : 'The source'} is left out.`,
+        )
       if (good) to.source?.(good)
     }
     if (typeof add === 'string') {
@@ -106,20 +119,31 @@ export async function readReply(response: Response | Promise<Response>, request:
     if (end === 'done') last = some && !lost ? { state: 'done' } : cut()
     else if (end === 'cut') last = cut()
     else if (end === 'failed') last = failed(typeof say === 'string' && say.trim() ? say : undefined)
-    else if ('end' in data || (Object.keys(data).length && !['ids', 'lang', 'source', 'add'].some((kind) => kind in data))) to.warn('A line of the reply is of an unknown kind, so it is left out.')
+    else if (
+      'end' in data ||
+      (Object.keys(data).length && !['ids', 'lang', 'source', 'add'].some((kind) => kind in data))
+    )
+      to.warn('A line of the reply is of an unknown kind, so it is left out.')
   }
 
   const readAll = async (): Promise<ReplyEnd> => {
     let answer: Response | undefined
     try {
       // An app can forget to give the signal to its request. Then the stop does not wait for the answer.
-      answer = await Promise.race([response, new Promise<undefined>((done) => {
-        if (signal.aborted) done(undefined)
-        signal.addEventListener('abort', () => done(undefined), { once: true })
-      })])
-    } catch { return failed() } // no network
+      answer = await Promise.race([
+        response,
+        new Promise<undefined>((done) => {
+          if (signal.aborted) done(undefined)
+          signal.addEventListener('abort', () => done(undefined), { once: true })
+        }),
+      ])
+    } catch {
+      return failed()
+    } // no network
     if (signal.aborted) {
-      Promise.resolve(response).then((late) => late.body?.cancel()).catch(() => {})
+      Promise.resolve(response)
+        .then((late) => late.body?.cancel())
+        .catch(() => {})
       return failed()
     }
     if (!(answer instanceof Response)) {
@@ -129,7 +153,9 @@ export async function readReply(response: Response | Promise<Response>, request:
     const type = answer.headers.get('content-type')
     if (!answer.ok) return failed(refusals[answer.status])
     if (answer.status !== 204 && type?.split(';')[0]!.trim().toLowerCase() !== 'application/x-ndjson') {
-      to.warn(`The server answered with ${type ?? 'no content type'} and not with application/x-ndjson, so there is no reply. Use startReply on the server.`)
+      to.warn(
+        `The server answered with ${type ?? 'no content type'} and not with application/x-ndjson, so there is no reply. Use startReply on the server.`,
+      )
       return failed()
     }
     if (answer.bodyUsed || answer.body?.locked) {
@@ -169,7 +195,12 @@ export async function readReply(response: Response | Promise<Response>, request:
       if (done) break
       listen()
       from = performance.now()
-      if (!damaged) try { strict.decode(value, { stream: true }) } catch { damaged = true }
+      if (!damaged)
+        try {
+          strict.decode(value, { stream: true })
+        } catch {
+          damaged = true
+        }
       const lines = decoder.decode(value, { stream: true }).split('\n')
       lines[0] = rest + lines[0]
       rest = lines.pop()!

@@ -7,14 +7,33 @@ import { axe, listen, settle, sideways, tooSmall, words } from './pages.ts'
 // The look "turns" of ubc-question. What all looks share is in question.spec.ts.
 type Texts = readonly string[]
 const math = (inside: string) => `<math>${inside}</math>`
-const graph = (path: string, label: string) => `<svg viewBox="-50 -50 100 100" role="img" aria-label="${label}" width="96" height="96"><path d="M-46 0H46M0-46V46${path}" fill="none" stroke="currentColor" stroke-width="3"/></svg>`
-const options = (list: Texts, first = 'Choose') => `<option value="">${first}</option>` + list.map((text, i) => `<option value="${i + 1}">${text}</option>`).join('')
-const select = (name: string, list: Texts, first?: string, label = '') => `<select id="${name}" name="${name}"${label && ` aria-label="${label}"`}>${options(list, first)}</select>`
-const line = (name: string, text: string, list: Texts, first?: string, called = '') => `<li${called && ` data-name="${called}"`}><label for="${name}">${text}</label> ${select(name, list, first)}</li>`
-const order = (id: string, lines: Texts, names: Texts = []) => `<ol>${lines.map((text, i) => line(`${id}${i + 1}`, text, lines.map((_, n) => `${n + 1}`), 'Place', names[i])).join('')}</ol>`
-const match = (id: string, lines: Texts, partners: Texts, names: Texts = [], drawings: Texts = []) => `<ul>${lines.map((text, i) => line(`${id}${i + 1}`, text, partners, undefined, names[i])).join('')}</ul>`
-  + (drawings.length ? `<ul data-partners>${drawings.map((drawing, i) => `<li data-value="${i + 1}">${drawing}</li>`).join('')}</ul>` : '')
-const input = (name: string, label: string, more = '') => `<input name="${name}" aria-label="${label}" autocomplete="off" ${more}>`
+const graph = (path: string, label: string) =>
+  `<svg viewBox="-50 -50 100 100" role="img" aria-label="${label}" width="96" height="96"><path d="M-46 0H46M0-46V46${path}" fill="none" stroke="currentColor" stroke-width="3"/></svg>`
+const options = (list: Texts, first = 'Choose') =>
+  `<option value="">${first}</option>` + list.map((text, i) => `<option value="${i + 1}">${text}</option>`).join('')
+const select = (name: string, list: Texts, first?: string, label = '') =>
+  `<select id="${name}" name="${name}"${label && ` aria-label="${label}"`}>${options(list, first)}</select>`
+const line = (name: string, text: string, list: Texts, first?: string, called = '') =>
+  `<li${called && ` data-name="${called}"`}><label for="${name}">${text}</label> ${select(name, list, first)}</li>`
+const order = (id: string, lines: Texts, names: Texts = []) =>
+  `<ol>${lines
+    .map((text, i) =>
+      line(
+        `${id}${i + 1}`,
+        text,
+        lines.map((_, n) => `${n + 1}`),
+        'Place',
+        names[i],
+      ),
+    )
+    .join('')}</ol>`
+const match = (id: string, lines: Texts, partners: Texts, names: Texts = [], drawings: Texts = []) =>
+  `<ul>${lines.map((text, i) => line(`${id}${i + 1}`, text, partners, undefined, names[i])).join('')}</ul>` +
+  (drawings.length
+    ? `<ul data-partners>${drawings.map((drawing, i) => `<li data-value="${i + 1}">${drawing}</li>`).join('')}</ul>`
+    : '')
+const input = (name: string, label: string, more = '') =>
+  `<input name="${name}" aria-label="${label}" autocomplete="off" ${more}>`
 
 const water = ['Condensation', 'Runoff', 'Evaporation', 'Precipitation']
 const cell = ['Ribosome', 'Nucleus', 'Chloroplast', 'Mitochondrion']
@@ -22,24 +41,140 @@ const jobs = ['Stores the DNA', 'Releases energy from sugar', 'Breaks down waste
 type Quiz = { kind: string; ask: string; hint?: string; body: string; shared?: boolean }
 /** The 14 questions of the drawing that Rich approved. */
 const quiz: Record<string, Quiz> = {
-  water: { kind: 'order', ask: 'Water leaves the sea and comes back to it. Put the steps in order.', hint: 'Start at the sea.', body: order('w', water) },
-  canada: { kind: 'order', ask: 'Put these events in order.', hint: 'Start with the earliest.', body: order('e', ['The federal government forces Japanese Canadians to leave their homes on the coast of British Columbia', 'The Constitution Act recognizes and affirms existing Aboriginal and treaty rights', 'British Columbia joins Confederation, with the promise of a railway to the rest of Canada', 'First Nations people with status can vote in federal elections and keep that status', 'The Chinese Immigration Act stops almost all immigration from China']) },
-  growth: { kind: 'order', ask: `For very large ${math('<mi>n</mi>')}, which of these grows slowest? Put them in order.`, hint: 'Start with the slowest.', body: order('g', [math('<msup><mi>n</mi><mn>2</mn></msup>'), math('<mi>log</mi><mi>n</mi>'), math('<msup><mn>2</mn><mi>n</mi></msup>'), math('<mi>n</mi>'), math('<mi>n</mi><mi>log</mi><mi>n</mi>')], ['n squared', 'log n', '2 to the n', 'n', 'n log n']) },
-  cell: { kind: 'match', ask: 'Match each part of a cell to its main job.', hint: 'One job is left over.', body: match('c', cell, jobs) },
-  graphs: { kind: 'match', ask: 'Match each graph to its function.', body: match('f', [graph('M-44 2L-10 10L-2 48M2-48L10-10L44-2', 'Two separate curves'), graph('M-44 0L0-10L15-44', 'A curve that rises faster and faster'), graph('M-21-44Q0 44 21-44', 'A curve that comes down and goes up again'), graph('M-44-9Q-15 40 0 0T44 9', 'A wave')], ['y = x squared', 'y = sin x', 'y = 1 over x', 'y = e to the x'], ['Graph A', 'Graph B', 'Graph C', 'Graph D'], [math('<mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup>'), math('<mi>y</mi><mo>=</mo><mi>sin</mi><mi>x</mi>'), math('<mi>y</mi><mo>=</mo><mfrac><mn>1</mn><mi>x</mi></mfrac>'), math('<mi>y</mi><mo>=</mo><msup><mi>e</mi><mi>x</mi></msup>')]) },
-  ethics: { kind: 'match', shared: true, ask: 'Which theory fits each statement best?', hint: 'You can use a theory more than once.', body: match('t', ['Act only on a rule that you could want everyone to follow.', 'The right act is the one that brings the most happiness to the most people.', 'It is wrong to lie, even when a lie would help more people than the truth.', 'Ask what a person of good character would do here.'], ['Virtue ethics', 'Kantian ethics', 'Utilitarianism']) },
-  price: { kind: 'blank', ask: 'Complete the sentence.', body: `<p>When the price of coffee rises and nothing else changes, people usually buy ${select('p1', ['the same amount of', 'less', 'more'], undefined, 'Blank 1 of 2')} coffee, and the demand for tea, a substitute, usually ${select('p2', ['falls', 'stays the same', 'rises'], undefined, 'Blank 2 of 2')}.</p>` },
-  french: { kind: 'blank', ask: 'Write each verb in the passé composé.', body: `<p lang="fr">Hier, nous ${input('v1', 'Blank 1 of 2')} (aller, masculin) au marché, et j’${input('v2', 'Blank 2 of 2')} (acheter) des pommes.</p>` },
-  pvalue: { kind: 'blank', ask: 'Complete the report.', body: `<p>We compared the sleep of 40 students before and after the exams. The test gave a p-value of 0.03, so at the 5% level we ${select('d1', ['accept', 'reject', 'do not reject'], undefined, 'Blank 1 of 3')} the null hypothesis. This p-value is the probability of a difference at least this large when the null hypothesis is ${select('d2', ['false', 'true'], undefined, 'Blank 2 of 3')}. It ${select('d3', ['is', 'is not'], undefined, 'Blank 3 of 3')} the probability that the null hypothesis is true.</p>` },
-  burn: { kind: 'blank', ask: 'Balance the equation with the smallest whole numbers.', body: `<p>${input('b1', 'Blank 1 of 3', 'size="2" inputmode="numeric"')} H<sub>2</sub> + ${input('b2', 'Blank 2 of 3', 'size="2" inputmode="numeric"')} O<sub>2</sub> → ${input('b3', 'Blank 3 of 3', 'size="2" inputmode="numeric"')} H<sub>2</sub>O</p>` },
-  fall: { kind: 'number', ask: 'A stone falls from rest for 2.0 s. How fast does it move then?', body: `<p>${input('s', 'Speed, in m/s', 'inputmode="decimal"')} m/s</p>` },
-  map: { kind: 'number', ask: 'On a map at 1 : 50 000, a path is 6.4 cm long. How long is the real path?', body: `<p>${input('m', 'Your number', 'inputmode="decimal"')} ${select('mu', ['cm', 'm', 'km'], 'Unit', 'Unit')}</p>` },
-  photon: { kind: 'number', ask: 'What is the energy of one photon of green light with a wavelength of 500 nm?', hint: 'You can write 3 × 10⁸ or 3e8.', body: `<p>${input('x', 'Your number', 'placeholder="Number"')} ${input('xu', 'Unit', 'placeholder="Unit" size="6"')}</p>` },
-  coat: { kind: 'number', ask: 'A shop buys a coat for $80 and adds a markup of 45% of the cost. What is the selling price?', body: `<p>$ ${input('q', 'Your number', 'inputmode="decimal"')}</p>` },
+  water: {
+    kind: 'order',
+    ask: 'Water leaves the sea and comes back to it. Put the steps in order.',
+    hint: 'Start at the sea.',
+    body: order('w', water),
+  },
+  canada: {
+    kind: 'order',
+    ask: 'Put these events in order.',
+    hint: 'Start with the earliest.',
+    body: order('e', [
+      'The federal government forces Japanese Canadians to leave their homes on the coast of British Columbia',
+      'The Constitution Act recognizes and affirms existing Aboriginal and treaty rights',
+      'British Columbia joins Confederation, with the promise of a railway to the rest of Canada',
+      'First Nations people with status can vote in federal elections and keep that status',
+      'The Chinese Immigration Act stops almost all immigration from China',
+    ]),
+  },
+  growth: {
+    kind: 'order',
+    ask: `For very large ${math('<mi>n</mi>')}, which of these grows slowest? Put them in order.`,
+    hint: 'Start with the slowest.',
+    body: order(
+      'g',
+      [
+        math('<msup><mi>n</mi><mn>2</mn></msup>'),
+        math('<mi>log</mi><mi>n</mi>'),
+        math('<msup><mn>2</mn><mi>n</mi></msup>'),
+        math('<mi>n</mi>'),
+        math('<mi>n</mi><mi>log</mi><mi>n</mi>'),
+      ],
+      ['n squared', 'log n', '2 to the n', 'n', 'n log n'],
+    ),
+  },
+  cell: {
+    kind: 'match',
+    ask: 'Match each part of a cell to its main job.',
+    hint: 'One job is left over.',
+    body: match('c', cell, jobs),
+  },
+  graphs: {
+    kind: 'match',
+    ask: 'Match each graph to its function.',
+    body: match(
+      'f',
+      [
+        graph('M-44 2L-10 10L-2 48M2-48L10-10L44-2', 'Two separate curves'),
+        graph('M-44 0L0-10L15-44', 'A curve that rises faster and faster'),
+        graph('M-21-44Q0 44 21-44', 'A curve that comes down and goes up again'),
+        graph('M-44-9Q-15 40 0 0T44 9', 'A wave'),
+      ],
+      ['y = x squared', 'y = sin x', 'y = 1 over x', 'y = e to the x'],
+      ['Graph A', 'Graph B', 'Graph C', 'Graph D'],
+      [
+        math('<mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup>'),
+        math('<mi>y</mi><mo>=</mo><mi>sin</mi><mi>x</mi>'),
+        math('<mi>y</mi><mo>=</mo><mfrac><mn>1</mn><mi>x</mi></mfrac>'),
+        math('<mi>y</mi><mo>=</mo><msup><mi>e</mi><mi>x</mi></msup>'),
+      ],
+    ),
+  },
+  ethics: {
+    kind: 'match',
+    shared: true,
+    ask: 'Which theory fits each statement best?',
+    hint: 'You can use a theory more than once.',
+    body: match(
+      't',
+      [
+        'Act only on a rule that you could want everyone to follow.',
+        'The right act is the one that brings the most happiness to the most people.',
+        'It is wrong to lie, even when a lie would help more people than the truth.',
+        'Ask what a person of good character would do here.',
+      ],
+      ['Virtue ethics', 'Kantian ethics', 'Utilitarianism'],
+    ),
+  },
+  price: {
+    kind: 'blank',
+    ask: 'Complete the sentence.',
+    body: `<p>When the price of coffee rises and nothing else changes, people usually buy ${select('p1', ['the same amount of', 'less', 'more'], undefined, 'Blank 1 of 2')} coffee, and the demand for tea, a substitute, usually ${select('p2', ['falls', 'stays the same', 'rises'], undefined, 'Blank 2 of 2')}.</p>`,
+  },
+  french: {
+    kind: 'blank',
+    ask: 'Write each verb in the passé composé.',
+    body: `<p lang="fr">Hier, nous ${input('v1', 'Blank 1 of 2')} (aller, masculin) au marché, et j’${input('v2', 'Blank 2 of 2')} (acheter) des pommes.</p>`,
+  },
+  pvalue: {
+    kind: 'blank',
+    ask: 'Complete the report.',
+    body: `<p>We compared the sleep of 40 students before and after the exams. The test gave a p-value of 0.03, so at the 5% level we ${select('d1', ['accept', 'reject', 'do not reject'], undefined, 'Blank 1 of 3')} the null hypothesis. This p-value is the probability of a difference at least this large when the null hypothesis is ${select('d2', ['false', 'true'], undefined, 'Blank 2 of 3')}. It ${select('d3', ['is', 'is not'], undefined, 'Blank 3 of 3')} the probability that the null hypothesis is true.</p>`,
+  },
+  burn: {
+    kind: 'blank',
+    ask: 'Balance the equation with the smallest whole numbers.',
+    body: `<p>${input('b1', 'Blank 1 of 3', 'size="2" inputmode="numeric"')} H<sub>2</sub> + ${input('b2', 'Blank 2 of 3', 'size="2" inputmode="numeric"')} O<sub>2</sub> → ${input('b3', 'Blank 3 of 3', 'size="2" inputmode="numeric"')} H<sub>2</sub>O</p>`,
+  },
+  fall: {
+    kind: 'number',
+    ask: 'A stone falls from rest for 2.0 s. How fast does it move then?',
+    body: `<p>${input('s', 'Speed, in m/s', 'inputmode="decimal"')} m/s</p>`,
+  },
+  map: {
+    kind: 'number',
+    ask: 'On a map at 1 : 50 000, a path is 6.4 cm long. How long is the real path?',
+    body: `<p>${input('m', 'Your number', 'inputmode="decimal"')} ${select('mu', ['cm', 'm', 'km'], 'Unit', 'Unit')}</p>`,
+  },
+  photon: {
+    kind: 'number',
+    ask: 'What is the energy of one photon of green light with a wavelength of 500 nm?',
+    hint: 'You can write 3 × 10⁸ or 3e8.',
+    body: `<p>${input('x', 'Your number', 'placeholder="Number"')} ${input('xu', 'Unit', 'placeholder="Unit" size="6"')}</p>`,
+  },
+  coat: {
+    kind: 'number',
+    ask: 'A shop buys a coat for $80 and adds a markup of 45% of the cost. What is the selling price?',
+    body: `<p>$ ${input('q', 'Your number', 'inputmode="decimal"')}</p>`,
+  },
 }
 const all: Record<string, Texts> = {
-  water: ['2', '4', '1', '3'], canada: ['3', '5', '1', '4', '2'], growth: ['4', '1', '5', '2', '3'], cell: ['4', '1', '5', '2'], graphs: ['3', '4', '1', '2'], ethics: ['2', '3', '2', '1'],
-  price: ['2', '3'], french: ['sommes allés', 'ai acheté'], pvalue: ['2', '2', '2'], burn: ['2', '1', '2'], fall: ['19.6'], map: ['3.2', '3'], photon: ['3.97 × 10⁻¹⁹', 'J'], coat: ['116'],
+  water: ['2', '4', '1', '3'],
+  canada: ['3', '5', '1', '4', '2'],
+  growth: ['4', '1', '5', '2', '3'],
+  cell: ['4', '1', '5', '2'],
+  graphs: ['3', '4', '1', '2'],
+  ethics: ['2', '3', '2', '1'],
+  price: ['2', '3'],
+  french: ['sommes allés', 'ai acheté'],
+  pvalue: ['2', '2', '2'],
+  burn: ['2', '1', '2'],
+  fall: ['19.6'],
+  map: ['3.2', '3'],
+  photon: ['3.97 × 10⁻¹⁹', 'J'],
+  coat: ['116'],
 }
 const html = (id: string, { shut = false, mark = '', layout = 'turns' } = {}) => {
   const { kind, ask, hint, body, shared } = quiz[id]!
@@ -49,12 +184,24 @@ const html = (id: string, { shut = false, mark = '', layout = 'turns' } = {}) =>
 /** Puts questions in a page, as an app does. */
 async function put(page: Page, questions: string, values: Record<string, Texts> = {}) {
   await open(page, 'examples/app/smallest.html')
-  await page.evaluate(({ questions, values }) => {
-    document.body.innerHTML = `<main><h1>Quiz</h1><form>${questions}<button>Send</button> <button type="reset">Start again</button></form></main>`
-    Object.assign(window, { sent: 0, said: [] as string[] })
-    document.addEventListener('submit', (event) => { event.preventDefault(); (window as unknown as { sent: number }).sent++ })
-    for (const [i, list] of values.entries()) document.querySelectorAll('ubc-question')[i]!.querySelectorAll<HTMLInputElement>('input, select').forEach((field, n) => { field.value = list[n] ?? '' })
-  }, { questions, values: Object.values(values) })
+  await page.evaluate(
+    ({ questions, values }) => {
+      document.body.innerHTML = `<main><h1>Quiz</h1><form>${questions}<button>Send</button> <button type="reset">Start again</button></form></main>`
+      Object.assign(window, { sent: 0, said: [] as string[] })
+      document.addEventListener('submit', (event) => {
+        event.preventDefault()
+        ;(window as unknown as { sent: number }).sent++
+      })
+      for (const [i, list] of values.entries())
+        document
+          .querySelectorAll('ubc-question')
+          [i]!.querySelectorAll<HTMLInputElement>('input, select')
+          .forEach((field, n) => {
+            field.value = list[n] ?? ''
+          })
+    },
+    { questions, values: Object.values(values) },
+  )
   await extrasReady(page)
   await settle(page)
 }
@@ -62,12 +209,24 @@ const ask = (page: Page, id: string, values?: Texts) => put(page, html(id), valu
 const face = (page: Page) => page.locator('ubc-question .ubc-face')
 /** Presses with the mouse, and waits so that the next press is never the second tap of a double tap. */
 const press = async (page: Page, name: string | RegExp) => {
-  await face(page).getByRole('button', { name, exact: typeof name === 'string' }).click()
+  await face(page)
+    .getByRole('button', { name, exact: typeof name === 'string' })
+    .click()
   await page.waitForTimeout(320)
 }
-const values = (page: Page) => page.locator('ubc-question').first().evaluate((el) => [...el.querySelectorAll<HTMLInputElement>('input[name], select[name]')].map((field) => field.value))
-const rows = async (page: Page) => (await face(page).locator('.ubc-row').allInnerTexts()).map((text) => text.replace(/\s+/g, ' '))
-const choices = async (page: Page) => (await face(page).getByRole('group').getByRole('button').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim())
+const values = (page: Page) =>
+  page
+    .locator('ubc-question')
+    .first()
+    .evaluate((el) =>
+      [...el.querySelectorAll<HTMLInputElement>('input[name], select[name]')].map((field) => field.value),
+    )
+const rows = async (page: Page) =>
+  (await face(page).locator('.ubc-row').allInnerTexts()).map((text) => text.replace(/\s+/g, ' '))
+const choices = async (page: Page) =>
+  (await face(page).getByRole('group').getByRole('button').allInnerTexts()).map((text) =>
+    text.replace(/\s+/g, ' ').trim(),
+  )
 const focused = (page: Page) => page.evaluate(() => document.activeElement!.textContent!.replace(/\s+/g, ' ').trim())
 const send = async (page: Page) => {
   await page.getByRole('button', { name: 'Send' }).click()
@@ -75,12 +234,15 @@ const send = async (page: Page) => {
   return page.evaluate(() => (window as unknown as { sent: number }).sent)
 }
 /** All that a screen reader hears from the live region. */
-const hear = (page: Page) => page.evaluate(() => {
-  const said: string[] = []
-  Object.assign(window, { said })
-  const region = document.querySelector('ubc-question')!.shadowRoot!.querySelector('[role="status"]')!
-  new MutationObserver(() => { if (region.textContent) said.push(region.textContent) }).observe(region, { childList: true })
-})
+const hear = (page: Page) =>
+  page.evaluate(() => {
+    const said: string[] = []
+    Object.assign(window, { said })
+    const region = document.querySelector('ubc-question')!.shadowRoot!.querySelector('[role="status"]')!
+    new MutationObserver(() => {
+      if (region.textContent) said.push(region.textContent)
+    }).observe(region, { childList: true })
+  })
 const said = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said)
 
 test('order: each press gives the next place, and the last line places itself', async ({ page }) => {
@@ -93,7 +255,12 @@ test('order: each press gives the next place, and the last line places itself', 
   expect(await choices(page)).toEqual(['Runoff', 'Precipitation'])
   await press(page, 'Precipitation')
   expect(await values(page)).toEqual(['2', '4', '1', '3'])
-  expect(await rows(page)).toEqual(['1 Evaporation Change', '2 Condensation Change', '3 Precipitation Change', '4 Runoff Change'])
+  expect(await rows(page)).toEqual([
+    '1 Evaporation Change',
+    '2 Condensation Change',
+    '3 Precipitation Change',
+    '4 Runoff Change',
+  ])
   await expect(face(page).getByRole('group')).toHaveCount(0)
   expect(await send(page)).toBe(1)
 })
@@ -107,7 +274,12 @@ test('order: Change on place 2 asks again from place 2, and the rest keep their 
   await expect(face(page).getByRole('button', { name: 'Condensation' })).toHaveAttribute('aria-pressed', 'true')
   expect(await values(page), 'nothing changes before the press').toEqual(all.water)
   await press(page, /Runoff/)
-  expect(await rows(page)).toEqual(['1 Evaporation Change', '2 Runoff Change', '3 Condensation Change', '4 Precipitation Change'])
+  expect(await rows(page)).toEqual([
+    '1 Evaporation Change',
+    '2 Runoff Change',
+    '3 Condensation Change',
+    '4 Precipitation Change',
+  ])
   expect(await values(page)).toEqual(['3', '2', '1', '4'])
   expect(await focused(page)).toBe('2 Runoff Change')
   // Escape leaves the answer as it is.
@@ -127,14 +299,22 @@ test('match: a used partner says for which line, and a press moves it', async ({
   await ask(page, 'cell')
   await press(page, 'Builds proteins')
   await press(page, 'Stores the DNA')
-  expect(await choices(page)).toEqual(['Stores the DNA Used for Nucleus', 'Releases energy from sugar', 'Breaks down waste', 'Builds proteins Used for Ribosome', 'Captures light'])
+  expect(await choices(page)).toEqual([
+    'Stores the DNA Used for Nucleus',
+    'Releases energy from sugar',
+    'Breaks down waste',
+    'Builds proteins Used for Ribosome',
+    'Captures light',
+  ])
   await hear(page)
   await press(page, /Stores the DNA Used/)
   expect(await values(page)).toEqual(['4', '', '1', ''])
   await expect.poll(() => said(page)).toEqual(['Chloroplast: Stores the DNA. Nucleus has no answer now.'])
   await expect(face(page).getByRole('group')).toHaveAccessibleName('Mitochondrion 4 of 4')
   await press(page, /energy/)
-  await expect(face(page).getByRole('group'), 'the line that lost its answer is asked again').toHaveAccessibleName('Nucleus 2 of 4')
+  await expect(face(page).getByRole('group'), 'the line that lost its answer is asked again').toHaveAccessibleName(
+    'Nucleus 2 of 4',
+  )
 
   await ask(page, 'ethics')
   await press(page, 'Kantian ethics')
@@ -148,7 +328,9 @@ test('match: a used partner says for which line, and a press moves it', async ({
 
 test('a change of one part never loses the rest', async ({ page }) => {
   for (const [id, row, choice, after] of [
-    ['cell', /Nucleus/, 'Breaks down waste', ['4', '3', '5', '2']], ['price', /^less/, 'more', ['3', '3']], ['pvalue', /^true/, 'false', ['2', '1', '2']],
+    ['cell', /Nucleus/, 'Breaks down waste', ['4', '3', '5', '2']],
+    ['price', /^less/, 'more', ['3', '3']],
+    ['pvalue', /^true/, 'false', ['2', '1', '2']],
   ] as const) {
     await ask(page, id, all[id])
     await expect(face(page).getByRole('group')).toHaveCount(0)
@@ -177,11 +359,15 @@ test('blank: the sentence stays in sight, and the open blank is marked', async (
     await expect(face(page).locator('[aria-current="true"]')).toHaveText(`${i + 1}`)
     await expect(face(page).locator('[aria-current="true"]')).toHaveAccessibleName(`Blank ${i + 1} of 3, empty`)
     await expect(face(page).getByRole('group')).toHaveAccessibleName(`Blank ${i + 1} of 3`)
-    if (i) for (const part of ['[aria-current]', '.ubc-picks > :last-child']) await expect(face(page).locator(part)).toBeInViewport({ ratio: 1 })
+    if (i)
+      for (const part of ['[aria-current]', '.ubc-picks > :last-child'])
+        await expect(face(page).locator(part)).toBeInViewport({ ratio: 1 })
     await face(page).getByRole('button', { name: choice, exact: true }).click()
     await page.waitForTimeout(320)
   }
-  await expect(face(page).locator('p').first()).toHaveText(/level we reject, Blank 1 of 3, change the null.*hypothesis is true, Blank 2 of 3, change\. It is not, Blank 3 of 3, change the probability/s)
+  await expect(face(page).locator('p').first()).toHaveText(
+    /level we reject, Blank 1 of 3, change the null.*hypothesis is true, Blank 2 of 3, change\. It is not, Blank 3 of 3, change the probability/s,
+  )
   await expect(face(page)).toContainText('Press a word to change it.')
 
   await ask(page, 'french')
@@ -198,23 +384,38 @@ test('blank: the sentence stays in sight, and the open blank is marked', async (
   await field.pressSequentially('ai acheté')
   await page.keyboard.press('Enter')
   expect(await values(page)).toEqual(['sommes allés', 'ai acheté'])
-  expect(await page.evaluate(() => (window as unknown as { sent: number }).sent), 'Enter ends the turn and sends nothing').toBe(0)
+  expect(
+    await page.evaluate(() => (window as unknown as { sent: number }).sent),
+    'Enter ends the turn and sends nothing',
+  ).toBe(0)
   await expect(face(page).locator('[lang="en"]').first()).toBeVisible()
   await expect(face(page).locator('p[lang="fr"]')).toHaveCount(1)
 })
 
 test('a blank has one width for every answer, and keeps its full stop', async ({ page }) => {
   await ask(page, 'price')
-  const width = (i: number) => face(page).locator('.ubc-blank').nth(i).evaluate((el) => el.getBoundingClientRect().width)
+  const width = (i: number) =>
+    face(page)
+      .locator('.ubc-blank')
+      .nth(i)
+      .evaluate((el) => el.getBoundingClientRect().width)
   expect(await width(0)).toBe(await width(1))
   // A full stop never begins a line, also when the blank just fits.
   for (let size = 700; size < 900; size += 10) {
     await page.setViewportSize({ width: size, height: 800 })
-    expect(await face(page).locator('.ubc-glue').evaluate((el) => {
-      const stop = document.createRange()
-      stop.selectNode(el.lastChild!)
-      return el.textContent!.endsWith('.') && stop.getBoundingClientRect().left > el.firstElementChild!.getBoundingClientRect().right - 1
-    }), `${size} px`).toBe(true)
+    expect(
+      await face(page)
+        .locator('.ubc-glue')
+        .evaluate((el) => {
+          const stop = document.createRange()
+          stop.selectNode(el.lastChild!)
+          return (
+            el.textContent!.endsWith('.') &&
+            stop.getBoundingClientRect().left > el.firstElementChild!.getBoundingClientRect().right - 1
+          )
+        }),
+      `${size} px`,
+    ).toBe(true)
   }
 })
 
@@ -248,14 +449,27 @@ test('a keyboard alone answers each kind, and the focus is always in sight', asy
   await page.setViewportSize({ width: 390, height: 500 })
   const isSeen = async () => {
     const found = await page.evaluate(() => {
-      const el = document.activeElement!, { top, bottom } = el.getBoundingClientRect(), style = getComputedStyle(el)
-      return { name: el.outerHTML.slice(0, 80), inside: !!el.closest('ubc-question'), top, bottom, ring: style.outlineStyle !== 'none' }
+      const el = document.activeElement!,
+        { top, bottom } = el.getBoundingClientRect(),
+        style = getComputedStyle(el)
+      return {
+        name: el.outerHTML.slice(0, 80),
+        inside: !!el.closest('ubc-question'),
+        top,
+        bottom,
+        ring: style.outlineStyle !== 'none',
+      }
     })
     expect(found, JSON.stringify(found)).toMatchObject({ inside: true, ring: true })
     expect(found.top, found.name).toBeGreaterThan(-1)
     expect(found.bottom, found.name).toBeLessThan(501)
   }
-  const type = async (...keys: string[]) => { for (const key of keys) { await page.keyboard.press(key); await isSeen() } }
+  const type = async (...keys: string[]) => {
+    for (const key of keys) {
+      await page.keyboard.press(key)
+      await isSeen()
+    }
+  }
   for (const [id, keys] of Object.entries({
     water: ['ArrowDown', 'ArrowDown', 'Enter', 'Space', 'End', 'Enter'],
     cell: ['ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter', 'Home', 'Space', 'ArrowUp', 'Enter', tab, 'Enter'],
@@ -293,11 +507,17 @@ test('a screen reader hears "Condensation, now 2 of 4", once', async ({ page }) 
   await page.waitForTimeout(500)
   expect(await said(page)).toEqual(['Condensation, now 2 of 4.'])
   await press(page, 'Precipitation')
-  await expect.poll(() => said(page)).toEqual(['Condensation, now 2 of 4.', 'Precipitation, now 3 of 4. Runoff is last.'])
+  await expect
+    .poll(() => said(page))
+    .toEqual(['Condensation, now 2 of 4.', 'Precipitation, now 3 of 4. Runoff is last.'])
 })
 
 test('a double tap gives one answer', async ({ page }) => {
-  for (const [id, name, after] of [['water', 'Condensation', ['1', '', '', '']], ['cell', 'Stores the DNA', ['1', '', '', '']], ['price', 'the same amount of', ['1', '']]] as const) {
+  for (const [id, name, after] of [
+    ['water', 'Condensation', ['1', '', '', '']],
+    ['cell', 'Stores the DNA', ['1', '', '', '']],
+    ['price', 'the same amount of', ['1', '']],
+  ] as const) {
     await ask(page, id)
     await face(page).getByRole('button', { name }).dblclick()
     await page.waitForTimeout(350)
@@ -313,11 +533,29 @@ test('only the second tap of a double tap is stopped, and each other press count
     return [x + 20, y + 20] as const
   }
   // The button of the form is below the finger after the last answer.
-  for (const [away, count] of [[0, 0], [15, 0], [40, 1]] as const) {
+  for (const [away, count] of [
+    [0, 0],
+    [15, 0],
+    [40, 1],
+  ] as const) {
     const [x, y] = await last()
-    await page.evaluate(([x, y]) => document.addEventListener('click', () => {
-      Object.assign(document.querySelector<HTMLElement>('form > button')!.style, { position: 'fixed', left: `${x - 5}px`, top: `${y - 5}px`, width: '200px', height: '48px' })
-    }, { once: true }), [x, y] as const)
+    await page.evaluate(
+      ([x, y]) =>
+        document.addEventListener(
+          'click',
+          () => {
+            Object.assign(document.querySelector<HTMLElement>('form > button')!.style, {
+              position: 'fixed',
+              left: `${x - 5}px`,
+              top: `${y - 5}px`,
+              width: '200px',
+              height: '48px',
+            })
+          },
+          { once: true },
+        ),
+      [x, y] as const,
+    )
     await page.mouse.click(x, y)
     await page.mouse.click(x + away, y)
     expect(await sent(), `${away} px away`).toBe(count)
@@ -335,7 +573,14 @@ test('only the second tap of a double tap is stopped, and each other press count
   // Enter on a button clicks in the middle of it, and that can be at the same point.
   const [x, y] = await last()
   await page.mouse.click(x, y)
-  await page.locator('form > button').first().evaluate((el, [clientX, clientY]) => el.dispatchEvent(new MouseEvent('click', { detail: 0, clientX, clientY, bubbles: true, cancelable: true })), [x, y] as const)
+  await page
+    .locator('form > button')
+    .first()
+    .evaluate(
+      (el, [clientX, clientY]) =>
+        el.dispatchEvent(new MouseEvent('click', { detail: 0, clientX, clientY, bubbles: true, cancelable: true })),
+      [x, y] as const,
+    )
   expect(await sent()).toBe(1)
   // A quick person answers the next line at another place.
   await ask(page, 'cell')
@@ -347,13 +592,20 @@ test('only the second tap of a double tap is stopped, and each other press count
 test('a click that an app or a voice makes, and Send after an error, work at once', async ({ page }) => {
   await ask(page, 'price', ['2', ''])
   expect(await send(page)).toBe(0)
-  await face(page).getByRole('button', { name: 'rises' }).evaluate((el: HTMLElement) => el.click())
+  await face(page)
+    .getByRole('button', { name: 'rises' })
+    .evaluate((el: HTMLElement) => el.click())
   expect(await values(page)).toEqual(['2', '3'])
   expect(await send(page)).toBe(1)
 })
 
 test('an error shows what is missing, and the focus goes to its choices', async ({ page }) => {
-  for (const [id, some, name] of [['water', ['2', '', '1', ''], 'Runoff'], ['cell', ['4', '', '5', ''], /Stores the DNA/], ['price', ['2', ''], 'falls'], ['map', ['3.2', ''], 'cm']] as const) {
+  for (const [id, some, name] of [
+    ['water', ['2', '', '1', ''], 'Runoff'],
+    ['cell', ['4', '', '5', ''], /Stores the DNA/],
+    ['price', ['2', ''], 'falls'],
+    ['map', ['3.2', ''], 'cm'],
+  ] as const) {
     await ask(page, id, some)
     expect(await send(page), id).toBe(0)
     const control = face(page).getByRole('group').getByRole('button', { name }).first()
@@ -378,10 +630,15 @@ test('an error shows what is missing, and the focus goes to its choices', async 
 test('each button has a name, also for a formula and a picture', async ({ page }) => {
   await ask(page, 'growth')
   await expect(face(page).getByRole('button')).toHaveCount(5)
-  for (const name of ['n squared', 'log n', '2 to the n', 'n', 'n log n']) await expect(face(page).getByRole('button', { name, exact: true })).toHaveCount(1)
+  for (const name of ['n squared', 'log n', '2 to the n', 'n', 'n log n'])
+    await expect(face(page).getByRole('button', { name, exact: true })).toHaveCount(1)
   await ask(page, 'graphs', ['3', '', '', ''])
-  await expect(face(page).getByRole('button', { name: 'Graph A Two separate curves y = 1 over x Change', exact: true })).toHaveCount(1)
-  await expect(face(page).getByRole('group')).toHaveAccessibleName('Graph B A curve that rises faster and faster 2 of 4')
+  await expect(
+    face(page).getByRole('button', { name: 'Graph A Two separate curves y = 1 over x Change', exact: true }),
+  ).toHaveCount(1)
+  await expect(face(page).getByRole('group')).toHaveAccessibleName(
+    'Graph B A curve that rises faster and faster 2 of 4',
+  )
 })
 
 test('Start again, Back and a script show what the fields hold', async ({ page }) => {
@@ -392,7 +649,9 @@ test('Start again, Back and a script show what the fields hold', async ({ page }
   expect(await values(page)).toEqual(['', '', '', ''])
   await expect(face(page).getByRole('group')).toHaveAccessibleName('Which comes first? 1 of 4')
   await page.evaluate((list) => {
-    document.querySelectorAll('select').forEach((field, i) => { field.value = list[i]! })
+    document.querySelectorAll('select').forEach((field, i) => {
+      field.value = list[i]!
+    })
     dispatchEvent(new PageTransitionEvent('pageshow'))
   }, all.water!)
   await settle(page)
@@ -400,21 +659,32 @@ test('Start again, Back and a script show what the fields hold', async ({ page }
   // A script answers the part that a person is at. The focus stays in the question.
   await ask(page, 'cell')
   await face(page).getByRole('button', { name: 'Captures light' }).focus()
-  await page.locator('select').first().evaluate((field: HTMLSelectElement) => { field.value = '4'; field.dispatchEvent(new Event('change', { bubbles: true })) })
+  await page
+    .locator('select')
+    .first()
+    .evaluate((field: HTMLSelectElement) => {
+      field.value = '4'
+      field.dispatchEvent(new Event('change', { bubbles: true }))
+    })
   await expect(face(page).getByRole('button', { name: 'Captures light' })).toBeFocused()
   await expect(face(page).getByRole('group')).toHaveAccessibleName('Nucleus 2 of 4')
 })
 
 const marks = '<p data-mark="partly">Partly right.</p>'
 test('every state is as in the drawing', async ({ page }) => {
-  const styleOf = (selector: string, name: string) => page.locator(selector).first().evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), name)
-  const token = (name: string) => page.evaluate((name) => {
-    const part = document.body.appendChild(document.createElement('i'))
-    part.style.setProperty('color', `var(${name})`)
-    const { color } = getComputedStyle(part)
-    part.remove()
-    return color
-  }, name)
+  const styleOf = (selector: string, name: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), name)
+  const token = (name: string) =>
+    page.evaluate((name) => {
+      const part = document.body.appendChild(document.createElement('i'))
+      part.style.setProperty('color', `var(${name})`)
+      const { color } = getComputedStyle(part)
+      part.remove()
+      return color
+    }, name)
   // Untouched, half and an error.
   await ask(page, 'cell')
   await expect(face(page).locator('.ubc-later')).toHaveCount(3)
@@ -438,24 +708,40 @@ test('every state is as in the drawing', async ({ page }) => {
   expect(await styleOf('.ubc-rows > li', 'background-color')).toBe('rgba(0, 0, 0, 0)')
   for (const mark of ['right', 'partly', 'wrong']) {
     await closed('water', `<p data-mark="${mark}">Words.</p>`, all.water!)
-    expect(await styleOf('p[data-mark]', 'color')).toBe(await token({ right: '--ubc-color-good', partly: '--ubc-color-warn', wrong: '--ubc-color-bad' }[mark]!))
+    expect(await styleOf('p[data-mark]', 'color')).toBe(
+      await token({ right: '--ubc-color-good', partly: '--ubc-color-warn', wrong: '--ubc-color-bad' }[mark]!),
+    )
     expect((await face(page).getByRole('listitem').first().innerText()).replace(/\s+/g, ' ')).toBe('1 Evaporation')
   }
 })
 
-const wide = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }'
+const wide =
+  '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }'
 /** Adds a sheet, and keeps the one of the look. */
-const add = (page: Page, css: string) => page.evaluate((css) => {
-  const sheet = new CSSStyleSheet()
-  sheet.replaceSync(css)
-  document.adoptedStyleSheets.push(sheet)
-}, css)
+const add = (page: Page, css: string) =>
+  page.evaluate((css) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    document.adoptedStyleSheets.push(sheet)
+  }, css)
 /** Two answers that are there already, so each page has a list, a turn and a filled blank. */
-const half = Object.fromEntries(Object.entries(all).map(([id, list]) => [id, quiz[id]!.kind === 'order' ? list.map((value) => +value < 3 ? value : '') : list.slice(0, Math.ceil(list.length / 2))]))
-const every = Object.keys(quiz).map((id) => html(id)).join('')
+const half = Object.fromEntries(
+  Object.entries(all).map(([id, list]) => [
+    id,
+    quiz[id]!.kind === 'order'
+      ? list.map((value) => (+value < 3 ? value : ''))
+      : list.slice(0, Math.ceil(list.length / 2)),
+  ]),
+)
+const every = Object.keys(quiz)
+  .map((id) => html(id))
+  .join('')
 
 /** The words that are only for a screen reader. */
-const unseen = (page: Page) => page.locator('.ubc-hear, .ubc-hear *').evaluateAll((all) => all.flatMap((el) => [...el.childNodes].map((node) => node.textContent!.trim())))
+const unseen = (page: Page) =>
+  page
+    .locator('.ubc-hear, .ubc-hear *')
+    .evaluateAll((all) => all.flatMap((el) => [...el.childNodes].map((node) => node.textContent!.trim())))
 
 test('320 px, 200% text, wide spacing, forced colours, dark: nothing is cut, 44 px', async ({ page }) => {
   test.slow()
@@ -463,8 +749,20 @@ test('320 px, 200% text, wide spacing, forced colours, dark: nothing is cut, 44 
     const width = page.viewportSize()!.width
     expect(await sideways(page), what).toBe(0)
     const hidden = await unseen(page)
-    expect((await words(page)).filter(({ text, left, right }) => !hidden.includes(text) && (left < 0 || right > width)).map(({ text }) => text), what).toEqual([])
-    expect(await page.locator('.ubc-face :is(button, li, p, input)').evaluateAll((list) => list.filter((el) => el.scrollWidth > el.clientWidth + 3).map((el) => el.outerHTML.slice(0, 200))), what).toEqual([])
+    expect(
+      (await words(page))
+        .filter(({ text, left, right }) => !hidden.includes(text) && (left < 0 || right > width))
+        .map(({ text }) => text),
+      what,
+    ).toEqual([])
+    expect(
+      await page
+        .locator('.ubc-face :is(button, li, p, input)')
+        .evaluateAll((list) =>
+          list.filter((el) => el.scrollWidth > el.clientWidth + 3).map((el) => el.outerHTML.slice(0, 200)),
+        ),
+      what,
+    ).toEqual([])
     expect(await tooSmall(page), what).toEqual([])
   }
   for (const start of [{}, half]) {
@@ -486,32 +784,54 @@ test('320 px, 200% text, wide spacing, forced colours, dark: nothing is cut, 44 
       await page.setViewportSize({ width, height: 800 })
       expect(await axe(page), `${colorScheme}, ${width}`).toEqual([])
     }
-    const [edge, back] = await page.locator('.ubc-pick').first().evaluate((el) => [getComputedStyle(el).borderTopColor, getComputedStyle(document.body).backgroundColor])
-    expect(contrast(edge!, back === 'rgba(0, 0, 0, 0)' ? 'rgb(255, 255, 255)' : back!), 'the edge of a choice').toBeGreaterThanOrEqual(3)
+    const [edge, back] = await page
+      .locator('.ubc-pick')
+      .first()
+      .evaluate((el) => [getComputedStyle(el).borderTopColor, getComputedStyle(document.body).backgroundColor])
+    expect(
+      contrast(edge!, back === 'rgba(0, 0, 0, 0)' ? 'rgb(255, 255, 255)' : back!),
+      'the edge of a choice',
+    ).toBeGreaterThanOrEqual(3)
   }
   // The chosen one and the open blank have another shape too, not only another colour.
   await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light' })
   await ask(page, 'cell', all.cell)
   await press(page, /Ribosome/)
-  const edges = await page.locator('.ubc-pick').evaluateAll((list) => list.map((el) => getComputedStyle(el).borderTopWidth))
+  const edges = await page
+    .locator('.ubc-pick')
+    .evaluateAll((list) => list.map((el) => getComputedStyle(el).borderTopWidth))
   expect(edges.filter((width) => width === '4px')).toHaveLength(1)
 })
 
 test('right to left, hostile and very long words', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  const heard = listen(page), bad = '&lt;img src=x onerror=alert(1)&gt;', long = 'x'.repeat(2000), arabic = 'ما هو الجواب؟'
+  const heard = listen(page),
+    bad = '&lt;img src=x onerror=alert(1)&gt;',
+    long = 'x'.repeat(2000),
+    arabic = 'ما هو الجواب؟'
   for (const body of [order('w', [bad, long, arabic]), match('c', [bad, long, arabic], [arabic, bad, long])]) {
     const kind = body.startsWith('<ol') ? 'order' : 'match'
-    await put(page, `<ubc-question kind="${kind}"><fieldset dir="rtl" lang="ar"><legend><h2>س</h2></legend>${body}</fieldset></ubc-question>`)
+    await put(
+      page,
+      `<ubc-question kind="${kind}"><fieldset dir="rtl" lang="ar"><legend><h2>س</h2></legend>${body}</fieldset></ubc-question>`,
+    )
     for (let i = 0; i < 2; i++) {
-      await face(page).locator('.ubc-pick').nth(1 - i).click()
+      await face(page)
+        .locator('.ubc-pick')
+        .nth(1 - i)
+        .click()
       await page.waitForTimeout(320)
     }
     await expect(page.locator('img')).toHaveCount(0)
     await expect(face(page)).toContainText(arabic)
     expect(await sideways(page), kind).toBe(0)
     // Our words say that they are English.
-    expect(await face(page).locator('.ubc-verb').first().evaluate((el) => el.closest('[lang]')!.getAttribute('lang'))).toBe('en')
+    expect(
+      await face(page)
+        .locator('.ubc-verb')
+        .first()
+        .evaluate((el) => el.closest('[lang]')!.getAttribute('lang')),
+    ).toBe('en')
   }
   expect(heard).toEqual([])
 })
@@ -533,21 +853,43 @@ test('on a stage all 14 questions fit in 1280 x 720 or scroll inside', async ({ 
   const scrolling: string[] = []
   for (const [id, { kind, ask, body, shared }] of Object.entries(quiz)) {
     await open(page, 'examples/question/projector.html')
-    await page.evaluate(({ html, list }) => {
-      document.body.innerHTML = html
-      document.querySelectorAll<HTMLInputElement>('ubc-question :is(input, select)').forEach((field, i) => { field.value = list[i] ?? '' })
-    }, { html: `<ubc-stage><h1 slot="title" id="ask">${ask}</h1><ubc-question kind="${kind}"${shared ? ' shared' : ''}><fieldset aria-labelledby="ask">${body}</fieldset></ubc-question></ubc-stage>`, list: half[id]! })
+    await page.evaluate(
+      ({ html, list }) => {
+        document.body.innerHTML = html
+        document.querySelectorAll<HTMLInputElement>('ubc-question :is(input, select)').forEach((field, i) => {
+          field.value = list[i] ?? ''
+        })
+      },
+      {
+        html: `<ubc-stage><h1 slot="title" id="ask">${ask}</h1><ubc-question kind="${kind}"${shared ? ' shared' : ''}><fieldset aria-labelledby="ask">${body}</fieldset></ubc-question></ubc-stage>`,
+        list: half[id]!,
+      },
+    )
     await extrasReady(page)
     await settle(page)
     await page.waitForTimeout(200)
-    expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]), id).toEqual([0, 0])
+    expect(
+      await page.evaluate(() => [
+        document.documentElement.scrollWidth - innerWidth,
+        document.documentElement.scrollHeight - innerHeight,
+      ]),
+      id,
+    ).toEqual([0, 0])
     const all = await words(page)
     const raised = await page.locator('math *, sub').allTextContents() // the small signs of a formula
-    expect(all.filter(({ size, text }) => size < 23.9 && !raised.includes(text)).map(({ text }) => text), `${id}: under 24 px`).toEqual([])
+    expect(
+      all.filter(({ size, text }) => size < 23.9 && !raised.includes(text)).map(({ text }) => text),
+      `${id}: under 24 px`,
+    ).toEqual([])
     const hidden = await unseen(page)
-    expect(all.filter(({ text, left, right }) => !hidden.includes(text) && (left < 0 || right > 1280)).map(({ text }) => text), id).toEqual([])
+    expect(
+      all
+        .filter(({ text, left, right }) => !hidden.includes(text) && (left < 0 || right > 1280))
+        .map(({ text }) => text),
+      id,
+    ).toEqual([])
     const last = face(page).locator('button, input').last()
-    if (await last.count() && !await last.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight)) {
+    if ((await last.count()) && !(await last.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight))) {
       scrolling.push(id)
       await last.focus()
       await expect(last, id).toBeInViewport({ ratio: 0.9 })
@@ -561,19 +903,34 @@ test('the page above does not move when the script comes', async ({ page }) => {
     for (const width of [390, 1280]) {
       await page.unrouteAll()
       let release = () => {}
-      const wait = new Promise<void>((done) => { release = done })
+      const wait = new Promise<void>((done) => {
+        release = done
+      })
       await page.setViewportSize({ width, height: 900 })
       await page.route('http://ubc.test/**', async (route) => {
         const file = new URL(route.request().url()).pathname.slice(1).replace(/^ui\//, 'dist/')
         if (file === 'dist/question.js') await wait
         const type = { html: 'text/html', js: 'text/javascript', css: 'text/css' }[file.split('.').at(-1)!]!
-        await route.fulfill({ body: readFileSync(new URL(`../${file}`, import.meta.url)), headers: { 'content-type': `${type}; charset=utf-8`, 'content-security-policy': policy } })
+        await route.fulfill({
+          body: readFileSync(new URL(`../${file}`, import.meta.url)),
+          headers: { 'content-type': `${type}; charset=utf-8`, 'content-security-policy': policy },
+        })
       })
       await page.goto(`http://ubc.test/examples/question/${name}.html`, { waitUntil: 'domcontentloaded' })
       await expect(page.locator('ubc-app')).toHaveJSProperty('localName', 'ubc-app')
       await page.evaluate(() => customElements.whenDefined('ubc-app'))
       await settle(page)
-      const measure = () => page.evaluate(() => [...document.querySelectorAll('h1, ubc-question, ubc-question legend, form > button')].map((el) => [el.localName, Math.round(el.getBoundingClientRect().top), Math.round(el.getBoundingClientRect().height)] as const))
+      const measure = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('h1, ubc-question, ubc-question legend, form > button')].map(
+            (el) =>
+              [
+                el.localName,
+                Math.round(el.getBoundingClientRect().top),
+                Math.round(el.getBoundingClientRect().height),
+              ] as const,
+          ),
+        )
       const before = await measure()
       release()
       await extrasReady(page)
@@ -581,19 +938,30 @@ test('the page above does not move when the script comes', async ({ page }) => {
       await expect(page.locator('.ubc-face').first()).toBeAttached()
       const after = await measure()
       const first = before.findIndex(([tag]) => tag === 'legend')
-      expect(after.slice(0, first + 1).map(([, top]) => top), `${name}, ${width}`).toEqual(before.slice(0, first + 1).map(([, top]) => top))
-      const change = before.flatMap(([tag, , height], i) => tag === 'ubc-question' ? [after[i]![2] - height] : [])
-      console.log(`${name} at ${width} px: each question grows by ${change.join(', ')} px, and the button moves ${after.at(-1)![1] - before.at(-1)![1]} px`)
+      expect(
+        after.slice(0, first + 1).map(([, top]) => top),
+        `${name}, ${width}`,
+      ).toEqual(before.slice(0, first + 1).map(([, top]) => top))
+      const change = before.flatMap(([tag, , height], i) => (tag === 'ubc-question' ? [after[i]![2] - height] : []))
+      console.log(
+        `${name} at ${width} px: each question grows by ${change.join(', ')} px, and the button moves ${after.at(-1)![1] - before.at(-1)![1]} px`,
+      )
     }
 })
 
 /** New HTML from the app, with the values that the person had. */
 const renew = async (page: Page) => {
   await page.evaluate(() => {
-    const fieldset = document.querySelector('fieldset')!, kept = [...fieldset.querySelectorAll<HTMLInputElement>('input[name], select[name]')].map((field) => [field.name, field.value] as const)
+    const fieldset = document.querySelector('fieldset')!,
+      kept = [...fieldset.querySelectorAll<HTMLInputElement>('input[name], select[name]')].map(
+        (field) => [field.name, field.value] as const,
+      )
     const copy = fieldset.cloneNode(true) as HTMLElement
     for (const part of copy.querySelectorAll('.ubc-face, .ubc-error')) part.remove()
-    for (const part of copy.querySelectorAll<HTMLElement>('.ubc-hid')) { part.hidden = false; part.classList.remove('ubc-hid') }
+    for (const part of copy.querySelectorAll<HTMLElement>('.ubc-hid')) {
+      part.hidden = false
+      part.classList.remove('ubc-hid')
+    }
     const html = copy.innerHTML
     fieldset.innerHTML = html
     for (const [name, value] of kept) fieldset.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value = value
@@ -625,7 +993,11 @@ test('new HTML while a person types keeps the turn, the focus and the cursor', a
 })
 
 test('new HTML while Change is open keeps that turn open', async ({ page }) => {
-  for (const [id, row, name] of [['water', /Condensation/, 'Which comes second? 2 of 4'], ['cell', /Chloroplast/, 'Chloroplast 3 of 4'], ['price', /^less/, 'Blank 1 of 2']] as const) {
+  for (const [id, row, name] of [
+    ['water', /Condensation/, 'Which comes second? 2 of 4'],
+    ['cell', /Chloroplast/, 'Chloroplast 3 of 4'],
+    ['price', /^less/, 'Blank 1 of 2'],
+  ] as const) {
     await ask(page, id, all[id])
     await press(page, row)
     await page.keyboard.press('ArrowDown')
@@ -665,7 +1037,12 @@ test('an order with a gap or a double place shows what is sent, and fills the fi
   await expect.poll(() => said(page)).toEqual(['Condensation, now 2 of 4. Precipitation, now 3.'])
   // Two lines have place 3. Nothing changes until a person says so.
   await ask(page, 'water', ['2', '3', '1', '3'])
-  expect(await rows(page)).toEqual(['1 Evaporation Change', '2 Condensation Change', '3 Runoff Change', '3 Precipitation Change'])
+  expect(await rows(page)).toEqual([
+    '1 Evaporation Change',
+    '2 Condensation Change',
+    '3 Runoff Change',
+    '3 Precipitation Change',
+  ])
   await hear(page)
   expect(await send(page)).toBe(0)
   await expect(page.locator('.ubc-error')).toHaveText('Two lines have place 3.')
@@ -680,11 +1057,20 @@ test('an order with a gap or a double place shows what is sent, and fills the fi
   await hear(page)
   await press(page, /vote/)
   expect(await values(page)).toEqual(['1', '', '5', '3', ''])
-  await expect.poll(() => said(page)).toEqual([expect.stringMatching(/now 3 of 5\. The Chinese Immigration Act.* has no place now\.$/)])
+  await expect
+    .poll(() => said(page))
+    .toEqual([expect.stringMatching(/now 3 of 5\. The Chinese Immigration Act.* has no place now\.$/)])
 })
 
 test('an order of 12 lines asks in English', async ({ page }) => {
-  await put(page, `<ubc-question kind="order"><fieldset><legend><h2>Order</h2></legend>${order('z', Array.from({ length: 12 }, (_, i) => `Line ${String.fromCharCode(65 + i)}`))}</fieldset></ubc-question>`, { z: Array.from({ length: 12 }, (_, i) => `${i + 1}`) })
+  await put(
+    page,
+    `<ubc-question kind="order"><fieldset><legend><h2>Order</h2></legend>${order(
+      'z',
+      Array.from({ length: 12 }, (_, i) => `Line ${String.fromCharCode(65 + i)}`),
+    )}</fieldset></ubc-question>`,
+    { z: Array.from({ length: 12 }, (_, i) => `${i + 1}`) },
+  )
   await press(page, /Line K/)
   await expect(face(page).getByRole('group')).toHaveAccessibleName('Which comes in place 11? 11 of 12')
 })
@@ -702,8 +1088,13 @@ test('Escape after an edit in a blank brings the old words back', async ({ page 
 })
 
 test('an answer that is not required can go away again', async ({ page }) => {
-  const free = (id: string) => put(page, html(id).replace(' required>', '>').replace(' required shared', ' shared'), { [id]: all[id]! })
-  for (const [id, row, after] of [['cell', /Nucleus/, ['4', '', '5', '2']], ['price', /^less/, ['', '3']], ['water', /Runoff/, ['', '', '', '']]] as const) {
+  const free = (id: string) =>
+    put(page, html(id).replace(' required>', '>').replace(' required shared', ' shared'), { [id]: all[id]! })
+  for (const [id, row, after] of [
+    ['cell', /Nucleus/, ['4', '', '5', '2']],
+    ['price', /^less/, ['', '3']],
+    ['water', /Runoff/, ['', '', '', '']],
+  ] as const) {
     await ask(page, id, all[id])
     await press(page, row)
     await expect(face(page).getByRole('button', { name: 'No answer' }), 'required').toHaveCount(0)
@@ -736,26 +1127,50 @@ test('a filled blank says which blank it is, and what a press does', async ({ pa
   await expect(face(page).getByRole('button').first()).toHaveAccessibleName(/^reject ?, Blank 1 of 3, ?change$/)
 })
 
-test('the choices read the named values of ubc-choice, and the count is as small as in the drawing', async ({ page }) => {
+test('the choices read the named values of ubc-choice, and the count is as small as in the drawing', async ({
+  page,
+}) => {
   await ask(page, 'cell', all.cell)
   await press(page, /Nucleus/)
-  expect(await face(page).locator('.ubc-ask small').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(16.5)
-  await add(page, 'ubc-question { --ubc-choice-padding: 40px; --ubc-choice-chosen-weight: 900; --ubc-choice-chosen-edge-width: 7px }')
-  const look = await face(page).locator('[aria-pressed="true"]').evaluate((el) => { const s = getComputedStyle(el); return [s.paddingRight, s.fontWeight, s.borderTopWidth, getComputedStyle(el, '::before').left] })
+  expect(
+    await face(page)
+      .locator('.ubc-ask small')
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+  ).toBeLessThan(16.5)
+  await add(
+    page,
+    'ubc-question { --ubc-choice-padding: 40px; --ubc-choice-chosen-weight: 900; --ubc-choice-chosen-edge-width: 7px }',
+  )
+  const look = await face(page)
+    .locator('[aria-pressed="true"]')
+    .evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.paddingRight, s.fontWeight, s.borderTopWidth, getComputedStyle(el, '::before').left]
+    })
   expect(look).toEqual(['40px', '900', '7px', '40px'])
 })
 
-test('the field and the unit with the focus are all in sight, wherever the question is', async ({ page, browserName }) => {
+test('the field and the unit with the focus are all in sight, wherever the question is', async ({
+  page,
+  browserName,
+}) => {
   test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab', missed: string[] = []
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab',
+    missed: string[] = []
   for (const height of [500, 664, 844])
     for (const above of [150, 300, 450, 600])
-      for (const keys of [['Enter', 'ArrowDown', 'ArrowDown', 'Space'], [tab, tab, tab, 'Space']]) {
+      for (const keys of [
+        ['Enter', 'ArrowDown', 'ArrowDown', 'Space'],
+        [tab, tab, tab, 'Space'],
+      ]) {
         await page.setViewportSize({ width: 390, height })
         await ask(page, 'map')
         await page.evaluate((above) => {
-          for (const [where, size] of [['prepend', above], ['append', 900]] as const) {
+          for (const [where, size] of [
+            ['prepend', above],
+            ['append', 900],
+          ] as const) {
             const space = document.createElement('div')
             space.style.height = `${size}px`
             document.querySelector('form')![where](space)
@@ -765,8 +1180,13 @@ test('the field and the unit with the focus are all in sight, wherever the quest
         for (const key of ['3', 'e', '8', ...keys]) {
           await page.keyboard.press(key)
           await settle(page)
-          const { isIn, top, bottom } = await page.evaluate(() => { const el = document.activeElement!, { top, bottom } = el.getBoundingClientRect(); return { isIn: !!el.closest('ubc-question'), top, bottom } })
-          if (!isIn || top < -1 || bottom > height + 1) missed.push(`${height} px, ${above} px above, ${key}: ${top} to ${bottom}`)
+          const { isIn, top, bottom } = await page.evaluate(() => {
+            const el = document.activeElement!,
+              { top, bottom } = el.getBoundingClientRect()
+            return { isIn: !!el.closest('ubc-question'), top, bottom }
+          })
+          if (!isIn || top < -1 || bottom > height + 1)
+            missed.push(`${height} px, ${above} px above, ${key}: ${top} to ${bottom}`)
         }
       }
   expect(missed).toEqual([])
@@ -775,12 +1195,20 @@ test('the field and the unit with the focus are all in sight, wherever the quest
 test('a script that changes the answer does not move the page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 500 })
   await ask(page, 'cell')
-  await page.evaluate(() => { document.querySelector('form')!.insertAdjacentHTML('beforeend', '<p>Words</p>'.repeat(60)) })
+  await page.evaluate(() => {
+    document.querySelector('form')!.insertAdjacentHTML('beforeend', '<p>Words</p>'.repeat(60))
+  })
   await face(page).getByRole('button', { name: 'Captures light' }).focus()
   await page.keyboard.press('ArrowUp')
   await page.evaluate(() => scrollTo(0, 1500))
   const before = await page.evaluate(() => scrollY)
-  await page.locator('select').first().evaluate((field: HTMLSelectElement) => { field.value = '4'; field.dispatchEvent(new Event('change', { bubbles: true })) })
+  await page
+    .locator('select')
+    .first()
+    .evaluate((field: HTMLSelectElement) => {
+      field.value = '4'
+      field.dispatchEvent(new Event('change', { bubbles: true }))
+    })
   await settle(page)
   await expect(face(page).getByRole('button', { name: /Used for/ })).toBeFocused()
   // The question above got shorter or longer, and the browser keeps the words in place. So the focus must stay out of sight.
@@ -788,30 +1216,54 @@ test('a script that changes the answer does not move the page', async ({ page })
   await expect(face(page).getByRole('button', { name: /Used for/ })).not.toBeInViewport()
 })
 
-test('Change in an order of 4 lines with gaps and doubles: the line takes the place, and only the one that had it loses it', async ({ page }) => {
+test('Change in an order of 4 lines with gaps and doubles: the line takes the place, and only the one that had it loses it', async ({
+  page,
+}) => {
   test.slow()
   await ask(page, 'water')
   const { runs, bad } = await page.evaluate(() => {
-    const fields = [...document.querySelectorAll<HTMLSelectElement>('ubc-question select')], bad: string[] = []
-    const write = (values: string[]) => { fields.forEach((field, i) => { field.value = values[i]! }); fields[0]!.dispatchEvent(new Event('change', { bubbles: true })) }
+    const fields = [...document.querySelectorAll<HTMLSelectElement>('ubc-question select')],
+      bad: string[] = []
+    const write = (values: string[]) => {
+      fields.forEach((field, i) => {
+        field.value = values[i]!
+      })
+      fields[0]!.dispatchEvent(new Event('change', { bubbles: true }))
+    }
     let runs = 0
-    for (let n = 1; n < 625; n += 6) { // each sixth of all orders: all of them take 90 s in WebKit, beside other tests
-      const start = [0, 1, 2, 3].map((i) => `${Math.floor(n / 5 ** i) % 5 || ''}`), sorted = start.filter(Boolean).sort()
+    for (let n = 1; n < 625; n += 6) {
+      // each sixth of all orders: all of them take 90 s in WebKit, beside other tests
+      const start = [0, 1, 2, 3].map((i) => `${Math.floor(n / 5 ** i) % 5 || ''}`),
+        sorted = start.filter(Boolean).sort()
       const isWhole = sorted.every((place, i) => place === `${i + 1}`)
-      for (let row = 0; row < sorted.length; row++) for (let choice = 0; choice < 4; choice++) {
-        write(['', '', '', ''])
-        write(start)
-        const button = document.querySelectorAll<HTMLElement>('.ubc-row')[row]!, place = button.querySelector('.ubc-number')!.textContent!
-        button.click()
-        const pick = document.querySelectorAll<HTMLElement>('.ubc-pick')[choice]
-        if (!pick) { document.querySelector<HTMLElement>('.ubc-pick[aria-pressed="true"]')!.click(); continue }
-        const at = fields.findIndex(({ name }) => name === pick.dataset.field)
-        pick.click()
-        runs++
-        const after = fields.map(({ value }) => value)
-        const wanted = start.map((value, i) => i === at ? place : value === place ? '' : value)
-        if (isWhole ? after[at] !== place || after.filter(Boolean).sort().some((value, i) => value !== `${i + 1}`) : `${after}` !== `${wanted}`) bad.push(`${start}: line ${at} to ${place} gives ${after}`)
-      }
+      for (let row = 0; row < sorted.length; row++)
+        for (let choice = 0; choice < 4; choice++) {
+          write(['', '', '', ''])
+          write(start)
+          const button = document.querySelectorAll<HTMLElement>('.ubc-row')[row]!,
+            place = button.querySelector('.ubc-number')!.textContent!
+          button.click()
+          const pick = document.querySelectorAll<HTMLElement>('.ubc-pick')[choice]
+          if (!pick) {
+            document.querySelector<HTMLElement>('.ubc-pick[aria-pressed="true"]')!.click()
+            continue
+          }
+          const at = fields.findIndex(({ name }) => name === pick.dataset.field)
+          pick.click()
+          runs++
+          const after = fields.map(({ value }) => value)
+          const wanted = start.map((value, i) => (i === at ? place : value === place ? '' : value))
+          if (
+            isWhole
+              ? after[at] !== place ||
+                after
+                  .filter(Boolean)
+                  .sort()
+                  .some((value, i) => value !== `${i + 1}`)
+              : `${after}` !== `${wanted}`
+          )
+            bad.push(`${start}: line ${at} to ${place} gives ${after}`)
+        }
     }
     return { runs, bad: bad.slice(0, 20) }
   })
@@ -821,12 +1273,17 @@ test('Change in an order of 4 lines with gaps and doubles: the line takes the pl
 
 /** The app writes the question again, with these values. */
 const rewrite = async (page: Page, body: string, list: Texts) => {
-  await page.evaluate(({ body, list }) => {
-    const box = document.createElement('div')
-    box.innerHTML = body
-    document.querySelector('ubc-question')!.innerHTML = box.querySelector('ubc-question')!.innerHTML
-    document.querySelectorAll<HTMLInputElement>('ubc-question :is(input[name], select[name])').forEach((field, i) => { field.value = list[i] ?? '' })
-  }, { body, list })
+  await page.evaluate(
+    ({ body, list }) => {
+      const box = document.createElement('div')
+      box.innerHTML = body
+      document.querySelector('ubc-question')!.innerHTML = box.querySelector('ubc-question')!.innerHTML
+      document.querySelectorAll<HTMLInputElement>('ubc-question :is(input[name], select[name])').forEach((field, i) => {
+        field.value = list[i] ?? ''
+      })
+    },
+    { body, list },
+  )
   await settle(page)
 }
 
@@ -861,7 +1318,8 @@ test('an app that saves a step behind does not move a person to another blank', 
 })
 
 test('Escape brings no answer back that is gone', async ({ page }) => {
-  const other = '<ubc-question><fieldset><legend><h2>Another question.</h2></legend><p>The capital is <input name="v1" aria-label="Blank 1 of 2"> and the river is <input name="v2" aria-label="Blank 2 of 2">.</p></fieldset></ubc-question>'
+  const other =
+    '<ubc-question><fieldset><legend><h2>Another question.</h2></legend><p>The capital is <input name="v1" aria-label="Blank 1 of 2"> and the river is <input name="v2" aria-label="Blank 2 of 2">.</p></fieldset></ubc-question>'
   const start = async () => {
     await ask(page, 'french', all.french)
     await press(page, /^sommes allés/)
@@ -878,7 +1336,9 @@ test('Escape brings no answer back that is gone', async ({ page }) => {
   expect(await values(page), 'after a reset').toEqual(['', ''])
   // The app stops the reset, so nothing ends.
   await start()
-  await page.evaluate(() => document.querySelector('form')!.addEventListener('reset', (event) => event.preventDefault(), { once: true }))
+  await page.evaluate(() =>
+    document.querySelector('form')!.addEventListener('reset', (event) => event.preventDefault(), { once: true }),
+  )
   await page.getByRole('button', { name: 'Start again' }).click()
   await settle(page)
   await rewrite(page, html('french'), ['', 'ai acheté'])
@@ -886,8 +1346,13 @@ test('Escape brings no answer back that is gone', async ({ page }) => {
   expect(await values(page), 'a reset that is stopped').toEqual(all.french)
 })
 
-test('a question that closed and opened, and another one with the same names, begin with no old Change', async ({ page }) => {
-  const shut = (on: boolean) => page.evaluate((on) => { document.querySelector('fieldset')!.disabled = on }, on)
+test('a question that closed and opened, and another one with the same names, begin with no old Change', async ({
+  page,
+}) => {
+  const shut = (on: boolean) =>
+    page.evaluate((on) => {
+      document.querySelector('fieldset')!.disabled = on
+    }, on)
   await ask(page, 'cell', all.cell)
   await press(page, /Chloroplast/)
   await shut(true)
@@ -899,11 +1364,17 @@ test('a question that closed and opened, and another one with the same names, be
   await ask(page, 'cell', all.cell)
   await press(page, /Chloroplast/)
   await page.getByRole('button', { name: 'Send' }).focus()
-  await rewrite(page, `<ubc-question><fieldset><legend><h2>Another.</h2></legend>${match('c', ['Kidney', 'Heart', 'Lung', 'Liver'], jobs)}</fieldset></ubc-question>`, all.cell!)
+  await rewrite(
+    page,
+    `<ubc-question><fieldset><legend><h2>Another.</h2></legend>${match('c', ['Kidney', 'Heart', 'Lung', 'Liver'], jobs)}</fieldset></ubc-question>`,
+    all.cell!,
+  )
   await expect(face(page).getByRole('group')).toHaveCount(0)
   // A reset with the values that are there already.
   await ask(page, 'cell')
-  await page.locator('select').evaluateAll((fields) => { for (const field of fields as HTMLSelectElement[]) field.options[1]!.defaultSelected = true })
+  await page.locator('select').evaluateAll((fields) => {
+    for (const field of fields as HTMLSelectElement[]) field.options[1]!.defaultSelected = true
+  })
   await page.getByRole('button', { name: 'Start again' }).click()
   await settle(page)
   await press(page, /Chloroplast/)
@@ -931,7 +1402,12 @@ test('fields of one name keep their own turn, focus and answer', async ({ page }
 
 test('a field that the page disabled keeps what it has', async ({ page }) => {
   const lock = async (i: number) => {
-    await page.locator('ubc-question :is(input[name], select[name])').nth(i).evaluate((field: HTMLInputElement) => { field.disabled = true })
+    await page
+      .locator('ubc-question :is(input[name], select[name])')
+      .nth(i)
+      .evaluate((field: HTMLInputElement) => {
+        field.disabled = true
+      })
     await settle(page)
   }
   const free = async (id: string, list = all[id]!) => put(page, html(id).replace(' required>', '>'), { [id]: list })

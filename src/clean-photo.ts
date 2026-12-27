@@ -10,7 +10,8 @@ async function withoutBlocks(saved: Blob): Promise<Blob[]> {
   const bytes = new DataView(await saved.arrayBuffer())
   const parts = [saved.slice(0, 2)]
   let at = 2
-  for (let mark; (mark = bytes.getUint16(at)) >= 0xffe0 && mark <= 0xffef;) { // these blocks come first, each with its length
+  for (let mark; (mark = bytes.getUint16(at)) >= 0xffe0 && mark <= 0xffef; ) {
+    // these blocks come first, each with its length
     const end = at + 2 + bytes.getUint16(at + 2)
     if (mark !== 0xffe1 && mark !== 0xffed) parts.push(saved.slice(at, end))
     at = end
@@ -28,7 +29,8 @@ async function withoutBlocks(saved: Blob): Promise<Blob[]> {
 export async function cleanPhoto(file: File): Promise<{ file: File; cleaned: boolean }> {
   try {
     const start = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()))
-    if (!start.startsWith('\xff\xd8\xff')) return { file, cleaned: !(startsAsPhoto.test(start) || saysPhoto.test(file.type) || saysPhoto.test(file.name)) }
+    if (!start.startsWith('\xff\xd8\xff'))
+      return { file, cleaned: !(startsAsPhoto.test(start) || saysPhoto.test(file.type) || saysPhoto.test(file.name)) }
     const photo = await createImageBitmap(file, { imageOrientation: 'from-image' })
     const canvas = document.createElement('canvas')
     try {
@@ -39,7 +41,8 @@ export async function cleanPhoto(file: File): Promise<{ file: File; cleaned: boo
       paint.drawImage(photo, 0, 0)
       // Over its limit, a phone can draw nothing with no error, and then save a blank JPEG. A drawn photo is solid.
       const blank = ([x, y]: [number, number]) => paint.getImageData(x, y, 1, 1).data[3] !== 255
-      if (blank([canvas.width >> 1, canvas.height >> 1]) || blank([canvas.width - 1, canvas.height - 1])) return { file, cleaned: false }
+      if (blank([canvas.width >> 1, canvas.height >> 1]) || blank([canvas.width - 1, canvas.height - 1]))
+        return { file, cleaned: false }
       // A browser can also give nothing when the picture is too large for it.
       const saved = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.92))
       if (saved) return { file: new File(await withoutBlocks(saved), file.name, { type: 'image/jpeg' }), cleaned: true }

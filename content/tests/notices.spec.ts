@@ -7,7 +7,18 @@ test.beforeEach(({ browserName }) => test.skip(browserName !== 'chromium', 'no p
 
 test('the folder that an app serves has the notice of each library', () => {
   const text = readFileSync(new URL('../dist/content/THIRD_PARTY_NOTICES.txt', import.meta.url), 'utf8')
-  for (const words of ['Ron Kok', 'The MathJax Consortium', 'Martin Hensel', 'Apache License', 'END OF TERMS AND CONDITIONS', 'cheminfo', 'Actelion Pharmaceuticals Ltd.', 'Knut Sveidqvist', 'Braintree', 'stix-two-math-OFL.txt'])
+  for (const words of [
+    'Ron Kok',
+    'The MathJax Consortium',
+    'Martin Hensel',
+    'Apache License',
+    'END OF TERMS AND CONDITIONS',
+    'cheminfo',
+    'Actelion Pharmaceuticals Ltd.',
+    'Knut Sveidqvist',
+    'Braintree',
+    'stix-two-math-OFL.txt',
+  ])
     expect(text).toContain(words)
 })
 

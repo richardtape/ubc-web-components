@@ -31,7 +31,9 @@ export function makeVoice(role: 'alert' | 'status', gap = 0): Voice {
     next = Date.now() + gap
     setWords(region, latest())
     clearTimeout(emptying)
-    emptying = setTimeout(() => { region.textContent = '' }, 7000)
+    emptying = setTimeout(() => {
+      region.textContent = ''
+    }, 7000)
   }
   return {
     region,

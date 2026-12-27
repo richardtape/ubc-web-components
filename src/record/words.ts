@@ -60,16 +60,24 @@ export const defaults = {
   insecure: 'This page cannot use the microphone, because its address does not begin with https.',
   insecureHelp: 'Tell the person who runs this page.',
   frame: 'The microphone is off for this part of the page.',
-  frameHelp: 'Allow it in the settings of your browser, then press {button}. If it stays off, open this page in its own tab.',
+  frameHelp:
+    'Allow it in the settings of your browser, then press {button}. If it stays off, open this page in its own tab.',
   file: 'Or record with another app or your phone, and choose the file below.',
 } as const
 export type WordName = keyof typeof defaults
 export type RecordWords = Partial<Record<WordName, string>>
 
 /** Figures for the eye, such as 0:47. */
-export const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+export const clock = (seconds: number): string =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
-type Format = new (language: string, options: { style: 'long' }) => { format(time: { minutes: number; seconds: number }): string }
+type Format = new (
+  language: string,
+  options: { style: 'long' },
+) => { format(time: { minutes: number; seconds: number }): string }
 /** Words that a screen reader says well: "1 minute, 5 seconds". */
 export const spoken = (seconds: number): string =>
-  new (Intl as unknown as { DurationFormat: Format }).DurationFormat('en', { style: 'long' }).format({ minutes: Math.floor(seconds / 60), seconds: Math.floor(seconds % 60) })
+  new (Intl as unknown as { DurationFormat: Format }).DurationFormat('en', { style: 'long' }).format({
+    minutes: Math.floor(seconds / 60),
+    seconds: Math.floor(seconds % 60),
+  })

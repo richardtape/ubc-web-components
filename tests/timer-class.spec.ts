@@ -19,51 +19,89 @@ const people: Record<string, Person> = {
 }
 
 type Clock = { now: string; ends?: string; left?: number; total: number; words: string }
-type Quiz = Clock & { answers: Record<string, string>; onTime?: Record<string, string>; late: boolean; moreTime: boolean; why?: string }
+type Quiz = Clock & {
+  answers: Record<string, string>
+  onTime?: Record<string, string>
+  late: boolean
+  moreTime: boolean
+  why?: string
+}
 type Room = Clock & { round: number; finish: string }
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
-const settings = ({ now, ends, left, total }: Clock) => `now="${now}" ${ends ? `ends="${ends}"` : `left="${left}"`} total="${total}"`
-const whole = (title: string, body: string, script = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>
+const settings = ({ now, ends, left, total }: Clock) =>
+  `now="${now}" ${ends ? `ends="${ends}"` : `left="${left}"`} total="${total}"`
+const whole = (
+  title: string,
+  body: string,
+  script = '',
+) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>
 <link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script>${script}</head><body>${body}</body></html>`
 const ask = '<script type="module" src="/examples/timer/ask.js"></script>'
 /** What the server has of the sends: the words that were on time, and whether a send was late. */
 function received({ onTime, late }: Quiz) {
   if (!onTime) return late ? '<p>Your answers are saved, and marked late.</p>' : ''
-  const words = Object.values(onTime).filter((each) => each.trim()).join(', ') || 'a blank quiz'
+  const words =
+    Object.values(onTime)
+      .filter((each) => each.trim())
+      .join(', ') || 'a blank quiz'
   return `<p>Your answers are saved. Received on time: ${escape(words)}.</p>${late ? '<p>A later send is marked late.</p>' : ''}`
 }
-const gases = [['water', 'Water vapour'], ['ozone', 'Ozone']] as const
+const gases = [
+  ['water', 'Water vapour'],
+  ['ozone', 'Ozone'],
+] as const
 
 /** The pages of the app. Its rules are in examples/timer/server.js. */
 const views: Record<string, (data: any) => string> = {
-  quiz: (quiz: Quiz) => whole('Weekly quiz', `<ubc-app name="Weekly quiz"><h1>Week 3: Climate feedbacks</h1>
+  quiz: (quiz: Quiz) =>
+    whole(
+      'Weekly quiz',
+      `<ubc-app name="Weekly quiz"><h1>Week 3: Climate feedbacks</h1>
     ${received(quiz)}
     ${quiz.why ? `<p role="status" data-why>${quiz.why}</p>` : ''}
     <form method="post" action="/quiz/3">
       <button hidden></button>
-      ${quiz.ends ? `<ubc-timer data-time="/quiz/3/time" ${settings(quiz)}>
+      ${
+        quiz.ends
+          ? `<ubc-timer data-time="/quiz/3/time" ${settings(quiz)}>
         <p data-words>${quiz.words}</p>
         ${quiz.moreTime ? '<button class="quiet" formaction="/quiz/3/more-time" formnovalidate data-ubc-more>Get 10 more minutes</button>' : ''}
         <p slot="up" hidden>Send your answers now. Everything you wrote is still here.</p>
-      </ubc-timer>` : ''}
+      </ubc-timer>`
+          : ''
+      }
       <fieldset><legend>Which gas has the largest effect?</legend>
         ${gases.map(([value, words]) => `<label><input type="radio" name="gas" value="${value}" required${quiz.answers.gas === value ? ' checked' : ''}> ${words}</label>`).join('')}
       </fieldset>
       <label>One feedback that you can see <textarea name="example">${escape(quiz.answers.example ?? '')}</textarea></label>
       <button>Send answers</button>
-    </form></ubc-app>`, `${ask}<script type="module" src="/examples/timer/stay.js"></script>`),
-  projector: (room: Room) => whole('Projector', `<ubc-stage><h1 slot="title">Why can a warmer ocean hold less carbon dioxide?</h1>
+    </form></ubc-app>`,
+      `${ask}<script type="module" src="/examples/timer/stay.js"></script>`,
+    ),
+  projector: (room: Room) =>
+    whole(
+      'Projector',
+      `<ubc-stage><h1 slot="title">Why can a warmer ocean hold less carbon dioxide?</h1>
     <ubc-timer slot="timer" data-time="/time" finish="${room.finish}" ${settings(room)}><p data-words>${room.words}</p></ubc-timer></ubc-stage>`,
-  ask),
-  presenter: (room: Room) => whole('Presenter', `<ubc-app name="Live poll"><h1>The class’s clock</h1>
+      ask,
+    ),
+  presenter: (room: Room) =>
+    whole(
+      'Presenter',
+      `<ubc-app name="Live poll"><h1>The class’s clock</h1>
     <ubc-timer exception="open" ${settings(room)}><p>The class sees this clock.</p>
       <form method="post" action="/room/clock"><button name="do" value="${room.ends ? 'pause' : 'go'}">${room.ends ? 'Pause' : 'Go on'}</button>
       <button name="do" value="add">Add a minute</button> <button name="do" value="end">End now</button></form>
-    </ubc-timer></ubc-app>`),
+    </ubc-timer></ubc-app>`,
+    ),
 }
 
-type Handler = (request: { person?: Person; body: Record<string, string> }, response: unknown, next: (error: unknown) => void) => unknown
+type Handler = (
+  request: { person?: Person; body: Record<string, string> },
+  response: unknown,
+  next: (error: unknown) => void,
+) => unknown
 
 /** As much of Express as examples/timer/server.js uses, on the routes of the class server. */
 function likeExpress(routes: Record<string, Route>, clock: { now: Date }, passedOn: unknown[]) {
@@ -75,16 +113,42 @@ function likeExpress(routes: Record<string, Route>, clock: { now: Date }, passed
       clock.now = now
       // As Express 4: what the handler returns is not looked at, so a rejected promise is caught by nobody.
       await new Promise<void>((done) => {
-        const reply: Visit['send'] = (...answer) => { send(...answer); done() }
-        handler({ person: person ? people[person] : undefined, body }, {
-          set(name: string, value: string) { headers[name.toLowerCase()] = value; return this },
-          status(code: number) { status = code; return this },
-          render(view: string, data: unknown) { reply(status, views[view]!(data), headers) },
-          json(data: unknown) { reply(status, JSON.stringify(data), { ...headers, 'content-type': 'application/json' }) },
-          send(html: string) { reply(status, html, headers) },
-          sendStatus(code: number) { reply(code, '', headers) },
-          redirect(code: number, location: string) { reply(code, '', { ...headers, location }) },
-        }, (error) => { passedOn.push(error); reply(500, '') })
+        const reply: Visit['send'] = (...answer) => {
+          send(...answer)
+          done()
+        }
+        handler(
+          { person: person ? people[person] : undefined, body },
+          {
+            set(name: string, value: string) {
+              headers[name.toLowerCase()] = value
+              return this
+            },
+            status(code: number) {
+              status = code
+              return this
+            },
+            render(view: string, data: unknown) {
+              reply(status, views[view]!(data), headers)
+            },
+            json(data: unknown) {
+              reply(status, JSON.stringify(data), { ...headers, 'content-type': 'application/json' })
+            },
+            send(html: string) {
+              reply(status, html, headers)
+            },
+            sendStatus(code: number) {
+              reply(code, '', headers)
+            },
+            redirect(code: number, location: string) {
+              reply(code, '', { ...headers, location })
+            },
+          },
+          (error) => {
+            passedOn.push(error)
+            reply(500, '')
+          },
+        )
       })
     }
   }
@@ -95,24 +159,46 @@ async function startApp(options: { moreTime?: boolean; isStudent?: (id: string) 
   const routes: Record<string, Route> = {}
   const clock = { now: opening }
   // As a database answers: later, and with the id that the form gave as text.
-  const isStudent = async (id: string) => Object.values(people).some((each) => each.id !== undefined && !each.isStaff && String(each.id) === id)
+  const isStudent = async (id: string) =>
+    Object.values(people).some((each) => each.id !== undefined && !each.isStaff && String(each.id) === id)
   /** The errors that a route gave to Express. */
   const passedOn: unknown[] = []
-  timerRoutes(likeExpress(routes, clock, passedOn), { fields: ['gas', 'example'], isStudent, ...options, clock: () => clock.now.getTime() })
+  timerRoutes(likeExpress(routes, clock, passedOn), {
+    fields: ['gas', 'example'],
+    isStudent,
+    ...options,
+    clock: () => clock.now.getTime(),
+  })
   const server = await startClass({ now: opening, routes })
   const as = (person: string) => ({ cookie: `person=${encodeURIComponent(person)}` })
-  const read = async (path: string, person = 'Sam Ortiz') => (await fetch(server.url + path, { headers: as(person) })).text()
+  const read = async (path: string, person = 'Sam Ortiz') =>
+    (await fetch(server.url + path, { headers: as(person) })).text()
   const post = (path: string, fields: Record<string, string> = {}, person = 'Sam Ortiz') =>
-    fetch(server.url + path, { method: 'POST', headers: as(person), body: new URLSearchParams(fields), redirect: 'manual' })
+    fetch(server.url + path, {
+      method: 'POST',
+      headers: as(person),
+      body: new URLSearchParams(fields),
+      redirect: 'manual',
+    })
   const endOf = async (person = 'Sam Ortiz') => /ends at (\d+:\d\d [ap]m)/.exec(await read('/quiz/3', person))![1]
   /** What staff see of one person's answers: each version, the first one first. */
-  const savedOf = async (id = '101') => (JSON.parse(await read('/quiz/3/answers', 'Ada Lee'))[id]?.saved ?? [])
-    .map(({ answers, sent, late }: { answers: { example: string }; sent: boolean; late: boolean }) => [answers.example, sent, late])
+  const savedOf = async (id = '101') =>
+    (JSON.parse(await read('/quiz/3/answers', 'Ada Lee'))[id]?.saved ?? []).map(
+      ({ answers, sent, late }: { answers: { example: string }; sent: boolean; late: boolean }) => [
+        answers.example,
+        sent,
+        late,
+      ],
+    )
   return { ...server, read, post, endOf, savedOf, passedOn }
 }
 let app: Awaited<ReturnType<typeof startApp>>
-test.beforeEach(async () => { app = await startApp() })
-test.afterEach(async () => { await app.close() })
+test.beforeEach(async () => {
+  app = await startApp()
+})
+test.afterEach(async () => {
+  await app.close()
+})
 
 /** Opens a page of the app as this person. */
 async function visitAs(page: Page, path: string, person = 'Sam Ortiz') {
@@ -170,9 +256,13 @@ test.describe('the server’s rules, and the page without the script', () => {
   test('only staff pause, add, end and give extra time', async () => {
     await app.post('/room/clock', { do: 'start', minutes: '5' }, 'Ada Lee')
     await app.endOf()
-    const actions: Record<string, string>[] = [{ do: 'pause' }, { do: 'add' }, { do: 'end' }, { do: 'start', minutes: '60' }]
-    for (const fields of actions)
-      expect((await app.post('/room/clock', fields)).status, fields.do).toBe(403)
+    const actions: Record<string, string>[] = [
+      { do: 'pause' },
+      { do: 'add' },
+      { do: 'end' },
+      { do: 'start', minutes: '60' },
+    ]
+    for (const fields of actions) expect((await app.post('/room/clock', fields)).status, fields.do).toBe(403)
     expect((await app.post('/quiz/3/extra-time', { person: '101', time: '2' })).status).toBe(403)
     expect(await app.endOf()).toBe('11:05 am')
     const time = JSON.parse(await app.read('/time'))
@@ -215,7 +305,10 @@ test.describe('the server’s rules, and the page without the script', () => {
     const page = await app.read('/quiz/3')
     expect(page).toContain('Received on time: first.')
     expect(page).toContain('A later send is marked late.')
-    expect(await app.savedOf()).toEqual([['first', true, false], ['second', true, true]])
+    expect(await app.savedOf()).toEqual([
+      ['first', true, false],
+      ['second', true, true],
+    ])
     expect((await fetch(`${app.url}/quiz/3/answers`, { headers: { cookie: 'person=Sam%20Ortiz' } })).status).toBe(403)
   })
 
@@ -255,7 +348,13 @@ test.describe('the server’s rules, and the page without the script', () => {
     }
     expect(await app.read('/quiz/3')).toContain('>second</textarea>')
     // A blank press saves nothing. A blank quiz that is sent is kept, so that staff see that it was sent.
-    expect(await app.savedOf()).toEqual([['first', false, false], ['second', false, false], [undefined, true, false], ['', true, false], ['  ', true, false]])
+    expect(await app.savedOf()).toEqual([
+      ['first', false, false],
+      ['second', false, false],
+      [undefined, true, false],
+      ['', true, false],
+      ['  ', true, false],
+    ])
   })
 
   test('More time in an old, empty tab keeps the words from a newer one', async ({ page }) => {
@@ -296,18 +395,24 @@ test.describe('the server’s rules, and the page without the script', () => {
   test('the routes do not start without the names of the quiz’s fields', () => {
     const app = { get() {}, post() {} }
     for (const fields of [undefined, [], 'gas'])
-      expect(() => timerRoutes(app, { fields, isStudent: () => true }), String(fields)).toThrow('timerRoutes needs `fields`')
+      expect(() => timerRoutes(app, { fields, isStudent: () => true }), String(fields)).toThrow(
+        'timerRoutes needs `fields`',
+      )
   })
 
   test('a field that is not in the list is not saved, and the console names it once', async () => {
     const said: string[] = []
     const { error } = console
-    console.error = (...words: unknown[]) => { said.push(words.join(' ')) }
+    console.error = (...words: unknown[]) => {
+      said.push(words.join(' '))
+    }
     try {
       await app.endOf()
       for (let i = 0; i < 2; i++) await app.post('/quiz/3/more-time', { example: 'mine', forgotten: 'words' })
       await app.post('/quiz/3', { example: 'mine' })
-    } finally { console.error = error }
+    } finally {
+      console.error = error
+    }
     expect(said).toHaveLength(1)
     expect(said[0]).toContain('"forgotten"')
     expect(said[0]).not.toContain('words')
@@ -315,7 +420,11 @@ test.describe('the server’s rules, and the page without the script', () => {
 
   test('when isStudent fails, Express gets the error, and the next request is answered', async () => {
     await app.close()
-    app = await startApp({ isStudent: async () => { throw new Error('the database is away') } })
+    app = await startApp({
+      isStudent: async () => {
+        throw new Error('the database is away')
+      },
+    })
     const failed = await app.post('/quiz/3/extra-time', { person: '101', time: '2' }, 'Ada Lee')
     expect(failed.status).toBe(500)
     expect(app.passedOn.map(String)).toEqual(['Error: the database is away'])
@@ -339,7 +448,10 @@ test.describe('the server’s rules, and the page without the script', () => {
   })
 
   test('a person who opens the address for more time goes to the quiz', async () => {
-    const answer = await fetch(`${app.url}/quiz/3/more-time`, { headers: { cookie: 'person=Sam%20Ortiz' }, redirect: 'manual' })
+    const answer = await fetch(`${app.url}/quiz/3/more-time`, {
+      headers: { cookie: 'person=Sam%20Ortiz' },
+      redirect: 'manual',
+    })
     expect([answer.status, answer.headers.get('location')]).toEqual([303, '/quiz/3'])
   })
 
@@ -393,7 +505,13 @@ test.describe('the server’s rules, and the page without the script', () => {
     expect(own).toContain('ends at 11:35 am')
     expect(own).toContain('total="3600"')
     expect(own).not.toMatch(/extra/i)
-    const others = [['/quiz/3', 'Priya Raman'], ['/quiz/3/time', 'Priya Raman'], ['/time', 'Priya Raman'], ['/room', 'Ada Lee'], ['/presenter', 'Ada Lee']] as const
+    const others = [
+      ['/quiz/3', 'Priya Raman'],
+      ['/quiz/3/time', 'Priya Raman'],
+      ['/time', 'Priya Raman'],
+      ['/room', 'Ada Lee'],
+      ['/presenter', 'Ada Lee'],
+    ] as const
     for (const [path, person] of others) {
       const page = await app.read(path, person)
       expect(page).not.toMatch(/extra/i)
@@ -429,7 +547,18 @@ test.describe('the server’s rules, and the page without the script', () => {
   })
 })
 
-const examples = ['smallest', 'projector', 'chart', 'alone', 'line', 'sentence', 'paused', 'quiz', 'question', 'presenter']
+const examples = [
+  'smallest',
+  'projector',
+  'chart',
+  'alone',
+  'line',
+  'sentence',
+  'paused',
+  'quiz',
+  'question',
+  'presenter',
+]
 
 test.describe('each example, before the script loads', () => {
   test.use({ javaScriptEnabled: false })
@@ -449,13 +578,15 @@ test.describe('each example, before the script loads', () => {
 
 test.describe('the examples’ own scripts', () => {
   /** Sends the question from an element of our own, so that the answer shows what ask.js does. */
-  const ask = (page: Page, from: string | null = '/time') => page.evaluate((from) => {
-    const asker = document.body.appendChild(document.createElement('div'))
-    asker.id = 'asker'
-    if (from) asker.dataset.time = from
-    asker.dispatchEvent(new CustomEvent('ubc-time-ask', { bubbles: true, detail: {} }))
-  }, from)
-  const answered = (page: Page) => page.evaluate(() => (document.querySelector('#asker') as HTMLElement & { time?: unknown }).time)
+  const ask = (page: Page, from: string | null = '/time') =>
+    page.evaluate((from) => {
+      const asker = document.body.appendChild(document.createElement('div'))
+      asker.id = 'asker'
+      if (from) asker.dataset.time = from
+      asker.dispatchEvent(new CustomEvent('ubc-time-ask', { bubbles: true, detail: {} }))
+    }, from)
+  const answered = (page: Page) =>
+    page.evaluate(() => (document.querySelector('#asker') as HTMLElement & { time?: unknown }).time)
 
   test('ask.js asks the address that the timer names, so a quiz gets the person’s own end', async ({ page }) => {
     await app.post('/quiz/3/extra-time', { person: '101', time: '2' }, 'Ada Lee')
@@ -480,12 +611,16 @@ test.describe('the examples’ own scripts', () => {
     await expect.poll(() => answered(page)).toMatchObject({ total: 300 })
   })
 
-  for (const [what, answer] of [['an error', { status: 500, body: '{"total":1}' }], ['a page', { status: 200, body: '<h1>Sign in</h1>' }], ['nothing', undefined]] as const)
+  for (const [what, answer] of [
+    ['an error', { status: 500, body: '{"total":1}' }],
+    ['a page', { status: 200, body: '<h1>Sign in</h1>' }],
+    ['nothing', undefined],
+  ] as const)
     test(`ask.js that gets ${what} changes nothing`, async ({ page }) => {
       const thrown: string[] = []
       page.on('pageerror', (error) => thrown.push(error.message))
       await visitAs(page, '/room', 'Ada Lee')
-      await page.route('**/time', (route) => answer ? route.fulfill(answer) : route.abort())
+      await page.route('**/time', (route) => (answer ? route.fulfill(answer) : route.abort()))
       const isTime = (request: Request) => request.url().endsWith('/time')
       const done = answer ? page.waitForEvent('requestfinished', isTime) : page.waitForEvent('requestfailed', isTime)
       await ask(page)
@@ -501,14 +636,23 @@ test.describe('the examples’ own scripts', () => {
     await page.evaluate(() => {
       const posts: unknown[] = []
       Object.assign(window, { posts })
-      addEventListener('submit', (event) => {
-        const form = event.target as HTMLFormElement
-        posts.push([form.getAttribute('action'), Object.fromEntries(new FormData(form, (event as SubmitEvent).submitter))])
-      }, true)
+      addEventListener(
+        'submit',
+        (event) => {
+          const form = event.target as HTMLFormElement
+          posts.push([
+            form.getAttribute('action'),
+            Object.fromEntries(new FormData(form, (event as SubmitEvent).submitter)),
+          ])
+        },
+        true,
+      )
     })
     const press = async (name: string) => {
       await page.getByRole('button', { name }).click()
-      const [action, fields] = await page.evaluate(() => (window as unknown as { posts: [string, Record<string, string>][] }).posts.pop()!)
+      const [action, fields] = await page.evaluate(
+        () => (window as unknown as { posts: [string, Record<string, string>][] }).posts.pop()!,
+      )
       expect((await app.post(action, fields, 'Ada Lee')).status, name).toBe(303)
       return JSON.parse(await app.read('/time'))
     }
@@ -539,7 +683,8 @@ test.describe('the examples’ own scripts', () => {
 })
 
 test.describe('with the element', () => {
-  const isIn = (page: Page, state: string) => page.waitForFunction((state) => document.querySelector('ubc-timer')!.matches(`:state(${state})`), state)
+  const isIn = (page: Page, state: string) =>
+    page.waitForFunction((state) => document.querySelector('ubc-timer')!.matches(`:state(${state})`), state)
 
   test('ten presses with the script move the end, and keep the words', async ({ page }) => {
     await pressTenTimes(page)
@@ -615,7 +760,7 @@ test.describe('with the element', () => {
     await visitAs(page, '/room', 'Ada Lee')
     await app.post('/room/clock', { do: 'pause' }, 'Ada Lee')
     let tries = 0
-    await page.route('**/time', (route) => ++tries < 3 ? route.abort() : route.continue())
+    await page.route('**/time', (route) => (++tries < 3 ? route.abort() : route.continue()))
     await page.evaluate(() => dispatchEvent(new Event('online')))
     await expect.poll(() => tries).toBe(3)
     await isIn(page, 'paused')
@@ -641,7 +786,11 @@ test.describe('with the element', () => {
       const counted = { asked: 0, answer }
       await page.route('**/time', (route) => {
         counted.asked++
-        return !counted.answer ? route.continue() : counted.answer === 'away' ? route.abort() : route.fulfill(counted.answer)
+        return !counted.answer
+          ? route.continue()
+          : counted.answer === 'away'
+            ? route.abort()
+            : route.fulfill(counted.answer)
       })
       await visitAs(page, '/room', 'Ada Lee')
       await page.evaluate(() => customElements.whenDefined('ubc-timer').then(() => {}))
@@ -675,7 +824,11 @@ test.describe('with the element', () => {
       expect(counted.asked).toBe(0)
     })
 
-    for (const [name, answer] of [['fails', { status: 503 }], ['is away', 'away'], ['answers with a sign-in page', { status: 200, body: '<h1>Sign in</h1>' }]] as const)
+    for (const [name, answer] of [
+      ['fails', { status: 503 }],
+      ['is away', 'away'],
+      ['answers with a sign-in page', { status: 200, body: '<h1>Sign in</h1>' }],
+    ] as const)
       test(`less and less often while the server ${name}, and as before when it is back`, async ({ page }) => {
         test.setTimeout(60_000)
         const counted = await openCounted(page, answer)
@@ -719,9 +872,13 @@ test.describe('with the element', () => {
     })
 
     test('a class does not ask in one moment at the end', async ({ page }) => {
-      await page.addInitScript(() => { Math.random = () => 0.9 })
+      await page.addInitScript(() => {
+        Math.random = () => 0.9
+      })
       const counted = await openCounted(page)
-      await page.locator('ubc-timer').evaluate((el) => el.dispatchEvent(new CustomEvent('ubc-time-up', { bubbles: true })))
+      await page
+        .locator('ubc-timer')
+        .evaluate((el) => el.dispatchEvent(new CustomEvent('ubc-time-up', { bubbles: true })))
       await goOn(page, 1)
       expect(counted.asked).toBe(0)
       await goOn(page, 1)
@@ -738,7 +895,7 @@ test.describe('with the element', () => {
     const place = await page.evaluate(() => scrollY)
     expect(place).toBeGreaterThan(50)
     await Promise.all([page.waitForEvent('load'), moreTime(page).evaluate((el: HTMLElement) => el.click())])
-    await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - place)).toBeLessThanOrEqual(2)
+    await expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - place)).toBeLessThanOrEqual(2)
     await expect(moreTime(page)).toBeFocused()
   })
 
@@ -751,7 +908,9 @@ test.describe('with the element', () => {
     const other = JSON.stringify({ now: '2027-01-14T17:36:00Z', ends: '2027-01-14T17:37:00Z', total: 60 })
     await page.route('**/time', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: other }))
     const done = page.waitForResponse('**/time')
-    await page.locator('ubc-timer').evaluate((timer) => timer.dispatchEvent(new CustomEvent('ubc-time-ask', { bubbles: true, detail: {} })))
+    await page
+      .locator('ubc-timer')
+      .evaluate((timer) => timer.dispatchEvent(new CustomEvent('ubc-time-ask', { bubbles: true, detail: {} })))
     await (await done).finished()
     await page.waitForTimeout(200)
     await isIn(page, 'paused')

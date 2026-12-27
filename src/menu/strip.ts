@@ -67,7 +67,12 @@ const placeOf = (part: Element) => part.getBoundingClientRect()
 /** A part and all that is around it, from the inside. The box of ubc-table is in its shadow root. */
 function partsAround(part: Element): Element[] {
   const found: Element[] = []
-  for (let each: Element | undefined = part; each; each = each.assignedSlot ?? each.parentElement ?? (each.getRootNode() as ShadowRoot).host) found.push(each)
+  for (
+    let each: Element | undefined = part;
+    each;
+    each = each.assignedSlot ?? each.parentElement ?? (each.getRootNode() as ShadowRoot).host
+  )
+    found.push(each)
   return found
 }
 /** What can scroll around a part, from the nearest to the page. */
@@ -88,7 +93,9 @@ function change(near: Element, act: () => void): void {
   for (const style of styles) style.overflowAnchor = 'none'
   act()
   placeOf(near) // the browser puts all in its place now
-  styles.forEach((style, i) => { style.overflowAnchor = before[i]! })
+  styles.forEach((style, i) => {
+    style.overflowAnchor = before[i]!
+  })
 }
 
 /** What the menu writes on a part around it, while it is open. The last one comes back last, or the others would move slowly. */
@@ -100,7 +107,9 @@ const mark = 'data-ubc-strip'
 const live = new WeakSet<Element>()
 
 /** No empty style stays. To read it first is needed: Chrome writes it late, and then it would come back. */
-const tidy = (part: Element) => { if (part.getAttribute('style') === '') part.removeAttribute('style') }
+const tidy = (part: Element) => {
+  if (part.getAttribute('style') === '') part.removeAttribute('style')
+}
 
 export const layout: Layout = ({ host, button, panel, close }) => {
   /** The row, the item of a list or the post around the menu. */
@@ -131,7 +140,9 @@ export const layout: Layout = ({ host, button, panel, close }) => {
   let out = 0
   /** What the person pressed last, or what had the focus when they pressed a key. */
   let last: EventTarget | undefined
-  const hear = (event: Event) => { last = event.composedPath()[0] }
+  const hear = (event: Event) => {
+    last = event.composedPath()[0]
+  }
   // In the next frame, because the room changes the size of the box, and the browser then reports a loop.
   const sizes = new ResizeObserver(() => requestAnimationFrame(() => fit()))
   // The app can write new cells, or other styles.
@@ -141,7 +152,11 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     let was = kept.get(part)
     if (!was) {
       const { style } = part
-      was = { before: names.map((name) => style[name]), height: placeOf(part).height, padding: parseFloat(getComputedStyle(part).paddingBlockEnd) }
+      was = {
+        before: names.map((name) => style[name]),
+        height: placeOf(part).height,
+        padding: parseFloat(getComputedStyle(part).paddingBlockEnd),
+      }
       kept.set(part, was)
       live.add(part)
       part.setAttribute(mark, style.cssText)
@@ -161,10 +176,10 @@ export const layout: Layout = ({ host, button, panel, close }) => {
       const { top, bottom } = placeOf(item)
       const isBeside = /flex|grid/.test(getComputedStyle(parent).display)
         ? [...parent.childNodes].some((each) => {
-          range.selectNode(each) // it can be only words
-          const at = range.getBoundingClientRect()
-          return each !== item && at.width && at.top < bottom && at.bottom > top
-        })
+            range.selectNode(each) // it can be only words
+            const at = range.getBoundingClientRect()
+            return each !== item && at.width && at.top < bottom && at.bottom > top
+          })
         : /^inline/.test(getComputedStyle(item).display)
       if (!isBeside) continue
       found = parent
@@ -178,7 +193,13 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     if (thing.matches('tr') && thing.parentElement!.querySelector(':scope > tr > [rowspan]')) return false
     // The app can give a position to a part between the row and the strip.
     for (let part = panel.offsetParent; part !== thing; part = panel.offsetParent) {
-      if (!(part instanceof HTMLElement) || !thing.contains(part) || part.style.position === 'static' || getComputedStyle(part).position !== 'relative') return false
+      if (
+        !(part instanceof HTMLElement) ||
+        !thing.contains(part) ||
+        part.style.position === 'static' ||
+        getComputedStyle(part).position !== 'relative'
+      )
+        return false
       keep(part)
       part.style.position = 'static'
     }
@@ -203,13 +224,14 @@ export const layout: Layout = ({ host, button, panel, close }) => {
       panel.toggleAttribute('data-held', !isRow)
       if (!isRow) return
       // On a phone, ubc-table shows the row as a block. Then the row itself makes the room, as an item of a list does.
-      const row = display === 'table-row' && thing as HTMLTableRowElement
+      const row = display === 'table-row' && (thing as HTMLTableRowElement)
       paint(row)
       const all = row ? [thing, ...row.cells] : [thing]
       const was = all.map(keep) // all are measured before the first one changes
       const room = panel.offsetHeight + out
       all.forEach((part, i) => {
-        if (part === row) part.style.height = `${was[i]!.height + room}px` // an app can have rows that are higher than their words
+        if (part === row)
+          part.style.height = `${was[i]!.height + room}px` // an app can have rows that are higher than their words
         else part.style.paddingBlockEnd = `${was[i]!.padding + room}px`
       })
     })
@@ -219,11 +241,16 @@ export const layout: Layout = ({ host, button, panel, close }) => {
   /** A line between two cells would go through the words of the strip, and also the line beside names that stay in place.
    * Then the strip covers it, with the colour that the row shows. */
   function paint(row: HTMLTableRowElement | false) {
-    const hasLines = row && (row.closest('[data-ubc-stays]') || [...row.cells].some((cell) => {
-      const { borderLeftWidth, borderRightWidth } = getComputedStyle(cell)
-      return parseFloat(borderLeftWidth) || parseFloat(borderRightWidth)
-    }))
-    panel.style.background = hasLines ? `${partsAround(row).map((part) => `linear-gradient(${getComputedStyle(part).backgroundColor} 0 0)`)}, Canvas` : ''
+    const hasLines =
+      row &&
+      (row.closest('[data-ubc-stays]') ||
+        [...row.cells].some((cell) => {
+          const { borderLeftWidth, borderRightWidth } = getComputedStyle(cell)
+          return parseFloat(borderLeftWidth) || parseFloat(borderRightWidth)
+        }))
+    panel.style.background = hasLines
+      ? `${partsAround(row).map((part) => `linear-gradient(${getComputedStyle(part).backgroundColor} 0 0)`)}, Canvas`
+      : ''
   }
 
   /** Scrolls just enough to show the strip. The button stays in sight, and for the question its words and the focus. */
@@ -234,7 +261,9 @@ export const layout: Layout = ({ host, button, panel, close }) => {
       const start = view.top + (parseFloat(scrollPaddingTop) || 0) + edge
       const under = placeOf(panel).bottom - view.bottom + (parseFloat(scrollPaddingBottom) || 0) + edge
       each.scrollBy({
-        top: asks ? Math.max(under, Math.min(0, placeOf(panel).top - start)) : Math.max(0, Math.min(under, placeOf(button).top - start)),
+        top: asks
+          ? Math.max(under, Math.min(0, placeOf(panel).top - start))
+          : Math.max(0, Math.min(under, placeOf(button).top - start)),
         // Only the page moves softly, because the next box must know where the strip is now.
         behavior: isPage(each) && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
       })

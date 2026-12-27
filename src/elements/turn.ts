@@ -30,12 +30,16 @@ let wordsIn: Intl.Segmenter | undefined
 /** How many words a text has. It also counts the words of a language that writes no spaces. */
 export function countWords(text: string): number {
   let count = 0
-  for (const { isWordLike } of (wordsIn ??= new Intl.Segmenter(undefined, { granularity: 'word' })).segment(text)) if (isWordLike) count++
+  for (const { isWordLike } of (wordsIn ??= new Intl.Segmenter(undefined, { granularity: 'word' })).segment(text))
+    if (isWordLike) count++
   return count
 }
 
-const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', properties = {}): HTMLElementTagNameMap[K] =>
-  Object.assign(document.createElement(tag), { className }, properties)
+const make = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+  properties = {},
+): HTMLElementTagNameMap[K] => Object.assign(document.createElement(tag), { className }, properties)
 
 /** For ubc-chat: how a message shows, and its heading, which can get the focus. */
 export let placeTurn: (turn: UbcTurn, look: Look) => void
@@ -205,7 +209,8 @@ export class UbcTurn extends UbcElement {
   override connectedCallback(): void {
     super.connectedCallback()
     // While the page still arrives, the ubc-sources of the server can be on its way.
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => this.changed(), { once: true })
+    if (document.readyState === 'loading')
+      document.addEventListener('DOMContentLoaded', () => this.changed(), { once: true })
     void customElements.whenDefined('ubc-sources').then(() => this.changed())
   }
 
@@ -214,7 +219,9 @@ export class UbcTurn extends UbcElement {
   }
 
   /** The `ubc-prose` with the words of an AI, or `null`. */
-  get prose(): UbcProse | null { return this.querySelector(':scope > ubc-prose') }
+  get prose(): UbcProse | null {
+    return this.querySelector(':scope > ubc-prose')
+  }
 
   protected render(): void {
     const { layout, number, isOpen, isQuestion, isLast, say, isTheirs, canTry, isSending } = this.#look
@@ -233,31 +240,54 @@ export class UbcTurn extends UbcElement {
     const state = this.#stateOf()
     const isPart = state === 'stopped' || state === 'cut' || state === 'failed'
     const plainName = name.slice(0, from === 'model' ? 1 : undefined)
-    const words: Words = state === 'writing' ? [...plainName, ' is writing.'] : say && isPart ? [isTheirs ? { theirs: say } : say] : isPart ? [endings[state]] : isSending ? ['Sending.'] : []
+    const words: Words =
+      state === 'writing'
+        ? [...plainName, ' is writing.']
+        : say && isPart
+          ? [isTheirs ? { theirs: say } : say]
+          : isPart
+            ? [endings[state]]
+            : isSending
+              ? ['Sending.']
+              : []
     setWords(this.#state, words)
     this.#state.hidden = !words.length
     this.#again.hidden = !isPart || !canTry
 
     const list = this.#countSources(sources)
     // A sentence that says that the text was cut is never behind a press.
-    const shows = isOpen || !!list && !list.all || !!list?.hasSentence
+    const shows = isOpen || (!!list && !list.all) || !!list?.hasSentence
     this.#details.hidden = !list
     if (list && list.all) setWords(this.#summary, [list.words])
     this.#details.className = shows ? 'open' : ''
     if (this.#wasOpen !== shows) this.#details.open = this.#wasOpen = shows
 
-    const text = from === 'model' ? prose?.textContent ?? '' : this.textContent!.trim()
+    const text = from === 'model' ? (prose?.textContent ?? '') : this.textContent!.trim()
     this.#words.hidden = from === 'model' ? !prose?.firstChild : !text
     this.#ours.hidden = !words.length && !isPart && !list && !this.#actions.assignedNodes().length
-    const isShort = layout === 'study' ? isQuestion && text.length <= 200 : layout === 'facing' && isLast && text.length <= 600 && countWords(text) <= 40
-    this.#all.className = [layout, from === 'me' || from === 'model' ? from : 'person', isQuestion && 'question', isLast && 'last', isShort && 'short',
-      isOpen && list && !words.length && 'beside'].filter(Boolean).join(' ')
+    const isShort =
+      layout === 'study'
+        ? isQuestion && text.length <= 200
+        : layout === 'facing' && isLast && text.length <= 600 && countWords(text) <= 40
+    this.#all.className = [
+      layout,
+      from === 'me' || from === 'model' ? from : 'person',
+      isQuestion && 'question',
+      isLast && 'last',
+      isShort && 'short',
+      isOpen && list && !words.length && 'beside',
+    ]
+      .filter(Boolean)
+      .join(' ')
   }
 
   /** Our words are English. The name has the language around the message, and not the one of the message. */
   #nameOf(from: string | null): Words {
     const by = this.getAttribute('by')?.trim()
-    const name = { theirs: by || 'Assistant', lang: by ? this.parentElement ? languageOf(this.parentElement) : '' : 'en' }
+    const name = {
+      theirs: by || 'Assistant',
+      lang: by ? (this.parentElement ? languageOf(this.parentElement) : '') : 'en',
+    }
     if (from === 'model') return [name, ', AI']
     if (from === 'me') return ['You']
     if (from === 'person' && by) {
@@ -270,7 +300,8 @@ export class UbcTurn extends UbcElement {
 
   #stateOf() {
     const state = this.getAttribute('state') || 'done'
-    if (state === 'done' || state === 'writing' || state === 'stopped' || state === 'cut' || state === 'failed') return state
+    if (state === 'done' || state === 'writing' || state === 'stopped' || state === 'cut' || state === 'failed')
+      return state
     this.warn('has a state that it does not know: state is "done", "writing", "stopped", "cut" or "failed".')
     return 'done'
   }
@@ -278,7 +309,8 @@ export class UbcTurn extends UbcElement {
   /** The words of the app about the text. Each text has a place for them. */
   #sources(prose: Element | null): Element | null {
     let sources = this.querySelector(':scope > ubc-sources')
-    if (!sources && prose && document.readyState !== 'loading') this.append(sources = document.createElement('ubc-sources'))
+    if (!sources && prose && document.readyState !== 'loading')
+      this.append((sources = document.createElement('ubc-sources')))
     if (sources && !sources.slot) sources.slot = 'sources'
     return sources
   }
@@ -286,7 +318,12 @@ export class UbcTurn extends UbcElement {
   #watch(prose: Element | null, sources: Element | null): void {
     this.#watcher.disconnect()
     this.#watcher.observe(this, { childList: true })
-    if (prose) this.#watcher.observe(prose, { childList: true, subtree: this.#look.layout === 'facing', characterData: this.#look.layout === 'facing' })
+    if (prose)
+      this.#watcher.observe(prose, {
+        childList: true,
+        subtree: this.#look.layout === 'facing',
+        characterData: this.#look.layout === 'facing',
+      })
     if (sources) this.#watcher.observe(sources.shadowRoot ?? sources, { childList: true, subtree: true })
   }
 
@@ -298,9 +335,14 @@ export class UbcTurn extends UbcElement {
     section.setAttribute('role', 'group')
     const items = [...section.querySelectorAll(':scope > ol > li')]
     const all = items.length
-    const open = items.filter((item) => [...item.querySelectorAll('.ubc-trust')].some((trust) => !trust.textContent!.startsWith('This quotation is in the source.'))).length
+    const open = items.filter((item) =>
+      [...item.querySelectorAll('.ubc-trust')].some(
+        (trust) => !trust.textContent!.startsWith('This quotation is in the source.'),
+      ),
+    ).length
     return {
-      all, hasSentence: !!section.querySelector(':scope > p'),
+      all,
+      hasSentence: !!section.querySelector(':scope > p'),
       words: `${all} source${all === 1 ? '' : 's'}, ${!open ? `with ${all === 1 ? 'its quotation' : 'their quotations'} found` : open === all ? 'not checked' : `${open} of them not checked`}`,
     }
   }

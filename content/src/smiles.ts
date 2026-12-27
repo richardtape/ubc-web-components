@@ -25,7 +25,8 @@ export const own = -1
 export const mostAtoms = 150
 
 /** Each element with its name, in the order of its number. */
-export const elements: ReadonlyMap<string, string> = new Map(`H hydrogen He helium Li lithium Be beryllium B boron C carbon N nitrogen O oxygen
+export const elements: ReadonlyMap<string, string> = new Map(
+  `H hydrogen He helium Li lithium Be beryllium B boron C carbon N nitrogen O oxygen
   F fluorine Ne neon Na sodium Mg magnesium Al aluminum Si silicon P phosphorus S sulfur Cl chlorine Ar argon K potassium Ca calcium
   Sc scandium Ti titanium V vanadium Cr chromium Mn manganese Fe iron Co cobalt Ni nickel Cu copper Zn zinc Ga gallium Ge germanium
   As arsenic Se selenium Br bromine Kr krypton Rb rubidium Sr strontium Y yttrium Zr zirconium Nb niobium Mo molybdenum Tc technetium
@@ -36,28 +37,59 @@ export const elements: ReadonlyMap<string, string> = new Map(`H hydrogen He heli
   Ac actinium Th thorium Pa protactinium U uranium Np neptunium Pu plutonium Am americium Cm curium Bk berkelium Cf californium
   Es einsteinium Fm fermium Md mendelevium No nobelium Lr lawrencium Rf rutherfordium Db dubnium Sg seaborgium Bh bohrium
   Hs hassium Mt meitnerium Ds darmstadtium Rg roentgenium Cn copernicium Nh nihonium Fl flerovium Mc moscovium Lv livermorium
-  Ts tennessine Og oganesson`.match(/[A-Z][a-z]? [a-z]+/g)!.map((each) => each.split(' ') as [string, string]))
+  Ts tennessine Og oganesson`
+    .match(/[A-Z][a-z]? [a-z]+/g)!
+    .map((each) => each.split(' ') as [string, string]),
+)
 const numbers = new Map([...elements.keys()].map((symbol, at) => [symbol, at + 1]))
 /** As the library sees it. */
 export const isMetal = (symbol: string): boolean => {
   const at = numbers.get(symbol)!
-  return [[3, 4], [11, 13], [19, 31], [37, 51], [55, 84], [87, 112]].some(([from, to]) => at >= from! && at <= to!)
+  return [
+    [3, 4],
+    [11, 13],
+    [19, 31],
+    [37, 51],
+    [55, 84],
+    [87, 112],
+  ].some(([from, to]) => at >= from! && at <= to!)
 }
 
 /** The bonds that an atom without a bracket fills with hydrogens. Above the last one it has none, and too many bonds. */
-const usual: Record<string, number[]> = { B: [3], C: [4], N: [3], O: [2], P: [3, 5], S: [2, 4, 6], F: [1], Cl: [1], Br: [1], I: [1] }
+const usual: Record<string, number[]> = {
+  B: [3],
+  C: [4],
+  N: [3],
+  O: [2],
+  P: [3, 5],
+  S: [2, 4, 6],
+  F: [1],
+  Cl: [1],
+  Br: [1],
+  I: [1],
+}
 const orders: Record<string, number> = { '-': 1, '/': 1, '\\': 1, '=': 2, '#': 3, $: 4, ':': 0 }
 /** The number, the element, the turn, the hydrogens, the charge, and the number of a map, which says nothing about the molecule. */
 const bracket = /^(\d{1,3})?([A-Z][a-z]?|[bcnops]|se|as|te)(@@?)?(?:(H)(\d)?)?(\++|-+|[+-]\d)?(?::\d{1,4})?$/
 
-class Wrong { mistake: string; constructor(mistake: string) { this.mistake = mistake } }
-const wrong = (mistake: string): never => { throw new Wrong(mistake) }
+class Wrong {
+  mistake: string
+  constructor(mistake: string) {
+    this.mistake = mistake
+  }
+}
+const wrong = (mistake: string): never => {
+  throw new Wrong(mistake)
+}
 
 /** The name of an atom, with its number in the list. */
-export const calledOf = (atoms: readonly { symbol: string }[], at: number): string => `${elements.get(atoms[at]!.symbol)} ${at + 1}`
+export const calledOf = (atoms: readonly { symbol: string }[], at: number): string =>
+  `${elements.get(atoms[at]!.symbol)} ${at + 1}`
 
 export function readSmiles(source: string): Smiles | { mistake: string } {
-  try { return read(source) } catch (error) {
+  try {
+    return read(source)
+  } catch (error) {
     if (error instanceof Wrong) return { mistake: error.mistake }
     throw error
   }
@@ -90,7 +122,12 @@ function read(source: string): Smiles {
   const join = (from: number, to: number, sign: string, place = -1) => {
     const isBetweenSmall = atoms[from]!.isAromatic && atoms[to]!.isAromatic
     if (sign === ':' && !isBetweenSmall) wrong('a ":" can only stand between two small letters')
-    bonds.push({ from, to, order: sign ? orders[sign]! : isBetweenSmall ? 0 : 1, side: sign === '/' || sign === '\\' ? sign : '' })
+    bonds.push({
+      from,
+      to,
+      order: sign ? orders[sign]! : isBetweenSmall ? 0 : 1,
+      side: sign === '/' || sign === '\\' ? sign : '',
+    })
     if (place < 0) atoms[from]!.joins.push(to)
     else atoms[from]!.joins[place] = to
     atoms[to]!.joins.push(from)
@@ -105,10 +142,15 @@ function read(source: string): Smiles {
     }
     rings.delete(number)
     if (open.from === before) wrong(`a ring joins an atom to itself: ${number}`)
-    if (bonds.some(({ from, to }) => (from === open.from && to === before) || (to === open.from && from === before))) wrong(`a ring joins two atoms that are already joined: ${number}`)
+    if (bonds.some(({ from, to }) => (from === open.from && to === before) || (to === open.from && from === before)))
+      wrong(`a ring joins two atoms that are already joined: ${number}`)
     // The sign of this end looks from here to the first end, so its side is the other way round.
     const here = sign === '/' ? '\\' : sign === '\\' ? '/' : sign
-    const isSame = !open.sign || !here || open.sign === here || (/[-/\\]/.test(open.sign) && /[-/\\]/.test(here) && (open.sign === '-' || here === '-'))
+    const isSame =
+      !open.sign ||
+      !here ||
+      open.sign === here ||
+      (/[-/\\]/.test(open.sign) && /[-/\\]/.test(here) && (open.sign === '-' || here === '-'))
     if (!isSame) wrong(`the two ends of a ring have different bonds: ${number}`)
     join(open.from, before, /[/\\]/.test(here) ? here : open.sign || here, open.place)
     sign = ''
@@ -123,13 +165,19 @@ function read(source: string): Smiles {
       if (!inside) wrong('a bracket is empty')
       const pattern = /[*!~&,;?$]|#\d*/.exec(inside)?.[0]
       if (pattern) wrong(`it is a pattern for a search, and not a molecule: ${pattern}`)
-      const [, mass = '', letters = '', turn = '', hydrogen = '', count = '1', charge = ''] = bracket.exec(inside) ?? wrong(`it has a bracket that we cannot read: [${inside}]`)
+      const [, mass = '', letters = '', turn = '', hydrogen = '', count = '1', charge = ''] =
+        bracket.exec(inside) ?? wrong(`it has a bracket that we cannot read: [${inside}]`)
       const symbol = letters[0]!.toUpperCase() + letters.slice(1)
       if (!elements.has(symbol)) wrong(`it has a bracket that we cannot read: [${inside}]`)
       const size = /\d/.test(charge) ? Number(charge.slice(1)) : charge.length
       add({
-        symbol, isAromatic: letters !== symbol, isBracket: true, mass: Number(mass), turn: turn as Atom['turn'],
-        hydrogens: hydrogen ? Number(count) : 0, charge: charge.startsWith('-') ? 0 - size : size,
+        symbol,
+        isAromatic: letters !== symbol,
+        isBracket: true,
+        mass: Number(mass),
+        turn: turn as Atom['turn'],
+        hydrogens: hydrogen ? Number(count) : 0,
+        charge: charge.startsWith('-') ? 0 - size : size,
       })
       at = end + 1
       continue
@@ -167,10 +215,17 @@ function read(source: string): Smiles {
       before = -1
     } else if (each === ']') wrong('a bracket ends that did not start')
     else if (/[~*!?&,;]/.test(each)) wrong(`it is a pattern for a search, and not a molecule: ${each}`)
-    else if (elements.has(source.slice(at - 1, at + 1))) wrong(`this element needs square brackets, as in [${source.slice(at - 1, at + 1)}]`)
-    else if (elements.has(source.slice(at - 2, at))) wrong(`this element needs square brackets, as in [${source.slice(at - 2, at)}]`)
+    else if (elements.has(source.slice(at - 1, at + 1)))
+      wrong(`this element needs square brackets, as in [${source.slice(at - 1, at + 1)}]`)
+    else if (elements.has(source.slice(at - 2, at)))
+      wrong(`this element needs square brackets, as in [${source.slice(at - 2, at)}]`)
     else if (elements.has(each)) wrong(`this element needs square brackets, as in [${each}]`)
-    else wrong(/\p{L}/u.test(each) ? `it has a letter that is not an element: ${each}` : `it has a sign that SMILES does not have: ${String.fromCodePoint(source.codePointAt(at - 1)!)}`)
+    else
+      wrong(
+        /\p{L}/u.test(each)
+          ? `it has a letter that is not an element: ${each}`
+          : `it has a sign that SMILES does not have: ${String.fromCodePoint(source.codePointAt(at - 1)!)}`,
+      )
   }
   if (sign) wrong('a bond has nothing after it')
   if (branches.length) wrong('a branch is not closed')
@@ -179,11 +234,21 @@ function read(source: string): Smiles {
 
   checkRings(atoms, bonds)
   checkSmallLetters(atoms, bonds)
-  for (const { from, to, order } of bonds) for (const [at, other] of [[from, to], [to, from]] as const) {
-    const { symbol, isAromatic, charge } = atoms[at]!
-    if (order === 2 && symbol === 'N' && isAromatic && !charge && !atoms[other]!.isAromatic) wrong(`${calledOf(atoms, at)} has a double bond out of its ring. Write charges, as in [O-][n+]1ccccc1`)
-  }
-  for (const [each, atom] of atoms.entries()) if (!atom.isBracket) atom.hydrogens = freeOf(atom, bonds.filter(({ from, to }) => from === each || to === each))
+  for (const { from, to, order } of bonds)
+    for (const [at, other] of [
+      [from, to],
+      [to, from],
+    ] as const) {
+      const { symbol, isAromatic, charge } = atoms[at]!
+      if (order === 2 && symbol === 'N' && isAromatic && !charge && !atoms[other]!.isAromatic)
+        wrong(`${calledOf(atoms, at)} has a double bond out of its ring. Write charges, as in [O-][n+]1ccccc1`)
+    }
+  for (const [each, atom] of atoms.entries())
+    if (!atom.isBracket)
+      atom.hydrogens = freeOf(
+        atom,
+        bonds.filter(({ from, to }) => from === each || to === each),
+      )
   const smiles = fold(atoms, bonds)
   for (const [each, atom] of smiles.atoms.entries()) if (atom.turn) checkTurn(smiles.atoms, each, atom)
   checkSides(smiles.bonds)
@@ -210,12 +275,18 @@ function checkRings(atoms: Atom[], bonds: Bond[]) {
     if (count > mostJoins) wrong(`${calledOf(atoms, at)} joins ${count} other atoms, and we draw at most ${mostJoins}`)
   }
   const around = atoms.map(() => new Set<number>())
-  for (const { from, to } of bonds) { around[from]!.add(to); around[to]!.add(from) }
+  for (const { from, to } of bonds) {
+    around[from]!.add(to)
+    around[to]!.add(from)
+  }
   const gone = trim(around)
   const isOn = atoms.map(() => false)
   let ways = 0
   const go = (at: number, far: number) => {
-    if (far === 6) { if (++ways > mostWays) wrong('it has too many rings that share their atoms'); return }
+    if (far === 6) {
+      if (++ways > mostWays) wrong('it has too many rings that share their atoms')
+      return
+    }
     isOn[at] = true
     for (const next of around[at]!) if (!isOn[next]) go(next, far + 1)
     isOn[at] = false
@@ -227,38 +298,61 @@ function checkRings(atoms: Atom[], bonds: Bond[]) {
 function trim(around: Set<number>[]): Set<number> {
   const ends = around.flatMap((each, at) => (each.size < 2 ? [at] : []))
   const gone = new Set(ends)
-  for (let end = ends.pop(); end !== undefined; end = ends.pop()) for (const other of around[end]!) {
-    around[other]!.delete(end)
-    if (around[other]!.size < 2 && !gone.has(other)) { gone.add(other); ends.push(other) }
-  }
+  for (let end = ends.pop(); end !== undefined; end = ends.pop())
+    for (const other of around[end]!) {
+      around[other]!.delete(end)
+      if (around[other]!.size < 2 && !gone.has(other)) {
+        gone.add(other)
+        ends.push(other)
+      }
+    }
   return gone
 }
 
 /** A small letter outside a ring has no meaning. The library makes a double bond of `cc`. */
 function checkSmallLetters(atoms: Atom[], bonds: Bond[]) {
   const around = atoms.map(() => new Set<number>())
-  for (const { from, to } of bonds) if (atoms[from]!.isAromatic && atoms[to]!.isAromatic) { around[from]!.add(to); around[to]!.add(from) }
-  for (const each of trim(around)) if (atoms[each]!.isAromatic) wrong(`a small letter is only for an atom in an aromatic ring: ${atoms[each]!.symbol.toLowerCase()}`)
+  for (const { from, to } of bonds)
+    if (atoms[from]!.isAromatic && atoms[to]!.isAromatic) {
+      around[from]!.add(to)
+      around[to]!.add(from)
+    }
+  for (const each of trim(around))
+    if (atoms[each]!.isAromatic)
+      wrong(`a small letter is only for an atom in an aromatic ring: ${atoms[each]!.symbol.toLowerCase()}`)
 }
 
 /** Makes each plain [H] a hydrogen of the atom that it is on, so [H]O[H] is water with one atom in the list. */
 function fold(atoms: Atom[], bonds: Bond[]): Smiles {
   const isPlain = atoms.map(({ symbol, mass, charge, hydrogens, joins }) => {
     const other = joins.length === 1 ? atoms[joins[0]!]! : undefined
-    return symbol === 'H' && !mass && !charge && !hydrogens && !!other && !(other.symbol === 'H' && !other.mass && !other.charge && other.joins.length === 1)
-      && (other.symbol === 'Al' || !isMetal(other.symbol)) // the library draws an [H] on a metal as an atom of its own
+    return (
+      symbol === 'H' &&
+      !mass &&
+      !charge &&
+      !hydrogens &&
+      !!other &&
+      !(other.symbol === 'H' && !other.mass && !other.charge && other.joins.length === 1) &&
+      (other.symbol === 'Al' || !isMetal(other.symbol))
+    ) // the library draws an [H] on a metal as an atom of its own
   })
   for (const { from, to, order } of bonds) if (order !== 1) isPlain[from] = isPlain[to] = false
   // The library does not read a side that is written on such a hydrogen, and draws a bond with sides that nobody knows.
-  for (const [at, { side, from, to }] of bonds.entries()) if (side && (isPlain[from] || isPlain[to])) {
-    const end = isPlain[from] ? to : from
-    const others = bonds.filter((each, other) => other !== at && (each.from === end || each.to === end) && !isPlain[each.from] && !isPlain[each.to])
-    if (others.some(({ order }) => order === 2) && !others.some((each) => each.side)) wrong('a / or \\ stands beside [H]. Write it beside another atom of the double bond')
-  }
+  for (const [at, { side, from, to }] of bonds.entries())
+    if (side && (isPlain[from] || isPlain[to])) {
+      const end = isPlain[from] ? to : from
+      const others = bonds.filter(
+        (each, other) =>
+          other !== at && (each.from === end || each.to === end) && !isPlain[each.from] && !isPlain[each.to],
+      )
+      if (others.some(({ order }) => order === 2) && !others.some((each) => each.side))
+        wrong('a / or \\ stands beside [H]. Write it beside another atom of the double bond')
+    }
   const keep = atoms.flatMap((_, at) => (isPlain[at] ? [] : [at]))
   const place = new Map(keep.map((old, now) => [old, now]))
   return {
-    keep, written: atoms.length,
+    keep,
+    written: atoms.length,
     rings: bonds.length - atoms.length + partsOf(atoms).length,
     atoms: keep.map((old) => {
       const atom = atoms[old]!
@@ -268,7 +362,9 @@ function fold(atoms: Atom[], bonds: Bond[]): Smiles {
       if (atom.turn && joins.length > 4) joins.splice(atom.joins.indexOf(own), 1)
       return { ...atom, hydrogens: atom.hydrogens + folded, joins }
     }),
-    bonds: bonds.filter(({ from, to }) => !isPlain[from] && !isPlain[to]).map((bond) => ({ ...bond, from: place.get(bond.from)!, to: place.get(bond.to)! })),
+    bonds: bonds
+      .filter(({ from, to }) => !isPlain[from] && !isPlain[to])
+      .map((bond) => ({ ...bond, from: place.get(bond.from)!, to: place.get(bond.to)! })),
   }
 }
 
@@ -279,7 +375,12 @@ export function partsOf(atoms: readonly Atom[]): number[][] {
     if (seen.has(first)) return []
     const part = [first]
     seen.add(first)
-    for (const each of part) for (const next of atoms[each]!.joins) if (next !== own && !seen.has(next)) { seen.add(next); part.push(next) }
+    for (const each of part)
+      for (const next of atoms[each]!.joins)
+        if (next !== own && !seen.has(next)) {
+          seen.add(next)
+          part.push(next)
+        }
     return [part.sort((a, b) => a - b)]
   })
 }
@@ -287,18 +388,28 @@ export function partsOf(atoms: readonly Atom[]): number[][] {
 /** These can turn with a pair of electrons in the place of a fourth atom. */
 const hasPair = /^(?:N|P|S|As|Se|Sb|Te)$/
 function checkTurn(atoms: Atom[], at: number, { symbol, hydrogens, joins }: Atom) {
-  const isGood = joins.length === 4 && (!joins.includes(own) || hydrogens === 1 || (hydrogens === 0 && hasPair.test(symbol)))
-  if (!isGood) wrong(`${calledOf(atoms, at)} has @, but it does not have four neighbours. A hydrogen counts, as in [C@H]`)
+  const isGood =
+    joins.length === 4 && (!joins.includes(own) || hydrogens === 1 || (hydrogens === 0 && hasPair.test(symbol)))
+  if (!isGood)
+    wrong(`${calledOf(atoms, at)} has @, but it does not have four neighbours. A hydrogen counts, as in [C@H]`)
   // By the rule for a hydrogen, one looks from the pair of electrons here. RDKit looks from the first atom after it, and draws the mirror image.
-  if (joins[0] === own && !hydrogens) wrong(`${calledOf(atoms, at)} has @ and no atom before it, and programs do not agree on what that means. Write another atom first, as in C[S@](=O)CC`)
+  if (joins[0] === own && !hydrogens)
+    wrong(
+      `${calledOf(atoms, at)} has @ and no atom before it, and programs do not agree on what that means. Write another atom first, as in C[S@](=O)CC`,
+    )
 }
 
 /** Whether `other` is above the atom, seen along the double bond. */
 export const isAbove = ({ from, side }: Bond, atom: number): boolean => (side === '/') === (from === atom)
 /** Two parts on one end of a double bond are never on the same side. */
 function checkSides(bonds: Bond[]) {
-  for (const { from, to, order } of bonds) if (order === 2) for (const end of [from, to]) {
-    const sides = bonds.filter((each) => each.side && (each.from === end || each.to === end)).map((each) => isAbove(each, end))
-    if (sides.length > 2 || (sides.length === 2 && sides[0] === sides[1])) wrong('the / and \\ around a double bond do not agree')
-  }
+  for (const { from, to, order } of bonds)
+    if (order === 2)
+      for (const end of [from, to]) {
+        const sides = bonds
+          .filter((each) => each.side && (each.from === end || each.to === end))
+          .map((each) => isAbove(each, end))
+        if (sides.length > 2 || (sides.length === 2 && sides[0] === sides[1]))
+          wrong('the / and \\ around a double bond do not agree')
+      }
 }

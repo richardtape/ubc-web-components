@@ -25,11 +25,14 @@ function recordOf(root: Root): RootRecord {
     // each time that it comes. So after the first answer, there is at most one in a second.
     const ids = new MutationObserver((all) => {
       if (timer || !all.some(({ target }) => places.has(target as Element))) return
-      timer = setTimeout(() => {
-        timer = undefined
-        last = performance.now()
-        decideSoon(root)
-      }, last + 1000 - performance.now())
+      timer = setTimeout(
+        () => {
+          timer = undefined
+          last = performance.now()
+          decideSoon(root)
+        },
+        last + 1000 - performance.now(),
+      )
     })
     record = { places, ids }
     records.set(root, record)
@@ -42,7 +45,10 @@ const waiting = new Set<Root>()
 function decideSoon(root: Root): void {
   if (waiting.has(root)) return
   waiting.add(root)
-  setTimeout(() => { waiting.delete(root); decide(root) })
+  setTimeout(() => {
+    waiting.delete(root)
+    decide(root)
+  })
 }
 
 function give(element: Element, id: string): void {
@@ -54,7 +60,9 @@ function give(element: Element, id: string): void {
 function decide(root: Root): void {
   const record = recordOf(root)
   const places = [...record.places.values()].filter((each) => each.isFree)
-  const ofAuthors = new Set([...root.querySelectorAll('[id^="equation-"]')].filter((each) => !isOurs(each)).map(({ id }) => id))
+  const ofAuthors = new Set(
+    [...root.querySelectorAll('[id^="equation-"]')].filter((each) => !isOurs(each)).map(({ id }) => id),
+  )
   const first = new Map<string, Place>()
   for (const place of places) {
     const id = idOf(place.number)
@@ -91,12 +99,14 @@ export class Place {
   }
 
   /** It has no `id` of the author. */
-  get isFree(): boolean { return !this.element.id || isOurs(this.element) }
+  get isFree(): boolean {
+    return !this.element.id || isOurs(this.element)
+  }
 
   /** The element is in a page. */
   enter(): void {
     if (!this.number || !this.element.isConnected) return
-    const root = this.#root = this.element.getRootNode() as Root
+    const root = (this.#root = this.element.getRootNode() as Root)
     const { places, ids } = recordOf(root)
     places.set(this.element, this)
     ids.observe(this.element, { attributeFilter: ['id'] })
@@ -135,7 +145,9 @@ export class Place {
   }
 
   isBefore(other: Place): boolean {
-    return this.isWritten !== other.isWritten ? this.isWritten : !!(this.element.compareDocumentPosition(other.element) & Node.DOCUMENT_POSITION_FOLLOWING)
+    return this.isWritten !== other.isWritten
+      ? this.isWritten
+      : !!(this.element.compareDocumentPosition(other.element) & Node.DOCUMENT_POSITION_FOLLOWING)
   }
 }
 
@@ -143,7 +155,11 @@ export class Place {
 
 const asked = () => {
   const { hash } = location
-  try { return hash && document.getElementById(decodeURIComponent(hash.slice(1))) || null } catch { return null } // a broken code
+  try {
+    return (hash && document.getElementById(decodeURIComponent(hash.slice(1)))) || null
+  } catch {
+    return null
+  } // a broken code
 }
 /** Where our own scroll ended, the element that it went to, and how many times. The second time is for an id that went to a better element. */
 let ours = -1
@@ -155,14 +171,22 @@ function isThere(): boolean {
   if (scrollY === ours || !target) return scrollY === ours
   const page = document.documentElement
   const padding = getComputedStyle(page).scrollPaddingTop // in px, or in percent of the window
-  const top = target.getBoundingClientRect().top - (parseFloat(padding) || 0) * (padding.endsWith('%') ? page.clientHeight / 100 : 1) - parseFloat(getComputedStyle(target).scrollMarginTop)
+  const top =
+    target.getBoundingClientRect().top -
+    (parseFloat(padding) || 0) * (padding.endsWith('%') ? page.clientHeight / 100 : 1) -
+    parseFloat(getComputedStyle(target).scrollMarginTop)
   return Math.abs(top) < 2 || (top > 0 && scrollY + innerHeight > page.scrollHeight - 2) // the page can end before
 }
 /** Whether the reader moved, or did something, since the page came or its address changed. Then no drawing that comes late moves the page. */
 let hasMoved = scrollY > 0 && !isThere()
-for (const name of ['scroll', 'wheel', 'pointerdown', 'keydown']) addEventListener(name, ({ target }) => {
-  if (!hasMoved) hasMoved = name !== 'scroll' || (target === document && !isThere()) // a box that scrolls, such as a chat, is not the page
-}, { capture: true, passive: true })
+for (const name of ['scroll', 'wheel', 'pointerdown', 'keydown'])
+  addEventListener(
+    name,
+    ({ target }) => {
+      if (!hasMoved) hasMoved = name !== 'scroll' || (target === document && !isThere()) // a box that scrolls, such as a chat, is not the page
+    },
+    { capture: true, passive: true },
+  )
 addEventListener('hashchange', () => {
   hasMoved = !!asked() // the browser went there, or back to where the reader was
   times = 0

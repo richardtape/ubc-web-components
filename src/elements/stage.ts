@@ -27,7 +27,12 @@ const makeBox = (name: string, tag = 'div') => Object.assign(document.createElem
 
 /** A part of the page that can scroll, with the words that say how much more there is. */
 function makePart(name: string, label: string, slotName = name, tag?: string): Part {
-  const [area, scroller, slot, more] = [makeBox(name, tag), makeBox('scroller'), document.createElement('slot'), makeBox('more', 'p')]
+  const [area, scroller, slot, more] = [
+    makeBox(name, tag),
+    makeBox('scroller'),
+    document.createElement('slot'),
+    makeBox('more', 'p'),
+  ]
   area.part.add(name)
   slot.name = slotName
   more.lang = 'en'
@@ -48,14 +53,17 @@ const maths = 'math, ubc-formula'
  * Chromium counts the signs of maths that reach a little below their line, such as the 2 of x₂. The area of the title is as high as its lines,
  * so such a title would not fit at any size. Below it there is always room for them.
  */
-const reach = ({ area, slot }: Part) => area.classList.contains('title') && contentOf(slot).some((node) => node instanceof Element && (node.matches(maths) || node.querySelector(maths)))
+const reach = ({ area, slot }: Part) =>
+  area.classList.contains('title') &&
+  contentOf(slot).some((node) => node instanceof Element && (node.matches(maths) || node.querySelector(maths)))
 const isTooTall = (part: Part) => {
   const over = part.scroller.scrollHeight - part.scroller.clientHeight
   return over > 1 && !(reach(part) && over <= 1 + sizeOf(part) / 4)
 }
 const isWhole = (part: Part) => !isTooTall(part) && part.scroller.scrollWidth <= part.scroller.clientWidth + 1
 
-const tableIn = (part: HTMLElement) => part instanceof HTMLTableElement ? part : part.localName === 'ubc-table' ? part.querySelector('table') : null
+const tableIn = (part: HTMLElement) =>
+  part instanceof HTMLTableElement ? part : part.localName === 'ubc-table' ? part.querySelector('table') : null
 
 /** How much of a part a person does not see yet. */
 function whatIsLeft({ scroller, slot }: Part): string {
@@ -68,7 +76,9 @@ function whatIsLeft({ scroller, slot }: Part): string {
     return `This is the end. There is more ${behind.join(' and ')}.`
   }
   const say = (what: string, them = 'it') =>
-    isMoreBeside ? `${what} below, and there is more to the right. Scroll to see all of it.` : `${what} below. Scroll to see ${them}.`
+    isMoreBeside
+      ? `${what} below, and there is more to the right. Scroll to see all of it.`
+      : `${what} below. Scroll to see ${them}.`
   const [only, ...others] = contentOf(slot)
   if (!others.length && only instanceof HTMLElement && only.matches('table, ul, ol, ubc-chart, ubc-table')) {
     const edge = scroller.getBoundingClientRect().bottom + 8 // a row that loses only the space below its words is still readable
@@ -214,7 +224,12 @@ export class UbcStage extends UbcElement {
       for (const child of this.children) this.#sizes.observe(child)
       this.changed()
     })
-    new MutationObserver(this.#again).observe(this, { subtree: true, childList: true, characterData: true, attributes: true })
+    new MutationObserver(this.#again).observe(this, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    })
     // The element that sends this has drawn in this frame. So fit now, before the browser shows the frame.
     this.addEventListener('ubc-refit', () => this.render())
   }
@@ -230,34 +245,49 @@ export class UbcStage extends UbcElement {
 
   protected render(): void {
     const scheme = this.getAttribute('scheme')
-    if (scheme !== null && scheme !== 'light' && scheme !== 'dark') this.warn('has a scheme that it does not know: scheme is "light" or "dark".')
+    if (scheme !== null && scheme !== 'light' && scheme !== 'dark')
+      this.warn('has a scheme that it does not know: scheme is "light" or "dark".')
     if (this.closest('ubc-app')) {
       this.warn('is a whole page, so it does not work inside <ubc-app>. Put it alone in the <body>.')
       this.#body.removeAttribute('role')
     } else mainUnlessThePageHasOne(this.#body)
 
     this.#arrange()
-    this.#content.scroller.classList.toggle('has-loose-words', contentOf(this.#content.slot).some((node) => node instanceof Text))
+    this.#content.scroller.classList.toggle(
+      'has-loose-words',
+      contentOf(this.#content.slot).some((node) => node instanceof Text),
+    )
     this.#fit()
   }
 
   /** Shows the parts that have content, and puts the timer where its look needs it. */
   #arrange(): void {
     // In the small window in the styles, the timer is always at the top.
-    const [timer] = getComputedStyle(this.#body).display === 'grid' ? contentOf(this.#timer) as HTMLElement[] : []
+    const [timer] = getComputedStyle(this.#body).display === 'grid' ? (contentOf(this.#timer) as HTMLElement[]) : []
     const is = (state: string) => !!timer?.matches(`:state(${state}), :not(:defined)[look=${state}]`)
     const isLarge = is('large')
     for (const { area, slot } of this.#parts) area.hidden = !contentOf(slot).length
     this.#side.scroller.hidden = this.#side.area.hidden
     const isAlone = this.#title.area.hidden && this.#content.area.hidden
-    const place = !timer ? this.#all : isAlone ? this.#body : is('line') ? this.#all : is('sentence') ? this.#title.area : this.#side.area
+    const place = !timer
+      ? this.#all
+      : isAlone
+        ? this.#body
+        : is('line')
+          ? this.#all
+          : is('sentence')
+            ? this.#title.area
+            : this.#side.area
     const isBelow = place === this.#title.area && !isLarge
     this.#timer.classList.toggle('large', isLarge)
     place.hidden = false
     // Only when it is not there: each move sends a slotchange, and that asks for a new fit.
     if (place[isBelow ? 'lastChild' : 'firstChild'] !== this.#timer) place[isBelow ? 'append' : 'prepend'](this.#timer)
     // A clock needs a wider column, unless the page has its own width for it.
-    this.#page.classList.toggle('wide', place === this.#side.area && !getComputedStyle(this).getPropertyValue('--ubc-stage-side-width'))
+    this.#page.classList.toggle(
+      'wide',
+      place === this.#side.area && !getComputedStyle(this).getPropertyValue('--ubc-stage-side-width'),
+    )
   }
 
   /**
@@ -328,7 +358,12 @@ export class UbcStage extends UbcElement {
   #scroll({ label, area, scroller, more }: Part, on: boolean): void {
     more.hidden = !on
     area.classList.toggle('scrolls', on)
-    for (const [name, value] of [['tabindex', '0'], ['role', 'region'], ['aria-label', label], ['aria-describedby', more.id]] as const)
+    for (const [name, value] of [
+      ['tabindex', '0'],
+      ['role', 'region'],
+      ['aria-label', label],
+      ['aria-describedby', more.id],
+    ] as const)
       if (!on) scroller.removeAttribute(name)
       else if (scroller.getAttribute(name) !== value) scroller.setAttribute(name, value)
   }

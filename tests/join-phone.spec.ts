@@ -4,10 +4,24 @@ import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
 import { open } from './open.ts'
 import { contrast } from './look.ts'
-import { adjust, axe, background, checkExamples, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
+import {
+  adjust,
+  axe,
+  background,
+  checkExamples,
+  listen,
+  pass,
+  settle,
+  sideways,
+  stopClock,
+  visit,
+  words,
+} from './pages.ts'
 
 const folder = 'examples/join'
-const type = `${folder}/type.html`, wrong = `${folder}/wrong.html`, plain = `${folder}/plain.html`
+const type = `${folder}/type.html`,
+  wrong = `${folder}/wrong.html`,
+  plain = `${folder}/plain.html`
 const inPages = [`${folder}/in.html`, `${folder}/plain-in.html`]
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const theme = (name: string) => read(`examples/themes/${name}.css`)
@@ -16,7 +30,12 @@ checkExamples([type, wrong, plain])
 
 /** Opens a page of the waiting room with an app behind it, which says if the question is open. */
 async function wait(page: Page, path: string, { open: isOpen = false, width = 390, height = 844, script = true } = {}) {
-  const app = { open: isOpen, joined: undefined as undefined | boolean, asked: 0, hold: undefined as undefined | Promise<void> }
+  const app = {
+    open: isOpen,
+    joined: undefined as undefined | boolean,
+    asked: 0,
+    hold: undefined as undefined | Promise<void>,
+  }
   await page.setViewportSize({ width, height })
   // `open` serves the files, and a route that comes later goes first. So it opens one page before the app is there.
   await open(page, type, { script })
@@ -25,7 +44,9 @@ async function wait(page: Page, path: string, { open: isOpen = false, width = 39
     await app.hold
     await route.fulfill({ json: { open: app.open, joined: app.joined } })
   })
-  await page.route('http://ubc.test/question', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Question</title><h1>Question</h1>' }))
+  await page.route('http://ubc.test/question', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Question</title><h1>Question</h1>' }),
+  )
   await page.goto(`http://ubc.test/${path}`)
   await settle(page)
   return app
@@ -54,7 +75,9 @@ for (const path of inPages)
       expect(said).toEqual([])
     })
 
-    test('at 320 px nothing scrolls sideways or is cut, also with large text, text spacing, and without the script', async ({ page }) => {
+    test('at 320 px nothing scrolls sideways or is cut, also with large text, text spacing, and without the script', async ({
+      page,
+    }) => {
       for (const script of [true, false]) {
         await wait(page, path, { width: 320, height: 640, script })
         await expect(page.getByRole('heading', { name: 'You are in' })).toBeVisible()
@@ -62,13 +85,17 @@ for (const path of inPages)
           await adjust(page, css)
           await settle(page)
           expect(await sideways(page), css).toBe(0)
-          expect((await words(page)).filter(({ left, right }) => left < 0 || right > 320), css).toEqual([])
+          expect(
+            (await words(page)).filter(({ left, right }) => left < 0 || right > 320),
+            css,
+          ).toEqual([])
         }
       }
     })
   })
 
-const spacing = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }'
+const spacing =
+  '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }'
 
 /** The width of the words in the box, as the box draws them, and the room that the box has for them. */
 const fit = (page: Page) =>
@@ -76,26 +103,36 @@ const fit = (page: Page) =>
     const style = getComputedStyle(input)
     const copy = document.createElement('span')
     copy.textContent = style.textTransform === 'uppercase' ? input.value.toUpperCase() : input.value
-    for (const name of ['font-family', 'font-size', 'font-weight', 'letter-spacing']) copy.style.setProperty(name, style.getPropertyValue(name))
+    for (const name of ['font-family', 'font-size', 'font-weight', 'letter-spacing'])
+      copy.style.setProperty(name, style.getPropertyValue(name))
     copy.style.whiteSpace = 'pre'
     document.body.append(copy)
     const wide = copy.getBoundingClientRect().width
     copy.remove()
-    return { wide, room: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), size: parseFloat(style.fontSize) }
+    return {
+      wide,
+      room: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      size: parseFloat(style.fontSize),
+    }
   })
 
 const sizeOf = (page: Page, size: number | null) =>
-  page.locator('input').evaluate((input: HTMLInputElement, size) => (size ? (input.size = size) : input.removeAttribute('size')), size)
+  page
+    .locator('input')
+    .evaluate((input: HTMLInputElement, size) => (size ? (input.size = size) : input.removeAttribute('size')), size)
 
-const box = (page: Page, selector: string) => page.locator(selector).evaluate((el) => {
-  const { left, right, top, bottom, width, height } = el.getBoundingClientRect()
-  return { left, right, top, bottom, width, height }
-})
+const box = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((el) => {
+    const { left, right, top, bottom, width, height } = el.getBoundingClientRect()
+    return { left, right, top, bottom, width, height }
+  })
 
 test.describe('the box for the code', () => {
   test('is very large, with one button of the same width, in the middle of the screen', async ({ page }) => {
     await visit(page, type, 390, 844)
-    const input = await box(page, 'input'), button = await box(page, 'button'), form = await box(page, 'form')
+    const input = await box(page, 'input'),
+      button = await box(page, 'button'),
+      form = await box(page, 'form')
     expect(input.height).toBeGreaterThanOrEqual(128)
     expect(input.width).toBeCloseTo(350, 0)
     expect(button.width).toBeCloseTo(input.width, 0)
@@ -120,8 +157,17 @@ test.describe('the box for the code', () => {
   })
 
   // The size of the box, not its most letters, chooses the size of the letters. Spaces also count as letters for `maxlength`.
-  for (const [letters, size, width] of ([[4, 4], [5, 5], [6, 6], [6, null]] as const).flatMap(([letters, size]) => [320, 390, 1280].map((width) => [letters, size, width] as const)))
-    test(`holds ${letters} of the widest letter at ${width} px with ${size ? `size="${size}"` : 'no size'}, also with text spacing, large text and each theme`, async ({ page }) => {
+  for (const [letters, size, width] of (
+    [
+      [4, 4],
+      [5, 5],
+      [6, 6],
+      [6, null],
+    ] as const
+  ).flatMap(([letters, size]) => [320, 390, 1280].map((width) => [letters, size, width] as const)))
+    test(`holds ${letters} of the widest letter at ${width} px with ${size ? `size="${size}"` : 'no size'}, also with text spacing, large text and each theme`, async ({
+      page,
+    }) => {
       await visit(page, type, width, 844)
       await sizeOf(page, size)
       await page.locator('input').fill('w'.repeat(letters))
@@ -186,7 +232,8 @@ test.describe('a wrong code', () => {
     await expect(page).toHaveTitle(/^Wrong code/)
   })
 
-  const message = 'No open poll has the code KMPF. Check the letters on the wall. If they are right, the class may have ended.'
+  const message =
+    'No open poll has the code KMPF. Check the letters on the wall. If they are right, the class may have ended.'
 
   test('the box has the focus, keeps the letters, is invalid, and is described by the message', async ({ page }) => {
     await visit(page, wrong, 390, 844)
@@ -200,18 +247,29 @@ test.describe('a wrong code', () => {
 
   test('the kept letters are selected, so that typing replaces them', async ({ page }) => {
     await visit(page, wrong, 390, 844)
-    await expect.poll(() => page.locator('input').evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart!, input.selectionEnd!))).toBe('KMPF')
+    await expect
+      .poll(() =>
+        page
+          .locator('input')
+          .evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart!, input.selectionEnd!)),
+      )
+      .toBe('KMPF')
     await page.keyboard.type('kmpt')
     await expect(page.locator('input')).toHaveValue('kmpt')
   })
 
-  test('the message is words above the box, in the colour of what failed, and it all fits a small phone', async ({ page }) => {
+  test('the message is words above the box, in the colour of what failed, and it all fits a small phone', async ({
+    page,
+  }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       await visit(page, wrong, 320, 568)
       const said = page.locator('.join-wrong')
       await expect(said).toHaveCSS('color', colorScheme === 'light' ? 'rgb(179, 38, 30)' : 'rgb(255, 176, 168)')
-      await expect(page.locator('input')).toHaveCSS('border-top-color', colorScheme === 'light' ? 'rgb(179, 38, 30)' : 'rgb(255, 176, 168)')
+      await expect(page.locator('input')).toHaveCSS(
+        'border-top-color',
+        colorScheme === 'light' ? 'rgb(179, 38, 30)' : 'rgb(255, 176, 168)',
+      )
       expect((await box(page, '.join-wrong')).bottom).toBeLessThanOrEqual((await box(page, 'input')).top)
       expect((await box(page, '.join-wrong')).top).toBeGreaterThanOrEqual(0)
       expect((await box(page, 'button')).bottom).toBeLessThanOrEqual(568)
@@ -239,14 +297,24 @@ test.describe('You are in', () => {
     await page.goto(`http://ubc.test/${inPages[0]}`)
     await adjust(page, sheet)
     await settle(page)
-    return { header, screen: await page.locator('main').evaluate(look), body: await page.locator('body').evaluate(look) }
+    return {
+      header,
+      screen: await page.locator('main').evaluate(look),
+      body: await page.locator('body').evaluate(look),
+    }
   }
   let sheet = ''
 
   for (const colorScheme of ['light', 'dark'] as const)
-    test(`the whole screen has the colours of the header of ubc-app, ${colorScheme}, in each theme and with its values`, async ({ page }) => {
+    test(`the whole screen has the colours of the header of ubc-app, ${colorScheme}, in each theme and with its values`, async ({
+      page,
+    }) => {
       await page.emulateMedia({ colorScheme })
-      for (const css of ['', ...themes.map(theme), ':root { --ubc-header-background: rgb(80, 0, 80); --ubc-header-text: rgb(255, 250, 240) }']) {
+      for (const css of [
+        '',
+        ...themes.map(theme),
+        ':root { --ubc-header-background: rgb(80, 0, 80); --ubc-header-text: rgb(255, 250, 240) }',
+      ]) {
         sheet = css
         const { header, screen, body } = await colours(page)
         expect(screen, css.slice(0, 60)).toEqual(header)
@@ -264,11 +332,15 @@ test.describe('You are in', () => {
         let behind = 'rgb(255, 255, 255)'
         for (let at: Element | null = el; at; at = at.parentElement) {
           const { backgroundColor } = getComputedStyle(at)
-          if (backgroundColor !== 'rgba(0, 0, 0, 0)' && backgroundColor !== 'transparent') { behind = backgroundColor; break }
+          if (backgroundColor !== 'rgba(0, 0, 0, 0)' && backgroundColor !== 'transparent') {
+            behind = backgroundColor
+            break
+          }
         }
         return { color: getComputedStyle(el).color, behind }
       })
-      for (const paper of [behind, 'rgb(255, 255, 255)']) expect(contrast(color, paper), css.slice(0, 60)).toBeGreaterThanOrEqual(4.5)
+      for (const paper of [behind, 'rgb(255, 255, 255)'])
+        expect(contrast(color, paper), css.slice(0, 60)).toBeGreaterThanOrEqual(4.5)
     }
   })
 
@@ -281,11 +353,17 @@ test.describe('You are in', () => {
   })
 
   test('fills the window, with very large words', async ({ page }) => {
-    for (const [width, height] of [[390, 844], [320, 568], [1280, 800]] as const) {
+    for (const [width, height] of [
+      [390, 844],
+      [320, 568],
+      [1280, 800],
+    ] as const) {
       await wait(page, inPages[0]!, { width, height })
       expect(await box(page, 'main')).toMatchObject({ left: 0, top: 0, width, height })
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
-      expect(parseFloat(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(Math.min(width * 0.18, 96))
+      expect(
+        parseFloat(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontSize)),
+      ).toBeGreaterThanOrEqual(Math.min(width * 0.18, 96))
     }
   })
 })
@@ -310,7 +388,9 @@ test.describe('the link for a page whose script did not run', () => {
     })
   }
 
-  test('on the dark screen the link has the colour of the words and is 44 px high, in each theme and dark', async ({ page }) => {
+  test('on the dark screen the link has the colour of the words and is 44 px high, in each theme and dark', async ({
+    page,
+  }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       await wait(page, inPages[0]!, { width: 320, height: 568, script: false })
@@ -353,7 +433,9 @@ test.describe('in.js asks the app, politely', () => {
   test('a phone that is no longer in the class goes back to the box for the code', async ({ page }) => {
     await stopClock(page)
     const app = await wait(page, path)
-    await page.route('http://ubc.test/?ended', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Join</title><h1>Join</h1>' }))
+    await page.route('http://ubc.test/?ended', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Join</title><h1>Join</h1>' }),
+    )
     await expect.poll(() => app.asked).toBe(1)
     app.joined = true
     await pass(page, 3000)

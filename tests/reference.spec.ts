@@ -6,12 +6,20 @@ import { elementsOf, filesOf, nameOf, namedValues, type ElementDoc, type Manifes
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
 const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements.json')) as Manifest)
-const valuesFor = (tag: string) => elements().find(({ tagName }) => tagName === tag)!.cssProperties.map(({ name }) => name)
+const valuesFor = (tag: string) =>
+  elements()
+    .find(({ tagName }) => tagName === tag)!
+    .cssProperties.map(({ name }) => name)
 
 /** The files that a file imports for more than a type. This is a second opinion: it does not use the parser of scripts/manifest.ts. */
-const importsIn = (path: string) => [...read(path).matchAll(/^(?:import|export)\s+(?!type\s)(?:([\w$*,\s]*(?:\{[^}]*\})?)\s*from\s*)?['"](\.[^'"]+)['"]/gm)]
-  .filter(([, names = '']) => !/^\{(?:\s*type\s[^,}]+,?)+\s*\}$/.test(names.trim()))
-  .map(([, , from]) => posix.join(posix.dirname(path), from!))
+const importsIn = (path: string) =>
+  [
+    ...read(path).matchAll(
+      /^(?:import|export)\s+(?!type\s)(?:([\w$*,\s]*(?:\{[^}]*\})?)\s*from\s*)?['"](\.[^'"]+)['"]/gm,
+    ),
+  ]
+    .filter(([, names = '']) => !/^\{(?:\s*type\s[^,}]+,?)+\s*\}$/.test(names.trim()))
+    .map(([, , from]) => posix.join(posix.dirname(path), from!))
 
 const allFilesOf = (path: string, found = new Set<string>()): Set<string> => {
   if (!found.has(path)) {
@@ -35,7 +43,10 @@ test.describe('the reference', () => {
       for (const file of allFilesOf(path)) {
         // An element can use a function or some styles from the file of another element. The class there is not its own.
         const isOther = file !== path && file.startsWith('src/elements/')
-        const code = (isOther ? read(file).replace(/^export class [^]*?^\}/gm, '') : read(file)).replace(/\/\*[^]*?\*\//g, '')
+        const code = (isOther ? read(file).replace(/^export class [^]*?^\}/gm, '') : read(file)).replace(
+          /\/\*[^]*?\*\//g,
+          '',
+        )
         for (const [, name] of code.matchAll(/var\(\s*(--[\w-]+)/g))
           if (real.has(name!) && !has.has(name!)) {
             has.add(name!)
@@ -50,14 +61,17 @@ test.describe('the reference', () => {
     expect(valuesFor('ubc-chat')).not.toContain('--ubc-turn-me-background')
     expect(valuesFor('ubc-cite')).not.toContain('--ubc-prose-width')
     // These are in the styles that ubc-cite takes from the file of ubc-sources.
-    expect(valuesFor('ubc-cite')).toEqual(expect.arrayContaining(['--ubc-space-1', '--ubc-space-2', '--ubc-color-line']))
+    expect(valuesFor('ubc-cite')).toEqual(
+      expect.arrayContaining(['--ubc-space-1', '--ubc-space-2', '--ubc-color-line']),
+    )
   })
 
   test('the page of an element does not say that a value of another element changes only this one', () => {
     const tags = elements().map(({ tagName }) => tagName)
     for (const tag of tags) {
       const own = /<h3 id="own-values">[^]*?<\/table>/.exec(read(`docs/${tag}.html`))?.[0] ?? ''
-      const others = [...own.matchAll(/<th scope="row"><code>(--[\w-]+)/g)].map(([, name]) => name!)
+      const others = [...own.matchAll(/<th scope="row"><code>(--[\w-]+)/g)]
+        .map(([, name]) => name!)
         .filter((name) => tags.some((other) => other !== tag && name.startsWith(`--${other}-`)))
       expect(others, tag).toEqual([])
     }
@@ -72,8 +86,17 @@ test.describe('the reference', () => {
       'src/made/four.ts': `import { one } from './one.ts'\nimport { made } from '../elements/made.ts'`,
     }
     const from = (path: string) => made[path]!
-    expect(filesOf('src/elements/made.ts', { read: from })).toEqual(['src/elements/made.ts', 'src/made/one.ts', 'src/made/four.ts'])
-    expect(filesOf('src/elements/made.ts', { withTypes: true, read: from }))
-      .toEqual(['src/elements/made.ts', 'src/made/one.ts', 'src/made/two.ts', 'src/made/three.ts', 'src/made/four.ts'])
+    expect(filesOf('src/elements/made.ts', { read: from })).toEqual([
+      'src/elements/made.ts',
+      'src/made/one.ts',
+      'src/made/four.ts',
+    ])
+    expect(filesOf('src/elements/made.ts', { withTypes: true, read: from })).toEqual([
+      'src/elements/made.ts',
+      'src/made/one.ts',
+      'src/made/two.ts',
+      'src/made/three.ts',
+      'src/made/four.ts',
+    ])
   })
 })

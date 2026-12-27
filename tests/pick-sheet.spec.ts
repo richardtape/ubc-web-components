@@ -5,17 +5,52 @@ import { axe, listen, settle, sideways, tooSmall, words } from './pages.ts'
 
 // The layout `sheet` of ubc-pick: a button in the page, and the boxes in a dialog.
 
-const names = ['Water', 'Ice', 'Oceans', 'Carbon', 'Cities', 'Forests', 'Clouds', 'Winds', 'Deserts', 'Rivers', 'Soils', 'Models']
-const pick = (attributes = '', type = 'checkbox', on: string[] = []) => `<form method="post" action="/choose"><ubc-pick name="topic" unit="topics" ${attributes}><fieldset><legend>Topics of this week</legend>${[0, 6].map((at) =>
-  `<fieldset><legend>Week ${at / 6 + 1}</legend>${names.slice(at, at + 6).map((name) => `<label><input type="${type}" name="topic" value="${name.toLowerCase()}" ${on.includes(name) ? 'checked' : ''}> ${name}</label>`).join('')}</fieldset>`).join('')}</fieldset></ubc-pick><button>Save</button></form>`
+const names = [
+  'Water',
+  'Ice',
+  'Oceans',
+  'Carbon',
+  'Cities',
+  'Forests',
+  'Clouds',
+  'Winds',
+  'Deserts',
+  'Rivers',
+  'Soils',
+  'Models',
+]
+const pick = (attributes = '', type = 'checkbox', on: string[] = []) =>
+  `<form method="post" action="/choose"><ubc-pick name="topic" unit="topics" ${attributes}><fieldset><legend>Topics of this week</legend>${[
+    0, 6,
+  ]
+    .map(
+      (at) =>
+        `<fieldset><legend>Week ${at / 6 + 1}</legend>${names
+          .slice(at, at + 6)
+          .map(
+            (name) =>
+              `<label><input type="${type}" name="topic" value="${name.toLowerCase()}" ${on.includes(name) ? 'checked' : ''}> ${name}</label>`,
+          )
+          .join('')}</fieldset>`,
+    )
+    .join('')}</fieldset></ubc-pick><button>Save</button></form>`
 
 /** A page with one form, and what the form sent. */
 async function start(page: Page, html: string, [width, height] = [1440, 900]) {
   const sent: string[] = []
-  const server = await startClass({ routes: {
-    'GET /choose': ({ send }) => send(200, `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Choose</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Choose</h1>${html}</main>`),
-    'POST /choose': async ({ form, send }) => { sent.push(String(await form())); send(200, '<!doctype html><html lang="en"><title>Sent</title><h1>Sent</h1>') },
-  } })
+  const server = await startClass({
+    routes: {
+      'GET /choose': ({ send }) =>
+        send(
+          200,
+          `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Choose</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Choose</h1>${html}</main>`,
+        ),
+      'POST /choose': async ({ form, send }) => {
+        sent.push(String(await form()))
+        send(200, '<!doctype html><html lang="en"><title>Sent</title><h1>Sent</h1>')
+      },
+    },
+  })
   await page.setViewportSize({ width: width!, height: height! })
   await page.goto(`${server.url}/choose`)
   await extrasReady(page)
@@ -23,11 +58,12 @@ async function start(page: Page, html: string, [width, height] = [1440, 900]) {
   return { ...server, sent }
 }
 /** Adds a sheet and keeps the ones of the element. */
-const addCss = (page: Page, css: string) => page.evaluate((css) => {
-  const sheet = new CSSStyleSheet()
-  sheet.replaceSync(css)
-  document.adoptedStyleSheets.push(sheet)
-}, css)
+const addCss = (page: Page, css: string) =>
+  page.evaluate((css) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    document.adoptedStyleSheets.push(sheet)
+  }, css)
 const dialog = (page: Page) => page.getByRole('dialog')
 const search = (page: Page) => dialog(page).getByRole('searchbox')
 /** The boxes that a person can reach now. They are in the page, and they show in the dialog. */
@@ -39,7 +75,9 @@ const opener = (page: Page, name: string) => page.locator('ubc-pick').getByRole(
 const tab = () => (test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab')
 const save = (page: Page) => page.getByRole('button', { name: 'Save' })
 
-test('by keyboard: the focus goes to the search, stays inside and comes back, and Done and Escape keep the ticks', async ({ page }) => {
+test('by keyboard: the focus goes to the search, stays inside and comes back, and Done and Escape keep the ticks', async ({
+  page,
+}) => {
   const server = await start(page, pick())
   await expect(page.getByRole('group', { name: 'Topics of this week' })).toBeVisible()
   await expect(boxes(page)).toHaveCount(0)
@@ -124,26 +162,38 @@ test('radio buttons: the words are for one', async ({ page }) => {
 /** A person can bring it in sight, and nothing covers it. */
 const inReach = async (part: Locator) => {
   await part.scrollIntoViewIfNeeded()
-  await expect.poll(() => part.evaluate((el) => { // the dialog takes no press for a moment
-    const { left, top, right, bottom, width, height } = el.getBoundingClientRect()
-    let at = document.elementFromPoint(left + width / 2, top + height / 2)
-    while (at?.shadowRoot && at !== el) {
-      const inside = at.shadowRoot.elementFromPoint(left + width / 2, top + height / 2)
-      if (!inside || inside === at) break
-      at = inside
-    }
-    return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight && at === el
-  }), String(part)).toBe(true)
+  await expect
+    .poll(
+      () =>
+        part.evaluate((el) => {
+          // the dialog takes no press for a moment
+          const { left, top, right, bottom, width, height } = el.getBoundingClientRect()
+          let at = document.elementFromPoint(left + width / 2, top + height / 2)
+          while (at?.shadowRoot && at !== el) {
+            const inside = at.shadowRoot.elementFromPoint(left + width / 2, top + height / 2)
+            if (!inside || inside === at) break
+            at = inside
+          }
+          return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight && at === el
+        }),
+      String(part),
+    )
+    .toBe(true)
 }
 
 test('320 px with 200% text, and a low screen: the search, a choice and Done are in reach', async ({ page }) => {
-  for (const [size, css] of [[[320, 640], ':root { font-size: 200% }'], [[568, 320], ''], [[390, 844], '']] as const) {
+  for (const [size, css] of [
+    [[320, 640], ':root { font-size: 200% }'],
+    [[568, 320], ''],
+    [[390, 844], ''],
+  ] as const) {
     const server = await start(page, pick('max="3"', 'checkbox', ['Water']), [...size])
     await addCss(page, css)
     await opener(page, 'Add or change (1 chosen)').click()
     const { width, height } = (await dialog(page).boundingBox())!
     expect([width, height], 'it covers the whole screen').toEqual(size)
-    for (const part of [search(page), box(page, 'Models'), done(page), search(page), box(page, 'Water'), done(page)]) await inReach(part)
+    for (const part of [search(page), box(page, 'Models'), done(page), search(page), box(page, 'Water'), done(page)])
+      await inReach(part)
     expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
     await server.close()
   }
@@ -157,7 +207,12 @@ test('the keyboard of a phone does not cover Done', async ({ page }) => {
     Object.defineProperty(visualViewport!, 'height', { value: 500, configurable: true })
     visualViewport!.dispatchEvent(new Event('resize'))
   })
-  await expect.poll(async () => { const { y, height } = (await done(page).boundingBox())!; return y + height }).toBeLessThanOrEqual(500)
+  await expect
+    .poll(async () => {
+      const { y, height } = (await done(page).boundingBox())!
+      return y + height
+    })
+    .toBeLessThanOrEqual(500)
   await server.close()
 })
 
@@ -182,7 +237,11 @@ test('the page behind does not scroll or move', async ({ page }) => {
   const server = await start(page, `<p>Before</p>${pick()}<p id="after">After</p>`)
   await addCss(page, '#after { margin-block-end: 200vh } ::-webkit-scrollbar { width: 15px }')
   await page.evaluate(() => scrollTo(0, 60))
-  const place = () => page.evaluate(() => { const { x, y, width } = document.querySelector('h1')!.getBoundingClientRect(); return [x, y, width] })
+  const place = () =>
+    page.evaluate(() => {
+      const { x, y, width } = document.querySelector('h1')!.getBoundingClientRect()
+      return [x, y, width]
+    })
   const before = await place()
   await opener(page, 'Choose topics (none chosen)').click()
   expect(await place()).toEqual(before)
@@ -193,7 +252,12 @@ test('the page behind does not scroll or move', async ({ page }) => {
   await done(page).click()
   expect(await place()).toEqual(before)
   // Safari can lose the first turn of the wheel after a dialog, when the mouse did not move.
-  await expect.poll(async () => { await page.mouse.wheel(0, 500); return place() }, 'and then it scrolls again').not.toEqual(before)
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 500)
+      return place()
+    }, 'and then it scrolls again')
+    .not.toEqual(before)
   // The element goes while the dialog is open, as in an app of one page.
   await opener(page, 'Choose topics (none chosen)').click()
   await page.evaluate(() => document.querySelector('ubc-pick')!.remove())
@@ -202,7 +266,9 @@ test('the page behind does not scroll or move', async ({ page }) => {
 })
 
 for (const colorScheme of ['light', 'dark'] as const)
-  test(`open, ${colorScheme}, wide and at 320 px: axe finds nothing, each control has 44 px, and nothing is cut`, async ({ page }) => {
+  test(`open, ${colorScheme}, wide and at 320 px: axe finds nothing, each control has 44 px, and nothing is cut`, async ({
+    page,
+  }) => {
     const said = listen(page)
     await page.emulateMedia({ colorScheme })
     for (const width of [1440, 320]) {
@@ -218,8 +284,20 @@ for (const colorScheme of ['light', 'dark'] as const)
   })
 
 for (const [how, wrap, hide] of [
-  ['hides the form', (html: string) => html, () => { document.querySelector('form')!.hidden = true }],
-  ['closes its own dialog around it', (html: string) => `<dialog id="app">${html}</dialog>`, () => { document.querySelector<HTMLDialogElement>('#app')!.close() }],
+  [
+    'hides the form',
+    (html: string) => html,
+    () => {
+      document.querySelector('form')!.hidden = true
+    },
+  ],
+  [
+    'closes its own dialog around it',
+    (html: string) => `<dialog id="app">${html}</dialog>`,
+    () => {
+      document.querySelector<HTMLDialogElement>('#app')!.close()
+    },
+  ],
 ] as const)
   test(`the app ${how} while the sheet is open: the page takes a press and scrolls again`, async ({ page }) => {
     const server = await start(page, `${wrap(pick())}<button id="other">Go on</button><p id="after">After</p>`)

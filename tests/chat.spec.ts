@@ -12,7 +12,11 @@ const layouts = ['transcript', 'study', 'round', 'facing'] as const
 const box = (page: Page) => page.locator('ubc-chat textarea')
 const turn = (page: Page, n: number) => page.locator('ubc-turn').nth(n)
 const heading = (page: Page, n: number) => turn(page, n).locator('[part="name"]')
-const rig = <K extends keyof Rig>(page: Page, name: K, ...args: unknown[]) => page.evaluate(([name, args]) => (window.rig[name as 'line'] as (...all: unknown[]) => void)(...args as object[]), [name, args] as const)
+const rig = <K extends keyof Rig>(page: Page, name: K, ...args: unknown[]) =>
+  page.evaluate(([name, args]) => (window.rig[name as 'line'] as (...all: unknown[]) => void)(...(args as object[])), [
+    name,
+    args,
+  ] as const)
 const sent = (page: Page) => page.evaluate(() => window.rig.sent)
 const top = (page: Page, n: number) => turn(page, n).evaluate((each) => each.getBoundingClientRect().top)
 /** Safari goes to a button and a link only with Option. */
@@ -36,11 +40,23 @@ async function answer(page: Page, words = 'It is the share of light that comes b
   await settle(page)
 }
 const give = async (page: Page, turns: Turn[]) => {
-  await page.evaluate((turns) => { document.querySelector('ubc-chat')!.turns = turns }, turns)
+  await page.evaluate((turns) => {
+    document.querySelector('ubc-chat')!.turns = turns
+  }, turns)
   await settle(page)
   await settle(page)
 }
-const many = (count: number, from = 0): Turn[] => Array.from({ length: count }, (_, n) => ({ id: `x${from + n}`, from: n % 2 ? 'person' : 'me', by: n % 2 ? 'Priya' : undefined, text: `Message ${from + n}. A street is safe when people look at it.` }) as Turn)
+const many = (count: number, from = 0): Turn[] =>
+  Array.from(
+    { length: count },
+    (_, n) =>
+      ({
+        id: `x${from + n}`,
+        from: n % 2 ? 'person' : 'me',
+        by: n % 2 ? 'Priya' : undefined,
+        text: `Message ${from + n}. A street is safe when people look at it.`,
+      }) as Turn,
+  )
 
 checkExamples(names.map(at))
 
@@ -48,7 +64,10 @@ test.describe('what the server writes', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'it is the same for each browser')
 
   test('the examples are what turnsToHtml makes', () => {
-    for (const name of names) expect(readFileSync(new URL(`../${at(name)}`, import.meta.url), 'utf8'), 'run node tests/chat/talks.ts').toBe(pageOf(name))
+    for (const name of names)
+      expect(readFileSync(new URL(`../${at(name)}`, import.meta.url), 'utf8'), 'run node tests/chat/talks.ts').toBe(
+        pageOf(name),
+      )
     expect(JSON.parse(readFileSync(new URL('../examples/chat/turns.json', import.meta.url), 'utf8'))).toEqual(street)
   })
 
@@ -57,14 +76,31 @@ test.describe('what the server writes', () => {
     // Stop, and then Try again before the first try knows that it was stopped.
     const one = startExample()
     let go = () => {}
-    const first = one.ask('Why?', async (_text, _notes, add) => { add('half'); await new Promise<void>((next) => { go = next }); add(' more'); return {} })
+    const first = one.ask('Why?', async (_text, _notes, add) => {
+      add('half')
+      await new Promise<void>((next) => {
+        go = next
+      })
+      add(' more')
+      return {}
+    })
     await new Promise((next) => setTimeout(next))
     first.answer.leave()
-    const second = one.ask('Why?', async (_text, _notes, add) => { add('whole'); return {} }, { again: one.turns[0]!.id })
+    const second = one.ask(
+      'Why?',
+      async (_text, _notes, add) => {
+        add('whole')
+        return {}
+      },
+      { again: one.turns[0]!.id },
+    )
     await second.done
     go()
     await first.done
-    expect(short(one)).toEqual([['me', 'Why?', 'done'], ['model', 'whole', 'done']])
+    expect(short(one)).toEqual([
+      ['me', 'Why?', 'done'],
+      ['model', 'whole', 'done'],
+    ])
     expect(second.answer.out).toContain('{"end":"done"}')
 
     const page = startExample()
@@ -73,7 +109,9 @@ test.describe('what the server writes', () => {
     expect(short(page)[1]).toEqual(['model', '', 'failed'])
     expect(silent.answer.went).toEqual([303, '/chat'])
 
-    const broken = startExample(async () => { throw new Error('no database') })
+    const broken = startExample(async () => {
+      throw new Error('no database')
+    })
     const lost = broken.ask('Why?', async () => ({}))
     await lost.done
     expect(short(broken)[1]).toEqual(['model', '', 'failed'])
@@ -81,7 +119,10 @@ test.describe('what the server writes', () => {
     expect(lost.answer.out).not.toContain('database')
 
     const cut = startExample()
-    await cut.ask('Why?', async (_text, _notes, add) => { add('Half'); return { isCut: true } }).done
+    await cut.ask('Why?', async (_text, _notes, add) => {
+      add('Half')
+      return { isCut: true }
+    }).done
     expect(short(cut)[1]).toEqual(['model', 'Half', 'cut'])
     const long = cut.ask('x'.repeat(4001), async () => ({}))
     await long.done
@@ -90,12 +131,28 @@ test.describe('what the server writes', () => {
 
   test('the words of a person, a name, an id and a language cannot be HTML', () => {
     const bad = '"><img src=x onerror=alert(1)>\''
-    const html = turnsToHtml([{ id: bad, from: 'me', by: bad, text: bad, lang: bad }, { id: 'a', from: 'model', by: bad, text: bad }], { links: [bad] })
+    const html = turnsToHtml(
+      [
+        { id: bad, from: 'me', by: bad, text: bad, lang: bad },
+        { id: 'a', from: 'model', by: bad, text: bad },
+      ],
+      { links: [bad] },
+    )
     expect(html).not.toMatch(/<img|"">|onerror=alert\(1\)>"/)
     expect(html.match(/<ubc-turn/g)).toHaveLength(2)
     // What a database gives: a number as an id, and null for what is not there.
-    const row = { id: 7, from: 'model', by: null, text: 'Hello', lang: null, state: null, sources: null } as unknown as Turn
-    expect(turnsToHtml([row], { heading: '2' as never, links: null as never })).toBe(turnsToHtml([{ id: '7', from: 'model', text: 'Hello' }]))
+    const row = {
+      id: 7,
+      from: 'model',
+      by: null,
+      text: 'Hello',
+      lang: null,
+      state: null,
+      sources: null,
+    } as unknown as Turn
+    expect(turnsToHtml([row], { heading: '2' as never, links: null as never })).toBe(
+      turnsToHtml([{ id: '7', from: 'model', text: 'Hello' }]),
+    )
     const link: Turn[] = [{ id: 'a', from: 'model', text: '[Notes](/notes/3) and [more](/files/1)' }]
     expect(turnsToHtml(link, { links: '/notes /files' })).toBe(turnsToHtml(link, { links: ['/notes', '/files'] }))
     expect(turnsToHtml(link, { links: '/notes' })).toContain('href="/notes/3"')
@@ -109,7 +166,8 @@ test.describe('who wrote it', () => {
     await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Discussion guide, AI' })).toBeVisible()
     await visit(page, at('role-play'))
-    for (const name of await page.locator('ubc-turn[from="model"] [part="name"]').allTextContents()) expect(name).toBe('Harold Bell, AI')
+    for (const name of await page.locator('ubc-turn[from="model"] [part="name"]').allTextContents())
+      expect(name).toBe('Harold Bell, AI')
   })
 
   test('a message with no writer, and a person who is called AI, warn', async ({ page }) => {
@@ -117,7 +175,10 @@ test.describe('who wrote it', () => {
     await start(page)
     await page.evaluate(() => {
       const chat = document.querySelector('ubc-chat')!
-      chat.insertAdjacentHTML('afterend', '<ubc-turn><p>Hello</p></ubc-turn><ubc-turn from="person" by="Helper AI"><p>Hello</p></ubc-turn>')
+      chat.insertAdjacentHTML(
+        'afterend',
+        '<ubc-turn><p>Hello</p></ubc-turn><ubc-turn from="person" by="Helper AI"><p>Hello</p></ubc-turn>',
+      )
     })
     await settle(page)
     await expect(page.getByRole('heading', { name: 'We do not know who wrote this' })).toBeVisible()
@@ -136,7 +197,11 @@ test.describe('who wrote it', () => {
   test('lang is for the message, and not for its name or our words', async ({ page }) => {
     await start(page)
     await give(page, [{ id: 'a', from: 'model', by: 'Mr. Bell', text: '空気が冷たい。', lang: 'ja', state: 'cut' }])
-    const langs = await turn(page, 0).evaluate((each) => [each.getAttribute('lang'), each.shadowRoot!.querySelector('[part="name"] span')!.getAttribute('lang'), each.shadowRoot!.querySelector<HTMLElement>('[part="state"]')!.lang])
+    const langs = await turn(page, 0).evaluate((each) => [
+      each.getAttribute('lang'),
+      each.shadowRoot!.querySelector('[part="name"] span')!.getAttribute('lang'),
+      each.shadowRoot!.querySelector<HTMLElement>('[part="state"]')!.lang,
+    ])
     expect(langs).toEqual(['ja', 'en', 'en'])
   })
 
@@ -145,21 +210,27 @@ test.describe('who wrote it', () => {
     await give(page, [{ id: 'a', from: 'model', text: '# One\n\nWords' }])
     expect(await heading(page, 0).getAttribute('aria-level')).toBe('2')
     await expect(page.locator('ubc-prose h3')).toHaveText('One')
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.heading = 3 })
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.heading = 3
+    })
     await settle(page)
     expect(await heading(page, 0).getAttribute('aria-level')).toBe('3')
   })
 
   test('the text of an AI ends at its line, and what the app says is outside it', async ({ page }) => {
     await start(page, 'tutor')
-    const [text, ours] = await turn(page, 1).evaluate((each) => ['.words', '.ours'].map((name) => {
-      const part = each.shadowRoot!.querySelector(name)!
-      const { top, bottom } = part.getBoundingClientRect()
-      return { top, bottom, border: getComputedStyle(part).borderBlockEndWidth }
-    })) as unknown as [{ bottom: number; border: string }, { top: number; border: string }]
+    const [text, ours] = (await turn(page, 1).evaluate((each) =>
+      ['.words', '.ours'].map((name) => {
+        const part = each.shadowRoot!.querySelector(name)!
+        const { top, bottom } = part.getBoundingClientRect()
+        return { top, bottom, border: getComputedStyle(part).borderBlockEndWidth }
+      }),
+    )) as unknown as [{ bottom: number; border: string }, { top: number; border: string }]
     expect([text.border, ours.border]).toEqual(['1px', '1px'])
     expect(ours.top).toBeGreaterThanOrEqual(text.bottom - 0.5)
-    expect(await turn(page, 1).evaluate((each) => each.querySelector('ubc-prose')!.assignedSlot!.parentElement!.className)).toBe('words')
+    expect(
+      await turn(page, 1).evaluate((each) => each.querySelector('ubc-prose')!.assignedSlot!.parentElement!.className),
+    ).toBe('words')
   })
 })
 
@@ -167,7 +238,11 @@ test.describe('states', () => {
   test('each state says itself in words, and has Try again', async ({ page }) => {
     await start(page, 'problems')
     await expect(turn(page, 1)).toContainText('Albedo is the share')
-    for (const [n, words] of [[1, 'This reply was stopped. It is not complete.'], [3, 'This reply was cut off. It is not complete.'], [5, 'We could not get a reply. Your message is still here.']] as const) {
+    for (const [n, words] of [
+      [1, 'This reply was stopped. It is not complete.'],
+      [3, 'This reply was cut off. It is not complete.'],
+      [5, 'We could not get a reply. Your message is still here.'],
+    ] as const) {
       await expect(turn(page, n).locator('[part="state"]')).toHaveText(words)
       await expect(turn(page, n).getByRole('button', { name: 'Try again' })).toBeVisible()
     }
@@ -175,7 +250,11 @@ test.describe('states', () => {
 
   test('without the script, the page says that a reply is not complete', async ({ page }) => {
     await visit(page, at('problems'), 1280, 800, false)
-    const after = await page.locator('ubc-turn').evaluateAll((all) => all.map((each) => [getComputedStyle(each, '::before').content, getComputedStyle(each, '::after').content]))
+    const after = await page
+      .locator('ubc-turn')
+      .evaluateAll((all) =>
+        all.map((each) => [getComputedStyle(each, '::before').content, getComputedStyle(each, '::after').content]),
+      )
     expect(after[0]).toEqual(['"You"', 'none'])
     expect(after[1]![0]).toMatch(/^"Climate tutor" ?", AI"$|^"Climate tutor, AI"$/)
     expect(after[1]![1]).toContain('not complete')
@@ -185,27 +264,43 @@ test.describe('states', () => {
 
 test.describe('layouts', () => {
   for (const layout of layouts) {
-    test(`${layout}: axe finds nothing, everything is 44 px high, and nothing scrolls sideways, wide and at 320 px, light and dark`, async ({ page }) => {
+    test(`${layout}: axe finds nothing, everything is 44 px high, and nothing scrolls sideways, wide and at 320 px, light and dark`, async ({
+      page,
+    }) => {
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
-        for (const width of [1280, 320]) for (const name of ['tutor', 'problems']) {
-          await visit(page, at(name), width)
-          await page.evaluate((layout) => { document.querySelector('ubc-chat')!.layout = layout }, layout)
-          await settle(page)
-          expect(await axe(page), `${name} ${width}`).toEqual([])
-          // A source mark stands in a line of text, so it is 24 px. cite.spec.ts looks at that.
-          expect((await tooSmall(page)).filter((each) => !each.includes('part="mark"'))).toEqual([])
-          expect(await sideways(page)).toBe(0)
-        }
+        for (const width of [1280, 320])
+          for (const name of ['tutor', 'problems']) {
+            await visit(page, at(name), width)
+            await page.evaluate((layout) => {
+              document.querySelector('ubc-chat')!.layout = layout
+            }, layout)
+            await settle(page)
+            expect(await axe(page), `${name} ${width}`).toEqual([])
+            // A source mark stands in a line of text, so it is 24 px. cite.spec.ts looks at that.
+            expect((await tooSmall(page)).filter((each) => !each.includes('part="mark"'))).toEqual([])
+            expect(await sideways(page)).toBe(0)
+          }
       }
     })
 
-    test(`${layout}: text of 200%, wide text spacing, and 2,000 letters with no space fit at 320 px`, async ({ page }) => {
+    test(`${layout}: text of 200%, wide text spacing, and 2,000 letters with no space fit at 320 px`, async ({
+      page,
+    }) => {
       await start(page, 'smallest', 320, 640)
-      await page.evaluate((layout) => { document.querySelector('ubc-chat')!.layout = layout }, layout)
-      await give(page, [{ id: 'a', from: 'me', text: 'x'.repeat(2000) }, { id: 'b', from: 'model', text: 'y'.repeat(2000) }, { id: 'c', from: 'person', by: 'z'.repeat(200), text: 'One' }])
+      await page.evaluate((layout) => {
+        document.querySelector('ubc-chat')!.layout = layout
+      }, layout)
+      await give(page, [
+        { id: 'a', from: 'me', text: 'x'.repeat(2000) },
+        { id: 'b', from: 'model', text: 'y'.repeat(2000) },
+        { id: 'c', from: 'person', by: 'z'.repeat(200), text: 'One' },
+      ])
       expect(await sideways(page)).toBe(0)
-      await adjust(page, ':root { font-size: 200% } * { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important }')
+      await adjust(
+        page,
+        ':root { font-size: 200% } * { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important }',
+      )
       await settle(page)
       expect(await sideways(page)).toBe(0)
       // The bar is an ordinary part of the page then, at its end.
@@ -215,12 +310,17 @@ test.describe('layouts', () => {
 
     test(`${layout}: forced colours show whose message it is, and paper has no box`, async ({ page }) => {
       await visit(page, at('tutor'))
-      await page.evaluate((layout) => { document.querySelector('ubc-chat')!.layout = layout }, layout)
+      await page.evaluate((layout) => {
+        document.querySelector('ubc-chat')!.layout = layout
+      }, layout)
       await settle(page)
       if (test.info().project.name === 'chromium') {
         await page.emulateMedia({ forcedColors: 'active' })
         await expect(page.getByRole('heading', { name: 'Climate tutor, AI' }).first()).toBeVisible()
-        const edges = await page.locator('ubc-turn[from="model"]').first().evaluate((each) => getComputedStyle(each.shadowRoot!.querySelector('.words')!).borderTopWidth)
+        const edges = await page
+          .locator('ubc-turn[from="model"]')
+          .first()
+          .evaluate((each) => getComputedStyle(each.shadowRoot!.querySelector('.words')!).borderTopWidth)
         expect(edges).toBe('1px')
       }
       await page.emulateMedia({ media: 'print', forcedColors: 'none' })
@@ -230,8 +330,19 @@ test.describe('layouts', () => {
 
   test('transcript: each message has its number as text, and start moves the first one', async ({ page }) => {
     await start(page, 'finished')
-    expect(await page.locator('ubc-turn [part="number"]').allTextContents()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.start = 101 })
+    expect(await page.locator('ubc-turn [part="number"]').allTextContents()).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+    ])
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.start = 101
+    })
     await settle(page)
     await expect(turn(page, 0).locator('[part="number"]')).toHaveText('101')
     await expect(page.locator('[part="bar"]')).toBeHidden()
@@ -239,13 +350,19 @@ test.describe('layouts', () => {
 
   test('study: the sources are open and stand beside the answer, and below it on a phone', async ({ page }) => {
     await start(page, 'study')
-    const place = () => turn(page, 1).evaluate((each) => ['.words', '.ours'].map((name) => { const { left, right, top, bottom } = each.shadowRoot!.querySelector(name)!.getBoundingClientRect(); return { left, right, top, bottom } }))
-    const [text, ours] = await place() as [DOMRect, DOMRect]
+    const place = () =>
+      turn(page, 1).evaluate((each) =>
+        ['.words', '.ours'].map((name) => {
+          const { left, right, top, bottom } = each.shadowRoot!.querySelector(name)!.getBoundingClientRect()
+          return { left, right, top, bottom }
+        }),
+      )
+    const [text, ours] = (await place()) as [DOMRect, DOMRect]
     expect(ours.left).toBeGreaterThanOrEqual(text.right - 2)
     await expect(turn(page, 1).getByRole('heading', { name: 'Sources' })).toBeVisible()
     await page.setViewportSize({ width: 390, height: 800 })
     await settle(page)
-    const [above, below] = await place() as [DOMRect, DOMRect]
+    const [above, below] = (await place()) as [DOMRect, DOMRect]
     expect(below.top).toBeGreaterThanOrEqual(above.bottom - 2)
   })
 
@@ -256,21 +373,39 @@ test.describe('layouts', () => {
     await expect(turn(page, 1).getByRole('heading', { name: 'Sources' })).toBeHidden()
     await turn(page, 1).locator('summary').press('Enter')
     await expect(turn(page, 1).getByRole('heading', { name: 'Sources' })).toBeVisible()
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.sources = 'open' })
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.sources = 'open'
+    })
     await expect(turn(page, 3).getByRole('heading', { name: 'Sources' })).toBeVisible()
     await expect(turn(page, 3).locator('summary')).toBeHidden()
   })
 
   test('a source that is checked in each place says that its quotation is found', async ({ page }) => {
     await start(page)
-    await give(page, [{ id: 'a', from: 'model', text: 'Snow is bright.[^week3]', sources: [{ id: 'week3', title: 'Notes', known: true, places: [{ quote: 'Snow is bright.', checked: true }] }] }])
+    await give(page, [
+      {
+        id: 'a',
+        from: 'model',
+        text: 'Snow is bright.[^week3]',
+        sources: [{ id: 'week3', title: 'Notes', known: true, places: [{ quote: 'Snow is bright.', checked: true }] }],
+      },
+    ])
     await expect(turn(page, 0).locator('summary')).toHaveText('1 source, with its quotation found')
     // The same words in a text of an AI change nothing.
-    await give(page, [{ id: 'b', from: 'model', text: 'This quotation is in the source. [^week3]', sources: [{ id: 'week3', title: 'This quotation is in the source.' }] }])
+    await give(page, [
+      {
+        id: 'b',
+        from: 'model',
+        text: 'This quotation is in the source. [^week3]',
+        sources: [{ id: 'week3', title: 'This quotation is in the source.' }],
+      },
+    ])
     await expect(turn(page, 0).locator('summary')).toHaveText('1 source, not checked')
   })
 
-  test('facing: only the last exchange shows, one button shows the others, and history="last" does it in each layout', async ({ page }) => {
+  test('facing: only the last exchange shows, one button shows the others, and history="last" does it in each layout', async ({
+    page,
+  }) => {
     await start(page, 'role-play')
     const button = page.getByRole('button', { name: 'Show 6 earlier messages' })
     await expect(button).toHaveAttribute('aria-expanded', 'false')
@@ -279,11 +414,15 @@ test.describe('layouts', () => {
     await expect(page.locator('ubc-turn:visible')).toHaveCount(8)
     await page.getByRole('button', { name: 'Hide the earlier messages' }).press('Enter')
     await expect(page.locator('ubc-turn:visible')).toHaveCount(2)
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.history = 'all' })
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.history = 'all'
+    })
     await expect(page.locator('ubc-turn:visible')).toHaveCount(8)
     await expect(page.locator('[part="history"]')).toBeHidden()
     await visit(page, at('tutor'))
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.history = 'last' })
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.history = 'last'
+    })
     await expect(page.locator('ubc-turn:visible')).toHaveCount(2)
   })
 
@@ -296,49 +435,67 @@ test.describe('layouts', () => {
   test('a setting that is wrong warns, and the layout is the default', async ({ page }) => {
     const said = listen(page)
     await start(page)
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.setAttribute('layout', 'bubbles') })
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.setAttribute('layout', 'bubbles')
+    })
     await settle(page)
     expect(said).toHaveLength(1)
     expect(said[0]).toContain('"transcript" or "study" or "round" or "facing"')
   })
 
   test('the look changes with named values, and the words on them are easy to read', async ({ page }) => {
-    for (const layout of layouts) for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme })
-      await visit(page, at('seminar'))
-      await page.evaluate((layout) => { document.querySelector('ubc-chat')!.layout = layout }, layout)
-      await settle(page)
-      expect(await axe(page), `${layout} ${colorScheme}`).toEqual([])
-    }
+    for (const layout of layouts)
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        await visit(page, at('seminar'))
+        await page.evaluate((layout) => {
+          document.querySelector('ubc-chat')!.layout = layout
+        }, layout)
+        await settle(page)
+        expect(await axe(page), `${layout} ${colorScheme}`).toEqual([])
+      }
     await adjust(page, 'ubc-chat { --ubc-chat-width: 30rem }')
     expect(await page.locator('ubc-chat').evaluate((each) => each.getBoundingClientRect().width)).toBe(480)
   })
 })
 
 test.describe('the person who writes', () => {
-  test('with the script blocked the forms are there, and each field and button is in one that posts', async ({ page }) => {
+  test('with the script blocked the forms are there, and each field and button is in one that posts', async ({
+    page,
+  }) => {
     await visit(page, at('smallest'), 1280, 800, false)
-    for (const form of await page.locator('form').evaluateAll((all) => (all as HTMLFormElement[]).map((each) => [each.method, new URL(each.action).pathname]))) expect(form).toEqual(['post', '/chat'])
+    for (const form of await page
+      .locator('form')
+      .evaluateAll((all) => (all as HTMLFormElement[]).map((each) => [each.method, new URL(each.action).pathname])))
+      expect(form).toEqual(['post', '/chat'])
     await expect(page.getByRole('button', { name: 'What is albedo?' })).toBeVisible()
     await expect(page.getByLabel('Your question')).toBeVisible()
   })
 
   test('nobody calls answer, so the form posts by itself', async ({ page }) => {
     await visit(page, at('smallest'))
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.addEventListener('ubc-send', (event) => event.stopImmediatePropagation(), true) })
+    await page.evaluate(() => {
+      document
+        .querySelector('ubc-chat')!
+        .addEventListener('ubc-send', (event) => event.stopImmediatePropagation(), true)
+    })
     const posted = page.waitForRequest((request) => request.method() === 'POST')
     await box(page).fill('Hello')
     await box(page).press('Enter')
     expect((await posted).postData()).toContain('message=Hello')
   })
 
-  test('Enter sends once, with what the server needs. Shift and Enter, and an Enter that ends a word, do not', async ({ page }) => {
+  test('Enter sends once, with what the server needs. Shift and Enter, and an Enter that ends a word, do not', async ({
+    page,
+  }) => {
     await start(page)
     await box(page).fill('One')
     await box(page).press('Shift+Enter')
     expect(await box(page).inputValue()).toBe('One\n')
     await box(page).evaluate((field) => {
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }),
+      )
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true, cancelable: true }))
     })
     expect(await sent(page)).toHaveLength(0)
@@ -354,13 +511,15 @@ test.describe('the person who writes', () => {
   test('enter="line" makes a new line, and says nothing of Enter', async ({ page }) => {
     await start(page)
     await expect(page.getByText('Enter sends.', { exact: false }).last()).toBeVisible()
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.enter = 'line' })
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.enter = 'line'
+    })
     await settle(page)
     await box(page).fill('One')
     await box(page).press('Enter')
     expect(await box(page).inputValue()).toBe('One\n')
     await expect(page.locator('.hint')).toBeHidden()
-    expect(await box(page).getAttribute('aria-describedby') ?? '').toBe('')
+    expect((await box(page).getAttribute('aria-describedby')) ?? '').toBe('')
   })
 
   test('two presses of Send send once, and an empty box sends nothing', async ({ page }) => {
@@ -384,7 +543,11 @@ test.describe('the person who writes', () => {
 
   test('hidden fields of the form go with the message', async ({ page }) => {
     await start(page)
-    await page.evaluate(() => { document.querySelector('ubc-chat > [slot="box"]')!.insertAdjacentHTML('beforeend', '<input type="hidden" name="csrf" value="a&b">') })
+    await page.evaluate(() => {
+      document
+        .querySelector('ubc-chat > [slot="box"]')!
+        .insertAdjacentHTML('beforeend', '<input type="hidden" name="csrf" value="a&b">')
+    })
     await ask(page)
     expect((await sent(page))[0]!.body).toBe('message=What+is+albedo%3F&csrf=a%26b')
   })
@@ -395,9 +558,20 @@ test.describe('the person who writes', () => {
     await rig(page, 'open', { sent: 'q1', reply: 'a1' })
     await box(page).fill('And next')
     await box(page).evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(3, 3))
-    await page.evaluate(async () => { for (let n = 0; n < 500; n++) { window.rig.line({ add: 'word ' }); if (n % 50 === 0) await new Promise(requestAnimationFrame) } })
+    await page.evaluate(async () => {
+      for (let n = 0; n < 500; n++) {
+        window.rig.line({ add: 'word ' })
+        if (n % 50 === 0) await new Promise(requestAnimationFrame)
+      }
+    })
     await expect(page.locator('#a1')).toContainText('word word')
-    expect(await box(page).evaluate((field: HTMLTextAreaElement) => [field.value, field.selectionStart, document.activeElement === field])).toEqual(['And next', 3, true])
+    expect(
+      await box(page).evaluate((field: HTMLTextAreaElement) => [
+        field.value,
+        field.selectionStart,
+        document.activeElement === field,
+      ]),
+    ).toEqual(['And next', 3, true])
     await box(page).press('Enter')
     expect(await sent(page)).toHaveLength(1)
     expect(await box(page).inputValue()).toBe('And next')
@@ -410,7 +584,13 @@ test.describe('the person who writes', () => {
 
   test('the words stay in this browser until the server has them', async ({ page }) => {
     await start(page)
-    const kept = () => page.evaluate(() => [...Object.entries(localStorage), ...Object.entries(sessionStorage)].filter(([name, value]) => !name.endsWith('token') && value.includes('Keep me')).length)
+    const kept = () =>
+      page.evaluate(
+        () =>
+          [...Object.entries(localStorage), ...Object.entries(sessionStorage)].filter(
+            ([name, value]) => !name.endsWith('token') && value.includes('Keep me'),
+          ).length,
+      )
     await ask(page, 'Keep me')
     expect(await kept()).toBe(1)
     await expect(page.getByRole('button', { name: /Put back/ })).toBeHidden()
@@ -437,7 +617,12 @@ test.describe('the reply', () => {
     await start(page)
     await ask(page)
     await rig(page, 'open', { sent: 'q1', reply: 'a1' })
-    await rig(page, 'line', { source: { id: 'week3', title: 'Week 3 notes', known: true } }, { add: 'Snow is **bright**.[^week3]' })
+    await rig(
+      page,
+      'line',
+      { source: { id: 'week3', title: 'Week 3 notes', known: true } },
+      { add: 'Snow is **bright**.[^week3]' },
+    )
     await expect(page.locator('#a1 strong')).toHaveText('bright')
     await expect(page.locator('#a1 [part="state"]')).toHaveText('Climate tutor is writing.')
     await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
@@ -451,7 +636,11 @@ test.describe('the reply', () => {
 
   test('Stop keeps the words, stops the request, and tells the app', async ({ page }) => {
     await start(page)
-    await page.evaluate(() => { document.querySelector('ubc-chat')!.addEventListener('ubc-stop', (event) => Object.assign(window, { stopped: (event as CustomEvent).detail })) })
+    await page.evaluate(() => {
+      document
+        .querySelector('ubc-chat')!
+        .addEventListener('ubc-stop', (event) => Object.assign(window, { stopped: (event as CustomEvent).detail }))
+    })
     await ask(page)
     await rig(page, 'open', { sent: 'q1', reply: 'a1' })
     await rig(page, 'line', { add: 'Half of it' })
@@ -460,11 +649,16 @@ test.describe('the reply', () => {
     await expect(page.locator('#a1 [part="state"]')).toHaveText('This reply was stopped. It is not complete.')
     await expect(page.locator('#a1')).toContainText('Half of it')
     expect((await sent(page))[0]!.isStopped).toBe(true)
-    expect(await page.evaluate(() => (window as unknown as { stopped: object }).stopped)).toEqual({ id: 'a1', text: 'Half of it' })
+    expect(await page.evaluate(() => (window as unknown as { stopped: object }).stopped)).toEqual({
+      id: 'a1',
+      text: 'Half of it',
+    })
     await expect(box(page)).toBeFocused()
   })
 
-  test('a connection that breaks says that the reply is not complete, and no words say that there is none', async ({ page }) => {
+  test('a connection that breaks says that the reply is not complete, and no words say that there is none', async ({
+    page,
+  }) => {
     await start(page)
     await ask(page)
     await rig(page, 'open', { sent: 'q1', reply: 'a1' })
@@ -477,18 +671,28 @@ test.describe('the reply', () => {
     await expect(page.locator('#a2 [part="state"]')).toHaveText('The tutor sleeps. <img src=x onerror=alert(1)>')
   })
 
-  for (const [code, words] of [[401, 'You are signed out'], [413, 'Your message is too long.'], [429, 'Many people are asking now.'], [500, 'We could not get a reply.']] as const)
+  for (const [code, words] of [
+    [401, 'You are signed out'],
+    [413, 'Your message is too long.'],
+    [429, 'Many people are asking now.'],
+    [500, 'We could not get a reply.'],
+  ] as const)
     test(`status ${code} is on the message of the person, with its words`, async ({ page }) => {
       await start(page)
       await ask(page)
       await rig(page, 'status', code)
       await expect(turn(page, 0).locator('[part="state"]')).toContainText(words)
-      expect(await turn(page, 0).evaluate((each) => each.shadowRoot!.querySelector('[part="state"]')!.innerHTML), 'our words are English').not.toContain('<span')
+      expect(
+        await turn(page, 0).evaluate((each) => each.shadowRoot!.querySelector('[part="state"]')!.innerHTML),
+        'our words are English',
+      ).not.toContain('<span')
       await expect(turn(page, 0)).toContainText('What is albedo?')
       await expect(page.locator('ubc-turn')).toHaveCount(1)
     })
 
-  test('Try again on a reply replaces it at the first new word, and tells the server which question', async ({ page }) => {
+  test('Try again on a reply replaces it at the first new word, and tells the server which question', async ({
+    page,
+  }) => {
     await start(page)
     await ask(page)
     await answer(page, 'Half of it', { end: 'cut' })
@@ -529,18 +733,29 @@ test.describe('the reply', () => {
     await rig(page, 'open', { sent: 'q1', reply: 'a3' })
     await rig(page, 'line', { add: 'Whole' }, { end: 'done' })
     await expect(page.locator('#a3')).toContainText('Whole')
-    expect(await page.locator('ubc-turn').evaluateAll((all) => all.map(({ id }) => id))).toEqual(['q1', 'a3', 'q2', 'a2'])
+    expect(await page.locator('ubc-turn').evaluateAll((all) => all.map(({ id }) => id))).toEqual([
+      'q1',
+      'a3',
+      'q2',
+      'a2',
+    ])
   })
 
   test('Try again is there only when this person asked, and only with a box', async ({ page }) => {
     await start(page)
-    const list: Turn[] = [{ id: 'a', from: 'me', text: 'Mine' }, { id: 'b', from: 'person', by: 'Priya', text: 'Guide, why?' }, { id: 'c', from: 'model', text: 'Because', state: 'cut' }]
+    const list: Turn[] = [
+      { id: 'a', from: 'me', text: 'Mine' },
+      { id: 'b', from: 'person', by: 'Priya', text: 'Guide, why?' },
+      { id: 'c', from: 'model', text: 'Because', state: 'cut' },
+    ]
     await give(page, list)
     await expect(page.locator('#c [part="state"]')).toBeVisible()
     await expect(page.locator('#c [part="again"]')).toBeHidden()
     await give(page, [list[0]!, list[2]!])
     await expect(page.locator('#c [part="again"]')).toBeVisible()
-    await page.evaluate(() => { document.querySelector('ubc-chat > [slot="box"]')!.remove() })
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat > [slot="box"]')!.remove()
+    })
     await expect(page.locator('#c [part="again"]')).toBeHidden()
   })
 
@@ -557,13 +772,17 @@ test.describe('the reply', () => {
     await expect(box(page)).toBeFocused()
   })
 
-  test('words that arrived are not offered again, also when the live update was faster than the answer', async ({ page }) => {
+  test('words that arrived are not offered again, also when the live update was faster than the answer', async ({
+    page,
+  }) => {
     await start(page, 'seminar')
     await ask(page, 'Keep me')
     await give(page, [...street, { id: 's9', from: 'me', text: 'Keep me' }])
     await rig(page, 'status', 204)
     await expect(page.getByRole('button', { name: 'Send' })).not.toHaveAttribute('aria-disabled')
-    expect(await page.evaluate(() => Object.entries(sessionStorage).filter(([, value]) => value.includes('Keep me')).length)).toBe(0)
+    expect(
+      await page.evaluate(() => Object.entries(sessionStorage).filter(([, value]) => value.includes('Keep me')).length),
+    ).toBe(0)
   })
 
   test('Try again on a page of the server keeps its HTML until a new word comes', async ({ page }) => {
@@ -574,7 +793,14 @@ test.describe('the reply', () => {
     await expect(page.locator('#n2 ubc-prose')).toContainText('Albedo is the share')
     await rig(page, 'line', { add: 'New' }, { end: 'done' })
     await expect(page.locator('#n2 ubc-prose')).toHaveText('New')
-    expect(await page.locator('ubc-turn').evaluateAll((all) => all.map(({ id }) => id))).toEqual(['m1', 'n2', 'm3', 'm4', 'm5', 'm6'])
+    expect(await page.locator('ubc-turn').evaluateAll((all) => all.map(({ id }) => id))).toEqual([
+      'm1',
+      'n2',
+      'm3',
+      'm4',
+      'm5',
+      'm6',
+    ])
   })
 
   test('a message to people gets 204, and no AI writes', async ({ page }) => {
@@ -596,18 +822,33 @@ test.describe('turns', () => {
     await start(page, 'tutor')
     const kept = await page.evaluate(async (markdown) => {
       const chat = document.querySelector('ubc-chat')!
-      const before = [...document.querySelectorAll('ubc-turn')], words = before[1]!.querySelector('ubc-prose')!.firstChild
-      chat.turns = [{ id: 'm1', from: 'me', text: 'Why does losing sea ice make the Arctic warm faster?' }, { id: 'm2', from: 'model', by: 'Climate tutor', text: markdown }, { id: 'n3', from: 'me', text: 'New' }]
+      const before = [...document.querySelectorAll('ubc-turn')],
+        words = before[1]!.querySelector('ubc-prose')!.firstChild
+      chat.turns = [
+        { id: 'm1', from: 'me', text: 'Why does losing sea ice make the Arctic warm faster?' },
+        { id: 'm2', from: 'model', by: 'Climate tutor', text: markdown },
+        { id: 'n3', from: 'me', text: 'New' },
+      ]
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
       const after = [...document.querySelectorAll('ubc-turn')]
-      return [after.length, after[0] === before[0], after[1] === before[1], words === after[1]!.querySelector('ubc-prose')!.firstChild]
+      return [
+        after.length,
+        after[0] === before[0],
+        after[1] === before[1],
+        words === after[1]!.querySelector('ubc-prose')!.firstChild,
+      ]
     }, ice[1]!.text)
     expect(kept).toEqual([3, true, true, true])
   })
 
-  test('a reply of the page that was half shows whole when the list has it whole, and other words show too', async ({ page }) => {
+  test('a reply of the page that was half shows whole when the list has it whole, and other words show too', async ({
+    page,
+  }) => {
     await start(page)
-    const page1 = turnsToHtml([{ id: 'q', from: 'me', text: 'Why?' }, { id: 'a', from: 'model', text: 'Half of', state: 'writing' }])
+    const page1 = turnsToHtml([
+      { id: 'q', from: 'me', text: 'Why?' },
+      { id: 'a', from: 'model', text: 'Half of', state: 'writing' },
+    ])
     await page.evaluate((html) => {
       const old = document.querySelector('ubc-chat')!
       const next = document.createElement('div')
@@ -615,7 +856,10 @@ test.describe('turns', () => {
       old.replaceWith(next.firstChild!)
     }, page1)
     await settle(page)
-    const list = (text: string, state?: 'writing'): Turn[] => [{ id: 'q', from: 'me', text: 'Why?' }, { id: 'a', from: 'model', text, ...(state && { state }) }]
+    const list = (text: string, state?: 'writing'): Turn[] => [
+      { id: 'q', from: 'me', text: 'Why?' },
+      { id: 'a', from: 'model', text, ...(state && { state }) },
+    ]
     await give(page, list('Half of it is **whole** now', 'writing'))
     await give(page, list('Half of it is **whole** now'))
     await expect(page.locator('#a ubc-prose')).toHaveText('Half of it is whole now')
@@ -643,9 +887,13 @@ test.describe('turns', () => {
       await expect(page.getByRole('button', { name: 'Send' })).not.toHaveAttribute('aria-disabled')
     }
     const first: Turn = { id: 's1', from: 'me', text: 'One of mine' }
-    for (const list of [[...street, first], [...street, first, { id: 's2', from: 'me', text: 'Two of mine' } as Turn]]) {
+    for (const list of [
+      [...street, first],
+      [...street, first, { id: 's2', from: 'me', text: 'Two of mine' } as Turn],
+    ]) {
       await give(page, list)
-      for (const text of ['One of mine', 'Two of mine']) await expect(page.locator('ubc-turn').filter({ hasText: text })).toHaveCount(1)
+      for (const text of ['One of mine', 'Two of mine'])
+        await expect(page.locator('ubc-turn').filter({ hasText: text })).toHaveCount(1)
     }
   })
 
@@ -665,7 +913,10 @@ test.describe('turns', () => {
 
   test('a reply whose new try failed goes when the app takes it away', async ({ page }) => {
     await start(page)
-    const list: Turn[] = [{ id: 's1', from: 'me', text: 'Why?' }, { id: 'r1', from: 'model', text: 'Half', state: 'cut' }]
+    const list: Turn[] = [
+      { id: 's1', from: 'me', text: 'Why?' },
+      { id: 'r1', from: 'model', text: 'Half', state: 'cut' },
+    ]
     await give(page, list)
     await page.locator('#r1').getByRole('button', { name: 'Try again' }).press('Enter')
     await rig(page, 'status', 429)
@@ -683,7 +934,11 @@ test.describe('turns', () => {
     await rig(page, 'line', { add: 'One ' })
     const list: Turn[] = [{ id: 'q1', from: 'me', text: 'What is albedo?' }]
     await give(page, list)
-    await give(page, [...list, { id: 'a1', from: 'model', text: 'On', state: 'writing' }, { id: 'p', from: 'person', by: 'Priya', text: 'Hello' }])
+    await give(page, [
+      ...list,
+      { id: 'a1', from: 'model', text: 'On', state: 'writing' },
+      { id: 'p', from: 'person', by: 'Priya', text: 'Hello' },
+    ])
     await rig(page, 'line', { add: 'two' })
     await expect(page.locator('#a1')).toContainText('One two')
     expect(await page.locator('ubc-turn').evaluateAll((all) => all.map(({ id }) => id))).toEqual(['q1', 'a1', 'p'])
@@ -693,13 +948,18 @@ test.describe('turns', () => {
     await expect(page.locator('ubc-turn')).toHaveCount(2)
   })
 
-  test('a reply that the list does not have yet stays, and a message that the app takes away goes', async ({ page }) => {
+  test('a reply that the list does not have yet stays, and a message that the app takes away goes', async ({
+    page,
+  }) => {
     await start(page)
     await ask(page)
     await answer(page)
     await give(page, [{ id: 'q1', from: 'me', text: 'What is albedo?' }])
     await expect(page.locator('ubc-turn')).toHaveCount(2)
-    await page.evaluate(() => { const chat = document.querySelector('ubc-chat')!; chat.turns = chat.turns.filter(({ id }) => id !== 'a1') })
+    await page.evaluate(() => {
+      const chat = document.querySelector('ubc-chat')!
+      chat.turns = chat.turns.filter(({ id }) => id !== 'a1')
+    })
     await expect(page.locator('ubc-turn')).toHaveCount(1)
     await give(page, [])
     await expect(page.locator('ubc-turn')).toHaveCount(0)
@@ -712,7 +972,9 @@ test.describe('turns', () => {
     await page.evaluate(() => Object.assign(window, { first: document.querySelector('ubc-turn') }))
     await give(page, [{ id: '7', from: 'person', by: 'Priya', text: 'Hello again' }])
     await expect(page.locator('#\\37')).toHaveText(/Hello again/)
-    expect(await page.evaluate(() => (window as unknown as { first: Element }).first === document.querySelector('ubc-turn'))).toBe(true)
+    expect(
+      await page.evaluate(() => (window as unknown as { first: Element }).first === document.querySelector('ubc-turn')),
+    ).toBe(true)
     expect(said).toEqual([])
   })
 
@@ -720,7 +982,14 @@ test.describe('turns', () => {
     const said = listen(page)
     await start(page)
     await give(page, many(3))
-    for (const wrong of [null, [{ id: 'a' }], [{ id: 'a', from: 'me', text: 1 }], [many(1)[0], many(1)[0]], [{ id: 'a b', from: 'me', text: '' }]]) await give(page, wrong as Turn[])
+    for (const wrong of [
+      null,
+      [{ id: 'a' }],
+      [{ id: 'a', from: 'me', text: 1 }],
+      [many(1)[0], many(1)[0]],
+      [{ id: 'a b', from: 'me', text: '' }],
+    ])
+      await give(page, wrong as Turn[])
     await expect(page.locator('ubc-turn')).toHaveCount(3)
     expect(said).toHaveLength(5)
   })
@@ -752,19 +1021,30 @@ test.describe('the person who reads', () => {
       await settle(page)
       const before = await page.locator('#a1').evaluate((each) => each.getBoundingClientRect().top)
       expect(before).toBeLessThan(400)
-      for (let n = 0; n < 8; n++) { await rig(page, 'line', { add: 'More words here. '.repeat(30) + '\n\n' }); await settle(page) }
-      expect(Math.abs(await page.locator('#a1').evaluate((each) => each.getBoundingClientRect().top) - before), name).toBeLessThan(1)
+      for (let n = 0; n < 8; n++) {
+        await rig(page, 'line', { add: 'More words here. '.repeat(30) + '\n\n' })
+        await settle(page)
+      }
+      expect(
+        Math.abs((await page.locator('#a1').evaluate((each) => each.getBoundingClientRect().top)) - before),
+        name,
+      ).toBeLessThan(1)
       await rig(page, 'line', { end: 'done' })
       await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden()
       await settle(page)
-      expect(Math.abs(await page.locator('#a1').evaluate((each) => each.getBoundingClientRect().top) - before), name).toBeLessThan(1)
+      expect(
+        Math.abs((await page.locator('#a1').evaluate((each) => each.getBoundingClientRect().top)) - before),
+        name,
+      ).toBeLessThan(1)
     }
   })
 
   test('on a small phone too, a short reply does not move when it ends and Stop goes', async ({ page }) => {
     for (const layout of layouts.slice(0, 3)) {
       await start(page, 'tutor', 320, 568)
-      await page.evaluate((layout) => { document.querySelector('ubc-chat')!.layout = layout }, layout)
+      await page.evaluate((layout) => {
+        document.querySelector('ubc-chat')!.layout = layout
+      }, layout)
       await settle(page)
       await ask(page, 'A question')
       await rig(page, 'open', { sent: 'q1', reply: 'a1' })
@@ -775,11 +1055,13 @@ test.describe('the person who reads', () => {
       await rig(page, 'line', { end: 'done' })
       await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden()
       await settle(page)
-      expect(Math.abs(await top(page, 4) - before), layout).toBeLessThan(1)
+      expect(Math.abs((await top(page, 4)) - before), layout).toBeLessThan(1)
     }
   })
 
-  test('the empty box after a message does not look wrong, and very large text leaves room to read', async ({ page }) => {
+  test('the empty box after a message does not look wrong, and very large text leaves room to read', async ({
+    page,
+  }) => {
     await start(page)
     const edge = () => box(page).evaluate((field) => getComputedStyle(field).borderTopColor)
     const before = await edge()
@@ -803,8 +1085,11 @@ test.describe('the person who reads', () => {
     const changes = await page.evaluate(async () => {
       const root = document.querySelector('ubc-chat')!.shadowRoot!
       let count = 0
-      const watcher = new MutationObserver((all) => { count += all.length })
-      for (const part of ['.chat', '.latest']) watcher.observe(root.querySelector(part)!, { attributes: true, attributeFilter: ['class', 'hidden'] })
+      const watcher = new MutationObserver((all) => {
+        count += all.length
+      })
+      for (const part of ['.chat', '.latest'])
+        watcher.observe(root.querySelector(part)!, { attributes: true, attributeFilter: ['class', 'hidden'] })
       for (let n = 0; n < 20; n++) await new Promise(requestAnimationFrame)
       return count
     })
@@ -816,10 +1101,15 @@ test.describe('the person who reads', () => {
     await expect(page.getByRole('button', { name: 'Go to the newest message' })).toBeVisible()
     const box1 = await page.getByText('Your question').boundingBox()
     expect(box1!.height).toBeLessThan(50)
-    await page.evaluate(() => { document.querySelector('label')!.textContent = 'What would you like to ask the tutor about this week?' })
+    await page.evaluate(() => {
+      document.querySelector('label')!.textContent = 'What would you like to ask the tutor about this week?'
+    })
     await settle(page)
     await settle(page)
-    const [field, send] = [await box(page).boundingBox(), await page.getByRole('button', { name: 'Send' }).boundingBox()]
+    const [field, send] = [
+      await box(page).boundingBox(),
+      await page.getByRole('button', { name: 'Send' }).boundingBox(),
+    ]
     expect(Math.abs(field!.y - send!.y)).toBeLessThanOrEqual(1)
   })
 
@@ -844,7 +1134,10 @@ test.describe('the person who reads', () => {
     await rig(page, 'line', { add: 'Some words that stay' })
     for (const id of ['m2', 'a1']) {
       await expect(page.locator(`#${id} ubc-prose p`).first()).toBeVisible()
-      await page.evaluate((id) => { const p = document.querySelector(`#${id} ubc-prose p`)!; getSelection()!.setBaseAndExtent(p.firstChild!, 0, p.firstChild!, 10) }, id)
+      await page.evaluate((id) => {
+        const p = document.querySelector(`#${id} ubc-prose p`)!
+        getSelection()!.setBaseAndExtent(p.firstChild!, 0, p.firstChild!, 10)
+      }, id)
       const words = await page.evaluate(() => String(getSelection()))
       await rig(page, 'line', { add: ' and more' })
       await settle(page)
@@ -857,16 +1150,19 @@ test.describe('the person who reads', () => {
     await give(page, many(60, 100))
     await page.evaluate(() => scrollTo(0, 1500))
     await settle(page)
-    const line = () => page.evaluate(() => {
-      const all = [...document.querySelectorAll('ubc-turn')]
-      const found = all.find((each) => each.getBoundingClientRect().top >= 0)!
-      return [found.id, Math.round(found.getBoundingClientRect().top)]
-    })
+    const line = () =>
+      page.evaluate(() => {
+        const all = [...document.querySelectorAll('ubc-turn')]
+        const found = all.find((each) => each.getBoundingClientRect().top >= 0)!
+        return [found.id, Math.round(found.getBoundingClientRect().top)]
+      })
     const before = await line()
     await give(page, [...many(50, 50), ...many(60, 100)])
     expect(await line()).toEqual(before)
     for (const height of [400, 40]) {
-      await page.evaluate((height) => { document.querySelector<HTMLElement>('#x60 p')!.style.minHeight = `${height}px` }, height)
+      await page.evaluate((height) => {
+        document.querySelector<HTMLElement>('#x60 p')!.style.minHeight = `${height}px`
+      }, height)
       await settle(page)
       await settle(page)
       expect((await line())[0]).toBe(before[0])
@@ -874,7 +1170,9 @@ test.describe('the person who reads', () => {
     }
   })
 
-  test('messages of others: in view when the end was in view, and else a button that goes to the first new one', async ({ page }) => {
+  test('messages of others: in view when the end was in view, and else a button that goes to the first new one', async ({
+    page,
+  }) => {
     await start(page)
     await give(page, many(40))
     await page.evaluate(() => scrollTo(0, 1e6))
@@ -884,7 +1182,11 @@ test.describe('the person who reads', () => {
     await expect(page.locator('[part="latest"]')).toBeHidden()
     await page.evaluate(() => scrollTo(0, 200))
     await settle(page)
-    await give(page, [...many(40), { id: 'n1', from: 'person', by: 'Aisha', text: 'New one' }, ...many(3, 90).map((each) => ({ ...each, from: 'person' as const, by: 'Tom' }))])
+    await give(page, [
+      ...many(40),
+      { id: 'n1', from: 'person', by: 'Aisha', text: 'New one' },
+      ...many(3, 90).map((each) => ({ ...each, from: 'person' as const, by: 'Tom' })),
+    ])
     const button = page.getByRole('button', { name: '3 new messages' })
     await button.press('Enter')
     expect(await page.evaluate(() => (document.activeElement as HTMLElement).id)).toBe('x90')
@@ -892,9 +1194,15 @@ test.describe('the person who reads', () => {
   })
 
   test('the focus is never behind the bar', async ({ page }) => {
-    for (const [width, height] of [[1280, 700], [390, 700]] as const) {
+    for (const [width, height] of [
+      [1280, 700],
+      [390, 700],
+    ] as const) {
       await start(page, 'tutor', width, height)
-      await page.evaluate(() => { scrollTo(0, 0); (document.activeElement as HTMLElement)?.blur() })
+      await page.evaluate(() => {
+        scrollTo(0, 0)
+        ;(document.activeElement as HTMLElement)?.blur()
+      })
       for (let n = 0; n < 14; n++) {
         await page.keyboard.press(tab())
         await settle(page)
@@ -903,16 +1211,24 @@ test.describe('the person who reads', () => {
           while (part?.shadowRoot?.activeElement) part = part.shadowRoot.activeElement
           const bar = document.querySelector('ubc-chat')!.shadowRoot!.querySelector('[part="bar"]')!
           if (!part || part === document.body || bar.contains(part) || part.closest('form')) return null
-          return { bottom: part.getBoundingClientRect().bottom, bar: bar.getBoundingClientRect().top, what: part.outerHTML.slice(0, 80) }
+          return {
+            bottom: part.getBoundingClientRect().bottom,
+            bar: bar.getBoundingClientRect().top,
+            what: part.outerHTML.slice(0, 80),
+          }
         })
         if (place) expect(place.bottom, place.what).toBeLessThanOrEqual(place.bar + 1)
       }
     }
   })
 
-  test('right to left: the number has its space, and our English sentences keep their full stop at the end', async ({ page }) => {
+  test('right to left: the number has its space, and our English sentences keep their full stop at the end', async ({
+    page,
+  }) => {
     await start(page, 'problems')
-    await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
     await settle(page)
     const places = await turn(page, 0).evaluate((each) => {
       const [all, number] = ['article', '.number'].map((name) => each.shadowRoot!.querySelector(name)!)
@@ -922,10 +1238,18 @@ test.describe('the person who reads', () => {
     })
     expect(places).toBeGreaterThanOrEqual(11)
     /** How far the last sign of these words is to the right of the first one. */
-    const goes = await turn(page, 1).locator('[part="state"]').evaluate((each) => {
-      const at = (n: number) => { const range = document.createRange(); const text = each.firstChild!; range.setStart(text, n); range.setEnd(text, n + 1); return range.getBoundingClientRect().left }
-      return at(each.textContent!.length - 1) - at(0)
-    })
+    const goes = await turn(page, 1)
+      .locator('[part="state"]')
+      .evaluate((each) => {
+        const at = (n: number) => {
+          const range = document.createRange()
+          const text = each.firstChild!
+          range.setStart(text, n)
+          range.setEnd(text, n + 1)
+          return range.getBoundingClientRect().left
+        }
+        return at(each.textContent!.length - 1) - at(0)
+      })
     expect(goes).toBeGreaterThan(100)
   })
 
@@ -954,9 +1278,17 @@ test.describe('what a screen reader hears', () => {
     expect(await heard(page)).toEqual(['Climate tutor, AI: one two three four.'])
     await ask(page, 'More')
     await rig(page, 'open', { sent: 'q2', reply: 'a2' })
-    await rig(page, 'line', { source: { id: 'w1', title: 'Notes' } }, { add: `${'word '.repeat(50)}[^w1]\n\n| a | b |\n|---|---|\n| c | d |\n` }, { end: 'done' })
+    await rig(
+      page,
+      'line',
+      { source: { id: 'w1', title: 'Notes' } },
+      { add: `${'word '.repeat(50)}[^w1]\n\n| a | b |\n|---|---|\n| c | d |\n` },
+      { end: 'done' },
+    )
     await pass(page, 2500)
-    expect((await heard(page)).join(' ')).toBe('Sent. Climate tutor is writing. Climate tutor has finished. 54 words, 1 table, 1 source.')
+    expect((await heard(page)).join(' ')).toBe(
+      'Sent. Climate tutor is writing. Climate tutor has finished. 54 words, 1 table, 1 source.',
+    )
   })
 
   test('a reply that is not complete, and the messages of others', async ({ page }) => {
@@ -967,12 +1299,19 @@ test.describe('what a screen reader hears', () => {
     await rig(page, 'line', { add: 'Half' })
     await rig(page, 'close')
     await pass(page, 2500)
-    expect((await heard(page)).join(' ')).toBe('Sent. Climate tutor is writing. This reply was cut off. It is not complete. Try again is after the message.')
+    expect((await heard(page)).join(' ')).toBe(
+      'Sent. Climate tutor is writing. This reply was cut off. It is not complete. Try again is after the message.',
+    )
     const old = await page.evaluate(() => document.querySelector('ubc-chat')!.turns)
     await give(page, [...old, { id: 'n1', from: 'person', by: 'Priya', text: 'Hello all' }])
     await pass(page, 1500)
     expect(await heard(page)).toEqual(['Priya: Hello all'])
-    await give(page, [...old, { id: 'n1', from: 'person', by: 'Priya', text: 'Hello all' }, { id: 'n2', from: 'person', by: 'Tom', text: 'One' }, { id: 'n3', from: 'person', by: 'Tom', text: 'Two' }])
+    await give(page, [
+      ...old,
+      { id: 'n1', from: 'person', by: 'Priya', text: 'Hello all' },
+      { id: 'n2', from: 'person', by: 'Tom', text: 'One' },
+      { id: 'n3', from: 'person', by: 'Tom', text: 'Two' },
+    ])
     await pass(page, 6500)
     expect(await heard(page)).toEqual(['2 new messages.'])
   })
@@ -981,11 +1320,20 @@ test.describe('what a screen reader hears', () => {
     await start(page, 'tutor')
     await page.waitForTimeout(400)
     expect(await heard(page)).toEqual([])
-    const live = await page.locator('ubc-turn').first().evaluate((each) => {
-      const found: string[] = []
-      for (let part: Element | null = each; part; part = part.assignedSlot ?? part.parentElement ?? (part.getRootNode() as ShadowRoot).host ?? null) if (part.matches('[aria-live], [role="log"], [role="status"], [role="alert"]')) found.push(part.outerHTML.slice(0, 60))
-      return found
-    })
+    const live = await page
+      .locator('ubc-turn')
+      .first()
+      .evaluate((each) => {
+        const found: string[] = []
+        for (
+          let part: Element | null = each;
+          part;
+          part = part.assignedSlot ?? part.parentElement ?? (part.getRootNode() as ShadowRoot).host ?? null
+        )
+          if (part.matches('[aria-live], [role="log"], [role="status"], [role="alert"]'))
+            found.push(part.outerHTML.slice(0, 60))
+        return found
+      })
     expect(live).toEqual([])
     await expect(page.getByRole('region', { name: 'Questions about climate' })).toHaveCount(1)
   })

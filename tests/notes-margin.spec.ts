@@ -10,7 +10,9 @@ const bottom = ({ y, height }: Box) => y + height
 
 /** The notes stand beside the text, in the element, and no two cover each other. It gives their boxes. */
 const expectApart = async (page: Page) => {
-  const boxes = await page.locator('[data-note]').evaluateAll((all) => all.map((each) => each.getBoundingClientRect().toJSON() as Box))
+  const boxes = await page
+    .locator('[data-note]')
+    .evaluateAll((all) => all.map((each) => each.getBoundingClientRect().toJSON() as Box))
   const [words, all] = [(await text(page).boundingBox())!, (await page.locator('ubc-notes').boundingBox())!]
   for (const box of boxes) {
     expect(box.height).toBeGreaterThan(40)
@@ -28,12 +30,15 @@ const away = async (page: Page, n: number) => {
   return Math.abs((await item(page, n).boundingBox())!.y + padding - (await number(page, n).boundingBox())!.y)
 }
 
-test('all notes stand beside the text in the order of their numbers, and opening one moves none before it', async ({ page }) => {
+test('all notes stand beside the text in the order of their numbers, and opening one moves none before it', async ({
+  page,
+}) => {
   const said = listen(page)
   await visit(page, path, 1280, 900)
   await expectApart(page)
   expect(await away(page, 1)).toBeLessThan(2)
-  const places = () => page.locator('[data-note]').evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top))
+  const places = () =>
+    page.locator('[data-note]').evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top))
   const before = await places()
   expect(before).toEqual(before.toSorted((a, b) => a - b))
   for (const n of [3, 2, 4, 1]) {
@@ -63,10 +68,16 @@ test('a note that is out of sight comes into sight', async ({ page }) => {
 
 test('a note that grows gets its room', async ({ page }) => {
   await visit(page, path, 1280)
-  await item(page, 1).evaluate((each) => { const more = document.createElement('p'); more.textContent = 'More words. '.repeat(60); each.append(more) })
+  await item(page, 1).evaluate((each) => {
+    const more = document.createElement('p')
+    more.textContent = 'More words. '.repeat(60)
+    each.append(more)
+  })
   await settle(page)
   await expectApart(page)
-  await item(page, 2).evaluate((each) => { (each.lastElementChild as HTMLElement).style.paddingBottom = '200px' }) // the element sees no change of its HTML here
+  await item(page, 2).evaluate((each) => {
+    ;(each.lastElementChild as HTMLElement).style.paddingBottom = '200px'
+  }) // the element sees no change of its HTML here
   await settle(page)
   await settle(page)
   await expectApart(page)
@@ -75,7 +86,12 @@ test('a note that grows gets its room', async ({ page }) => {
 test('words that are gone stand below the text, and not below the notes', async ({ page }) => {
   await visit(page, path, 1280)
   const now = (await text(page).boundingBox())!
-  await page.evaluate(() => { const lost = document.createElement('li'); lost.dataset.note = 'x'; lost.innerHTML = '<blockquote>No such words</blockquote><p>Lost</p>'; document.querySelector('ubc-notes > ol')!.append(lost) })
+  await page.evaluate(() => {
+    const lost = document.createElement('li')
+    lost.dataset.note = 'x'
+    lost.innerHTML = '<blockquote>No such words</blockquote><p>Lost</p>'
+    document.querySelector('ubc-notes > ol')!.append(lost)
+  })
   await settle(page)
   const gone = (await page.locator('ubc-notes > section').boundingBox())!
   expect(gone.x).toBe(now.x)
@@ -96,7 +112,8 @@ test('on paper all notes show below the text, with their numbers', async ({ page
       await expect(item(page, n).getByRole('button')).toBeHidden()
     }
     const sorted = boxes.sort((a, b) => a.y - b.y)
-    for (const [i, box] of sorted.entries()) expect(box.y).toBeGreaterThanOrEqual((i ? bottom(sorted[i - 1]!) : below) - 1)
+    for (const [i, box] of sorted.entries())
+      expect(box.y).toBeGreaterThanOrEqual((i ? bottom(sorted[i - 1]!) : below) - 1)
     await page.emulateMedia({ media: 'screen' })
   }
 })
@@ -106,8 +123,14 @@ const expectPanel = async (page: Page, n: number) => {
   await expect(item(page, n)).toBeFocused()
   await expect(page.locator('[data-note]:visible')).toHaveCount(1)
   const [top, bottom, panel] = await page.evaluate(() => {
-    const all = [...CSS.highlights.get('ubc-note-lit')!].map((range) => (range as Range).getBoundingClientRect()).filter(({ width }) => width)
-    return [Math.min(...all.map(({ top }) => top)), Math.max(...all.map(({ bottom }) => bottom)), document.querySelector('.ubc-notes-panel > div')!.getBoundingClientRect().top]
+    const all = [...CSS.highlights.get('ubc-note-lit')!]
+      .map((range) => (range as Range).getBoundingClientRect())
+      .filter(({ width }) => width)
+    return [
+      Math.min(...all.map(({ top }) => top)),
+      Math.max(...all.map(({ bottom }) => bottom)),
+      document.querySelector('.ubc-notes-panel > div')!.getBoundingClientRect().top,
+    ]
   })
   expect(top!).toBeGreaterThanOrEqual(0)
   expect(bottom!).toBeLessThanOrEqual(panel!)
@@ -126,7 +149,9 @@ test('on a phone the open note stands in a panel at the bottom, and its words st
   await page.keyboard.press('Escape')
   await settle(page)
   // A screen reader and the Tab key follow this order.
-  expect(await page.locator('[data-note]').evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.note))).toEqual(['n1', 'n2', 'n3', 'n4'])
+  expect(
+    await page.locator('[data-note]').evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.note)),
+  ).toEqual(['n1', 'n2', 'n3', 'n4'])
   await expect(number(page, 4)).toBeFocused()
   await expect(page.locator('[data-note]:visible')).toHaveCount(0)
   await number(page, 4).click()

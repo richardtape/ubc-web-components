@@ -102,9 +102,17 @@ export class UbcCite extends UbcElement {
     // The link in a mark is not drawn, so a link back to it leads nowhere by itself.
     document.addEventListener('click', (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return // the person asked for a new tab, or a copy
-      const path = event.composedPath() as { matches?: Element['matches']; getAttribute?: Element['getAttribute']; getElementById?: Document['getElementById'] }[]
+      const path = event.composedPath() as {
+        matches?: Element['matches']
+        getAttribute?: Element['getAttribute']
+        getElementById?: Document['getElementById']
+      }[]
       const back = path.find((each) => each.matches?.('a[href^="#cite-"]'))?.getAttribute?.('href')
-      const mark = back && path.map((each) => each.getElementById?.(back.slice(1))?.parentElement).find((each): each is UbcCite => each instanceof UbcCite)
+      const mark =
+        back &&
+        path
+          .map((each) => each.getElementById?.(back.slice(1))?.parentElement)
+          .find((each): each is UbcCite => each instanceof UbcCite)
       if (!mark) return
       event.preventDefault()
       mark.#mark.focus({ focusVisible: true } as FocusOptions)
@@ -147,16 +155,30 @@ export class UbcCite extends UbcElement {
     this.#open = undefined
     if (!isOpen) return
     this.#fill(this.#parts())
-    const { signal } = this.#open = new AbortController()
-    addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault() // it is not for a dialog around the text
-      event.stopPropagation()
-      this.#shut()
-    }, { signal, capture: true })
+    const { signal } = (this.#open = new AbortController())
+    addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault() // it is not for a dialog around the text
+        event.stopPropagation()
+        this.#shut()
+      },
+      { signal, capture: true },
+    )
     // An event of the focus stays in the shadow root of an app, when it goes from one part of it to another. So each root around the mark listens.
-    for (let root: Node | undefined = this.getRootNode(); root; root = (root as Partial<ShadowRoot>).host?.getRootNode())
-      root.addEventListener('focusin', (event) => { if (!event.composedPath().includes(this)) this.#card.hidePopover() }, { signal })
+    for (
+      let root: Node | undefined = this.getRootNode();
+      root;
+      root = (root as Partial<ShadowRoot>).host?.getRootNode()
+    )
+      root.addEventListener(
+        'focusin',
+        (event) => {
+          if (!event.composedPath().includes(this)) this.#card.hidePopover()
+        },
+        { signal },
+      )
     // The text above can still grow, and any box around the mark can scroll. So the card looks for its mark in each frame while it is open.
     let isBelow = true
     let size = ''
@@ -194,11 +216,16 @@ export class UbcCite extends UbcElement {
     // The list can be about another text. So the item must be the one that the server or ubc-prose wrote for this mark.
     const to = this.firstElementChild?.getAttribute('href')
     const item = itemOf(prose, Number(this.#number()))
-    const found = item && item.dataset.source === id && (!to || to === `#${item.id}`) && item.querySelector(`[data-place="${place}"]`)
+    const found =
+      item &&
+      item.dataset.source === id &&
+      (!to || to === `#${item.id}`) &&
+      item.querySelector(`[data-place="${place}"]`)
     if (found) return [...item.querySelectorAll(':scope > p'), found]
     const reading = readingOf(prose)
     if (!reading || !to?.startsWith(`#source-${reading.options.key}-`)) return []
-    if (!reading.isOpen || reading.sources?.some((each) => each.id === id)) return [...sourceNodes(id, place, reading.options).children]
+    if (!reading.isOpen || reading.sources?.some((each) => each.id === id))
+      return [...sourceNodes(id, place, reading.options).children]
     return
   }
 
@@ -227,13 +254,16 @@ export class UbcCite extends UbcElement {
     if (!last && this.#open) this.#card.hidePopover()
     const { activeElement } = this.shadowRoot
     const hadFocus = !last && activeElement
-    const waited = last && (activeElement === this.#plain || (this.getRootNode() as Document | ShadowRoot).activeElement === this.firstElementChild)
+    const waited =
+      last &&
+      (activeElement === this.#plain ||
+        (this.getRootNode() as Document | ShadowRoot).activeElement === this.firstElementChild)
     this.#mark.hidden = !last
     this.#plain.hidden = !!parts
     this.#slot.hidden = !parts || !!last
     setText(this.#plain, this.textContent!)
     setText(this.#mark, number)
-    if (hadFocus) (parts ? this.firstElementChild as HTMLElement | null : this.#plain)?.focus()
+    if (hadFocus) (parts ? (this.firstElementChild as HTMLElement | null) : this.#plain)?.focus()
     if (!last) return
     if (waited) this.#mark.focus() // the source came back, and the person is still at its number
     const title = parts!.find((part) => part.matches('p[dir]'))?.querySelector('bdi')?.textContent
@@ -242,7 +272,7 @@ export class UbcCite extends UbcElement {
     const kind = trust ? 'source' : 'note'
     const short = title && title.length > 80 ? `${cut(title, 80)}…` : title
     // The words of a writer stand in quotation marks beside ours. No title can end them: the reader took such marks out of it.
-    this.#mark.ariaLabel = `${number}, ${title ? `${kind}: ${trust ? `“${short}”` : short}${page ? `, page ${page}` : ''}` : trust ?? kind}`
+    this.#mark.ariaLabel = `${number}, ${title ? `${kind}: ${trust ? `“${short}”` : short}${page ? `, page ${page}` : ''}` : (trust ?? kind)}`
     this.#card.ariaLabel = `${kind} ${number}`
     if (this.#open) this.#fill(parts)
   }

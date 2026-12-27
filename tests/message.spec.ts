@@ -1,7 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
-import { adjust, axe, background, checkExamples, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
+import {
+  adjust,
+  axe,
+  background,
+  checkExamples,
+  listen,
+  pass,
+  settle,
+  sideways,
+  stopClock,
+  visit,
+  words,
+} from './pages.ts'
 
-const [saved, failed, empty, info] = ['saved', 'failed', 'empty', 'info'].map((name) => `examples/message/${name}.html`) as [string, string, string, string]
+const [saved, failed, empty, info] = ['saved', 'failed', 'empty', 'info'].map(
+  (name) => `examples/message/${name}.html`,
+) as [string, string, string, string]
 checkExamples([saved, failed, empty, info])
 
 const message = (page: Page) => page.locator('ubc-message')
@@ -15,10 +29,13 @@ const start = async (page: Page, path: string, wait = 200) => {
   await pass(page, wait)
 }
 const say = (page: Page, words: string, kind?: string) =>
-  message(page).evaluate((el, [words, kind]) => {
-    if (kind) el.setAttribute('kind', kind)
-    el.textContent = words!
-  }, [words, kind] as const)
+  message(page).evaluate(
+    (el, [words, kind]) => {
+      if (kind) el.setAttribute('kind', kind)
+      el.textContent = words!
+    },
+    [words, kind] as const,
+  )
 
 /** A press that has nothing to do with the message. */
 const pressKey = async (page: Page) => {
@@ -54,7 +71,12 @@ test.describe('what a screen reader says', () => {
 
   test('a message that is added later', async ({ page }) => {
     await start(page, info)
-    for (const [kind, region] of [['failed', 'alert'], ['saved', 'status'], ['info', 'status'], ['empty', 'status']] as const) {
+    for (const [kind, region] of [
+      ['failed', 'alert'],
+      ['saved', 'status'],
+      ['info', 'status'],
+      ['empty', 'status'],
+    ] as const) {
       await page.evaluate((kind) => {
         const next = document.createElement('ubc-message')
         next.setAttribute('kind', kind)
@@ -75,7 +97,9 @@ test.describe('what a screen reader says', () => {
     await pass(page, 200)
     await expect(urgent(page)).toHaveText('Problem: The quiz is closed.')
     await expect(polite(page)).toHaveText('')
-    await message(page).evaluate((el) => { (el.firstChild as Text).data = 'We lost the quiz.' })
+    await message(page).evaluate((el) => {
+      ;(el.firstChild as Text).data = 'We lost the quiz.'
+    })
     await pass(page, 200)
     await expect(urgent(page)).toHaveText('Problem: We lost the quiz.')
   })
@@ -95,19 +119,25 @@ test.describe('what a screen reader says', () => {
       await pass(page, 200)
       await expect(message(page).locator('.voice').first()).toHaveText('')
       await expect(message(page).locator('.voice').last()).toHaveText('')
-      await page.evaluate((place) => { document.querySelector<HTMLElement>(place)!.hidden = false }, place)
+      await page.evaluate((place) => {
+        document.querySelector<HTMLElement>(place)!.hidden = false
+      }, place)
       await pass(page, 300)
       await expect(urgent(page), place).toHaveText(/We could not send/)
     }
   })
 
-  test('is said once: a page that changes its width does not say it again, and it does not stay twice in the page', async ({ page }) => {
+  test('is said once: a page that changes its width does not say it again, and it does not stay twice in the page', async ({
+    page,
+  }) => {
     await start(page, failed)
     await page.evaluate(() => {
       const spoken: string[] = []
       Object.assign(window, { spoken })
       for (const each of document.querySelector('ubc-message')!.shadowRoot!.querySelectorAll('.voice'))
-        new MutationObserver(() => { if (each.textContent) spoken.push(each.textContent) }).observe(each, { childList: true })
+        new MutationObserver(() => {
+          if (each.textContent) spoken.push(each.textContent)
+        }).observe(each, { childList: true })
     })
     await page.setViewportSize({ width: 500, height: 700 })
     await pass(page, 10_000)
@@ -149,7 +179,10 @@ test.describe('saved clears itself', () => {
 
   test('a press that no other part of the page hears counts too', async ({ page }) => {
     await start(page, saved, 7000)
-    await page.locator('input[name="question"]').evaluate((el) => { for (const name of ['keydown', 'pointerdown']) el.addEventListener(name, (event) => event.stopImmediatePropagation()) })
+    await page.locator('input[name="question"]').evaluate((el) => {
+      for (const name of ['keydown', 'pointerdown'])
+        el.addEventListener(name, (event) => event.stopImmediatePropagation())
+    })
     await page.locator('input[name="question"]').press('x')
     await settle(page)
     await expect(message(page)).toBeHidden()
@@ -160,7 +193,15 @@ test.describe('saved clears itself', () => {
     await page.evaluate(() => {
       const log: string[] = []
       Object.assign(window, { log })
-      document.querySelector('form')!.addEventListener('submit', (event) => { event.preventDefault(); event.stopImmediatePropagation(); log.push('Save') }, true)
+      document.querySelector('form')!.addEventListener(
+        'submit',
+        (event) => {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          log.push('Save')
+        },
+        true,
+      )
     })
     const box = (await page.getByRole('button', { name: 'Save' }).boundingBox())!
     await page.mouse.move(box.x + 10, box.y + box.height - 5)
@@ -247,7 +288,10 @@ test.describe('saved clears itself', () => {
 
   test('the clock stops while the focus is on it', async ({ page }) => {
     await start(page, saved, 1000)
-    await message(page).evaluate((el: HTMLElement) => { el.tabIndex = -1; el.focus() })
+    await message(page).evaluate((el: HTMLElement) => {
+      el.tabIndex = -1
+      el.focus()
+    })
     await pass(page, 60_000)
     await expect(message(page)).toBeVisible()
     await page.getByRole('button', { name: 'Save' }).focus()
@@ -269,9 +313,16 @@ test.describe('saved clears itself', () => {
   })
 
   test('also when the pointer or the focus comes after the time is over, but before a late timer', async ({ page }) => {
-    for (const come of [() => message(page).hover(), () => message(page).evaluate((el: HTMLElement) => { el.tabIndex = -1; el.focus() })]) {
+    for (const come of [
+      () => message(page).hover(),
+      () =>
+        message(page).evaluate((el: HTMLElement) => {
+          el.tabIndex = -1
+          el.focus()
+        }),
+    ]) {
       await start(page, saved, 1000)
-      await page.clock.setSystemTime(await page.evaluate(() => Date.now()) + 20_000) // the timer does not run
+      await page.clock.setSystemTime((await page.evaluate(() => Date.now())) + 20_000) // the timer does not run
       await come()
       await pass(page, 20_000)
       await expect(message(page), 'it is in use').toBeVisible()
@@ -308,15 +359,28 @@ test.describe('saved clears itself', () => {
   })
 
   test('never when it holds a link, a button or another control', async ({ page }) => {
-    for (const html of ['<a href="#undo">Undo</a>', '<button>Undo</button>', '<label>Name <input></label>', '<select><option>1</select>', '<textarea></textarea>', '<details><summary>More</summary>x</details>', '<span tabindex="0">x</span>', '<ubc-other></ubc-other>']) {
+    for (const html of [
+      '<a href="#undo">Undo</a>',
+      '<button>Undo</button>',
+      '<label>Name <input></label>',
+      '<select><option>1</select>',
+      '<textarea></textarea>',
+      '<details><summary>More</summary>x</details>',
+      '<span tabindex="0">x</span>',
+      '<ubc-other></ubc-other>',
+    ]) {
       await start(page, saved)
-      await message(page).evaluate((el, html) => { el.innerHTML = `Saved. ${html}` }, html)
+      await message(page).evaluate((el, html) => {
+        el.innerHTML = `Saved. ${html}`
+      }, html)
       await pass(page, 60_000)
       await expect(message(page), html).toBeVisible()
     }
     await start(page, saved)
     await pass(page, 3000)
-    await message(page).evaluate((el) => el.append(Object.assign(document.createElement('button'), { textContent: 'Undo' })))
+    await message(page).evaluate((el) =>
+      el.append(Object.assign(document.createElement('button'), { textContent: 'Undo' })),
+    )
     await pass(page, 60_000)
     await expect(message(page), 'a button that came later').toBeVisible()
   })
@@ -353,7 +417,10 @@ test.describe('saved clears itself', () => {
 })
 
 test.describe('`hidden` shows a saved message again', () => {
-  const show = (page: Page, isHidden = false) => message(page).evaluate((el: HTMLElement, isHidden) => { el.hidden = isHidden }, isHidden)
+  const show = (page: Page, isHidden = false) =>
+    message(page).evaluate((el: HTMLElement, isHidden) => {
+      el.hidden = isHidden
+    }, isHidden)
   const isHidden = (page: Page) => message(page).evaluate((el: HTMLElement) => el.hidden)
 
   test('each time, with its words said again and all of its 6 s', async ({ page }) => {
@@ -364,7 +431,11 @@ test.describe('`hidden` shows a saved message again', () => {
       expect(await isHidden(page), way).toBe(true)
       await pass(page, 100) // the drawing after it went
       await expect(message(page).locator('.voice').first()).toHaveText('')
-      if (way === 'on, then off') await message(page).evaluate((el: HTMLElement) => { el.hidden = true; el.hidden = false })
+      if (way === 'on, then off')
+        await message(page).evaluate((el: HTMLElement) => {
+          el.hidden = true
+          el.hidden = false
+        })
       else if (way === 'the attribute') await message(page).evaluate((el) => el.removeAttribute('hidden'))
       else await show(page)
       await pass(page, 200)
@@ -411,11 +482,15 @@ test.describe('`hidden` shows a saved message again', () => {
   })
 
   /** Everything that a screen reader hears from now on. */
-  const hear = (page: Page) => message(page).evaluate((el) => {
-    const spoken: string[] = []
-    Object.assign(window, { spoken })
-    for (const each of el.shadowRoot!.querySelectorAll('.voice')) new MutationObserver(() => { if (each.textContent) spoken.push(each.textContent) }).observe(each, { childList: true })
-  })
+  const hear = (page: Page) =>
+    message(page).evaluate((el) => {
+      const spoken: string[] = []
+      Object.assign(window, { spoken })
+      for (const each of el.shadowRoot!.querySelectorAll('.voice'))
+        new MutationObserver(() => {
+          if (each.textContent) spoken.push(each.textContent)
+        }).observe(each, { childList: true })
+    })
   const spoken = (page: Page) => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)
 
   test('while it shows, its 6 s start again and it is not said again', async ({ page }) => {
@@ -440,20 +515,36 @@ test.describe('`hidden` shows a saved message again', () => {
 
   // An app hides the message before each try. A try can fail in the same frame, as with no network.
   for (const way of ['the property', 'the attribute'])
-    for (const [when, ms] of [['in one task', undefined], ['in one frame', 0], ['some frames later', 200]] as const)
+    for (const [when, ms] of [
+      ['in one task', undefined],
+      ['in one frame', 0],
+      ['some frames later', 200],
+    ] as const)
       test(`hidden, and shown again ${when} with ${way}: it is a new message, and it is said`, async ({ page }) => {
-        for (const [path, words] of [[failed, /^Problem: We could not send/], [saved, /^We saved your question\.$/]] as const) {
+        for (const [path, words] of [
+          [failed, /^Problem: We could not send/],
+          [saved, /^We saved your question\.$/],
+        ] as const) {
           await start(page, path, 5000)
           await hear(page)
           for (let i = 1; i <= 2; i++) {
-            await message(page).evaluate(async (el: HTMLElement, [way, ms]) => {
-              const set = (isHidden: boolean) => { if (way === 'the property') el.hidden = isHidden; else el.toggleAttribute('hidden', isHidden) }
-              set(true)
-              if (ms === undefined) return set(false)
-              if (ms === 0) await Promise.resolve()
-              else await new Promise((done) => (window as unknown as { realFrame: typeof requestAnimationFrame }).realFrame(done))
-              set(false)
-            }, [way, ms] as const)
+            await message(page).evaluate(
+              async (el: HTMLElement, [way, ms]) => {
+                const set = (isHidden: boolean) => {
+                  if (way === 'the property') el.hidden = isHidden
+                  else el.toggleAttribute('hidden', isHidden)
+                }
+                set(true)
+                if (ms === undefined) return set(false)
+                if (ms === 0) await Promise.resolve()
+                else
+                  await new Promise((done) =>
+                    (window as unknown as { realFrame: typeof requestAnimationFrame }).realFrame(done),
+                  )
+                set(false)
+              },
+              [way, ms] as const,
+            )
             await pass(page, 200)
             await expect(message(page)).toBeVisible()
             expect(await spoken(page), `${path} ${i}`).toHaveLength(i)
@@ -468,7 +559,11 @@ test.describe('`hidden` shows a saved message again', () => {
   test('hidden again at once, it stays hidden, and nothing is said', async ({ page }) => {
     await start(page, failed, 5000)
     await hear(page)
-    await message(page).evaluate((el: HTMLElement) => { el.hidden = true; el.hidden = false; el.hidden = true })
+    await message(page).evaluate((el: HTMLElement) => {
+      el.hidden = true
+      el.hidden = false
+      el.hidden = true
+    })
     await pass(page, 10_000)
     await expect(message(page)).toBeHidden()
     expect(await spoken(page)).toEqual([])
@@ -489,7 +584,10 @@ test.describe('`hidden` shows a saved message again', () => {
   })
 
   test('in a hidden tab, it waits until a person sees it', async ({ page }) => {
-    for (const [wait, words] of [[3000, []], [7000, ['We saved your question.']]] as const) {
+    for (const [wait, words] of [
+      [3000, []],
+      [7000, ['We saved your question.']],
+    ] as const) {
       await start(page, saved, wait)
       await pressKey(page)
       await pass(page, 100)
@@ -510,7 +608,9 @@ test.describe('`hidden` shows a saved message again', () => {
 
   test('with a link in it, it stays, and is said only when it was hidden', async ({ page }) => {
     await start(page, saved)
-    await message(page).evaluate((el) => { el.innerHTML = 'Saved. <a href="#undo">Undo</a>' })
+    await message(page).evaluate((el) => {
+      el.innerHTML = 'Saved. <a href="#undo">Undo</a>'
+    })
     await pass(page, 200)
     await hear(page)
     await show(page)
@@ -538,7 +638,10 @@ test.describe('`hidden` shows a saved message again', () => {
     await page.evaluate(() => {
       const ask = window.requestAnimationFrame
       Object.assign(window, { frames: 0 })
-      window.requestAnimationFrame = (draw) => { (window as unknown as { frames: number }).frames++; return ask(draw) }
+      window.requestAnimationFrame = (draw) => {
+        ;(window as unknown as { frames: number }).frames++
+        return ask(draw)
+      }
     })
     await pass(page, 60_000)
     await show(page)
@@ -550,9 +653,13 @@ test.describe('`hidden` shows a saved message again', () => {
 
   test('a part of the message that the app hides does not start it again', async ({ page }) => {
     await start(page, saved)
-    await message(page).evaluate((el) => { el.innerHTML = 'Saved. <span>Twice.</span>' })
+    await message(page).evaluate((el) => {
+      el.innerHTML = 'Saved. <span>Twice.</span>'
+    })
     await pass(page, 3000)
-    await message(page).evaluate((el) => { el.querySelector('span')!.hidden = true })
+    await message(page).evaluate((el) => {
+      el.querySelector('span')!.hidden = true
+    })
     await pass(page, 3200)
     await pressKey(page)
     await expect(message(page)).toBeHidden()
@@ -562,12 +669,21 @@ test.describe('`hidden` shows a saved message again', () => {
 test.describe('how it looks', () => {
   test('each kind has a shape of its own, or no box, as well as its colour', async ({ page }) => {
     const shapes = new Set<string>()
-    for (const [path, isShown] of [[saved, true], [failed, true], [info, true], [empty, false]] as const) {
+    for (const [path, isShown] of [
+      [saved, true],
+      [failed, true],
+      [info, true],
+      [empty, false],
+    ] as const) {
       await visit(page, path)
       const shape = message(page).locator('svg')
       await expect(shape).toBeVisible({ visible: isShown })
       if (isShown) shapes.add((await shape.locator('path').getAttribute('d'))!)
-      expect(await message(page).locator('.box').evaluate((el) => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)')).toBe(!isShown)
+      expect(
+        await message(page)
+          .locator('.box')
+          .evaluate((el) => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)'),
+      ).toBe(!isShown)
     }
     expect(shapes.size).toBe(3)
   })
@@ -586,7 +702,10 @@ test.describe('how it looks', () => {
     await visit(page, failed)
     const [shape, box] = await message(page).evaluate((el) => {
       const root = el.shadowRoot!
-      return [getComputedStyle(root.querySelector('path')!).fill, getComputedStyle(root.querySelector('.box')!).backgroundColor]
+      return [
+        getComputedStyle(root.querySelector('path')!).fill,
+        getComputedStyle(root.querySelector('.box')!).backgroundColor,
+      ]
     })
     expect(shape).not.toBe(box)
   })
@@ -595,7 +714,9 @@ test.describe('how it looks', () => {
     await visit(page, empty)
     const all = await words(page)
     const size = (text: string) => all.find((each) => each.text === text)!.size
-    expect(size('Write your first question')).toBeGreaterThan(size('A set holds the questions for one class. You can change it until the class starts.'))
+    expect(size('Write your first question')).toBeGreaterThan(
+      size('A set holds the questions for one class. You can change it until the class starts.'),
+    )
     await expect(message(page).getByRole('heading', { name: 'Write your first question' })).toBeVisible()
     await expect(message(page).getByRole('button', { name: 'New question set' })).toBeVisible()
   })
@@ -635,19 +756,32 @@ test.describe('how it looks', () => {
       expect((await words(page)).filter(({ left, right }) => left < 0 || right > 320)).toEqual([])
     }
     await visit(page, failed)
-    await message(page).evaluate((el: HTMLElement) => { el.dir = 'rtl'; el.textContent = 'لم نتمكن من إرسال إجابتك' })
+    await message(page).evaluate((el: HTMLElement) => {
+      el.dir = 'rtl'
+      el.textContent = 'لم نتمكن من إرسال إجابتك'
+    })
     await settle(page)
-    const [shape, box] = [(await message(page).locator('svg').boundingBox())!, (await message(page).locator('.box').boundingBox())!]
+    const [shape, box] = [
+      (await message(page).locator('svg').boundingBox())!,
+      (await message(page).locator('.box').boundingBox())!,
+    ]
     expect(shape.x).toBeGreaterThan(box.x + box.width / 2)
     expect(await axe(page)).toEqual([])
   })
 
   test('an app adjusts it with named values', async ({ page }) => {
     await visit(page, info)
-    await adjust(page, ':root { --ubc-message-background: rgb(1, 2, 3); --ubc-message-padding: 40px; --ubc-surface-radius: 12px }')
-    expect(await message(page).locator('.box').evaluate((el) => {
-      const { backgroundColor, paddingTop, borderTopLeftRadius } = getComputedStyle(el)
-      return [backgroundColor, paddingTop, borderTopLeftRadius]
-    })).toEqual(['rgb(1, 2, 3)', '40px', '12px'])
+    await adjust(
+      page,
+      ':root { --ubc-message-background: rgb(1, 2, 3); --ubc-message-padding: 40px; --ubc-surface-radius: 12px }',
+    )
+    expect(
+      await message(page)
+        .locator('.box')
+        .evaluate((el) => {
+          const { backgroundColor, paddingTop, borderTopLeftRadius } = getComputedStyle(el)
+          return [backgroundColor, paddingTop, borderTopLeftRadius]
+        }),
+    ).toEqual(['rgb(1, 2, 3)', '40px', '12px'])
   })
 })

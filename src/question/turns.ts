@@ -146,7 +146,12 @@ function say<T extends HTMLElement>(part: T, ...words: Words): T {
 function takeOnce({ detail, clientX, clientY }: MouseEvent, first: HTMLElement): void {
   if (!detail) return // a keyboard or a script
   const stop = (event: MouseEvent) => {
-    if (!event.detail || first.contains(event.target as Node) || Math.hypot(event.clientX - clientX, event.clientY - clientY) > 25) return
+    if (
+      !event.detail ||
+      first.contains(event.target as Node) ||
+      Math.hypot(event.clientX - clientX, event.clientY - clientY) > 25
+    )
+      return
     event.preventDefault()
     event.stopImmediatePropagation()
   }
@@ -156,14 +161,22 @@ function takeOnce({ detail, clientX, clientY }: MouseEvent, first: HTMLElement):
 
 /** The words of the page. A screen reader can say nothing for a formula or a picture in a button, so its name is there too. */
 function shown(name: string, nodes: Node[], className: string): HTMLElement {
-  const drawing = make('span', '', ...nodes), isMath = drawing.querySelector('math')
+  const drawing = make('span', '', ...nodes),
+    isMath = drawing.querySelector('math')
   if (isMath) drawing.ariaHidden = 'true'
-  else if (!drawing.querySelector('svg, img') || drawing.textContent.includes(name)) return make('span', className, drawing)
+  else if (!drawing.querySelector('svg, img') || drawing.textContent.includes(name))
+    return make('span', className, drawing)
   return make('span', className, make('span', 'ubc-hear', name), ' ', drawing)
 }
 
 /** `part` is what the button stands for. */
-function button(className: string, key: string, stands: Part, press: () => void, ...inside: (Node | string)[]): HTMLButtonElement {
+function button(
+  className: string,
+  key: string,
+  stands: Part,
+  press: () => void,
+  ...inside: (Node | string)[]
+): HTMLButtonElement {
   const part = make('button', className, ...inside)
   part.type = 'button'
   part.dataset.key = key
@@ -196,7 +209,9 @@ const places = new WeakMap<HTMLElement, Place>()
 const wordsOf = (part: Element | null | undefined) => part?.textContent!.replace(/\s+/g, ' ').trim() ?? ''
 
 export const look: Look = (question, face) => {
-  const { kind, source, parts, shared } = question, total = parts.length, isOrder = kind === 'order'
+  const { kind, source, parts, shared } = question,
+    total = parts.length,
+    isOrder = kind === 'order'
   /** The part that a person opened. -1 is the next one with no answer. */
   let at = -1
   /** Its answer when it was opened. Escape brings it back. */
@@ -206,8 +221,14 @@ export const look: Look = (question, face) => {
   /** A person did something, so the focus goes to a place of its own. */
   let isMoving = false
   const here: Place = {
-    parts: JSON.stringify([kind, ...parts.map(({ key }) => key).sort()]), legend: wordsOf(question.fieldset.querySelector('legend')), source: wordsOf(source),
-    opened: undefined, value: '', old, isIn: false, end: new AbortController(),
+    parts: JSON.stringify([kind, ...parts.map(({ key }) => key).sort()]),
+    legend: wordsOf(question.fieldset.querySelector('legend')),
+    source: wordsOf(source),
+    opened: undefined,
+    value: '',
+    old,
+    isIn: false,
+    end: new AbortController(),
   }
   /** Where the person was in the look before this one. It counts only until the element gives the focus back. */
   let was = places.get(question.host)
@@ -223,8 +244,8 @@ export const look: Look = (question, face) => {
     return left.find((i) => i >= from) ?? left[0] ?? -1
   }
   const valueOf = (i: number) => parts[i]?.field.value.trim() ?? ''
-  const now = () => at < 0 && !isOrder ? nextOpen() : at
-  const isOver = () => isOrder ? !valueOf(at) && !question.left().length : now() < 0
+  const now = () => (at < 0 && !isOrder ? nextOpen() : at)
+  const isOver = () => (isOrder ? !valueOf(at) && !question.left().length : now() < 0)
   const lineKey = (part: Part) => `l${part.key}`
   /** The page can disable one field. It keeps what it has. */
   const isLocked = ({ field }: Part) => field.matches(':disabled')
@@ -236,7 +257,11 @@ export const look: Look = (question, face) => {
     row.dataset.key = lineKey(part)
     return row
   }
-  const canClear = (part: Part) => !isLocked(part) && !!part.field.value && !(question.host as HTMLElement & { required?: boolean }).required && !part.field.required
+  const canClear = (part: Part) =>
+    !isLocked(part) &&
+    !!part.field.value &&
+    !(question.host as HTMLElement & { required?: boolean }).required &&
+    !part.field.required
   const reveal = (part: HTMLElement | null | undefined) => {
     part?.focus({ preventScroll: true })
     show(part)
@@ -244,7 +269,12 @@ export const look: Look = (question, face) => {
 
   /** Draws the turn that is next, moves the focus, and lets each part move to its new place. `i` is the part that a person changed. */
   function go(next: () => number, i = -1, values = new Map<Part, string>(), stays = false): void {
-    const before = new Map([...face.querySelectorAll<HTMLElement>('[data-key]')].map((each) => [each.dataset.key, each.getBoundingClientRect()]))
+    const before = new Map(
+      [...face.querySelectorAll<HTMLElement>('[data-key]')].map((each) => [
+        each.dataset.key,
+        each.getBoundingClientRect(),
+      ]),
+    )
     isMoving = true
     set(values)
     at = next()
@@ -259,7 +289,9 @@ export const look: Look = (question, face) => {
     reveal(to)
     const slide = (part: Element | null | undefined, from: DOMRect | undefined) => {
       if (!part || !from) return
-      const to = part.getBoundingClientRect(), x = from.left - to.left, y = from.top - to.top
+      const to = part.getBoundingClientRect(),
+        x = from.left - to.left,
+        y = from.top - to.top
       if (Math.abs(x) + Math.abs(y) > 2) glide(part, x, y, 180)
     }
     for (const each of face.querySelectorAll<HTMLElement>('[data-key^="l"]')) slide(each, before.get(each.dataset.key))
@@ -270,12 +302,27 @@ export const look: Look = (question, face) => {
 
   /** Ends the turn of part `i`, and goes to the next one with no answer. */
   function finish(i: number, values?: Map<Part, string>, more: Words = []): void {
-    go(() => values && !valueOf(i) ? i : nextOpen(i + 1), i, values) // who takes an answer away stays there
-    const { name, field, choices } = parts[i]!, value = field.value.trim()
-    question.say(() => [theirs(name), ': ', value ? theirs(choices.find((each) => each.value === value)?.name ?? value) : 'no answer', '.', ...more])
+    go(() => (values && !valueOf(i) ? i : nextOpen(i + 1)), i, values) // who takes an answer away stays there
+    const { name, field, choices } = parts[i]!,
+      value = field.value.trim()
+    question.say(() => [
+      theirs(name),
+      ': ',
+      value ? theirs(choices.find((each) => each.value === value)?.name ?? value) : 'no answer',
+      '.',
+      ...more,
+    ])
   }
 
-  function pick(key: string, stands: Part, words: HTMLElement, press: () => void, isChosen?: boolean, isShut = false, ...note: Words): HTMLButtonElement {
+  function pick(
+    key: string,
+    stands: Part,
+    words: HTMLElement,
+    press: () => void,
+    isChosen?: boolean,
+    isShut = false,
+    ...note: Words
+  ): HTMLButtonElement {
     const part = button('ubc-pick', key, stands, press, words)
     part.disabled = isShut
     if (note.length) part.append(' ', say(make('small', ''), ...note))
@@ -284,7 +331,12 @@ export const look: Look = (question, face) => {
     return part
   }
   /** The question of a turn, and its choices or its field. */
-  function turnOf(ask: (Node | string)[], inside: HTMLElement, turn: HTMLElement = make('div', 'ubc-turn'), named = inside): HTMLElement {
+  function turnOf(
+    ask: (Node | string)[],
+    inside: HTMLElement,
+    turn: HTMLElement = make('div', 'ubc-turn'),
+    named = inside,
+  ): HTMLElement {
     const words = makeNote('p', 'ubc-ask')
     words.append(...ask)
     named.setAttribute('aria-labelledby', words.id)
@@ -299,110 +351,231 @@ export const look: Look = (question, face) => {
   const count = (place: number) => say(make('small', ''), `${place} of ${total}`)
   const pickNone = (part: Part, press: () => void) => pick('c', part, say(make('span', ''), 'No answer'), press, false)
   /** The choices of one part, with what else a press does. An answer that is not required can go away again. */
-  const picksOf = (part: Part, press: (value: string) => void, note: (value: string) => Words = () => [], isShut = (_value: string) => isLocked(part)) => {
+  const picksOf = (
+    part: Part,
+    press: (value: string) => void,
+    note: (value: string) => Words = () => [],
+    isShut = (_value: string) => isLocked(part),
+  ) => {
     const { value } = part.field
-    const all = part.choices.map((choice) => pick(`c${choice.value}`, part, shown(choice.name, choice.words(), ''), () => press(choice.value), value ? choice.value === value : undefined, isShut(choice.value), ...note(choice.value)))
+    const all = part.choices.map((choice) =>
+      pick(
+        `c${choice.value}`,
+        part,
+        shown(choice.name, choice.words(), ''),
+        () => press(choice.value),
+        value ? choice.value === value : undefined,
+        isShut(choice.value),
+        ...note(choice.value),
+      ),
+    )
     return canClear(part) ? [...all, pickNone(part, () => press(''))] : all
   }
 
   const drawings: Record<typeof kind, () => HTMLElement[]> = {
     /** The chosen lines have the number that is sent. The turn stands at its place, and the other lines are its choices. */
     order() {
-      const list = question.placed(), left = question.left(), opened = valueOf(at) ? parts[at] : undefined
+      const list = question.placed(),
+        left = question.left(),
+        opened = valueOf(at) ? parts[at] : undefined
       const placeOf = ({ field }: Part) => +field.value
       const freeOf = (taken: number[]) => parts.map((_, i) => i + 1).filter((each) => !taken.includes(each))
       // A form with no script, or a draft, can leave a gap. Then that place is asked for first.
-      const place = opened ? placeOf(opened) : freeOf(list.map(placeOf))[0] ?? total
+      const place = opened ? placeOf(opened) : (freeOf(list.map(placeOf))[0] ?? total)
       const next = opened ? list.indexOf(opened) : list.filter((part) => placeOf(part) < place).length
       const rowsOf = (some: Part[]) => {
-        const rows = makeList('ol', 'ubc-list', ...some.map((part) => make('li', '', rowOf('ubc-row', part,
-          make('b', 'ubc-number', part.field.value), ' ', shown(part.name, part.words(), 'ubc-words'), ...isLocked(part) ? [] : [' ', say(make('span', 'ubc-verb'), 'Change')]))))
+        const rows = makeList(
+          'ol',
+          'ubc-list',
+          ...some.map((part) =>
+            make(
+              'li',
+              '',
+              rowOf(
+                'ubc-row',
+                part,
+                make('b', 'ubc-number', part.field.value),
+                ' ',
+                shown(part.name, part.words(), 'ubc-words'),
+                ...(isLocked(part) ? [] : [' ', say(make('span', 'ubc-verb'), 'Change')]),
+              ),
+            ),
+          ),
+        )
         return some.length ? [rows] : []
       }
       if (isOver()) return rowsOf(list)
 
       const choose = (part: Part) => {
-        const values = new Map([[part, `${place}`]]), others = list.filter((each) => each !== part), rest = left.filter((each) => each !== part)
-        const more: (Words[number])[] = []
+        const values = new Map([[part, `${place}`]]),
+          others = list.filter((each) => each !== part),
+          rest = left.filter((each) => each !== part)
+        const more: Words[number][] = []
         // In a whole order, or its first places, the lines from this place on make room. The choices show them in that order.
         const moved = others.toSpliced(next, 0, part)
         if (!opened) {
           const free = freeOf([...list.map(placeOf), place])
-          if (rest.length === 1 && free.length === 1) { // only one place is left for it
+          if (rest.length === 1 && free.length === 1) {
+            // only one place is left for it
             values.set(rest[0]!, `${free[0]}`)
             more.push(' ', theirs(rest[0]!.name), free[0] === total ? ' is last.' : `, now ${free[0]}.`)
           }
-        } else if (list.every((each, i) => placeOf(each) === i + 1) && !moved.some((each, i) => isLocked(each) && placeOf(each) !== i + 1)) {
+        } else if (
+          list.every((each, i) => placeOf(each) === i + 1) &&
+          !moved.some((each, i) => isLocked(each) && placeOf(each) !== i + 1)
+        ) {
           moved.forEach((each, i) => values.set(each, `${i + 1}`))
           if (part !== opened) more.push(' Other lines moved.')
-        } else for (const each of others) if (placeOf(each) === place && !isLocked(each)) { // Else only a line with this place loses it.
-          values.set(each, '')
-          more.push(' ', theirs(each.name), ' has no place now.')
-        }
+        } else
+          for (const each of others)
+            if (placeOf(each) === place && !isLocked(each)) {
+              // Else only a line with this place loses it.
+              values.set(each, '')
+              more.push(' ', theirs(each.name), ' has no place now.')
+            }
         go(() => -1, parts.indexOf(part), values, !!opened)
         question.say(() => [theirs(part.name), `, now ${place} of ${total}.`, ...more])
       }
-      const choices = (opened ? [...list.slice(next).filter((part) => !isLocked(part)), ...left] : left).map((part) => pick(lineKey(part), part, shown(part.name, part.words(), ''), () => choose(part),
-        opened && part === opened, false, ...opened && part !== opened && part.field.value ? [`Now ${part.field.value}`] : []))
+      const choices = (opened ? [...list.slice(next).filter((part) => !isLocked(part)), ...left] : left).map((part) =>
+        pick(
+          lineKey(part),
+          part,
+          shown(part.name, part.words(), ''),
+          () => choose(part),
+          opened && part === opened,
+          false,
+          ...(opened && part !== opened && part.field.value ? [`Now ${part.field.value}`] : []),
+        ),
+      )
       // A half order cannot be sent, so all places go together.
-      if (opened && parts.every((part) => !part.field.value || isLocked(part) || canClear(part))) choices.push(pickNone(opened, () => {
-        go(() => -1, -1, new Map(parts.map((part) => [part, ''])))
-        question.say(() => ['No line has a place now.'])
-      }))
+      if (opened && parts.every((part) => !part.field.value || isLocked(part) || canClear(part)))
+        choices.push(
+          pickNone(opened, () => {
+            go(() => -1, -1, new Map(parts.map((part) => [part, ''])))
+            question.say(() => ['No line has a place now.'])
+          }),
+        )
       const isNext = !opened && place > 1 && next === list.length
-      return [...rowsOf(list.slice(0, next)),
-        turnOf([say(make('span', ''), `Which comes ${isNext ? 'next' : nth[place - 1] ?? `in place ${place}`}?`), ' ', count(place)], picks(choices)),
-        ...opened ? [] : rowsOf(list.slice(next))]
+      return [
+        ...rowsOf(list.slice(0, next)),
+        turnOf(
+          [
+            say(make('span', ''), `Which comes ${isNext ? 'next' : (nth[place - 1] ?? `in place ${place}`)}?`),
+            ' ',
+            count(place),
+          ],
+          picks(choices),
+        ),
+        ...(opened ? [] : rowsOf(list.slice(next))),
+      ]
     },
 
     /** The lines stay in their order. The one that is open has its partners. */
     match() {
       const turn = now()
-      const list = makeList('ul', 'ubc-list', ...parts.map((part, i) => {
-        const mine = part.choices.find(({ value }) => value === part.field.value), words = () => shown(part.name, part.words(), 'ubc-words')
-        if (i !== turn) return make('li', '', rowOf(`ubc-row${mine ? '' : ' ubc-later'}`, part, words(), ' ',
-          ...mine ? [shown(mine.name, mine.words(), 'ubc-given'), ' '] : [], ...isLocked(part) ? [] : [say(make('span', 'ubc-verb'), mine ? 'Change' : question.isAsked ? 'Not answered yet' : 'Choose')]))
-        const userOf = (value: string) => shared || !value ? undefined : parts.find((each) => each !== part && each.field.value === value)
-        const line = turnOf([words(), ' ', count(i + 1)], picks(picksOf(part, (value) => {
-          const user = userOf(value)
-          finish(i, new Map([...user ? [[user, ''] as const] : [], [part, value]]), user && [' ', theirs(user.name), ' has no answer now.'])
-        }, (value) => {
-          const user = userOf(value)
-          if (!user) return []
-          // A person does not see the name of a picture, and a long line has no room.
-          return user.name.length < 25 && make('i', '', ...user.words()).textContent.trim() === user.name ? ['Used for ', theirs(user.name)] : ['Used already']
-        }, (value) => {
-          const user = userOf(value)
-          return !!user && isLocked(user) // that line keeps its partner
-        })), make('li', 'ubc-turn'))
-        line.dataset.key = lineKey(part)
-        return line
-      }))
+      const list = makeList(
+        'ul',
+        'ubc-list',
+        ...parts.map((part, i) => {
+          const mine = part.choices.find(({ value }) => value === part.field.value),
+            words = () => shown(part.name, part.words(), 'ubc-words')
+          if (i !== turn)
+            return make(
+              'li',
+              '',
+              rowOf(
+                `ubc-row${mine ? '' : ' ubc-later'}`,
+                part,
+                words(),
+                ' ',
+                ...(mine ? [shown(mine.name, mine.words(), 'ubc-given'), ' '] : []),
+                ...(isLocked(part)
+                  ? []
+                  : [
+                      say(make('span', 'ubc-verb'), mine ? 'Change' : question.isAsked ? 'Not answered yet' : 'Choose'),
+                    ]),
+              ),
+            )
+          const userOf = (value: string) =>
+            shared || !value ? undefined : parts.find((each) => each !== part && each.field.value === value)
+          const line = turnOf(
+            [words(), ' ', count(i + 1)],
+            picks(
+              picksOf(
+                part,
+                (value) => {
+                  const user = userOf(value)
+                  finish(
+                    i,
+                    new Map([...(user ? [[user, ''] as const] : []), [part, value]]),
+                    user && [' ', theirs(user.name), ' has no answer now.'],
+                  )
+                },
+                (value) => {
+                  const user = userOf(value)
+                  if (!user) return []
+                  // A person does not see the name of a picture, and a long line has no room.
+                  return user.name.length < 25 && make('i', '', ...user.words()).textContent.trim() === user.name
+                    ? ['Used for ', theirs(user.name)]
+                    : ['Used already']
+                },
+                (value) => {
+                  const user = userOf(value)
+                  return !!user && isLocked(user) // that line keeps its partner
+                },
+              ),
+            ),
+            make('li', 'ubc-turn'),
+          )
+          line.dataset.key = lineKey(part)
+          return line
+        }),
+      )
       return [list]
     },
 
     /** The sentence stays, and shows which blank is open. Below it are the choices, or one large field. */
     blank() {
-      const turn = now(), sentence = sentenceOf(source)
+      const turn = now(),
+        sentence = sentenceOf(source)
       sentence.classList.add('ubc-sentence')
-      const isSmall = ({ field, choices }: Part) => !choices.length && field.size < 4 ? ' ubc-small' : ''
+      const isSmall = ({ field, choices }: Part) => (!choices.length && field.size < 4 ? ' ubc-small' : '')
       fieldsIn(sentence).forEach((field, i) => {
-        const part = parts[i]!, value = part.field.value.trim(), choice = part.choices.find((each) => each.value === value)
-        const blank = rowOf(`ubc-blank${isSmall(part)}${value ? '' : ' ubc-empty'}`, part, value ? make('span', 'ubc-given', ...choice?.words() ?? [value]) : total > 1 ? `${i + 1}` : '\u00a0')
+        const part = parts[i]!,
+          value = part.field.value.trim(),
+          choice = part.choices.find((each) => each.value === value)
+        const blank = rowOf(
+          `ubc-blank${isSmall(part)}${value ? '' : ' ubc-empty'}`,
+          part,
+          value ? make('span', 'ubc-given', ...(choice?.words() ?? [value])) : total > 1 ? `${i + 1}` : '\u00a0',
+        )
         if (isLocked(part)) blank.append(make('span', 'ubc-hear', ', ', part.name))
         else if (value) blank.append(make('span', 'ubc-hear', ', ', part.name, ', ', say(make('span', ''), 'change')))
         else blank.ariaLabel = `${part.name}, empty`
         if (i === turn) blank.setAttribute('aria-current', 'true')
         // A full stop stays with its blank.
-        const after = field.nextSibling, stop = after?.nodeType === 3 && /^[^\s\w]{1,2}(?=\s|$)/.exec(after.textContent!)?.[0]
+        const after = field.nextSibling,
+          stop = after?.nodeType === 3 && /^[^\s\w]{1,2}(?=\s|$)/.exec(after.textContent!)?.[0]
         if (stop) after.textContent = after.textContent!.slice(stop.length)
         field.replaceWith(stop ? make('span', 'ubc-glue', blank, stop) : blank)
       })
       if (turn < 0) return [sentence, say(make('p', 'ubc-tip'), `Press ${total > 1 ? 'a' : 'the'} word to change it.`)]
-      const part = parts[turn]!, ask = [part.name]
-      if (part.choices.length) return [sentence, turnOf(ask, picks(picksOf(part, (value) => finish(turn, new Map([[part, value]]))), 'ubc-short'))]
+      const part = parts[turn]!,
+        ask = [part.name]
+      if (part.choices.length)
+        return [
+          sentence,
+          turnOf(
+            ask,
+            picks(
+              picksOf(part, (value) => finish(turn, new Map([[part, value]]))),
+              'ubc-short',
+            ),
+          ),
+        ]
       if (writing?.i !== turn || !face.contains(writing.turn)) {
-        const input = copyOf(part.field) as HTMLInputElement, isLast = question.left().every((each) => each === part)
+        const input = copyOf(part.field) as HTMLInputElement,
+          isLast = question.left().every((each) => each === part)
         for (const name of ['name', 'required', 'aria-label']) input.removeAttribute(name)
         input.setAttribute('form', '') // no form posts it, and Enter sends nothing
         input.className = isSmall(part)
@@ -413,7 +586,24 @@ export const look: Look = (question, face) => {
           at = turn // or the first letter would open the next blank
           question.set(new Map([[part, input.value]]))
         }
-        writing = { i: turn, input, turn: turnOf(ask, make('div', 'ubc-write', input, say(button('', 'next', part, () => finish(turn)), isLast ? 'Done' : 'Next')), undefined, input) }
+        writing = {
+          i: turn,
+          input,
+          turn: turnOf(
+            ask,
+            make(
+              'div',
+              'ubc-write',
+              input,
+              say(
+                button('', 'next', part, () => finish(turn)),
+                isLast ? 'Done' : 'Next',
+              ),
+            ),
+            undefined,
+            input,
+          ),
+        }
       }
       const { input } = writing
       if (input.value !== part.field.value) input.value = part.field.value
@@ -424,12 +614,34 @@ export const look: Look = (question, face) => {
 
     /** The field of the page, large. A unit from a list is a row of choices. */
     number() {
-      const written = writeNumber(parts[0]!.field.value), unit = parts.find(({ choices }) => choices.length)
-      say(reading, ...written ? ['We read ', theirs(written)] : [])
-      return [reading, ...unit ? [turnOf([say(make('span', ''), 'Which unit?')], picks(picksOf(unit, (value) => {
-        set(new Map([[unit, value]]))
-        question.say(() => value ? [theirs(`${parts[0]!.field.value} ${unit.choices.find((choice) => choice.value === value)!.name}`)] : ['No unit.'])
-      }), 'ubc-short'))] : []]
+      const written = writeNumber(parts[0]!.field.value),
+        unit = parts.find(({ choices }) => choices.length)
+      say(reading, ...(written ? ['We read ', theirs(written)] : []))
+      return [
+        reading,
+        ...(unit
+          ? [
+              turnOf(
+                [say(make('span', ''), 'Which unit?')],
+                picks(
+                  picksOf(unit, (value) => {
+                    set(new Map([[unit, value]]))
+                    question.say(() =>
+                      value
+                        ? [
+                            theirs(
+                              `${parts[0]!.field.value} ${unit.choices.find((choice) => choice.value === value)!.name}`,
+                            ),
+                          ]
+                        : ['No unit.'],
+                    )
+                  }),
+                  'ubc-short',
+                ),
+              ),
+            ]
+          : []),
+      ]
     },
   }
 
@@ -437,7 +649,8 @@ export const look: Look = (question, face) => {
   function draw(): void {
     if (question.isClosed) return drawClosed(question, face)
     Object.assign(here, { opened: parts[at]?.key, value: valueOf(at), old })
-    const { activeElement } = face.getRootNode() as Document, key = face.contains(activeElement) && (activeElement as HTMLElement).dataset.key
+    const { activeElement } = face.getRootNode() as Document,
+      key = face.contains(activeElement) && (activeElement as HTMLElement).dataset.key
     const inside = drawings[kind]()
     inside.forEach((part, i) => {
       const old = face.children[i]
@@ -453,11 +666,14 @@ export const look: Look = (question, face) => {
   was?.end.abort()
   places.delete(question.host)
   // Another question can have the same names. But an app can also write "Saved" in the legend or beside a line.
-  if (was && (was.parts !== here.parts || (was.source !== here.source && !(was.legend && was.legend === here.legend)))) was = undefined
+  if (was && (was.parts !== here.parts || (was.source !== here.source && !(was.legend && was.legend === here.legend))))
+    was = undefined
   if (question.isClosed) was = undefined
   else {
     places.set(question.host, here)
-    queueMicrotask(() => { was = undefined })
+    queueMicrotask(() => {
+      was = undefined
+    })
     if (was) {
       // An app that saves can send a value that is a step behind. The turn of a person who is in it stays also then.
       const i = parts.findIndex((part) => part.key === was!.opened)
@@ -468,29 +684,46 @@ export const look: Look = (question, face) => {
     }
     const { signal } = here.end
     for (const each of [face, source]) {
-      each.addEventListener('focusin', (event) => {
-        const target = event.target as HTMLElement
-        Object.assign(here, { isIn: true, control: target.dataset.key })
-        // Safari and Firefox can leave a part of it below the window, also after Tab. A press on a button never moves the page.
-        if (!isMoving && target.matches(':focus-visible')) show(target)
-      }, { signal })
+      each.addEventListener(
+        'focusin',
+        (event) => {
+          const target = event.target as HTMLElement
+          Object.assign(here, { isIn: true, control: target.dataset.key })
+          // Safari and Firefox can leave a part of it below the window, also after Tab. A press on a button never moves the page.
+          if (!isMoving && target.matches(':focus-visible')) show(target)
+        },
+        { signal },
+      )
       // What the page takes away loses the focus too, but then the person did not leave.
-      each.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
-        const { activeElement } = face.getRootNode() as Document
-        if ((target as Element).isConnected && !face.contains(activeElement) && !source.contains(activeElement)) here.isIn = false
-      }), { signal })
+      each.addEventListener(
+        'focusout',
+        ({ target }) =>
+          queueMicrotask(() => {
+            const { activeElement } = face.getRootNode() as Document
+            if ((target as Element).isConnected && !face.contains(activeElement) && !source.contains(activeElement))
+              here.isIn = false
+          }),
+        { signal },
+      )
     }
     // The form hears this before the element makes the look again.
-    parts[0]!.field.form?.addEventListener('reset', (event) => setTimeout(() => {
-      if (!event.defaultPrevented) places.delete(question.host)
-    }), { signal })
+    parts[0]!.field.form?.addEventListener(
+      'reset',
+      (event) =>
+        setTimeout(() => {
+          if (!event.defaultPrevented) places.delete(question.host)
+        }),
+      { signal },
+    )
     if (kind !== 'number') question.hide(source)
     else for (const { field, choices } of parts) if (choices.length) question.hide(field)
     for (const name of ['lang', 'dir'] as const) if (source[name]) face[name] = source[name]
     face.onkeydown = (event) => {
-      const { key, target } = event, part = target as HTMLElement
+      const { key, target } = event,
+        part = target as HTMLElement
       if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
-      if (key === 'Enter' && (event.repeat || part.localName === 'input')) { // a key that is held answers one turn
+      if (key === 'Enter' && (event.repeat || part.localName === 'input')) {
+        // a key that is held answers one turn
         event.preventDefault()
         if (!event.repeat) finish(writing!.i)
       }
@@ -498,19 +731,25 @@ export const look: Look = (question, face) => {
         event.preventDefault()
         go(() => -1, at, new Map([[parts[at]!, old]]), true)
       }
-      const all = [...part.closest('.ubc-picks')?.querySelectorAll<HTMLElement>(':scope > :enabled') ?? []], i = all.indexOf(part)
+      const all = [...(part.closest('.ubc-picks')?.querySelectorAll<HTMLElement>(':scope > :enabled') ?? [])],
+        i = all.indexOf(part)
       const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: -1 }[key]
       if (to === undefined || i < 0) return
       event.preventDefault()
       reveal(all.at(to % all.length))
     }
     // Enter in the number goes to its unit first. An error would say the same.
-    if (kind === 'number') source.addEventListener('keydown', (event) => {
-      const unit = parts.find((part) => part.choices.length && !part.field.value && !isLocked(part))
-      if (event.key !== 'Enter' || event.isComposing || !unit || !face.isConnected) return
-      event.preventDefault()
-      reveal(control())
-    }, { signal })
+    if (kind === 'number')
+      source.addEventListener(
+        'keydown',
+        (event) => {
+          const unit = parts.find((part) => part.choices.length && !part.field.value && !isLocked(part))
+          if (event.key !== 'Enter' || event.isComposing || !unit || !face.isConnected) return
+          event.preventDefault()
+          reveal(control())
+        },
+        { signal },
+      )
   }
 
   return {
@@ -523,9 +762,10 @@ export const look: Look = (question, face) => {
         const { value } = part.field
         // An answered part opens only for an error, or when a person typed in it before this script came. Else the focus goes to it, and a press opens it.
         const row = value && !question.isAsked && (was || part.choices.length) ? byKey(lineKey(part)) : null
-        if (isOrder && !value ? !valueOf(at) : parts[now()] === part) reveal(control()) // its turn is open, and Escape still has the old answer
+        if (isOrder && !value ? !valueOf(at) : parts[now()] === part)
+          reveal(control()) // its turn is open, and Escape still has the old answer
         else if (row) reveal(row)
-        else go(() => isOrder && !part.field.value ? -1 : parts.indexOf(part))
+        else go(() => (isOrder && !part.field.value ? -1 : parts.indexOf(part)))
       }
     },
   }

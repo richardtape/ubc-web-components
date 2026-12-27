@@ -30,12 +30,20 @@ const paper = 600
  * Firefox does not draw an index under 10.7 px, so half the size is not half the width. So it tries each size, and measures again. It
  * all happens at once, so nobody sees it. In each step it reads all, and then writes. */
 export function fitPaper(boxes: HTMLElement[]): void {
-  const all = boxes.map((box) => {
-    const line = box.firstElementChild as HTMLElement
-    return { box, line, left: box.scrollLeft, width: line.offsetWidth, size: parseFloat(getComputedStyle(line).fontSize) }
-  }).filter(({ width }) => width > 450)
+  const all = boxes
+    .map((box) => {
+      const line = box.firstElementChild as HTMLElement
+      return {
+        box,
+        line,
+        left: box.scrollLeft,
+        width: line.offsetWidth,
+        size: parseFloat(getComputedStyle(line).fontSize),
+      }
+    })
+    .filter(({ width }) => width > 450)
   for (let step = 0; step < 5; step++) {
-    for (const each of all) if (each.width > paper) each.line.style.fontSize = `${each.size *= paper / each.width}px`
+    for (const each of all) if (each.width > paper) each.line.style.fontSize = `${(each.size *= paper / each.width)}px`
     for (const each of all) each.width = each.line.offsetWidth
   }
   for (const { box, line, size } of all) {

@@ -5,9 +5,15 @@ import { extrasReady, open } from './open.ts'
 // Where the panel of ubc-menu opens: by the part of the page that a person sees, also when the app stands in a tall frame of
 // another page, such as a tool in Canvas.
 
-const rows = Array.from({ length: 40 }, (_, i) => `<div class="row"><form method="post" action="/files/f${i}"><ubc-menu about="File ${i}" layout="card"><details><summary>Actions</summary><ul>
+const rows = Array.from(
+  { length: 40 },
+  (
+    _,
+    i,
+  ) => `<div class="row"><form method="post" action="/files/f${i}"><ubc-menu about="File ${i}" layout="card"><details><summary>Actions</summary><ul>
   <li><a href="#rename">Rename</a></li><li><button name="action" value="copy">Copy the link</button></li><li><button name="action" value="pin">Pin</button></li>
-  <li><button name="action" value="delete" data-asks="Delete it?">Delete</button></li></ul></details></ubc-menu></form></div>`).join('')
+  <li><button name="action" value="delete" data-asks="Delete it?">Delete</button></li></ul></details></ubc-menu></form></div>`,
+).join('')
 /** 40 rows of 48 px: the app is as high as the frame, 2,000 px. */
 const fill = async (place: Page | Frame, html = rows) => {
   await place.evaluate((html) => {
@@ -22,18 +28,21 @@ const fill = async (place: Page | Frame, html = rows) => {
 const inFrame = async (page: Page, site: string, html?: string) => {
   await page.setViewportSize({ width: 900, height: 700 })
   await open(page, 'examples/app/smallest.html')
-  await page.route(`http://${site}/outer`, (route) => route.fulfill({
-    contentType: 'text/html',
-    body: `<!doctype html><title>Course</title><body style="margin:0"><div style="height:200px">The course</div>
+  await page.route(`http://${site}/outer`, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>Course</title><body style="margin:0"><div style="height:200px">The course</div>
       <iframe title="The app" src="http://ubc.test/examples/app/smallest.html" style="display:block;border:0;width:800px;height:2000px"></iframe><div style="height:900px"></div>`,
-  }))
+    }),
+  )
   await page.goto(`http://${site}/outer`)
   const frame = page.frames()[1]!
   await frame.waitForLoadState()
   await fill(frame, html)
   return frame
 }
-const button = (place: Page | Frame, row: number) => place.getByRole('button', { name: `Actions for File ${row}`, exact: true })
+const button = (place: Page | Frame, row: number) =>
+  place.getByRole('button', { name: `Actions for File ${row}`, exact: true })
 const panel = (place: Page | Frame) => place.locator('.ubc-menu-panel:popover-open')
 /** Scrolls the window until the button of this row is at this height. */
 const bring = async (page: Page, place: Page | Frame, row: number, y: number) => {
@@ -59,14 +68,18 @@ const places: Record<string, (page: Page) => Promise<Page | Frame>> = {
     await page.setViewportSize({ width: 900, height: 700 })
     await open(page, 'examples/app/smallest.html')
     await fill(page)
-    await page.evaluate(() => { document.body.style.padding = '900px 0' }) // so each row can be at each height
+    await page.evaluate(() => {
+      document.body.style.padding = '900px 0'
+    }) // so each row can be at each height
     return page
   },
   'a tall frame of the same site': (page) => inFrame(page, 'ubc.test'),
   'a tall frame of another site': (page) => inFrame(page, 'course.example'),
 }
 for (const [name, start] of Object.entries(places)) {
-  test(`${name}: the menu opens to the side with room in the window, and chooses again after a scroll`, async ({ page }) => {
+  test(`${name}: the menu opens to the side with room in the window, and chooses again after a scroll`, async ({
+    page,
+  }) => {
     const place = await start(page)
     if (place === page) {
       expect(await openAt(page, place, 39, 60), 'the last row, near the top of the window').toBe('down')
@@ -86,7 +99,8 @@ for (const [name, start] of Object.entries(places)) {
       const seen = new Set<string>()
       const look = () => {
         const panel = document.querySelector('.ubc-menu-panel:popover-open')
-        if (panel && getComputedStyle(panel).opacity !== '0') seen.add(String(Math.round(panel.getBoundingClientRect().top)))
+        if (panel && getComputedStyle(panel).opacity !== '0')
+          seen.add(String(Math.round(panel.getBoundingClientRect().top)))
         requestAnimationFrame(look)
       }
       look()
@@ -128,15 +142,25 @@ test('in a tall frame, the question chooses by the window as it is now', async (
 })
 
 test('an app that is shorter than its frame uses the room below it', async ({ page }) => {
-  const frame = await inFrame(page, 'course.example', rows.split('<div class="row">').slice(0, 3).join('<div class="row">'))
+  const frame = await inFrame(
+    page,
+    'course.example',
+    rows.split('<div class="row">').slice(0, 3).join('<div class="row">'),
+  )
   expect(await openAt(page, frame, 1, 100)).toBe('down')
 })
 
 for (const site of ['ubc.test', 'course.example'])
-  for (const [kind, around] of [['a short page', ''], ['a short page with a moved part around the menu', 'translate(10px, 10px)']] as const)
-    test(`${kind} in a frame of ${site} that is higher: the menu is in the window, near its lower edge too`, async ({ page }) => {
+  for (const [kind, around] of [
+    ['a short page', ''],
+    ['a short page with a moved part around the menu', 'translate(10px, 10px)'],
+  ] as const)
+    test(`${kind} in a frame of ${site} that is higher: the menu is in the window, near its lower edge too`, async ({
+      page,
+    }) => {
       const frame = await inFrame(page, site, rows.split('<div class="row">').slice(0, 13).join('<div class="row">')) // 12 rows, 576 px of 2,000
-      await frame.evaluate((around) => { // `fixed` in such a part is not the window
+      await frame.evaluate((around) => {
+        // `fixed` in such a part is not the window
         document.querySelector('main')!.style.transform = around
         document.querySelector('main')!.style.overflow = around && 'hidden'
         Object.assign(document.documentElement.style, { minHeight: '0', height: '400px' }) // the theme makes it as high as the frame
@@ -150,7 +174,11 @@ for (const site of ['ubc.test', 'course.example'])
 
 test('it leaves nothing behind in the menu, and the part that looks is hidden from everyone', async ({ page }) => {
   const frame = await inFrame(page, 'course.example')
-  const inside = () => frame.locator('ubc-menu').nth(2).evaluate((el) => [...el.shadowRoot!.children].map((part) => [part.localName, getComputedStyle(part).visibility]))
+  const inside = () =>
+    frame
+      .locator('ubc-menu')
+      .nth(2)
+      .evaluate((el) => [...el.shadowRoot!.children].map((part) => [part.localName, getComputedStyle(part).visibility]))
   expect(await inside()).toEqual([['slot', 'visible']])
   await button(frame, 2).click()
   await expect(panel(frame)).toHaveCSS('opacity', '1')
@@ -167,7 +195,10 @@ test('it stops asking also when the menu closes because its button left the wind
   await page.addInitScript(() => {
     const { observe } = IntersectionObserver.prototype
     Object.assign(window, { asked: 0 })
-    IntersectionObserver.prototype.observe = function (part) { (window as unknown as { asked: number }).asked++; observe.call(this, part) }
+    IntersectionObserver.prototype.observe = function (part) {
+      ;(window as unknown as { asked: number }).asked++
+      observe.call(this, part)
+    }
   })
   const frame = await inFrame(page, 'course.example')
   const count = () => frame.evaluate(() => (window as unknown as { asked: number }).asked)
@@ -197,8 +228,13 @@ test('in a tall frame, the menu is in the window again when the window gets anot
 })
 
 test('a frame that is slow gives its answer late, and the menu does not show before it', async ({ page }) => {
-  await page.addInitScript(() => { // a busy page: each drawing takes 300 ms
-    const slow = () => { const from = performance.now(); while (performance.now() - from < 300); requestAnimationFrame(slow) }
+  await page.addInitScript(() => {
+    // a busy page: each drawing takes 300 ms
+    const slow = () => {
+      const from = performance.now()
+      while (performance.now() - from < 300);
+      requestAnimationFrame(slow)
+    }
     Object.assign(window, { slow: () => requestAnimationFrame(slow) })
   })
   const frame = await inFrame(page, 'course.example')
@@ -215,13 +251,21 @@ test('a frame that is slow gives its answer late, and the menu does not show bef
     ;(window as unknown as { slow(): void }).slow()
   })
   await button(frame, 12).click()
-  await expect.poll(() => frame.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toEqual(['above'])
+  await expect
+    .poll(() => frame.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]))
+    .toEqual(['above'])
   await page.waitForTimeout(500)
   expect(await frame.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toEqual(['above'])
 })
 
 test('with no answer about the frame, the menu shows after a moment', async ({ page }) => {
-  await page.addInitScript(() => { window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof IntersectionObserver })
+  await page.addInitScript(() => {
+    window.IntersectionObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver
+  })
   const frame = await inFrame(page, 'course.example')
   await button(frame, 2).click()
   await expect(panel(frame)).toHaveCSS('opacity', '1', { timeout: 1000 })

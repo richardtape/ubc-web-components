@@ -10,7 +10,8 @@ const prefix = 'ubc-writing '
 const tokenKey = `${prefix}token`
 export const hour = 3_600_000
 
-export const keyOf = (keep: string, name: string): string => prefix + JSON.stringify([location.pathname + location.search, keep, name])
+export const keyOf = (keep: string, name: string): string =>
+  prefix + JSON.stringify([location.pathname + location.search, keep, name])
 
 /** A value that is not ours reads as nothing. */
 function parse(value: string | null): Record<string, unknown> {
@@ -44,8 +45,12 @@ export function currentToken(): string {
  */
 export function readCopy(key: string): Copy | undefined {
   const { kind, text, at, token } = parse(sessionStorage.getItem(key))
-  const isGood = (kind === 'sent' || kind === 'draft') && typeof text === 'string' && typeof at === 'number'
-    && Math.abs(Date.now() - at) < hour && token === readToken()
+  const isGood =
+    (kind === 'sent' || kind === 'draft') &&
+    typeof text === 'string' &&
+    typeof at === 'number' &&
+    Math.abs(Date.now() - at) < hour &&
+    token === readToken()
   if (isGood) return { kind, text, at }
   sessionStorage.removeItem(key)
   return undefined

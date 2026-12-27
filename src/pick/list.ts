@@ -81,16 +81,21 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     const start = region.getBoundingClientRect().top - region.scrollTop
     const { top, bottom } = lines.getBoundingClientRect()
     let size = ''
-    if (bottom - start + top - start > most) for (const { input } of shown) { // the room above the lines is below them too
-      const box = input.getBoundingClientRect()
-      const end = (box.top + box.bottom) / 2 - start + region.clientTop
-      if (end > most) break
-      if (box.height && end > most / 2) size = `${end}px` // at the first line, large words would leave too little
-    }
+    if (bottom - start + top - start > most)
+      for (const { input } of shown) {
+        // the room above the lines is below them too
+        const box = input.getBoundingClientRect()
+        const end = (box.top + box.bottom) / 2 - start + region.clientTop
+        if (end > most) break
+        if (box.height && end > most / 2) size = `${end}px` // at the first line, large words would leave too little
+      }
     if (region.style.blockSize !== size) region.style.blockSize = size
   }
   // The title has the width of the element, and no part that this changes is in the title or in the lines.
-  const watcher = new ResizeObserver(() => { place(); fit() })
+  const watcher = new ResizeObserver(() => {
+    place()
+    fit()
+  })
   watcher.observe(title)
   watcher.observe(lines)
 
@@ -100,10 +105,17 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const hold = (event: Event) => {
     if (held) return // Remove presses the box too, inside its own press
     const [target] = event.composedPath() as [Element]
-    const part = target instanceof HTMLInputElement && host.contains(target) ? target : chosen.contains(target) ? chosen : undefined
+    const part =
+      target instanceof HTMLInputElement && host.contains(target)
+        ? target
+        : chosen.contains(target)
+          ? chosen
+          : undefined
     if (!part) return
     held = { part, top: part.getBoundingClientRect().top }
-    requestAnimationFrame(() => { held = undefined }) // later, the person can scroll
+    requestAnimationFrame(() => {
+      held = undefined
+    }) // later, the person can scroll
   }
   addEventListener('click', hold, true)
 

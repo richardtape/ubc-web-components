@@ -8,7 +8,13 @@ const letters: Record<string, string> = { đ: 'd', ł: 'l', ø: 'o', ı: 'i', ß
  * Words without what does not matter: capitals, accents, the vowels of Arabic and Hebrew, and the curly quotes of a phone.
  * "CO₂" is "co2". Marks of other scripts stay, because they can make another word.
  */
-const fold = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0670]/g, '').replace(/[‘’]/g, "'").replace(/[đłøıßæœ]/g, (letter) => letters[letter]!)
+const fold = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0670]/g, '')
+    .replace(/[‘’]/g, "'")
+    .replace(/[đłøıßæœ]/g, (letter) => letters[letter]!)
 const wordsOf = (typed: string) => fold(typed).split(/\s+/).filter(Boolean)
 
 /** Whether all the words that a person typed are in the choice, in any order. */
@@ -29,7 +35,7 @@ export function parts(typed: string, label: string): { text: string; hit: boolea
   let at = 0
   for (const [letter, plain] of pieces) {
     const last = all.at(-1)
-    const hit = plain ? hits.subarray(at, at += plain.length).includes(1) : !!last?.hit // an accent belongs to the letter before it
+    const hit = plain ? hits.subarray(at, (at += plain.length)).includes(1) : !!last?.hit // an accent belongs to the letter before it
     if (last?.hit === hit) last.text += letter
     else all.push({ text: letter, hit })
   }

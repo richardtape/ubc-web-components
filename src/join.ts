@@ -55,7 +55,12 @@ function repairFor(block: number[], factors: number[]): number[] {
 /** The bytes in the order in which the code holds them. */
 function bytesFor(text: Uint8Array, version: number): number[] {
   const long = version > 9
-  const nibbles = [4, ...(long ? [text.length >> 12, (text.length >> 8) & 15] : []), (text.length >> 4) & 15, text.length & 15]
+  const nibbles = [
+    4,
+    ...(long ? [text.length >> 12, (text.length >> 8) & 15] : []),
+    (text.length >> 4) & 15,
+    text.length & 15,
+  ]
   for (const byte of text) nibbles.push(byte >> 4, byte & 15)
   nibbles.push(0)
   const data: number[] = []
@@ -67,7 +72,9 @@ function bytesFor(text: Uint8Array, version: number): number[] {
   const factors = factorsFor(repairBytes[version - 1]!)
   const short = Math.floor(data.length / count)
   const firstLong = count - (data.length % count)
-  const blocks = Array.from({ length: count }, (_, i) => data.slice(i * short + Math.max(0, i - firstLong), (i + 1) * short + Math.max(0, i + 1 - firstLong)))
+  const blocks = Array.from({ length: count }, (_, i) =>
+    data.slice(i * short + Math.max(0, i - firstLong), (i + 1) * short + Math.max(0, i + 1 - firstLong)),
+  )
   const repairs = blocks.map((block) => repairFor(block, factors))
   const mixed = (parts: number[][]) => parts.at(-1)!.flatMap((_, i) => parts.flatMap((part) => part[i] ?? []))
   return [...mixed(blocks), ...mixed(repairs)]
@@ -91,7 +98,9 @@ function penalty(dark: boolean[][]): number {
     sum += 40 * [...line.matchAll(/(?=10111010000|00001011101)/g)].length // looks like a corner
   }
   for (let y = 1; y < size; y++)
-    for (let x = 1; x < size; x++) if (dark[y]![x] === dark[y]![x - 1] && dark[y]![x] === dark[y - 1]![x] && dark[y]![x] === dark[y - 1]![x - 1]) sum += 3
+    for (let x = 1; x < size; x++)
+      if (dark[y]![x] === dark[y]![x - 1] && dark[y]![x] === dark[y - 1]![x] && dark[y]![x] === dark[y - 1]![x - 1])
+        sum += 3
   const share = dark.flat().filter(Boolean).length / size ** 2
   return sum + 10 * Math.floor(Math.abs(share * 100 - 50) / 5)
 }
@@ -100,16 +109,22 @@ function penalty(dark: boolean[][]): number {
 export function squaresOf(address: string, mask?: number): boolean[][] {
   const text = new TextEncoder().encode(address)
   const version = allBytes.findIndex((_, i) => text.length <= longest(i + 1)) + 1
-  if (!version) throw new Error(`joinCode: the address is ${text.length} bytes long. The most is ${longest(10)}. Use a shorter address.`)
+  if (!version)
+    throw new Error(
+      `joinCode: the address is ${text.length} bytes long. The most is ${longest(10)}. Use a shorter address.`,
+    )
   const size = 17 + 4 * version
 
   // First the squares that are the same for every text. The rest stay undefined until the text fills them.
   const fixed = Array.from({ length: size }, () => Array<boolean | undefined>(size).fill(undefined))
-  const set = (x: number, y: number, isDark: boolean) => { if (x >= 0 && y >= 0 && x < size && y < size) fixed[y]![x] = isDark }
+  const set = (x: number, y: number, isDark: boolean) => {
+    if (x >= 0 && y >= 0 && x < size && y < size) fixed[y]![x] = isDark
+  }
   /** Square rings around a middle: dark, then light where `light` says. */
   const rings = (middleX: number, middleY: number, radius: number, light: number[]) => {
     for (let dy = -radius; dy <= radius; dy++)
-      for (let dx = -radius; dx <= radius; dx++) set(middleX + dx, middleY + dy, !light.includes(Math.max(Math.abs(dx), Math.abs(dy))))
+      for (let dx = -radius; dx <= radius; dx++)
+        set(middleX + dx, middleY + dy, !light.includes(Math.max(Math.abs(dx), Math.abs(dy))))
   }
   for (let i = 0; i < size; i++) {
     set(6, i, i % 2 === 0)
@@ -117,8 +132,15 @@ export function squaresOf(address: string, mask?: number): boolean[][] {
   }
   const last = size - 7
   const middles = version === 1 ? [] : version < 7 ? [6, last] : [6, (6 + last) / 2, last]
-  for (const x of middles) for (const y of middles) if (!(x === 6 && y === 6) && !(x === 6 && y === last) && !(x === last && y === 6)) rings(x, y, 2, [1])
-  for (const [x, y] of [[3, 3], [size - 4, 3], [3, size - 4]] as const) rings(x, y, 4, [2, 4])
+  for (const x of middles)
+    for (const y of middles)
+      if (!(x === 6 && y === 6) && !(x === 6 && y === last) && !(x === last && y === 6)) rings(x, y, 2, [1])
+  for (const [x, y] of [
+    [3, 3],
+    [size - 4, 3],
+    [3, size - 4],
+  ] as const)
+    rings(x, y, 4, [2, 4])
   if (version > 6) {
     const bits = withCheck(version, 12, 0x1f25)
     for (let i = 0; i < 18; i++) {
@@ -180,13 +202,28 @@ const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;
 export function joinCode(address: string, label: string): string {
   const url = /^\s*https?:\/\//i.test(address) && URL.canParse(address) ? new URL(address) : undefined
   if (!url) throw new Error('joinCode: the address must be a whole address that begins with http:// or https://.')
-  if (!String(label ?? '').trim()) throw new Error('joinCode: give the picture a label. It is what a screen reader says, such as "QR code for poll.example.ca, code KMPT".')
+  if (!String(label ?? '').trim())
+    throw new Error(
+      'joinCode: give the picture a label. It is what a screen reader says, such as "QR code for poll.example.ca, code KMPT".',
+    )
   // A phone does not know which alphabet the bytes are in. So other letters are written as a browser sends them.
   const squares = squaresOf(/^[\x21-\x7e]+$/.test(address) ? address : url.href)
   const size = squares.length + 2 * quiet
-  const runs = squares.map((row, y) =>
-    [...row.map((isDark) => (isDark ? 1 : 0)).join('').matchAll(/1+/g)].map(({ index, 0: run }) => `M${index + quiet} ${y + quiet}h${run.length}v1h-${run.length}z`).join('')).join('')
+  const runs = squares
+    .map((row, y) =>
+      [
+        ...row
+          .map((isDark) => (isDark ? 1 : 0))
+          .join('')
+          .matchAll(/1+/g),
+      ]
+        .map(({ index, 0: run }) => `M${index + quiet} ${y + quiet}h${run.length}v1h-${run.length}z`)
+        .join(''),
+    )
+    .join('')
   const name = String(label).replace(/[&<>"']/g, (letter) => entities[letter]!)
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${name}" shape-rendering="crispEdges">` +
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${name}" shape-rendering="crispEdges">` +
     `<path fill="#fff" d="M0 0h${size}v${size}H0z"/><path fill="#000" d="${runs}"/></svg>`
+  )
 }

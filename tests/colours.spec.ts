@@ -22,7 +22,22 @@ const ours = {
   'color-warn': ['#8a4b00', '#ffca6b'],
   'color-bad': ['#b3261e', '#ffb0a8'],
 }
-const wheel = { red: '#c8102e', orange: '#e87722', 'yellow-brown': '#9a6a00', green: '#00703c', 'bright green': '#8bc34a', teal: '#007c89', cyan: '#00ffff', blue: '#0055b7', purple: '#5f2c86', pink: '#e0218a', yellow: '#ffd100', 'the hardest green': '#00ff00', grey: '#6b6f72', black: '#000000' }
+const wheel = {
+  red: '#c8102e',
+  orange: '#e87722',
+  'yellow-brown': '#9a6a00',
+  green: '#00703c',
+  'bright green': '#8bc34a',
+  teal: '#007c89',
+  cyan: '#00ffff',
+  blue: '#0055b7',
+  purple: '#5f2c86',
+  pink: '#e0218a',
+  yellow: '#ffd100',
+  'the hardest green': '#00ff00',
+  grey: '#6b6f72',
+  black: '#000000',
+}
 
 /** The colours of the page as the screen shows them. */
 const painted = (page: Page, values: string[]) =>
@@ -33,7 +48,10 @@ const painted = (page: Page, values: string[]) =>
       probe.style.backgroundColor = value
       canvas.fillStyle = getComputedStyle(probe).backgroundColor
       canvas.fillRect(0, 0, 1, 1)
-      return `#${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).map((part) => part.toString(16).padStart(2, '0')).join('')}`
+      return `#${[...canvas.getImageData(0, 0, 1, 1).data]
+        .slice(0, 3)
+        .map((part) => part.toString(16).padStart(2, '0'))
+        .join('')}`
     })
   }, values)
 
@@ -41,13 +59,20 @@ for (const [at, colorScheme] of (['light', 'dark'] as const).entries())
   test(`the default colours stay the same, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme })
     await open(page, 'examples/theme/index.html')
-    expect(await painted(page, Object.keys(ours).map((name) => `var(--ubc-${name})`))).toEqual(Object.values(ours).map((pair) => pair[at]))
+    expect(
+      await painted(
+        page,
+        Object.keys(ours).map((name) => `var(--ubc-${name})`),
+      ),
+    ).toEqual(Object.values(ours).map((pair) => pair[at]))
   })
 
 test('one value turns the whole look into a colour, and a value that the app sets stays as it is', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await open(page, 'examples/theme/index.html')
-  const names = ['action', 'focus', 'text', 'surface', 'muted', 'line', 'control'].map((name) => `var(--ubc-color-${name})`)
+  const names = ['action', 'focus', 'text', 'surface', 'muted', 'line', 'control'].map(
+    (name) => `var(--ubc-color-${name})`,
+  )
   await adjust(page, ':root { --ubc-color-brand: #00703c; --ubc-color-line: #123456 }')
   const after = await painted(page, names)
   expect(after[0]).toBe('#00703c') // it is dark enough for links, so it is not changed
@@ -69,8 +94,10 @@ test('a brand colour that is easy to read is used as it is', async ({ page }) =>
     await adjust(page, `:root { --ubc-color-brand: ${brand} }`)
     return (await painted(page, ['var(--ubc-color-action)']))[0]
   }
-  for (const brand of ['#c8102e', '#00703c', '#0055b7', '#5f2c86', '#a0410d', '#6b6b00', '#000000', '#cc0066']) expect(await action('light', brand)).toBe(brand)
-  for (const brand of ['#8bc34a', '#ffd100', '#ffffff', '#ffb3ae', '#00d5e0']) expect(await action('dark', brand)).toBe(brand)
+  for (const brand of ['#c8102e', '#00703c', '#0055b7', '#5f2c86', '#a0410d', '#6b6b00', '#000000', '#cc0066'])
+    expect(await action('light', brand)).toBe(brand)
+  for (const brand of ['#8bc34a', '#ffd100', '#ffffff', '#ffb3ae', '#00d5e0'])
+    expect(await action('dark', brand)).toBe(brand)
 })
 
 test('a part of a page can have its own brand colour', async ({ page }) => {
@@ -82,8 +109,16 @@ test('a part of a page can have its own brand colour', async ({ page }) => {
         <section data-ubc-brand class="red"><p>a <a href="#">b</a></p></section></section>
       <section class="no-attribute"><a href="#">b</a></section>`
   })
-  await adjust(page, `:root { --ubc-color-brand: #5f2c86 } .green { --ubc-color-brand: #00703c } .red { --ubc-color-brand: #c8102e } .no-attribute { --ubc-color-brand: #c8102e }`)
-  const shownBy = (selector: string, property: string) => page.locator(selector).first().evaluate((el, property) => getComputedStyle(el).getPropertyValue(property), property).then((color) => shown(color))
+  await adjust(
+    page,
+    `:root { --ubc-color-brand: #5f2c86 } .green { --ubc-color-brand: #00703c } .red { --ubc-color-brand: #c8102e } .no-attribute { --ubc-color-brand: #c8102e }`,
+  )
+  const shownBy = (selector: string, property: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el, property) => getComputedStyle(el).getPropertyValue(property), property)
+      .then((color) => shown(color))
   const rgb = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16))
   expect(await shownBy('#page a', 'color')).toEqual(rgb('#5f2c86'))
   expect(await shownBy('.green a', 'color')).toEqual(rgb('#00703c'))
@@ -99,11 +134,19 @@ test('a part of a page can have its own brand colour', async ({ page }) => {
   expect(violations.filter(({ id }) => id === 'color-contrast')).toEqual([])
 
   // A dark stage. The page behind it is dark too, so this is last.
-  await page.evaluate(() => { document.body.innerHTML = '<ubc-stage data-ubc-brand class="green" scheme="dark"><h1 slot="title">a</h1><p>b</p></ubc-stage>' })
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<ubc-stage data-ubc-brand class="green" scheme="dark"><h1 slot="title">a</h1><p>b</p></ubc-stage>'
+  })
   const stage = await shownBy('ubc-stage', 'background-color') // dark green
   expect(stage[1]).toBeGreaterThan(Math.max(stage[0]!, stage[2]!))
   expect(Math.max(...stage)).toBeLessThan(80)
-  expect(contrast(await page.locator('ubc-stage h1').evaluate((el) => getComputedStyle(el).color), await page.locator('ubc-stage').evaluate((el) => getComputedStyle(el).backgroundColor))).toBeGreaterThan(10)
+  expect(
+    contrast(
+      await page.locator('ubc-stage h1').evaluate((el) => getComputedStyle(el).color),
+      await page.locator('ubc-stage').evaluate((el) => getComputedStyle(el).backgroundColor),
+    ),
+  ).toBeGreaterThan(10)
 })
 
 test.describe('check-theme', () => {
@@ -113,7 +156,10 @@ test.describe('check-theme', () => {
     const path = test.info().outputPath(`sheet-${Math.random().toString(36).slice(2)}.css`)
     writeFileSync(path, css)
     return new Promise<{ code: number; out: string }>((done) =>
-      execFile(process.execPath, ['scripts/check-theme.ts', path], { cwd: root }, (error, out) => done({ code: Number(error?.code ?? 0), out })))
+      execFile(process.execPath, ['scripts/check-theme.ts', path], { cwd: root }, (error, out) =>
+        done({ code: Number(error?.code ?? 0), out }),
+      ),
+    )
   }
   /** What it writes after this can say that a shade of the brand colour is used. */
   const pass = { code: 0, out: expect.stringMatching(/^Every pair passes in light and in dark\.\n/) }
@@ -125,8 +171,16 @@ test.describe('check-theme', () => {
 
   // Each of these passes as a link on our own pages. So the bar that we make from it must pass too.
   const links = {
-    red: ['#b00020', '#ffb3ae'], orange: ['#a33b00', '#ffb27a'], 'yellow-brown': ['#7a5200', '#f2c14e'], green: ['#00703c', '#7fdba6'],
-    'strong green': ['#007a00', '#00e676'], teal: ['#006d77', '#5fd9e0'], blue: ['#0000ee', '#8cb4ff'], purple: ['#6a1b9a', '#d9b3ff'], pink: ['#b0006d', '#ff9ed8'], grey: ['#555555', '#c8c8c8'],
+    red: ['#b00020', '#ffb3ae'],
+    orange: ['#a33b00', '#ffb27a'],
+    'yellow-brown': ['#7a5200', '#f2c14e'],
+    green: ['#00703c', '#7fdba6'],
+    'strong green': ['#007a00', '#00e676'],
+    teal: ['#006d77', '#5fd9e0'],
+    blue: ['#0000ee', '#8cb4ff'],
+    purple: ['#6a1b9a', '#d9b3ff'],
+    pink: ['#b0006d', '#ff9ed8'],
+    grey: ['#555555', '#c8c8c8'],
   }
   for (const [name, [light, dark]] of Object.entries(links))
     test(`the bar that we make from an action colour passes: ${name}`, async () => {
@@ -134,10 +188,15 @@ test.describe('check-theme', () => {
     })
 
   test('a browser with no relative colours stops the check, with the reason', () => {
-    const fake = 'export const chromium = { launch: async () => ({ newPage: async () => ({ evaluate: async () => false }) }) }'
+    const fake =
+      'export const chromium = { launch: async () => ({ newPage: async () => ({ evaluate: async () => false }) }) }'
     const hook = `import { registerHooks } from 'node:module'; registerHooks({ resolve: (name, context, next) =>
       name === 'playwright-core' ? { url: ${JSON.stringify(`data:text/javascript,${encodeURIComponent(fake)}`)}, shortCircuit: true } : next(name, context) })`
-    const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(hook)}`, 'scripts/check-theme.ts'], { cwd: root, encoding: 'utf8' })
+    const run = spawnSync(
+      process.execPath,
+      ['--import', `data:text/javascript,${encodeURIComponent(hook)}`, 'scripts/check-theme.ts'],
+      { cwd: root, encoding: 'utf8' },
+    )
     expect(run.stderr).toContain('is too old')
     expect(run.status).toBe(2)
   })
@@ -148,17 +207,35 @@ test.describe('check-theme', () => {
     ['--ubc-color-brand: banana', '--ubc-color-brand is "banana", and that is not a colour.'],
     ['--ubc-color-brand: 00703c', '--ubc-color-brand is "00703c", and that is not a colour.'],
     ['--ubc-color-brand:', '--ubc-color-brand is empty.'],
-    ['--ubc-color-brand: #00703c80', '--ubc-color-brand is "#00703c80", and a part of what is behind it shows through. It must be opaque, such as #00703c.'],
+    [
+      '--ubc-color-brand: #00703c80',
+      '--ubc-color-brand is "#00703c80", and a part of what is behind it shows through. It must be opaque, such as #00703c.',
+    ],
     // The colour that a person sees now: over the page, in light and in dark.
-    ['--ubc-color-line: rgba(0, 0, 0, 0.12)', '--ubc-color-line is "rgba(0, 0, 0, 0.12)", and a part of what is behind it shows through. It must be opaque, such as light-dark(#e0e0e0, #001d3c).'],
-    ['--ubc-color-line: light-dark(rgb(0 0 0 / 12%), #2f5078)', 'It must be opaque, such as light-dark(#e0e0e0, #2f5078).'],
-    ['--ubc-color-page: light-dark(rgb(0 0 0 / 12%), #002145)', 'It must be opaque, such as light-dark(#e0e0e0, #002145).'],
+    [
+      '--ubc-color-line: rgba(0, 0, 0, 0.12)',
+      '--ubc-color-line is "rgba(0, 0, 0, 0.12)", and a part of what is behind it shows through. It must be opaque, such as light-dark(#e0e0e0, #001d3c).',
+    ],
+    [
+      '--ubc-color-line: light-dark(rgb(0 0 0 / 12%), #2f5078)',
+      'It must be opaque, such as light-dark(#e0e0e0, #2f5078).',
+    ],
+    [
+      '--ubc-color-page: light-dark(rgb(0 0 0 / 12%), #002145)',
+      'It must be opaque, such as light-dark(#e0e0e0, #002145).',
+    ],
     ['--ubc-color-surface: #ffffff80; --ubc-color-page: #808080', 'It must be opaque, such as #c0c0c0.'],
     ['--ubc-color-line: transparent', 'It must be opaque, such as #c5d1df.'],
-    ['--ubc-color-brand: transparent', '--ubc-color-brand is "transparent", and a part of what is behind it shows through. It must be opaque, such as #0055b7.'],
+    [
+      '--ubc-color-brand: transparent',
+      '--ubc-color-brand is "transparent", and a part of what is behind it shows through. It must be opaque, such as #0055b7.',
+    ],
     ['--ubc-chart-bar: bleu', '--ubc-chart-bar is "bleu", and that is not a colour.'],
     ['--ubc-radius: banana', '--ubc-radius is "banana", and that does not work there. Write a value such as 0.25rem.'],
-    ['--ubc-heading-weight: heavy', '--ubc-heading-weight is "heavy", and that does not work there. Write a value such as 800.'],
+    [
+      '--ubc-heading-weight: heavy',
+      '--ubc-heading-weight is "heavy", and that does not work there. Write a value such as 800.',
+    ],
     ['--ubc-color-acton: #00703c', 'There is no value --ubc-color-acton.'],
   ] as const)
     test(`a mistake is named once: ${css}`, async () => {
@@ -182,8 +259,12 @@ test.describe('check-theme', () => {
     expect(better).toMatch(/^light-dark\(#[0-9a-f]{6}, #8bc34a\)$/) // dark passes, so its part stays
     expect(await check(`:root { --ubc-color-action: ${better} }`)).toEqual(pass)
     // The nearest shade: one that is a little lighter fails.
-    const [red, green, blue] = [1, 3, 5].map((at) => Math.min(255, parseInt(better!.slice(11).slice(at, at + 2), 16) + 6))
-    expect((await check(`:root { --ubc-color-action: light-dark(rgb(${red}, ${green}, ${blue}), #8bc34a) }`)).code).toBe(1)
+    const [red, green, blue] = [1, 3, 5].map((at) =>
+      Math.min(255, parseInt(better!.slice(11).slice(at, at + 2), 16) + 6),
+    )
+    expect(
+      (await check(`:root { --ubc-color-action: light-dark(rgb(${red}, ${green}, ${blue}), #8bc34a) }`)).code,
+    ).toBe(1)
   })
 
   test('for a bright colour it says how to keep it, and that way passes', async () => {
@@ -191,18 +272,30 @@ test.describe('check-theme', () => {
     expect(out).toContain('--ubc-color-brand: #8bc34a;')
     const [background, words] = [advice(out, '--ubc-header-background'), advice(out, '--ubc-header-text')]
     expect(background).toBe('#8bc34a')
-    expect(await check(`:root { --ubc-color-brand: #8bc34a; --ubc-header-background: ${background}; --ubc-header-text: ${words} }`)).toEqual(pass)
+    expect(
+      await check(
+        `:root { --ubc-color-brand: #8bc34a; --ubc-header-background: ${background}; --ubc-header-text: ${words} }`,
+      ),
+    ).toEqual(pass)
   })
 
   test('more than one value can be wrong, and all of the shades together pass', async () => {
-    const { out } = await check(':root { --ubc-color-action: #ffb000; --ubc-color-text: #7a9a7a; --ubc-color-muted: #aabbaa; --ubc-choice-edge: #dddddd }')
-    const lines = [...out.matchAll(/^ {2}(--ubc-[\w-]+: .+;)$/gm)].map((match) => match[1]!).filter((line) => !/brand|header/.test(line))
+    const { out } = await check(
+      ':root { --ubc-color-action: #ffb000; --ubc-color-text: #7a9a7a; --ubc-color-muted: #aabbaa; --ubc-choice-edge: #dddddd }',
+    )
+    const lines = [...out.matchAll(/^ {2}(--ubc-[\w-]+: .+;)$/gm)]
+      .map((match) => match[1]!)
+      .filter((line) => !/brand|header/.test(line))
     expect(lines.length).toBeGreaterThanOrEqual(4)
     expect(await check(`:root { ${lines.join(' ')} }`)).toEqual(pass)
   })
 
   test('the advice about a brand colour is only for an app that sets the action colour', async () => {
-    for (const css of ['--ubc-color-page: light-dark(#6699cc, #002145)', '--ubc-color-page: light-dark(#808080, #002145)', '--ubc-color-surface: #777777']) {
+    for (const css of [
+      '--ubc-color-page: light-dark(#6699cc, #002145)',
+      '--ubc-color-page: light-dark(#808080, #002145)',
+      '--ubc-color-surface: #777777',
+    ]) {
       const { code, out } = await check(`:root { ${css} }`)
       expect(code).toBe(1)
       expect(out, css).not.toContain('brand')
@@ -220,14 +313,21 @@ test.describe('check-theme', () => {
     ]) {
       const { code, out } = await check(`:root { ${css} }`)
       expect(code, css).toBe(1)
-      const lines = [...out.split('Is #')[0]!.split('Or keep')[0]!.matchAll(/^ {2}(--ubc-[\w-]+: .+;)$/gm)].map((match) => match[1]!)
+      const lines = [
+        ...out
+          .split('Is #')[0]!
+          .split('Or keep')[0]!
+          .matchAll(/^ {2}(--ubc-[\w-]+: .+;)$/gm),
+      ].map((match) => match[1]!)
       expect(lines.length, out).toBeGreaterThan(0)
       expect(await check(`:root { ${css}; ${lines.join(' ')} }`), `${css}\n${out}`).toEqual(pass)
     }
   })
 
   test('when its values are not enough, it says so', async () => {
-    const { code, out } = await check(':root { --ubc-color-page: light-dark(#ffffff, #8a8a8a); --ubc-color-action: light-dark(#8bc34a, #333333) }')
+    const { code, out } = await check(
+      ':root { --ubc-color-page: light-dark(#ffffff, #8a8a8a); --ubc-color-action: light-dark(#8bc34a, #333333) }',
+    )
     expect(code).toBe(1)
     expect(out).toContain('They help, but they are not enough.')
     expect(out).not.toContain('is the nearest shade of the same hue that passes')
@@ -245,11 +345,17 @@ test.describe('check-theme', () => {
   test('it says when links do not have the brand colour itself', async () => {
     const red = await check(':root { --ubc-color-brand: #c8102e }') // 5.88 to 1 on white
     expect(red.out).not.toContain('In light')
-    expect(red.out).toMatch(/In dark, links and buttons use #[0-9a-f]{6}, not #c8102e: on #[0-9a-f]{6} it is \d\.\d\d to 1, and words need 4\.5 to 1\./)
+    expect(red.out).toMatch(
+      /In dark, links and buttons use #[0-9a-f]{6}, not #c8102e: on #[0-9a-f]{6} it is \d\.\d\d to 1, and words need 4\.5 to 1\./,
+    )
     const lime = await check(':root { --ubc-color-brand: #8bc34a }')
-    expect(lime.out).toMatch(/In light, links and buttons use #[0-9a-f]{6}, not #8bc34a: on #[0-9a-f]{6} it is 1\.\d\d to 1/)
+    expect(lime.out).toMatch(
+      /In light, links and buttons use #[0-9a-f]{6}, not #8bc34a: on #[0-9a-f]{6} it is 1\.\d\d to 1/,
+    )
     expect(lime.out).not.toContain('In dark')
-    expect((await check(':root { --ubc-color-brand: #8bc34a; --ubc-color-action: light-dark(#457800, #8bc34a) }')).out).not.toContain('links and buttons use')
+    expect(
+      (await check(':root { --ubc-color-brand: #8bc34a; --ubc-color-action: light-dark(#457800, #8bc34a) }')).out,
+    ).not.toContain('links and buttons use')
   })
 
   test('it changes the value that the theme sets, and not one that the theme does not know', async () => {

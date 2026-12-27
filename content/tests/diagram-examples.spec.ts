@@ -19,7 +19,10 @@ async function open(page: Page, name: string) {
   page.on('pageerror', (error) => said.push(String(error)))
   await page.route('**/*', async (route) => {
     const { host, pathname } = new URL(route.request().url())
-    if (host !== 'ubc.test') { said.push(`asks for ${route.request().url()}`); return route.abort() }
+    if (host !== 'ubc.test') {
+      said.push(`asks for ${route.request().url()}`)
+      return route.abort()
+    }
     if (pathname === '/favicon.ico') return route.fulfill({ status: 204 })
     const { status, headers, body } = await answer(pathname, dist)
     if (status !== 200) said.push(`${status} ${pathname}`)
@@ -30,19 +33,28 @@ async function open(page: Page, name: string) {
 }
 
 for (const [name, count] of Object.entries(pages)) {
-  test(`${name} opens with no message under the policy, each diagram shows one drawing, and axe finds nothing, also at 320 px`, async ({ page }) => {
+  test(`${name} opens with no message under the policy, each diagram shows one drawing, and axe finds nothing, also at 320 px`, async ({
+    page,
+  }) => {
     const said = await open(page, name)
     await expect(page.locator('.ubc-diagram-all')).toHaveCount(count)
     await expect(page.locator('.ubc-problem')).toHaveCount(0)
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
-      for (const [width, height] of [[1280, 720], [390, 844], [320, 640]] as const) {
+      for (const [width, height] of [
+        [1280, 720],
+        [390, 844],
+        [320, 640],
+      ] as const) {
         await page.setViewportSize({ width, height })
         await settle(page)
-        for (const each of await page.locator('.ubc-drawing').all()) await expect(each.locator('.ubc-dia-pic:visible')).toHaveCount(1)
+        for (const each of await page.locator('.ubc-drawing').all())
+          await expect(each.locator('.ubc-dia-pic:visible')).toHaveCount(1)
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}`).toBeLessThanOrEqual(width)
         const { violations } = await new AxeBuilder({ page }).withTags(wcag).analyze()
-        expect(violations.map(({ id, nodes }) => `${colorScheme} ${width} ${id}: ${nodes[0]?.html.slice(0, 200)}`)).toEqual([])
+        expect(
+          violations.map(({ id, nodes }) => `${colorScheme} ${width} ${id}: ${nodes[0]?.html.slice(0, 200)}`),
+        ).toEqual([])
       }
     }
     expect(said).toEqual([])
@@ -66,7 +78,9 @@ test.describe('with no script', () => {
 test('the lesson has its list open and beside the drawing on a laptop, and below it on a phone', async ({ page }) => {
   await open(page, 'lesson')
   const boxes = async () => {
-    const [drawing, side] = await Promise.all(['.ubc-scroll', '.ubc-side'].map((each) => page.locator(`ubc-diagram ${each}`).boundingBox()))
+    const [drawing, side] = await Promise.all(
+      ['.ubc-scroll', '.ubc-side'].map((each) => page.locator(`ubc-diagram ${each}`).boundingBox()),
+    )
     return { drawing: drawing!, side: side! }
   }
   await page.setViewportSize({ width: 1280, height: 720 })
@@ -101,14 +115,26 @@ test('server.js draws with await, under the names of the two packages', async ({
   }
   for (const [name, code] of Object.entries(modules)) {
     mkdirSync(join(root, 'node_modules', name), { recursive: true })
-    writeFileSync(join(root, 'node_modules', name, 'package.json'), JSON.stringify({ name, type: 'module', exports: './index.js' }))
+    writeFileSync(
+      join(root, 'node_modules', name, 'package.json'),
+      JSON.stringify({ name, type: 'module', exports: './index.js' }),
+    )
     writeFileSync(join(root, 'node_modules', name, 'index.js'), code)
   }
   writeFileSync(join(root, 'package.json'), '{"type":"module"}')
   writeFileSync(join(root, 'server.js'), readFileSync(join(folder, 'server.js')))
   await import(pathToFileURL(join(root, 'server.js')).href)
   let sent = ''
-  await (globalThis as unknown as { ubcDiagramHandler: (request: unknown, response: unknown) => Promise<void> }).ubcDiagramHandler({}, { send: (html: string) => { sent = html } })
+  await (
+    globalThis as unknown as { ubcDiagramHandler: (request: unknown, response: unknown) => Promise<void> }
+  ).ubcDiagramHandler(
+    {},
+    {
+      send: (html: string) => {
+        sent = html
+      },
+    },
+  )
   expect(sent).not.toContain('[object Promise]')
   expect(sent.match(/<svg /g)!.length).toBeGreaterThanOrEqual(2)
   expect(sent).toMatch(/<ubc-diagram name="The first check" look="key">[^]*<details class="ubc-words" open="">/)

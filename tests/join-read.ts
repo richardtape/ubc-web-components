@@ -7,7 +7,11 @@ import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader'
 
 const require = createRequire(import.meta.url)
 // Without this, the decoder asks another site for its own code.
-prepareZXingModule({ overrides: { wasmBinary: new Uint8Array(readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'))).buffer } })
+prepareZXingModule({
+  overrides: {
+    wasmBinary: new Uint8Array(readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'))).buffer,
+  },
+})
 // The package is CommonJS, so its types and its value do not agree about `default`.
 const readWithJsqr = ((jsqr as any).default ?? jsqr) as typeof jsqr.default
 
@@ -17,7 +21,9 @@ export async function readCode(page: Page): Promise<{ jsqr: string | undefined; 
   // The page of the test has a policy that blocks this, so another page takes the picture apart.
   const other = await page.context().newPage()
   const { data, width, height } = await other.evaluate(async (text) => {
-    const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(text), (each) => each.charCodeAt(0))], { type: 'image/png' }))
+    const picture = await createImageBitmap(
+      new Blob([Uint8Array.from(atob(text), (each) => each.charCodeAt(0))], { type: 'image/png' }),
+    )
     const canvas = document.createElement('canvas')
     Object.assign(canvas, { width: picture.width, height: picture.height })
     const context = canvas.getContext('2d')!
@@ -29,5 +35,8 @@ export async function readCode(page: Page): Promise<{ jsqr: string | undefined; 
   }, png.toString('base64'))
   await other.close()
   const [found] = await readBarcodes(new Uint8Array(png), { formats: ['QRCode'] })
-  return { jsqr: readWithJsqr(new Uint8ClampedArray(Buffer.from(data, 'base64')), width, height)?.data, zxing: found?.text }
+  return {
+    jsqr: readWithJsqr(new Uint8ClampedArray(Buffer.from(data, 'base64')), width, height)?.data,
+    zxing: found?.text,
+  }
 }

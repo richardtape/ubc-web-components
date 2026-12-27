@@ -17,8 +17,13 @@ const essay = [
 ].join(' ')
 const paragraph = essay.slice(essay.indexOf('In the countryside'))
 /** What a note on these words must post. */
-const posted = (quote: string, note: string, at = essay.indexOf(quote)) =>
-  ({ quote, note, before: essay.slice(Math.max(0, at - 32), at), after: essay.slice(at + quote.length, at + quote.length + 32), at: `${at}` })
+const posted = (quote: string, note: string, at = essay.indexOf(quote)) => ({
+  quote,
+  note,
+  before: essay.slice(Math.max(0, at - 32), at),
+  after: essay.slice(at + quote.length, at + quote.length + 32),
+  at: `${at}`,
+})
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const box = (page: Page) => page.getByRole('textbox', { name: 'Your note' })
@@ -30,20 +35,28 @@ const begin = async (page: Page) => {
   await pick(page).click()
   await expect(box(page)).toBeFocused()
 }
-const lit = (page: Page) => page.evaluate(() => [...CSS.highlights.get('ubc-note-lit') ?? []].map((range) => (range as Range).toString()).join(''))
+const lit = (page: Page) =>
+  page.evaluate(() =>
+    [...(CSS.highlights.get('ubc-note-lit') ?? [])].map((range) => (range as Range).toString()).join(''),
+  )
 const focused = (page: Page) => page.evaluate(() => document.activeElement!.textContent)
 
 /** Selects from the start of the first words to the end of the last ones, as a finger does. */
 const select = async (page: Page, from: string, to = from) => {
-  await page.evaluate(([from, to]) => {
-    const find = (words: string) => {
-      const all = document.createTreeWalker(document.querySelector('article')!, NodeFilter.SHOW_TEXT)
-      while (all.nextNode()) if (all.currentNode.textContent!.includes(words)) return [all.currentNode, all.currentNode.textContent!.indexOf(words)] as const
-      throw new Error(`no ${words}`)
-    }
-    const [[first, start], [last, end]] = [find(from!), find(to!)]
-    getSelection()!.setBaseAndExtent(first, start, last, end + to!.length)
-  }, [from, to])
+  await page.evaluate(
+    ([from, to]) => {
+      const find = (words: string) => {
+        const all = document.createTreeWalker(document.querySelector('article')!, NodeFilter.SHOW_TEXT)
+        while (all.nextNode())
+          if (all.currentNode.textContent!.includes(words))
+            return [all.currentNode, all.currentNode.textContent!.indexOf(words)] as const
+        throw new Error(`no ${words}`)
+      }
+      const [[first, start], [last, end]] = [find(from!), find(to!)]
+      getSelection()!.setBaseAndExtent(first, start, last, end + to!.length)
+    },
+    [from, to],
+  )
   await settle(page)
 }
 /** A real drag with the mouse, from the first letter to the last one. */
@@ -57,7 +70,10 @@ const drag = async (page: Page, words: string) => {
     range.setEnd(all.currentNode, at + words.length)
     const boxes = [...range.getClientRects()]
     const [first, last] = [boxes[0]!, boxes.at(-1)!]
-    return [[first.left + 1, first.top + first.height / 2], [last.right - 1, last.top + last.height / 2]] as const
+    return [
+      [first.left + 1, first.top + first.height / 2],
+      [last.right - 1, last.top + last.height / 2],
+    ] as const
   }, words)
   await page.mouse.move(...from)
   await page.mouse.down()
@@ -70,15 +86,22 @@ const setLayout = async (page: Page, layout: string) => {
   await settle(page)
 }
 /** Whether two boxes share a point. */
-const covers = (page: Page) => page.evaluate(() => {
-  const button = document.querySelector('.ubc-notes-pick')!.getBoundingClientRect()
-  return [...getSelection()!.getRangeAt(0).getClientRects()].some((each) => each.left < button.right && each.right > button.left && each.top < button.bottom && each.bottom > button.top)
-})
+const covers = (page: Page) =>
+  page.evaluate(() => {
+    const button = document.querySelector('.ubc-notes-pick')!.getBoundingClientRect()
+    return [...getSelection()!.getRangeAt(0).getClientRects()].some(
+      (each) =>
+        each.left < button.right && each.right > button.left && each.top < button.bottom && each.bottom > button.top,
+    )
+  })
 
 /** The app: it stores what comes, and shows the page again. */
 const start = async (page: Page, layout = 'margin') => {
   const notes: Record<string, string>[] = []
-  const html = (await readFile(new URL(`../${path}`, import.meta.url), 'utf8')).replace('<ubc-notes layout="margin"', `<ubc-notes layout="${layout}"`)
+  const html = (await readFile(new URL(`../${path}`, import.meta.url), 'utf8')).replace(
+    '<ubc-notes layout="margin"',
+    `<ubc-notes layout="${layout}"`,
+  )
   const server = await startClass({
     routes: {
       'GET /essays/7': ({ send }) => send(200, html),
@@ -122,11 +145,21 @@ test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 700 } })
   test.skip(({ browserName }) => browserName === 'firefox', 'Playwright has no phone with Firefox')
   for (const layout of layouts)
-    test(`${layout}: with a finger, the button stands at the bottom, and a selection that goes at the press loses nothing`, async ({ page }) => {
+    test(`${layout}: with a finger, the button stands at the bottom, and a selection that goes at the press loses nothing`, async ({
+      page,
+    }) => {
       const { notes, close } = await start(page, layout)
       await page.evaluate(() => {
         let count = 0
-        new MutationObserver((all) => { count += all.length; document.title = `${count}` }).observe(document.querySelector('ubc-notes')!, { subtree: true, childList: true, attributes: true, characterData: true })
+        new MutationObserver((all) => {
+          count += all.length
+          document.title = `${count}`
+        }).observe(document.querySelector('ubc-notes')!, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        })
       })
       await select(page, 'the ground')
       await expect(pick(page)).toBeInViewport({ ratio: 1 })
@@ -153,7 +186,9 @@ test.describe('on a phone', () => {
     await page.evaluate(() => {
       const last = document.querySelector('article p:last-of-type')!
       last.append(' The end.')
-      document.querySelector('ubc-notes')!.after(Object.assign(document.createElement('p'), { textContent: 'More. '.repeat(900) }))
+      document
+        .querySelector('ubc-notes')!
+        .after(Object.assign(document.createElement('p'), { textContent: 'More. '.repeat(900) }))
       scrollBy(0, last.getBoundingClientRect().bottom - innerHeight + 4)
     })
     await settle(page)
@@ -164,15 +199,21 @@ test.describe('on a phone', () => {
 })
 
 for (const layout of layouts)
-  test(`${layout}: with the keyboard alone, a person chooses a sentence, makes it shorter and posts it`, async ({ page }) => {
+  test(`${layout}: with the keyboard alone, a person chooses a sentence, makes it shorter and posts it`, async ({
+    page,
+  }) => {
     const { notes, close } = await start(page, layout)
     await page.evaluate(() => {
       const region = document.querySelector('ubc-notes')!.shadowRoot!.querySelector('[role="status"]')!
-      new MutationObserver(() => { if (region.textContent) console.log(region.textContent) }).observe(region, { childList: true, characterData: true, subtree: true })
+      new MutationObserver(() => {
+        if (region.textContent) console.log(region.textContent)
+      }).observe(region, { childList: true, characterData: true, subtree: true })
     })
     const said = listen(page)
     await button(page, 'Add a note').press('Enter')
-    await expect(page.getByText('Choose the sentence that your note is about. You can make it shorter next.')).toBeVisible()
+    await expect(
+      page.getByText('Choose the sentence that your note is about. You can make it shorter next.'),
+    ).toBeVisible()
     await expect(button(page, 'Next sentence')).toBeFocused()
     expect(await lit(page)).toBe('Cities stay warm at night because they store heat.')
     await expect(button(page, 'Sentence before')).toBeDisabled()
@@ -207,7 +248,9 @@ for (const layout of layouts)
   })
 
 for (const layout of layouts)
-  test(`${layout}: while choosing, a press on a sentence takes it, and the marked sentence stays in sight below the row`, async ({ page }) => {
+  test(`${layout}: while choosing, a press on a sentence takes it, and the marked sentence stays in sight below the row`, async ({
+    page,
+  }) => {
     await visit(page, path, 1280, 420)
     await setLayout(page, layout)
     await button(page, 'Add a note').click()
@@ -216,24 +259,37 @@ for (const layout of layouts)
       await settle(page)
       const [top, bottom, row, height] = await page.evaluate(() => {
         const boxes = [...CSS.highlights.get('ubc-note-lit')!].map((range) => (range as Range).getBoundingClientRect())
-        return [Math.min(...boxes.map((box) => box.top)), Math.max(...boxes.map((box) => box.bottom)), document.querySelector('.ubc-notes-bar')!.getBoundingClientRect().bottom, innerHeight]
+        return [
+          Math.min(...boxes.map((box) => box.top)),
+          Math.max(...boxes.map((box) => box.bottom)),
+          document.querySelector('.ubc-notes-bar')!.getBoundingClientRect().bottom,
+          innerHeight,
+        ]
       })
       expect(top).toBeGreaterThanOrEqual(row!)
       expect(bottom).toBeLessThanOrEqual(height!)
       await expect(button(page, 'Choose this sentence')).toBeInViewport({ ratio: 1 })
     }
     await expect(button(page, 'Next sentence')).toBeDisabled()
-    await page.locator('article > p').nth(2).click({ position: { x: 60, y: 14 } })
+    await page
+      .locator('article > p')
+      .nth(2)
+      .click({ position: { x: 60, y: 14 } })
     await expect(quoted(page)).toHaveText('In the countryside the ground cools faster.')
     await expect(box(page)).toBeFocused()
   })
 
 test('the form stands beside its words, below their paragraph, or in the panel', async ({ page }) => {
   await visit(page, path, 1280)
-  const places = () => page.evaluate(() => {
-    const [form, words, text] = [document.querySelector('ubc-notes form')!, [...CSS.highlights.get('ubc-note-lit')!][0] as Range, document.querySelector('article')!].map((each) => each.getBoundingClientRect())
-    return { away: Math.abs(form!.top - words!.top), isBeside: form!.left > text!.right }
-  })
+  const places = () =>
+    page.evaluate(() => {
+      const [form, words, text] = [
+        document.querySelector('ubc-notes form')!,
+        [...CSS.highlights.get('ubc-note-lit')!][0] as Range,
+        document.querySelector('article')!,
+      ].map((each) => each.getBoundingClientRect())
+      return { away: Math.abs(form!.top - words!.top), isBeside: form!.left > text!.right }
+    })
   await select(page, 'Tall buildings')
   await begin(page)
   const { away, isBeside } = await places()
@@ -262,7 +318,8 @@ test('Escape and Stop end choosing, and the focus goes back', async ({ page }) =
 test('a person can reach the button of a selection with the keyboard', async ({ page, browserName }) => {
   await visit(page, path)
   await select(page, 'After sunset')
-  for (let i = 0; i < 12 && await focused(page) !== 'Add a note to these words'; i++) await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  for (let i = 0; i < 12 && (await focused(page)) !== 'Add a note to these words'; i++)
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(pick(page)).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(quoted(page)).toHaveText('After sunset')
@@ -279,16 +336,21 @@ test('a selection from one paragraph into the next is one note, with one space b
 })
 
 for (const layout of layouts)
-  test(`${layout}: three presses take the paragraph, and a drag that ends below the text takes the words to its end`, async ({ page }) => {
+  test(`${layout}: three presses take the paragraph, and a drag that ends below the text takes the words to its end`, async ({
+    page,
+  }) => {
     await visit(page, path, 1280, 720)
     await setLayout(page, layout)
-    const [x, y] = await page.locator('article > p').last().evaluate((p) => {
-      const range = document.createRange()
-      range.setStart(p.firstChild!, 18)
-      range.setEnd(p.firstChild!, 22)
-      const box = range.getBoundingClientRect()
-      return [box.left + 2, box.top + box.height / 2] as const // on the space before "the"
-    })
+    const [x, y] = await page
+      .locator('article > p')
+      .last()
+      .evaluate((p) => {
+        const range = document.createRange()
+        range.setStart(p.firstChild!, 18)
+        range.setEnd(p.firstChild!, 22)
+        const box = range.getBoundingClientRect()
+        return [box.left + 2, box.top + box.height / 2] as const // on the space before "the"
+      })
     await page.mouse.move(x, y)
     for (const clickCount of [1, 2, 3]) {
       await page.mouse.down({ clickCount })
@@ -300,7 +362,13 @@ for (const layout of layouts)
     await expect(quoted(page)).toHaveText(paragraph)
     await button(page, 'Do not add it').click()
     await expect(form(page)).toBeHidden()
-    const last = await page.locator('article > p').last().evaluate((p) => { p.scrollIntoView({ block: 'center' }); return p.getBoundingClientRect().toJSON() as DOMRect })
+    const last = await page
+      .locator('article > p')
+      .last()
+      .evaluate((p) => {
+        p.scrollIntoView({ block: 'center' })
+        return p.getBoundingClientRect().toJSON() as DOMRect
+      })
     await page.mouse.move(last.x + 1, last.y + 12)
     await page.mouse.down()
     await page.mouse.move(last.x + 60, last.bottom + 10, { steps: 4 })
@@ -311,14 +379,34 @@ for (const layout of layouts)
     await expect(quoted(page)).toHaveText(paragraph)
   })
 
-test('beside the text the form stands at its words, on top of the other notes, and moves none of them', async ({ page }) => {
+test('beside the text the form stands at its words, on top of the other notes, and moves none of them', async ({
+  page,
+}) => {
   await visit(page, path, 1280, 720)
   await page.evaluate(() => {
-    const quotes = ['stay warm', 'because they', 'the day', 'roads and', 'take in', 'Dark materials', 'such as', 'small part', 'so they']
-    document.querySelector('ubc-notes')!.notes = quotes.map((quote, id) => ({ id, quote, by: 'Dr. Okafor', text: 'A remark that has some length, about two lines or more in a margin.' }))
+    const quotes = [
+      'stay warm',
+      'because they',
+      'the day',
+      'roads and',
+      'take in',
+      'Dark materials',
+      'such as',
+      'small part',
+      'so they',
+    ]
+    document.querySelector('ubc-notes')!.notes = quotes.map((quote, id) => ({
+      id,
+      quote,
+      by: 'Dr. Okafor',
+      text: 'A remark that has some length, about two lines or more in a margin.',
+    }))
   })
   await settle(page)
-  const places = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('ubc-notes > ol > li')].map((each) => each.offsetTop))
+  const places = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('ubc-notes > ol > li')].map((each) => each.offsetTop),
+    )
   const before = await places()
   await select(page, 'Tall buildings')
   await begin(page)
@@ -328,7 +416,13 @@ test('beside the text the form stands at its words, on top of the other notes, a
     const form = document.querySelector('ubc-notes form')!
     const box = form.getBoundingClientRect()
     const words = ([...CSS.highlights.get('ubc-note-lit')!][0] as Range).getBoundingClientRect()
-    return [Math.abs(box.top - words.top), words.top, box.bottom - innerHeight, document.querySelector('ubc-notes')!.getBoundingClientRect().bottom - box.bottom, form.contains(document.elementFromPoint(box.left + 20, box.top + 20))]
+    return [
+      Math.abs(box.top - words.top),
+      words.top,
+      box.bottom - innerHeight,
+      document.querySelector('ubc-notes')!.getBoundingClientRect().bottom - box.bottom,
+      form.contains(document.elementFromPoint(box.left + 20, box.top + 20)),
+    ]
   })
   expect(away).toBeLessThan(20)
   expect(wordsTop).toBeGreaterThanOrEqual(0)
@@ -338,14 +432,19 @@ test('beside the text the form stands at its words, on top of the other notes, a
 })
 
 for (const layout of ['margin', 'one'])
-  test(`${layout}: on a phone, Save shows with no scroll, and in a low window a person can scroll to it`, async ({ page }) => {
+  test(`${layout}: on a phone, Save shows with no scroll, and in a low window a person can scroll to it`, async ({
+    page,
+  }) => {
     await visit(page, path, 390, 700)
     await setLayout(page, layout)
     await select(page, 'Tall buildings')
     await begin(page)
     await expect(button(page, 'Save the note')).toBeInViewport({ ratio: 1 })
     await expect(form(page).getByText('Your note on')).toBeInViewport({ ratio: 1 })
-    const [later, earlier] = [(await button(page, 'Start one word later').boundingBox())!, (await button(page, 'End one word earlier').boundingBox())!]
+    const [later, earlier] = [
+      (await button(page, 'Start one word later').boundingBox())!,
+      (await button(page, 'End one word earlier').boundingBox())!,
+    ]
     expect(earlier.y).toBe(later.y)
     expect(Math.min(later.height, earlier.height)).toBeGreaterThanOrEqual(44)
     const { height } = (await box(page).boundingBox())!
@@ -353,12 +452,16 @@ for (const layout of ['margin', 'one'])
     expect((await box(page).boundingBox())!.height).toBeGreaterThan(height)
     await page.setViewportSize({ width: 390, height: 350 })
     await settle(page)
-    await page.locator('.ubc-notes-panel > div').evaluate((panel) => { panel.scrollTop = panel.scrollHeight })
+    await page.locator('.ubc-notes-panel > div').evaluate((panel) => {
+      panel.scrollTop = panel.scrollHeight
+    })
     await expect(button(page, 'Save the note')).toBeInViewport({ ratio: 1 })
   })
 
 for (const layout of layouts)
-  test(`${layout}: the app writes its text again while a person writes, and the words, the form and the focus stay`, async ({ page }) => {
+  test(`${layout}: the app writes its text again while a person writes, and the words, the form and the focus stay`, async ({
+    page,
+  }) => {
     await visit(page, path)
     await setLayout(page, layout)
     await select(page, 'block the view')
@@ -369,11 +472,13 @@ for (const layout of layouts)
     const write = async (change: [string, string]) => {
       await page.evaluate(([from, to]) => {
         const text = document.querySelector('article')!
-        text.replaceChildren(...[...text.querySelectorAll(':scope > p')].map((p) => {
-          const copy = p.cloneNode(true) as Element
-          for (const each of copy.querySelectorAll('[data-ubc-note]')) each.remove()
-          return Object.assign(document.createElement('p'), { textContent: copy.textContent!.replace(from, to) })
-        }))
+        text.replaceChildren(
+          ...[...text.querySelectorAll(':scope > p')].map((p) => {
+            const copy = p.cloneNode(true) as Element
+            for (const each of copy.querySelectorAll('[data-ubc-note]')) each.remove()
+            return Object.assign(document.createElement('p'), { textContent: copy.textContent!.replace(from, to) })
+          }),
+        )
       }, change)
       await settle(page)
     }
@@ -403,17 +508,25 @@ for (const layout of layouts)
     expect((await values()).quote).toBe('no wind')
 
     // The app empties its text, and writes it a moment later.
-    await page.evaluate(() => { const text = document.querySelector('article')!; Object.assign(window, { old: [...text.children].filter((each) => each.localName === 'p') }); text.replaceChildren() })
+    await page.evaluate(() => {
+      const text = document.querySelector('article')!
+      Object.assign(window, { old: [...text.children].filter((each) => each.localName === 'p') })
+      text.replaceChildren()
+    })
     await settle(page)
     await expect(box(page)).toHaveValue('Which view?')
     await expect(box(page)).toBeFocused()
-    await page.evaluate(() => document.querySelector('article')!.append(...(window as unknown as { old: Element[] }).old))
+    await page.evaluate(() =>
+      document.querySelector('article')!.append(...(window as unknown as { old: Element[] }).old),
+    )
     await settle(page)
     expect(await lit(page)).toBe('no wind')
     await expect(box(page)).toBeFocused()
   })
 
-test('Escape does not close a field with words. "Do not add it" closes it, and the words wait for the next note', async ({ page }) => {
+test('Escape does not close a field with words. "Do not add it" closes it, and the words wait for the next note', async ({
+  page,
+}) => {
   await visit(page, path)
   await select(page, 'store heat')
   await begin(page)
@@ -442,7 +555,9 @@ test('Escape does not close a field with words. "Do not add it" closes it, and t
 })
 
 for (const layout of layouts)
-  test(`${layout}: another note closes the form, and "Go on with your note" opens it again with its words and its place`, async ({ page }) => {
+  test(`${layout}: another note closes the form, and "Go on with your note" opens it again with its words and its place`, async ({
+    page,
+  }) => {
     await visit(page, path, 390, 700)
     await setLayout(page, layout)
     await select(page, 'store heat')
@@ -465,7 +580,9 @@ test('`form.reset()` closes the form, and the next note starts empty', async ({ 
       const form = event.target as HTMLFormElement
       const { note, ...rest } = Object.fromEntries(new FormData(form)) as Record<string, string>
       const notes = document.querySelector('ubc-notes')!
-      notes.notes = [{ id: 'new', quote: rest.quote!, before: rest.before!, after: rest.after!, at: Number(rest.at), text: note! }]
+      notes.notes = [
+        { id: 'new', quote: rest.quote!, before: rest.before!, after: rest.after!, at: Number(rest.at), text: note! },
+      ]
       form.reset()
     })
   })
@@ -483,10 +600,17 @@ test('`form.reset()` closes the form, and the next note starts empty', async ({ 
   await expect(quoted(page)).toHaveText('Tall buildings')
 })
 
-for (const [words, isThere] of [['heat', true], ['words from nowhere', false]] as const)
+for (const [words, isThere] of [
+  ['heat', true],
+  ['words from nowhere', false],
+] as const)
   test(`a refused form opens again with its words: "${words}"`, async ({ page }) => {
-    const html = (await readFile(new URL(`../${path}`, import.meta.url), 'utf8')).replace('name="quote" required', `name="quote" required value="${words}"`)
-      .replace('<button>Save', `<input type="hidden" name="before" value="After sunset this "><input type="hidden" name="after" value=" comes out slowly"><input type="hidden" name="at" value="999"><button>Save`)
+    const html = (await readFile(new URL(`../${path}`, import.meta.url), 'utf8'))
+      .replace('name="quote" required', `name="quote" required value="${words}"`)
+      .replace(
+        '<button>Save',
+        `<input type="hidden" name="before" value="After sunset this "><input type="hidden" name="after" value=" comes out slowly"><input type="hidden" name="at" value="999"><button>Save`,
+      )
       .replace('name="note" required></textarea>', 'name="note" required>My long words</textarea>')
     const server = await startClass({ routes: { 'GET /refused': ({ send }) => send(422, html) } })
     const said = listen(page)
@@ -497,18 +621,34 @@ for (const [words, isThere] of [['heat', true], ['words from nowhere', false]] a
     await expect(box(page)).toBeVisible()
     await expect(box(page)).toHaveValue('My long words')
     await expect(quoted(page)).toHaveText(words)
-    await expect(page.getByText('These words are not in the text now. Choose them again.')).toBeVisible({ visible: !isThere })
+    await expect(page.getByText('These words are not in the text now. Choose them again.')).toBeVisible({
+      visible: !isThere,
+    })
     const values = await form(page).evaluate((form) => [...new FormData(form as HTMLFormElement)])
-    if (isThere) expect(values.sort()).toEqual(Object.entries(posted('heat', 'My long words', essay.indexOf('this heat') + 5)).sort())
+    if (isThere)
+      expect(values.sort()).toEqual(
+        Object.entries(posted('heat', 'My long words', essay.indexOf('this heat') + 5)).sort(),
+      )
     else expect(values.find(([name]) => name === 'quote')).toEqual(['quote', words])
     expect(values).toHaveLength(5)
     await server.close()
   })
 
-test('the example that sends with a script takes the new note, also when a note has a form of its own', async ({ page }) => {
+test('the example that sends with a script takes the new note, also when a note has a form of its own', async ({
+  page,
+}) => {
   const list = [{ id: 'n9', quote: 'store heat', text: 'From the server', by: 'you' }]
-  const server = await startClass({ routes: { 'POST /essays/7/notes': ({ response }) => { response.writeHead(201, { 'content-type': 'application/json' }).end(JSON.stringify(list)) } } })
-  const html = (await readFile(new URL('../examples/notes/send.html', import.meta.url), 'utf8')).replace('</li>', '<form method="post" action="/delete"><button>Delete</button></form></li>')
+  const server = await startClass({
+    routes: {
+      'POST /essays/7/notes': ({ response }) => {
+        response.writeHead(201, { 'content-type': 'application/json' }).end(JSON.stringify(list))
+      },
+    },
+  })
+  const html = (await readFile(new URL('../examples/notes/send.html', import.meta.url), 'utf8')).replace(
+    '</li>',
+    '<form method="post" action="/delete"><button>Delete</button></form></li>',
+  )
   await page.route('**/examples/notes/send.html', (route) => route.fulfill({ body: html, contentType: 'text/html' }))
   await page.goto(`${server.url}/examples/notes/send.html`)
   await extrasReady(page)
@@ -524,14 +664,22 @@ test('the example that sends with a script takes the new note, also when a note 
   await server.close()
 })
 
-test('a slow save keeps the words that a person writes meanwhile, and a second press sends nothing', async ({ page }) => {
+test('a slow save keeps the words that a person writes meanwhile, and a second press sends nothing', async ({
+  page,
+}) => {
   const sent: string[] = []
   let answer = () => {}
-  const server = await startClass({ routes: { 'POST /essays/7/notes': async ({ form, response }) => {
-    sent.push((await form()).get('note')!)
-    await new Promise<void>((done) => { answer = done })
-    response.writeHead(201, { 'content-type': 'application/json' }).end('[]')
-  } } })
+  const server = await startClass({
+    routes: {
+      'POST /essays/7/notes': async ({ form, response }) => {
+        sent.push((await form()).get('note')!)
+        await new Promise<void>((done) => {
+          answer = done
+        })
+        response.writeHead(201, { 'content-type': 'application/json' }).end('[]')
+      },
+    },
+  })
   await page.goto(`${server.url}/examples/notes/send.html`)
   await extrasReady(page)
   await settle(page)
@@ -559,7 +707,9 @@ test('a slow save keeps the words that a person writes meanwhile, and a second p
   await server.close()
 })
 
-test('a half-written note stays on its own words when a person selects others, and an empty one takes them', async ({ page }) => {
+test('a half-written note stays on its own words when a person selects others, and an empty one takes them', async ({
+  page,
+}) => {
   await visit(page, path)
   await select(page, 'store heat')
   await begin(page)
@@ -603,17 +753,32 @@ test('with no form nobody can add a note', async ({ page }) => {
   await expect(pick(page)).toHaveCount(0)
 })
 
-test('the panel grows while a person writes on a phone, and their words in the text stay in sight', async ({ page }) => {
+test('the panel grows while a person writes on a phone, and their words in the text stay in sight', async ({
+  page,
+}) => {
   await visit(page, path, 390, 1000)
   await setLayout(page, 'one')
   await select(page, 'After sunset')
   await begin(page)
-  const places = () => page.evaluate(() => {
-    const panel = document.querySelector('.ubc-notes-panel > div') as HTMLElement
-    return { height: panel.offsetHeight, top: panel.getBoundingClientRect().top, words: ([...CSS.highlights.get('ubc-note-lit')!][0] as Range).getBoundingClientRect().bottom, room: parseFloat(getComputedStyle(document.documentElement).paddingBottom) }
-  })
+  const places = () =>
+    page.evaluate(() => {
+      const panel = document.querySelector('.ubc-notes-panel > div') as HTMLElement
+      return {
+        height: panel.offsetHeight,
+        top: panel.getBoundingClientRect().top,
+        words: ([...CSS.highlights.get('ubc-note-lit')!][0] as Range).getBoundingClientRect().bottom,
+        room: parseFloat(getComputedStyle(document.documentElement).paddingBottom),
+      }
+    })
   // The words stand just above the panel.
-  await page.evaluate(() => scrollBy(0, ([...CSS.highlights.get('ubc-note-lit')!][0] as Range).getBoundingClientRect().bottom - document.querySelector('.ubc-notes-panel > div')!.getBoundingClientRect().top + 4))
+  await page.evaluate(() =>
+    scrollBy(
+      0,
+      ([...CSS.highlights.get('ubc-note-lit')!][0] as Range).getBoundingClientRect().bottom -
+        document.querySelector('.ubc-notes-panel > div')!.getBoundingClientRect().top +
+        4,
+    ),
+  )
   const before = await places()
   await box(page).fill('A line of my note.\n'.repeat(8))
   await settle(page)
@@ -627,7 +792,14 @@ test('the panel grows while a person writes on a phone, and their words in the t
 test('`words` changes each of our words, and a wrong name warns', async ({ page }) => {
   const said = listen(page)
   await visit(page, path)
-  await page.evaluate(() => { document.querySelector('ubc-notes')!.words = { add: 'Ajouter une note', count: '{count} remarques', number: 'Note {number}, sur : {quote}', nothing: 'x' } as never })
+  await page.evaluate(() => {
+    document.querySelector('ubc-notes')!.words = {
+      add: 'Ajouter une note',
+      count: '{count} remarques',
+      number: 'Note {number}, sur : {quote}',
+      nothing: 'x',
+    } as never
+  })
   await settle(page)
   await expect(button(page, 'Ajouter une note')).toBeVisible()
   await expect(page.getByText('4 remarques', { exact: true })).toBeVisible()
@@ -636,10 +808,16 @@ test('`words` changes each of our words, and a wrong name warns', async ({ page 
 })
 
 for (const colorScheme of ['light', 'dark'] as const)
-  test(`axe finds nothing while choosing and while writing, ${colorScheme}, and nothing goes off the side at 320 px`, async ({ page }) => {
+  test(`axe finds nothing while choosing and while writing, ${colorScheme}, and nothing goes off the side at 320 px`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme })
     for (const layout of layouts)
-      for (const [width, css] of [[1280, ''], [320, ''], [320, ':root { font-size: 200% }']] as const) {
+      for (const [width, css] of [
+        [1280, ''],
+        [320, ''],
+        [320, ':root { font-size: 200% }'],
+      ] as const) {
         await visit(page, path, width, 640)
         await adjust(page, css)
         await setLayout(page, layout)

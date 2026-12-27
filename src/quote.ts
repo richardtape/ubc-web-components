@@ -8,8 +8,17 @@ const unseen = /[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/g
 const same = (text: string) =>
   // A pile of accents takes `normalize` minutes. No letter has 30.
   // At the end of a line, a soft hyphen is a hyphen that people see.
-  text.replace(/\u00ad(?=\s)/g, '-').replace(unseen, '').replace(/(\p{M}{30})\p{M}+/gu, '$1').normalize('NFC').replace(/[\ufb00-\ufb06]+/g, (letters) => letters.normalize('NFKC'))
-    .replace(/[‐-―﹣－]|−(?=\p{N})/gu, '-').replace(/[‘’‚‛`´′]/g, "'").replace(/[“”„‟«»″]/g, '"').replace(/\s+/g, ' ').trim()
+  text
+    .replace(/\u00ad(?=\s)/g, '-')
+    .replace(unseen, '')
+    .replace(/(\p{M}{30})\p{M}+/gu, '$1')
+    .normalize('NFC')
+    .replace(/[\ufb00-\ufb06]+/g, (letters) => letters.normalize('NFKC'))
+    .replace(/[‐-―﹣－]|−(?=\p{N})/gu, '-')
+    .replace(/[‘’‚‛`´′]/g, "'")
+    .replace(/[“”„‟«»″]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 /** The quotation as it is, and with the other size of its first letter: many people begin a quotation with a capital. "MW" and "US" stay as they are. */
 function waysToWrite(quote: string): string[] {
@@ -40,21 +49,33 @@ const endsInChinese = /[。！？]["')\]」』”]*$/u
 /** Before a number: what changes it. A sign with a space after it is a dash, or a new sentence, so only some of them count there. */
 const changesNext = /[-‐-―−+.,:/^负負]$|分之$|[−±<>≤≥~≈∼√×\p{Sc}] ?$|[-\p{Sm}] $|(?:^|[^\p{L}])(?:minus|negative) $/iu
 /** After a number: what is a part of it. */
-const changesLast = /^ ?[%‰‱°℃℉±×^\p{Sc}\p{No}]|^\+|^ ?[٪％]|^ x ?\p{N}|^ - ?\p{N}|^ (?:hundred|thousand|million|billion|trillion|percent(?:age)?|per cent)(?!\p{L})/iu
+const changesLast =
+  /^ ?[%‰‱°℃℉±×^\p{Sc}\p{No}]|^\+|^ ?[٪％]|^ x ?\p{N}|^ - ?\p{N}|^ (?:hundred|thousand|million|billion|trillion|percent(?:age)?|per cent)(?!\p{L})/iu
 
 /** Whether something that belongs together is on both sides of this place. It is the start or the end of the quotation. When it is not sure, it is a cut. */
 function isCut(text: string, at: number, isStart: boolean): boolean {
   const before = text.slice(Math.max(0, at - 24), at)
   const after = text.slice(at, at + 24)
   if (wordBefore.test(before) && wordAfter.test(after)) return true
-  if (!isStart && (endsInChinese.test(before) || endsSentence.test(before) && /^[^\p{L}\p{M}\p{N}]/u.test(after))) return false
+  if (!isStart && (endsInChinese.test(before) || (endsSentence.test(before) && /^[^\p{L}\p{M}\p{N}]/u.test(after))))
+    return false
   if (goesOn.test(`${before.slice(-2)}\0${after.slice(0, 2)}`)) return true
   // What stands beside the quotation. A line can end inside a word, "Non-" and then "renewable", so a hyphen that touches a word is a cut.
   // A dash with a space on both sides is not. "(non)renewable" and "safe(r)" are cuts too.
-  if (isStart ? !edgeBefore.test(before) || /\S-["')\]]* ?$/u.test(before) || /\p{L}[)\]]$/u.test(before) && /^\p{L}/u.test(after)
-    : !edgeAfter.test(after) || /^["')\]]*-/u.test(after) || /^[([]\p{L}/u.test(after) || /^ '\p{L}{1,2}(?!\p{L})/u.test(after)) return true
-  if (/^\p{N}/u.test(after) && changesNext.test(before) || /\p{N}$/u.test(before) && changesLast.test(after)) return true
-  return /\p{N} $/u.test(before) && /^\p{N}/u.test(after) || /\p{N}$/u.test(before) && /^ \p{N}/u.test(after) // "12 000" and "3 1/2"
+  if (
+    isStart
+      ? !edgeBefore.test(before) ||
+        /\S-["')\]]* ?$/u.test(before) ||
+        (/\p{L}[)\]]$/u.test(before) && /^\p{L}/u.test(after))
+      : !edgeAfter.test(after) ||
+        /^["')\]]*-/u.test(after) ||
+        /^[([]\p{L}/u.test(after) ||
+        /^ '\p{L}{1,2}(?!\p{L})/u.test(after)
+  )
+    return true
+  if ((/^\p{N}/u.test(after) && changesNext.test(before)) || (/\p{N}$/u.test(before) && changesLast.test(after)))
+    return true
+  return (/\p{N} $/u.test(before) && /^\p{N}/u.test(after)) || (/\p{N}$/u.test(before) && /^ \p{N}/u.test(after)) // "12 000" and "3 1/2"
 }
 
 /** The most characters of a quotation. */
@@ -77,9 +98,19 @@ const mostCuts = 1000
  * Use it on your server, with the text of the source itself. Then give the place `checked: true`.
  */
 export function quoteIsIn(quote: string, sourceText: string): boolean {
-  if (typeof quote !== 'string' || typeof sourceText !== 'string' || quote.length > longest || !/[\p{L}\p{N}]/u.test(quote)) return false
+  if (
+    typeof quote !== 'string' ||
+    typeof sourceText !== 'string' ||
+    quote.length > longest ||
+    !/[\p{L}\p{N}]/u.test(quote)
+  )
+    return false
   const all = same(sourceText)
-  return waysToWrite(same(quote).replace(/^(?:…|\.{3}) ?/, '').replace(/ ?(?:…|\.{3})$/, '')).some((words) => stands(words, all))
+  return waysToWrite(
+    same(quote)
+      .replace(/^(?:…|\.{3}) ?/, '')
+      .replace(/ ?(?:…|\.{3})$/, ''),
+  ).some((words) => stands(words, all))
 }
 
 /** Whether the words stand somewhere with no cut at their start and their end. */

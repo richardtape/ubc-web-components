@@ -5,7 +5,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { adjust, contrast, pageScroll, settle, spacing, visit, wcag, words } from './look.ts'
 import { open } from './open.ts'
 
-const [top, side, aside, main, plain] = ['top', 'side', 'aside', 'main', 'plain'].map((name) => `tests/bands/${name}.html`) as [string, string, string, string, string]
+const [top, side, aside, main, plain] = ['top', 'side', 'aside', 'main', 'plain'].map(
+  (name) => `tests/bands/${name}.html`,
+) as [string, string, string, string, string]
 const widths = [320, 390, 768, 1280, 1920]
 const deep = ':root { --ubc-band-background: #002145; --ubc-band-text: #fff }'
 const pale = ':root { --ubc-band-background: #ffd24a; --ubc-band-text: #1c1c1c }'
@@ -26,7 +28,8 @@ const resize = async (page: Page, width: number, height = 900) => {
 /** Each band and the area that it must fill: from the column of links, if there is one, to the edge of the window without its scrollbar. */
 const seen = (page: Page) =>
   page.evaluate(() => {
-    const inside = (selector: string) => document.querySelector('ubc-app')?.shadowRoot?.querySelector(selector)?.getBoundingClientRect()
+    const inside = (selector: string) =>
+      document.querySelector('ubc-app')?.shadowRoot?.querySelector(selector)?.getBoundingClientRect()
     const nav = document.querySelector('ubc-app')?.matches(':state(column)') ? inside('nav') : undefined
     const width = document.documentElement.clientWidth
     const rtl = document.documentElement.dir === 'rtl'
@@ -46,7 +49,8 @@ const seen = (page: Page) =>
       column: start(document.querySelector('#words')!),
       words: ['first', 'ours', 'last'].map((id) => start(document.querySelector(`#${id} :is(h1, h2, p)`)!)),
       wide: start(document.querySelector('#wide h2')!),
-      header: inside('header')?.bottom, footer: inside('footer')?.top,
+      header: inside('header')?.bottom,
+      footer: inside('footer')?.top,
       content: inside('.content'),
       sideways: document.documentElement.scrollWidth - width,
       bar: innerWidth - width,
@@ -62,7 +66,11 @@ const check = async (page: Page, what: string) => {
   }
   for (const each of now.words) near(each, now.column, `${what}, words`)
   const rtl = await page.evaluate(() => document.documentElement.dir === 'rtl')
-  near(rtl ? now.area[1]! - now.wide : now.wide - now.area[0]!, await page.evaluate(() => 1.25 * parseFloat(getComputedStyle(document.documentElement).fontSize)), `${what}, wide`)
+  near(
+    rtl ? now.area[1]! - now.wide : now.wide - now.area[0]!,
+    await page.evaluate(() => 1.25 * parseFloat(getComputedStyle(document.documentElement).fontSize)),
+    `${what}, wide`,
+  )
   near(now.bands[0]!.top, now.header!, `${what}, first`)
   near(now.bands[1]!.bottom, now.bands[2]!.top, `${what}, two bands touch`)
   near(now.bands[3]!.bottom, now.footer!, `${what}, last`)
@@ -72,11 +80,15 @@ const check = async (page: Page, what: string) => {
 
 for (const path of [top, side, main])
   test.describe(path, () => {
-    test('a band reaches both edges, its words start where the column starts, and nothing scrolls sideways', async ({ page }) => {
+    test('a band reaches both edges, its words start where the column starts, and nothing scrolls sideways', async ({
+      page,
+    }) => {
       await visit(page, path)
       for (const dir of ['ltr', 'rtl'])
         for (const css of ['', ':root { font-size: 200% }', spacing, ':root { --ubc-page-width: 40rem }']) {
-          await page.evaluate((value) => { document.documentElement.dir = value }, dir)
+          await page.evaluate((value) => {
+            document.documentElement.dir = value
+          }, dir)
           await adjust(page, css)
           for (const width of widths) {
             await resize(page, width)
@@ -127,24 +139,40 @@ test('a hidden part, a script or a dialog at the start or the end changes nothin
   await page.evaluate(() => {
     const app = document.querySelector('ubc-app')!
     for (const put of ['prepend', 'append'] as const) {
-      app[put](document.createElement('dialog'), Object.assign(document.createElement('p'), { hidden: true }), document.createElement('template'))
+      app[put](
+        document.createElement('dialog'),
+        Object.assign(document.createElement('p'), { hidden: true }),
+        document.createElement('template'),
+      )
     }
   })
   await settle(page)
   await check(page, 'hidden parts')
 })
 
-test('a hidden band is nobody’s neighbour: the first and last bands that show touch the header and the footer, and words keep their space', async ({ page }) => {
+test('a hidden band is nobody’s neighbour: the first and last bands that show touch the header and the footer, and words keep their space', async ({
+  page,
+}) => {
   await visit(page, top)
-  const band = (id: string, isHidden = false) => `<section data-ubc-band id="${id}"${isHidden ? ' hidden' : ''}><p>${id}</p></section>`
+  const band = (id: string, isHidden = false) =>
+    `<section data-ubc-band id="${id}"${isHidden ? ' hidden' : ''}><p>${id}</p></section>`
   const put = async (html: string) => {
-    await page.evaluate((html) => { document.body.innerHTML = `<ubc-app name="Quiz">${html}<p slot="footer">EOSC 340</p></ubc-app>` }, html)
+    await page.evaluate((html) => {
+      document.body.innerHTML = `<ubc-app name="Quiz">${html}<p slot="footer">EOSC 340</p></ubc-app>`
+    }, html)
     await settle(page)
     await settle(page)
     return page.evaluate(() => {
       const root = document.querySelector('ubc-app')!.shadowRoot!
-      const box = (el: Element | null) => { const { top, bottom } = el!.getBoundingClientRect(); return { top, bottom } }
-      return { header: box(root.querySelector('header')), footer: box(root.querySelector('footer')), parts: [...document.querySelectorAll('ubc-app > :not([slot], [hidden])')].map(box) }
+      const box = (el: Element | null) => {
+        const { top, bottom } = el!.getBoundingClientRect()
+        return { top, bottom }
+      }
+      return {
+        header: box(root.querySelector('header')),
+        footer: box(root.querySelector('footer')),
+        parts: [...document.querySelectorAll('ubc-app > :not([slot], [hidden])')].map(box),
+      }
     })
   }
   // One of three bands shows.
@@ -175,12 +203,22 @@ test('the dark band of the examples keeps the focus ring of our elements 3 to 1'
   await page.emulateMedia({ colorScheme: 'light' })
   await visit(page, 'examples/app/bands.html')
   await page.evaluate(() => {
-    document.querySelector('.deep')!.insertAdjacentHTML('beforeend', '<ubc-writing name="why"><label>Why? <textarea name="why" autocomplete="off"></textarea></label></ubc-writing>')
+    document
+      .querySelector('.deep')!
+      .insertAdjacentHTML(
+        'beforeend',
+        '<ubc-writing name="why"><label>Why? <textarea name="why" autocomplete="off"></textarea></label></ubc-writing>',
+      )
   })
   await settle(page)
   await page.keyboard.press('Shift')
   await page.locator('.deep textarea').focus()
-  const [ring, back] = await page.locator('.deep textarea').evaluate((el) => [getComputedStyle(el).outlineColor, getComputedStyle(el.closest('ubc-writing')!).backgroundColor] as const)
+  const [ring, back] = await page
+    .locator('.deep textarea')
+    .evaluate(
+      (el) =>
+        [getComputedStyle(el).outlineColor, getComputedStyle(el.closest('ubc-writing')!).backgroundColor] as const,
+    )
   expect(contrast(ring, back)).toBeGreaterThanOrEqual(3)
 })
 
@@ -191,11 +229,14 @@ const watch = async (page: Page) => {
     const state = Object.assign(window, { wrong: [] as string[], looked: 0 })
     const look = () => {
       const app = document.querySelector('ubc-app')!
-      const nav = app.matches(':state(column)') ? app.shadowRoot!.querySelector('nav')!.getBoundingClientRect().right : 0
+      const nav = app.matches(':state(column)')
+        ? app.shadowRoot!.querySelector('nav')!.getBoundingClientRect().right
+        : 0
       const width = document.documentElement.clientWidth
       const { left, right } = document.querySelector('#first')!.getBoundingClientRect()
       state.looked++
-      if (Math.abs(left - nav) > 0.6 || Math.abs(right - width) > 0.6 || document.documentElement.scrollWidth > width) state.wrong.push(`${innerWidth}/${width}: ${left} ${right}`)
+      if (Math.abs(left - nav) > 0.6 || Math.abs(right - width) > 0.6 || document.documentElement.scrollWidth > width)
+        state.wrong.push(`${innerWidth}/${width}: ${left} ${right}`)
     }
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = look
@@ -203,7 +244,11 @@ const watch = async (page: Page) => {
   })
   await settle(page) // the first look is over before the window changes
 }
-const watched = (page: Page) => page.evaluate(() => { const { wrong, looked } = window as unknown as { wrong: string[]; looked: number }; return { wrong, looked } })
+const watched = (page: Page) =>
+  page.evaluate(() => {
+    const { wrong, looked } = window as unknown as { wrong: string[]; looked: number }
+    return { wrong, looked }
+  })
 
 for (const path of [top, side])
   test(`${path}: no frame is wrong while the window changes`, async ({ page }) => {
@@ -217,9 +262,15 @@ for (const path of [top, side])
     await check(page, 'after')
   })
 
-test('a scrollbar that takes room: at rest, when it comes and goes, and while the window changes', async ({ playwright, browserName }) => {
+test('a scrollbar that takes room: at rest, when it comes and goes, and while the window changes', async ({
+  playwright,
+  browserName,
+}) => {
   test.skip(browserName !== 'chromium', 'only Chromium can show a scrollbar that takes room in a test')
-  const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-features=OverlayScrollbar'] })
+  const browser = await playwright.chromium.launch({
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+    args: ['--disable-features=OverlayScrollbar'],
+  })
   const page = await browser.newPage()
   page.on('pageerror', (error) => said.push(error.message))
   await page.addInitScript(() => addEventListener('error', (event) => console.log(`error: ${event.message}`)))
@@ -231,21 +282,39 @@ test('a scrollbar that takes room: at rest, when it comes and goes, and while th
       expect((await check(page, `${path} ${width}`)).bar, 'the scrollbar takes room').toBeGreaterThan(5)
     }
     // A short page, that is exactly as high as the window or nearly so.
-    await page.evaluate(() => { for (const each of document.querySelectorAll('#ours, #wide')) (each as HTMLElement).hidden = true })
+    await page.evaluate(() => {
+      for (const each of document.querySelectorAll('#ours, #wide')) (each as HTMLElement).hidden = true
+    })
     await resize(page, 1280, 1400)
     expect((await seen(page)).bar).toBe(0)
     await watch(page)
     const bars = new Set<number>()
-    for (const [width, height] of [[1200, 1400], [1000, 1400], [900, 1400], [700, 1400], [1100, 1400], [1100, 500], [900, 500], [900, 1400], [1300, 1400]] as const) {
+    for (const [width, height] of [
+      [1200, 1400],
+      [1000, 1400],
+      [900, 1400],
+      [700, 1400],
+      [1100, 1400],
+      [1100, 500],
+      [900, 500],
+      [900, 1400],
+      [1300, 1400],
+    ] as const) {
       await resize(page, width, height)
       bars.add((await seen(page)).bar)
     }
     // Inside a band, so the app does not hear of it: only the scrollbar tells it.
     for (let i = 0; i < 4; i++) {
-      await page.evaluate((isLong) => {
-        document.querySelector('#more-words')?.remove()
-        if (isLong) document.querySelector('#last')!.insertAdjacentHTML('beforeend', `<div id="more-words">${'<p>More to read.</p>'.repeat(60)}</div>`)
-      }, i % 2 === 0)
+      await page.evaluate(
+        (isLong) => {
+          document.querySelector('#more-words')?.remove()
+          if (isLong)
+            document
+              .querySelector('#last')!
+              .insertAdjacentHTML('beforeend', `<div id="more-words">${'<p>More to read.</p>'.repeat(60)}</div>`)
+        },
+        i % 2 === 0,
+      )
       await settle(page)
       bars.add((await seen(page)).bar)
     }
@@ -295,7 +364,10 @@ test('a scrollbar that takes room: at rest, when it comes and goes, and while th
 test('a fixed or sticky part of an app stays where it was', async ({ page }) => {
   for (const path of [top, side]) {
     await visit(page, path, 1280, 700)
-    await adjust(page, '.fixed { position: fixed; inset: auto 0 0 auto; inline-size: 50px; block-size: 50px } .sticky { position: sticky; inset-block-start: 0 }')
+    await adjust(
+      page,
+      '.fixed { position: fixed; inset: auto 0 0 auto; inline-size: 50px; block-size: 50px } .sticky { position: sticky; inset-block-start: 0 }',
+    )
     await page.evaluate(() => {
       document.querySelector('#words')!.insertAdjacentHTML('afterend', '<i class="fixed" id="a"></i>')
       document.querySelector('#first')!.insertAdjacentHTML('beforeend', '<i class="fixed" id="b"></i>')
@@ -303,28 +375,54 @@ test('a fixed or sticky part of an app stays where it was', async ({ page }) => 
       scrollTo(0, 700)
     })
     await settle(page)
-    for (const id of ['a', 'b']) expect(await page.locator(`#${id}`).evaluate((el) => { const { right, bottom } = el.getBoundingClientRect(); return [document.documentElement.clientWidth - right, innerHeight - bottom] }), `${path} ${id}`).toEqual([0, 0])
+    for (const id of ['a', 'b'])
+      expect(
+        await page.locator(`#${id}`).evaluate((el) => {
+          const { right, bottom } = el.getBoundingClientRect()
+          return [document.documentElement.clientWidth - right, innerHeight - bottom]
+        }),
+        `${path} ${id}`,
+      ).toEqual([0, 0])
     expect(await page.locator('#words').evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0)
     // An old browser gives such a part a container that changes both. So no part of the frame is one.
-    expect(await page.evaluate(() => {
-      const app = document.querySelector('ubc-app')!
-      return [app, ...app.shadowRoot!.querySelectorAll('*'), ...document.querySelectorAll('[data-ubc-band]')].filter((el) => {
-        const { containerType, transform, contain, filter } = getComputedStyle(el)
-        return `${containerType} ${transform} ${contain} ${filter}` !== 'normal none none none'
-      }).length
-    })).toBe(0)
+    expect(
+      await page.evaluate(() => {
+        const app = document.querySelector('ubc-app')!
+        return [app, ...app.shadowRoot!.querySelectorAll('*'), ...document.querySelectorAll('[data-ubc-band]')].filter(
+          (el) => {
+            const { containerType, transform, contain, filter } = getComputedStyle(el)
+            return `${containerType} ${transform} ${contain} ${filter}` !== 'normal none none none'
+          },
+        ).length
+      }),
+    ).toBe(0)
   }
 })
 
 test('headings, words and links have the colour of the band', async ({ page }) => {
   await adjustOn(page, top, deep)
-  for (const part of ['h1', 'p', 'a', 'label', '.quiet', '.quiet.danger']) expect(await page.locator(`#first ${part}`).first().evaluate((el) => getComputedStyle(el).color), part).toBe('rgb(255, 255, 255)')
+  for (const part of ['h1', 'p', 'a', 'label', '.quiet', '.quiet.danger'])
+    expect(
+      await page
+        .locator(`#first ${part}`)
+        .first()
+        .evaluate((el) => getComputedStyle(el).color),
+      part,
+    ).toBe('rgb(255, 255, 255)')
   await adjust(page, `${deep} .mine { color: rgb(1, 2, 3) }`)
-  await page.locator('#first a').evaluate((el) => { el.setAttribute('class', 'mine') })
-  expect(await page.locator('#first a').evaluate((el) => getComputedStyle(el).color), 'a rule of an app wins').toBe('rgb(1, 2, 3)')
+  await page.locator('#first a').evaluate((el) => {
+    el.setAttribute('class', 'mine')
+  })
+  expect(await page.locator('#first a').evaluate((el) => getComputedStyle(el).color), 'a rule of an app wins').toBe(
+    'rgb(1, 2, 3)',
+  )
 })
 
-for (const [name, css] of [['the defaults', ''], ['a dark band', deep], ['a yellow band', pale]] as const)
+for (const [name, css] of [
+  ['the defaults', ''],
+  ['a dark band', deep],
+  ['a yellow band', pale],
+] as const)
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`axe finds nothing with ${name}, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
@@ -342,17 +440,31 @@ for (const [name, css] of [['the defaults', ''], ['a dark band', deep], ['a yell
     test(`the focus ring is 3 to 1 with ${name}, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await adjustOn(page, top, css)
-      const real = (value: string) => page.evaluate((v) => {
-        const probe = document.querySelector('#first')!.appendChild(document.createElement('i'))
-        probe.style.color = `var(${v})`
-        const { color } = getComputedStyle(probe)
-        probe.remove()
-        return color
-      }, value)
+      const real = (value: string) =>
+        page.evaluate((v) => {
+          const probe = document.querySelector('#first')!.appendChild(document.createElement('i'))
+          probe.style.color = `var(${v})`
+          const { color } = getComputedStyle(probe)
+          probe.remove()
+          return color
+        }, value)
       const band = await page.locator('#first').evaluate((el) => getComputedStyle(el).backgroundColor)
       await page.keyboard.press('Shift') // so that focus() shows the ring
-      for (const [part, behind] of [['#first a', band], ['#first button', band], ['#first .quiet', band], ['#ours td a', await real('--ubc-color-page')], ['#ours ubc-message a', await real('--ubc-color-surface')]] as const) {
-        const ring = await page.locator(part).first().evaluate((el: HTMLElement) => { el.focus(); const { outlineStyle, outlineColor } = getComputedStyle(el); return { outlineStyle, outlineColor } })
+      for (const [part, behind] of [
+        ['#first a', band],
+        ['#first button', band],
+        ['#first .quiet', band],
+        ['#ours td a', await real('--ubc-color-page')],
+        ['#ours ubc-message a', await real('--ubc-color-surface')],
+      ] as const) {
+        const ring = await page
+          .locator(part)
+          .first()
+          .evaluate((el: HTMLElement) => {
+            el.focus()
+            const { outlineStyle, outlineColor } = getComputedStyle(el)
+            return { outlineStyle, outlineColor }
+          })
         expect(ring.outlineStyle, part).toBe('solid')
         expect(contrast(ring.outlineColor, behind), part).toBeGreaterThanOrEqual(3)
       }
@@ -362,20 +474,35 @@ for (const [name, css] of [['the defaults', ''], ['a dark band', deep], ['a yell
 test('the colours of a band do not reach past our elements, or into a part around it', async ({ page }) => {
   await adjustOn(page, top, deep)
   await page.locator('ubc-app').evaluate((app) => app.setAttribute('data-ubc-brand', ''))
-  const color = (part: string) => page.locator(part).first().evaluate((el) => getComputedStyle(el).color)
+  const color = (part: string) =>
+    page
+      .locator(part)
+      .first()
+      .evaluate((el) => getComputedStyle(el).color)
   expect(await color('#first a')).toBe('rgb(255, 255, 255)')
   expect(await color('#ours td a')).not.toBe('rgb(255, 255, 255)')
   expect(await color('#ours ubc-message a')).not.toBe('rgb(255, 255, 255)')
 })
 
-test('our elements and a table have the colour of the page behind them, and each element is in the two lists', async ({ page }) => {
+test('our elements and a table have the colour of the page behind them, and each element is in the two lists', async ({
+  page,
+}) => {
   await adjustOn(page, top, deep)
   for (const part of ['ubc-chart', 'ubc-cards', 'ubc-choice', 'ubc-writing', 'ubc-message', 'ubc-table', 'table'])
-    expect(await page.locator(`#ours ${part}`).first().evaluate((el) => getComputedStyle(el).backgroundColor), part).toBe('rgb(255, 255, 255)')
+    expect(
+      await page
+        .locator(`#ours ${part}`)
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor),
+      part,
+    ).toBe('rgb(255, 255, 255)')
   const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8').split('/* The words of a band.')[1]!
-  const tags = globSync('*.ts', { cwd: new URL('../src/elements/', import.meta.url) }).map((file) => `ubc-${file.slice(0, -3)}`)
+  const tags = globSync('*.ts', { cwd: new URL('../src/elements/', import.meta.url) }).map(
+    (file) => `ubc-${file.slice(0, -3)}`,
+  )
   expect(tags.length).toBeGreaterThan(5)
-  for (const tag of tags.filter((each) => !['ubc-app', 'ubc-stage', 'ubc-speak'].includes(each))) expect(css.split(`${tag},`).length - 1, tag).toBe(['ubc-sources', 'ubc-cite', 'ubc-turn'].includes(tag) ? 1 : 2) // the first has its own colour, the second stands in ubc-prose, and the third in ubc-chat. ubc-speak stands in ubc-writing, which is in both
+  for (const tag of tags.filter((each) => !['ubc-app', 'ubc-stage', 'ubc-speak'].includes(each)))
+    expect(css.split(`${tag},`).length - 1, tag).toBe(['ubc-sources', 'ubc-cite', 'ubc-turn'].includes(tag) ? 1 : 2) // the first has its own colour, the second stands in ubc-prose, and the third in ubc-chat. ubc-speak stands in ubc-writing, which is in both
 })
 
 test('a page with no band pays nothing, and a page scrolled sideways keeps its place', async ({ page }) => {
@@ -389,16 +516,23 @@ test('a page with no band pays nothing, and a page scrolled sideways keeps its p
     scrollTo(500, 0)
     const written = Object.assign(window, { written: [] as string[] }).written
     const { shadowRoot } = document.querySelector('ubc-app')!
-    new MutationObserver((all) => { for (const { target } of all) written.push(`${(target as Element).className} ${(target as Element).getAttribute('style')}`) })
-      .observe(shadowRoot!, { subtree: true, attributeFilter: ['style'] })
+    new MutationObserver((all) => {
+      for (const { target } of all)
+        written.push(`${(target as Element).className} ${(target as Element).getAttribute('style')}`)
+    }).observe(shadowRoot!, { subtree: true, attributeFilter: ['style'] })
   })
   await resize(page, 900)
   await resize(page, 1100)
   expect(await page.evaluate(() => scrollX)).toBe(500)
-  expect(await page.evaluate(() => {
-    const { shadowRoot } = document.querySelector('ubc-app')!
-    return [shadowRoot!.querySelector<HTMLElement>('.content')!.style.length, (window as unknown as { written: string[] }).written.filter((each) => /band|overflow|content|page/.test(each))]
-  })).toEqual([0, []])
+  expect(
+    await page.evaluate(() => {
+      const { shadowRoot } = document.querySelector('ubc-app')!
+      return [
+        shadowRoot!.querySelector<HTMLElement>('.content')!.style.length,
+        (window as unknown as { written: string[] }).written.filter((each) => /band|overflow|content|page/.test(each)),
+      ]
+    }),
+  ).toEqual([0, []])
 })
 
 /** Where one band is, and its words, against the edges of the window and the words of the column. */
@@ -407,31 +541,61 @@ const one = (page: Page, id = 'late') =>
     const range = document.createRange()
     range.selectNodeContents(document.querySelector(`#${name} p`)!)
     const { left, right, top } = document.getElementById(name)!.getBoundingClientRect()
-    return { left, right, top, words: range.getBoundingClientRect().left, width: document.documentElement.clientWidth, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+    return {
+      left,
+      right,
+      top,
+      words: range.getBoundingClientRect().left,
+      width: document.documentElement.clientWidth,
+      sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }
   }, id)
 
-test('a band that arrives late reaches the edges: in the content, in a main, in a form and with a new attribute', async ({ page }) => {
+test('a band that arrives late reaches the edges: in the content, in a main, in a form and with a new attribute', async ({
+  page,
+}) => {
   const [start0, close] = ['<section data-ubc-band id="late"><p>Late</p>', '</section>']
-  for (const [before, html] of [['', start0 + close], ['', `<main>${start0}${close}</main>`], ['<main id="here"></main>', start0 + close]] as const) {
+  for (const [before, html] of [
+    ['', start0 + close],
+    ['', `<main>${start0}${close}</main>`],
+    ['<main id="here"></main>', start0 + close],
+  ] as const) {
     await visit(page, 'examples/app/signed-in.html', 1280)
-    await page.evaluate(([first, second]) => {
-      const app = document.querySelector('ubc-app')!
-      app.insertAdjacentHTML('beforeend', first!)
-      return new Promise<void>((done) => setTimeout(() => { (app.querySelector('#here') ?? app).insertAdjacentHTML('beforeend', second!); done() }, 100))
-    }, [before, html])
+    await page.evaluate(
+      ([first, second]) => {
+        const app = document.querySelector('ubc-app')!
+        app.insertAdjacentHTML('beforeend', first!)
+        return new Promise<void>((done) =>
+          setTimeout(() => {
+            ;(app.querySelector('#here') ?? app).insertAdjacentHTML('beforeend', second!)
+            done()
+          }, 100),
+        )
+      },
+      [before, html],
+    )
     await settle(page)
     const { left, right, words: start, width, sideways } = await one(page)
     expect([left, right, start, sideways], html).toEqual([0, width, 128, 0])
   }
   await visit(page, 'examples/app/signed-in.html', 1280)
-  await page.locator('ubc-app').evaluate((app) => app.insertAdjacentHTML('beforeend', '<section id="late"><p>Late</p></section>'))
+  await page
+    .locator('ubc-app')
+    .evaluate((app) => app.insertAdjacentHTML('beforeend', '<section id="late"><p>Late</p></section>'))
   await settle(page)
   await page.locator('#late').evaluate((el) => el.setAttribute('data-ubc-band', ''))
   await settle(page)
   expect(await one(page)).toMatchObject({ left: 0, right: 1280, words: 128 })
   // In a form it is a plain box in the column, and there is space after it.
   await visit(page, 'examples/app/signed-in.html', 1280)
-  await page.locator('ubc-app').evaluate((app) => app.insertAdjacentHTML('beforeend', '<form><section data-ubc-band id="late"><p>Late</p></section></form><div id="after">After</div>'))
+  await page
+    .locator('ubc-app')
+    .evaluate((app) =>
+      app.insertAdjacentHTML(
+        'beforeend',
+        '<form><section data-ubc-band id="late"><p>Late</p></section></form><div id="after">After</div>',
+      ),
+    )
   await settle(page)
   expect(await one(page)).toMatchObject({ left: 128, right: 1152, words: 148 })
   const [box, after] = [(await page.locator('#late').boundingBox())!, (await page.locator('#after').boundingBox())!]
@@ -442,7 +606,9 @@ test('an own margin moves a band up and down, and never its sides or its words',
   for (const path of [top, side, main])
     for (const css of ['.mine { margin: 2rem 0 }', '.mine { margin: 2rem }', '.mine { margin: 2rem auto }']) {
       await visit(page, path)
-      await page.evaluate(() => { for (const each of document.querySelectorAll('[data-ubc-band]')) each.className = 'mine' })
+      await page.evaluate(() => {
+        for (const each of document.querySelectorAll('[data-ubc-band]')) each.className = 'mine'
+      })
       await adjust(page, css)
       for (const width of widths) {
         await resize(page, width)
@@ -463,11 +629,17 @@ test('a wrapper with padding at one side, and a grid, never make the page scroll
   for (const path of [top, side])
     for (const dir of ['ltr', 'rtl']) {
       await visit(page, path)
-      await adjust(page, `${deep} .pad { padding-inline-start: 3rem } .grid { display: grid; grid-template-columns: 1fr 1fr }`)
+      await adjust(
+        page,
+        `${deep} .pad { padding-inline-start: 3rem } .grid { display: grid; grid-template-columns: 1fr 1fr }`,
+      )
       await page.evaluate((value) => {
         document.documentElement.dir = value
-        document.querySelector('#words')!.insertAdjacentHTML('afterend', `<div class="pad"><section data-ubc-band id="late"><p>In a wrapper</p></section><section data-ubc-band="wide"><p>Wide</p></section></div>
-          <div class="pad"><div class="grid"><div><section data-ubc-band><p>One</p></section></div><div><section data-ubc-band><p>Two</p></section></div></div></div>`)
+        document.querySelector('#words')!.insertAdjacentHTML(
+          'afterend',
+          `<div class="pad"><section data-ubc-band id="late"><p>In a wrapper</p></section><section data-ubc-band="wide"><p>Wide</p></section></div>
+          <div class="pad"><div class="grid"><div><section data-ubc-band><p>One</p></section></div><div><section data-ubc-band><p>Two</p></section></div></div></div>`,
+        )
       }, dir)
       for (const width of widths) {
         await resize(page, width)
@@ -483,7 +655,11 @@ test('a wrapper with padding at one side, and a grid, never make the page scroll
 
 test('a style, a link or a noscript before the first band changes nothing', async ({ page }) => {
   await visit(page, top)
-  await page.locator('ubc-app').evaluate((app) => app.prepend(document.createElement('style'), document.createElement('link'), document.createElement('noscript')))
+  await page
+    .locator('ubc-app')
+    .evaluate((app) =>
+      app.prepend(document.createElement('style'), document.createElement('link'), document.createElement('noscript')),
+    )
   await settle(page)
   said = [] // the policy blocks the style, as it must
   await check(page, 'parts that do not show')
@@ -501,12 +677,22 @@ const colours = async (page: Page, clip: { x: number; y: number; width: number; 
   const before = said.length
   const picture = (await page.screenshot({ clip })).toString('base64')
   said.splice(before) // Playwright adds a style for a picture, and WebKit reports that the policy blocks it
-  return page.evaluate(async ([data, isAll]) => {
-    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0))], { type: 'image/png' }))
-    const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: 1 }).getContext('2d', { willReadFrequently: true })!
-    canvas.drawImage(bitmap, 0, 0)
-    return (isAll ? Array.from({ length: bitmap.width }, (_, x) => x) : [1, bitmap.width >> 1, bitmap.width - 2]).map((x) => [...canvas.getImageData(x, 0, 1, 1).data.slice(0, 3)])
-  }, [picture, all] as const)
+  return page.evaluate(
+    async ([data, isAll]) => {
+      const bitmap = await createImageBitmap(
+        new Blob([Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0))], { type: 'image/png' }),
+      )
+      const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: 1 }).getContext(
+        '2d',
+        { willReadFrequently: true },
+      )!
+      canvas.drawImage(bitmap, 0, 0)
+      return (isAll ? Array.from({ length: bitmap.width }, (_, x) => x) : [1, bitmap.width >> 1, bitmap.width - 2]).map(
+        (x) => [...canvas.getImageData(x, 0, 1, 1).data.slice(0, 3)],
+      )
+    },
+    [picture, all] as const,
+  )
 }
 /** The colours at the left edge, in the middle and at the right edge of the space above the words of a band. */
 const edges = async (page: Page, id: string, width: number) => {
@@ -515,21 +701,38 @@ const edges = async (page: Page, id: string, width: number) => {
   return colours(page, { x: 0, y, width, height: 1 })
 }
 
-test('without the script, and on a page without ubc-app, a band is readable and reaches the edges', async ({ page }) => {
-  for (const [path, script] of [[top, false], [side, false], [aside, false], [main, false], [plain, true]] as const)
+test('without the script, and on a page without ubc-app, a band is readable and reaches the edges', async ({
+  page,
+}) => {
+  for (const [path, script] of [
+    [top, false],
+    [side, false],
+    [aside, false],
+    [main, false],
+    [plain, true],
+  ] as const)
     for (const dir of ['ltr', 'rtl']) {
       if (script) await open(page, path)
       else await visit(page, path, 1440, 900, false)
-      await page.evaluate((value) => { document.documentElement.dir = value }, dir)
+      await page.evaluate((value) => {
+        document.documentElement.dir = value
+      }, dir)
       await adjust(page, deep)
       for (const width of [1440, 320]) {
         await resize(page, width)
         const what = `${path} ${width} ${dir}`
         expect((await pageScroll(page))[0], what).toBe(0)
+        // WebKit rounds the colour of a gradient to the next of the 256 steps.
         for (const id of ['#first', '#wide', '#last'])
-          // WebKit rounds the colour of a gradient to the next of the 256 steps.
-          for (const color of await edges(page, id, width)) expect(Math.max(...color.map((part, i) => Math.abs(part - [0, 33, 69][i]!))), `${what} ${id}: ${color}`).toBeLessThanOrEqual(1)
-        expect((await words(page)).filter(({ left, right }) => left < 8 || right > width - 8), what).toEqual([])
+          for (const color of await edges(page, id, width))
+            expect(
+              Math.max(...color.map((part, i) => Math.abs(part - [0, 33, 69][i]!))),
+              `${what} ${id}: ${color}`,
+            ).toBeLessThanOrEqual(1)
+        expect(
+          (await words(page)).filter(({ left, right }) => left < 8 || right > width - 8),
+          what,
+        ).toEqual([])
         const { words: starts, column } = await seen(page)
         for (const each of starts) near(each, column, what)
       }
@@ -537,18 +740,46 @@ test('without the script, and on a page without ubc-app, a band is readable and 
     }
 })
 
-test('paper has dark words and no wide parts, and forced colours have no picture of a colour', async ({ page, browserName }) => {
+test('paper has dark words and no wide parts, and forced colours have no picture of a colour', async ({
+  page,
+  browserName,
+}) => {
   await adjustOn(page, top, '.x { --ubc-band-background: #002145; --ubc-band-text: #fff }')
-  await page.locator('#first').evaluate((el) => { el.setAttribute('class', 'x') })
+  await page.locator('#first').evaluate((el) => {
+    el.setAttribute('class', 'x')
+  })
   await page.emulateMedia({ media: 'print' })
   await page.setViewportSize({ width: 700, height: 900 })
   const print = await page.locator('#first').evaluate((el) => {
     const { color, backgroundColor, marginLeft } = getComputedStyle(el)
-    return { color, backgroundColor, marginLeft, quiet: getComputedStyle(el.querySelector('.quiet')!).color, link: getComputedStyle(el.querySelector('a')!).color, text: getComputedStyle(document.body).color }
+    return {
+      color,
+      backgroundColor,
+      marginLeft,
+      quiet: getComputedStyle(el.querySelector('.quiet')!).color,
+      link: getComputedStyle(el.querySelector('a')!).color,
+      text: getComputedStyle(document.body).color,
+    }
   })
-  expect(print).toEqual({ color: print.text, quiet: print.text, link: print.text, text: print.text, backgroundColor: 'rgba(0, 0, 0, 0)', marginLeft: '0px' })
+  expect(print).toEqual({
+    color: print.text,
+    quiet: print.text,
+    link: print.text,
+    text: print.text,
+    backgroundColor: 'rgba(0, 0, 0, 0)',
+    marginLeft: '0px',
+  })
   await adjust(page, '.x { padding-inline: 9px; color: white; background: rgb(1, 2, 3) }')
-  expect(await page.locator('#first').evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).backgroundColor, getComputedStyle(el).color]), 'its white words are dark on paper').toEqual(['9px', 'rgba(0, 0, 0, 0)', print.text])
+  expect(
+    await page
+      .locator('#first')
+      .evaluate((el) => [
+        getComputedStyle(el).paddingLeft,
+        getComputedStyle(el).backgroundColor,
+        getComputedStyle(el).color,
+      ]),
+    'its white words are dark on paper',
+  ).toEqual(['9px', 'rgba(0, 0, 0, 0)', print.text])
   await page.emulateMedia({ media: 'screen' })
   if (browserName === 'webkit') return // Safari has no forced colours
   await page.emulateMedia({ forcedColors: 'active' })
@@ -556,7 +787,9 @@ test('paper has dark words and no wide parts, and forced colours have no picture
   expect(await page.locator('#first').evaluate((el) => getComputedStyle(el).borderImageSource)).toBe('none')
 })
 
-test('the two examples do not scroll sideways, also with 200% text, and their buttons are in line', async ({ page }) => {
+test('the two examples do not scroll sideways, also with 200% text, and their buttons are in line', async ({
+  page,
+}) => {
   for (const path of ['examples/app/bands.html', 'examples/app/run.html'])
     for (const css of ['', ':root { font-size: 200% }']) {
       await visit(page, path, 1280)
@@ -568,7 +801,10 @@ test('the two examples do not scroll sideways, also with 200% text, and their bu
     }
   said = [] // with 200% text the bar of run.html has a second line, and says so
   await visit(page, 'examples/app/bands.html', 1280)
-  const bottom = async (part: string) => { const box = (await page.locator(part).boundingBox())!; return box.y + box.height }
+  const bottom = async (part: string) => {
+    const box = (await page.locator(part).boundingBox())!
+    return box.y + box.height
+  }
   near(await bottom('.welcome input'), await bottom('.welcome button'), 'Join')
   await visit(page, 'examples/app/run.html', 1280)
   const last = (await page.locator('.next button').last().boundingBox())!
@@ -578,26 +814,48 @@ test('the two examples do not scroll sideways, also with 200% text, and their bu
 test('two bands side by side, in a grid or a row, do not cover each other', async ({ page }) => {
   for (const path of [top, side])
     for (const dir of ['ltr', 'rtl'])
-      for (const [tag, css] of [['div', 'display: grid; grid-template-columns: 1fr 1fr'], ['form', 'display: flex'], ['form', 'display: grid; grid-template-columns: 1fr 1fr']] as const) {
+      for (const [tag, css] of [
+        ['div', 'display: grid; grid-template-columns: 1fr 1fr'],
+        ['form', 'display: flex'],
+        ['form', 'display: grid; grid-template-columns: 1fr 1fr'],
+      ] as const) {
         await visit(page, path, 1280)
         await adjust(page, `${deep} .cells { ${css} } .cells > * { flex: 1 }`)
-        await page.evaluate(([name, value]) => {
-          document.documentElement.dir = value!
-          document.querySelector('#words')!.insertAdjacentHTML('afterend', `<${name} class="cells"><p id="plain">Plain</p><section data-ubc-band id="late"><p>One</p></section><section data-ubc-band id="right"><p>Two</p></section></${name}>`)
-        }, [tag, dir])
+        await page.evaluate(
+          ([name, value]) => {
+            document.documentElement.dir = value!
+            document
+              .querySelector('#words')!
+              .insertAdjacentHTML(
+                'afterend',
+                `<${name} class="cells"><p id="plain">Plain</p><section data-ubc-band id="late"><p>One</p></section><section data-ubc-band id="right"><p>Two</p></section></${name}>`,
+              )
+          },
+          [tag, dir],
+        )
         await settle(page)
         // The colour that a band paints past its box is not a part of its box. So this looks at the sizes, and at what is painted.
-        const boxes = await Promise.all(['#plain', '#late', '#right'].map(async (id) => (await page.locator(id).boundingBox())!))
+        const boxes = await Promise.all(
+          ['#plain', '#late', '#right'].map(async (id) => (await page.locator(id).boundingBox())!),
+        )
         const what = `${path} ${dir} ${tag} ${css}`
-        for (const [a, b] of [[0, 1], [1, 2]] as const) expect(Math.max(boxes[a]!.x, boxes[b]!.x) + 0.6, what).toBeGreaterThanOrEqual(Math.min(boxes[a]!.x + boxes[a]!.width, boxes[b]!.x + boxes[b]!.width))
-        for (const id of ['#late', '#right']) expect(await page.locator(id).evaluate((el) => getComputedStyle(el).borderImageSource), what).toBe('none')
+        for (const [a, b] of [
+          [0, 1],
+          [1, 2],
+        ] as const)
+          expect(Math.max(boxes[a]!.x, boxes[b]!.x) + 0.6, what).toBeGreaterThanOrEqual(
+            Math.min(boxes[a]!.x + boxes[a]!.width, boxes[b]!.x + boxes[b]!.width),
+          )
+        for (const id of ['#late', '#right'])
+          expect(await page.locator(id).evaluate((el) => getComputedStyle(el).borderImageSource), what).toBe('none')
         // White words are on the first band, and the plain words are on the page.
         const seenWords = async (id: string) => {
           await page.locator(id).scrollIntoViewIfNeeded()
           const box = (await page.locator(id).boundingBox())!
           const found = new Set<string>()
           for (let y = Math.ceil(box.y); y < box.y + box.height; y += 3)
-            for (const color of await colours(page, { x: box.x, y, width: Math.ceil(box.width), height: 1 }, true)) found.add(color.join())
+            for (const color of await colours(page, { x: box.x, y, width: Math.ceil(box.width), height: 1 }, true))
+              found.add(color.join())
           return found
         }
         if (dir === 'ltr') {

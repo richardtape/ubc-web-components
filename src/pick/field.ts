@@ -70,16 +70,34 @@ const idOf = (input: HTMLInputElement) => ids.get(input) ?? (ids.set(input, `opt
 /** What an option shows now, so that a drawing of 300 writes only what is new. */
 const shown = new WeakMap<Element, string>()
 
-export const layout: Layout = ({ host, root, title, error, chosen, search, input, nothing, slot, limit, detail, say }) => {
+export const layout: Layout = ({
+  host,
+  root,
+  title,
+  error,
+  chosen,
+  search,
+  input,
+  nothing,
+  slot,
+  limit,
+  detail,
+  say,
+}) => {
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...inside: Node[]) => {
     const part = Object.assign(document.createElement(tag), { className })
     part.append(...inside)
     return part
   }
-  const most = limit(), label = search.firstElementChild!
-  const arrow = make('button', 'arrow'), list = make('ul', '')
-  const box = make('div', 'box', chosen, input, arrow), hint = make('p', 'hint'), drop = make('div', 'drop', list, nothing, hint)
-  const end = make('div', 'end'), combo = make('div', 'combo', box, drop, end)
+  const most = limit(),
+    label = search.firstElementChild!
+  const arrow = make('button', 'arrow'),
+    list = make('ul', '')
+  const box = make('div', 'box', chosen, input, arrow),
+    hint = make('p', 'hint'),
+    drop = make('div', 'drop', list, nothing, hint)
+  const end = make('div', 'end'),
+    combo = make('div', 'combo', box, drop, end)
   const real = make('div', '', slot)
   real.hidden = true
   setWords(hint, ['Type to search.'])
@@ -97,7 +115,8 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   input.setAttribute('aria-controls', 'list')
   root.append(group, real)
 
-  const listeners = new AbortController(), { signal } = listeners
+  const listeners = new AbortController(),
+    { signal } = listeners
   const view = visualViewport!
   let isOpen = false
   let found: Choice[] = []
@@ -129,7 +148,8 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     if (!marked) return
     const { offsetTop, offsetHeight } = marked
     if (offsetTop < list.scrollTop) list.scrollTop = offsetTop - 4
-    else if (offsetTop + offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = offsetTop + offsetHeight - list.clientHeight + 4
+    else if (offsetTop + offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = offsetTop + offsetHeight - list.clientHeight + 4
   }
   const draw = () => {
     const isShown = isOpen && found.length > 0
@@ -138,25 +158,37 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     hint.hidden = isShown || !nothing.hidden // a server searches, and nothing is chosen yet
     if (isShown) {
       list.ariaMultiSelectable = String(found[0]!.input.type === 'checkbox')
-      drawEach(list, found, ({ input }) => idOf(input), (id) => {
-        const tick = make('span', 'tick')
-        tick.ariaHidden = 'true'
-        return Object.assign(make('li', '', tick, make('span', '', make('span', ''), new Text(' '), make('span', 'note'))), { id, role: 'option' })
-      }, (option, { input, label, group, note }) => {
-        const more = [note, group].filter(Boolean).join(', '), lang = languageOf(input)
-        const isShut = input.ariaDisabled === 'true' || input.matches(':disabled')
-        const now = JSON.stringify([typed, label, more, lang, input.checked, isShut])
-        if (shown.get(option) === now) return
-        shown.set(option, now)
-        const [tick, words] = option.children as unknown as [HTMLElement, HTMLElement]
-        const [name, small] = words.children as unknown as [HTMLElement, HTMLElement]
-        name.replaceChildren(...parts(typed, label).map(({ text, hit }) => hit ? make('b', '', new Text(text)) : text))
-        setText(small, more)
-        setText(tick, input.checked ? '✓' : '')
-        setLanguage(words, lang)
-        option.ariaSelected = String(input.checked)
-        option.ariaDisabled = isShut ? 'true' : null
-      })
+      drawEach(
+        list,
+        found,
+        ({ input }) => idOf(input),
+        (id) => {
+          const tick = make('span', 'tick')
+          tick.ariaHidden = 'true'
+          return Object.assign(
+            make('li', '', tick, make('span', '', make('span', ''), new Text(' '), make('span', 'note'))),
+            { id, role: 'option' },
+          )
+        },
+        (option, { input, label, group, note }) => {
+          const more = [note, group].filter(Boolean).join(', '),
+            lang = languageOf(input)
+          const isShut = input.ariaDisabled === 'true' || input.matches(':disabled')
+          const now = JSON.stringify([typed, label, more, lang, input.checked, isShut])
+          if (shown.get(option) === now) return
+          shown.set(option, now)
+          const [tick, words] = option.children as unknown as [HTMLElement, HTMLElement]
+          const [name, small] = words.children as unknown as [HTMLElement, HTMLElement]
+          name.replaceChildren(
+            ...parts(typed, label).map(({ text, hit }) => (hit ? make('b', '', new Text(text)) : text)),
+          )
+          setText(small, more)
+          setText(tick, input.checked ? '✓' : '')
+          setLanguage(words, lang)
+          option.ariaSelected = String(input.checked)
+          option.ariaDisabled = isShut ? 'true' : null
+        },
+      )
     }
     input.ariaExpanded = String(isShown)
     setText(arrow, drop.hidden ? '▾' : '▴')
@@ -167,7 +199,10 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const topOf = (part: Element) => part.getBoundingClientRect().top
   /** Gives the list this height at most. An active option that is in sight stays so. */
   const give = (room: string) => {
-    const isSeen = marked && marked.offsetTop < list.scrollTop + list.clientHeight && marked.offsetTop + marked.offsetHeight > list.scrollTop
+    const isSeen =
+      marked &&
+      marked.offsetTop < list.scrollTop + list.clientHeight &&
+      marked.offsetTop + marked.offsetHeight > list.scrollTop
     drop.style.setProperty('--_pick-room', room)
     if (isSeen) show()
   }
@@ -182,13 +217,14 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     if (drop.hidden) return
     combo.style.marginBlockStart = ''
     let moved = back(host, arrow, top)
-    if (moved >= 1) { // the page ends too soon, so it gets longer until the list closes
+    if (moved >= 1) {
+      // the page ends too soon, so it gets longer until the list closes
       end.style.blockSize = `${Math.ceil(Math.max(innerHeight, document.documentElement.clientHeight) - topOf(end) + moved)}px`
       moved = back(host, arrow, top)
     }
     // The page is at its top. A dialog in the middle of the window grows on both sides, so there it takes more than one step.
     for (let gap = 0, step = 0; moved <= -1 && step < 8; step++) {
-      combo.style.marginBlockStart = `calc(0.5rem + ${gap -= moved}px)`
+      combo.style.marginBlockStart = `calc(0.5rem + ${(gap -= moved)}px)`
       moved = back(host, arrow, top)
     }
     fit()
@@ -201,7 +237,10 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     if (dialog) fit()
     const around = dialog?.getBoundingClientRect()
     const above = topOf(input) - Math.max(view.offsetTop, around?.top ?? 0)
-    const more = Math.max(0, drop.getBoundingClientRect().bottom + 8 - Math.min(view.offsetTop + view.height, around?.bottom ?? Infinity))
+    const more = Math.max(
+      0,
+      drop.getBoundingClientRect().bottom + 8 - Math.min(view.offsetTop + view.height, around?.bottom ?? Infinity),
+    )
     const most = above - Math.min(80, view.height / 6)
     keep(topOf(arrow) - (above < 8 ? above - 8 : Math.min(more, Math.max(0, most))))
   }
@@ -249,18 +288,24 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const cannot = () => say(() => ['You cannot change this one.'])
   /** Chooses, or takes away, and says so. At the most, the element itself says why nothing happens. */
   const set = (choice: Choice, on: boolean) => {
-    const { input, label } = choice, more = detail(choice), top = topOf(arrow)
+    const { input, label } = choice,
+      more = detail(choice),
+      top = topOf(arrow)
     if (!host.set(input, on)) {
       if (input.matches(':disabled')) cannot()
       return false
     }
-    say(() => [{ theirs: more ? `${label}, ${more}` : label, lang: languageOf(input) }, `, ${on ? 'chosen' : 'removed'}. ${host.chosen().length} chosen.${on && most.dataset.state === 'full' ? ` ${most.textContent}` : ''}`])
+    say(() => [
+      { theirs: more ? `${label}, ${more}` : label, lang: languageOf(input) },
+      `, ${on ? 'chosen' : 'removed'}. ${host.chosen().length} chosen.${on && most.dataset.state === 'full' ? ` ${most.textContent}` : ''}`,
+    ])
     left.hidden = true
     keep(top)
     return true
   }
   const press = (choice: Choice) => {
-    const { type, checked } = choice.input, isOne = type === 'radio'
+    const { type, checked } = choice.input,
+      isOne = type === 'radio'
     if (set(choice, isOne || !checked) && isOne) {
       input.value = ''
       input.dispatchEvent(new Event('input'))
@@ -268,53 +313,82 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     }
   }
 
-  for (const name of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(name, () => { isDown = name === 'pointerdown' }, { signal, capture: true })
+  for (const name of ['pointerdown', 'pointerup', 'pointercancel'])
+    addEventListener(
+      name,
+      () => {
+        isDown = name === 'pointerdown'
+      },
+      { signal, capture: true },
+    )
 
   /** The last press on an option, or the one that opened the list. */
   let last = { time: -1000, x: 0, y: 0, option: list as Element }
   // The second press of two quick ones can meet something else at the same place: Save, when the list closed, or another option.
   // It does nothing then. A press at another place counts, and so does a key, which has no `detail`.
-  for (const name of ['mousedown', 'click'] as const) addEventListener(name, (event) => {
-    if (!event.detail || event.timeStamp - last.time > 400 || Math.hypot(event.clientX - last.x, event.clientY - last.y) > 20 || event.composedPath().includes(last.option)) return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-  }, { signal, capture: true })
+  for (const name of ['mousedown', 'click'] as const)
+    addEventListener(
+      name,
+      (event) => {
+        if (
+          !event.detail ||
+          event.timeStamp - last.time > 400 ||
+          Math.hypot(event.clientX - last.x, event.clientY - last.y) > 20 ||
+          event.composedPath().includes(last.option)
+        )
+          return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+      },
+      { signal, capture: true },
+    )
 
-  input.addEventListener('input', () => {
-    left.hidden = true
-    if (input.value) open()
-  }, { signal })
-  input.addEventListener('keydown', (event) => {
-    // The key belongs to an input method, for example Enter at the end of a Japanese word. Safari says that only with 229.
-    if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey) return
-    const { key } = event
-    if (key === 'ArrowDown' || key === 'ArrowUp') {
-      event.preventDefault()
-      const step = key === 'ArrowDown' ? 1 : -1, last = found.length - 1
-      const now = found.findIndex(({ input }) => input === at)
-      waits = false
-      isPointed = true
-      at = found[now < 0 || !found[now + step] ? (step > 0 ? 0 : last) : now + step]?.input
-      if (!isOpen) return open()
-      activate()
-      show()
-      marked?.scrollIntoView({ block: 'nearest', behavior: 'instant' }) // the person can have scrolled the dialog
-    } else if ((key === 'Home' || key === 'End') && !event.shiftKey) { // on a Mac, these scroll the page
-      event.preventDefault()
-      const place = key === 'Home' ? 0 : input.value.length
-      input.setSelectionRange(place, place)
-    } else if (key === 'Enter') {
-      event.preventDefault()
-      const choice = found.find(({ input }) => input === at)
-      if (list.hidden || !choice || event.repeat || (choice.input.checked && !isPointed)) return
-      press(choice)
-      isPointed = false
-      input.select() // so that the next words start a new search
-    } else if (key === 'Backspace' && !input.value && !event.repeat) { // a held key only empties the field
-      const last = host.chosen().at(-1)
-      if (last) set(last, false)
-    }
-  }, { signal })
+  input.addEventListener(
+    'input',
+    () => {
+      left.hidden = true
+      if (input.value) open()
+    },
+    { signal },
+  )
+  input.addEventListener(
+    'keydown',
+    (event) => {
+      // The key belongs to an input method, for example Enter at the end of a Japanese word. Safari says that only with 229.
+      if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey) return
+      const { key } = event
+      if (key === 'ArrowDown' || key === 'ArrowUp') {
+        event.preventDefault()
+        const step = key === 'ArrowDown' ? 1 : -1,
+          last = found.length - 1
+        const now = found.findIndex(({ input }) => input === at)
+        waits = false
+        isPointed = true
+        at = found[now < 0 || !found[now + step] ? (step > 0 ? 0 : last) : now + step]?.input
+        if (!isOpen) return open()
+        activate()
+        show()
+        marked?.scrollIntoView({ block: 'nearest', behavior: 'instant' }) // the person can have scrolled the dialog
+      } else if ((key === 'Home' || key === 'End') && !event.shiftKey) {
+        // on a Mac, these scroll the page
+        event.preventDefault()
+        const place = key === 'Home' ? 0 : input.value.length
+        input.setSelectionRange(place, place)
+      } else if (key === 'Enter') {
+        event.preventDefault()
+        const choice = found.find(({ input }) => input === at)
+        if (list.hidden || !choice || event.repeat || (choice.input.checked && !isPointed)) return
+        press(choice)
+        isPointed = false
+        input.select() // so that the next words start a new search
+      } else if (key === 'Backspace' && !input.value && !event.repeat) {
+        // a held key only empties the field
+        const last = host.chosen().at(-1)
+        if (last) set(last, false)
+      }
+    },
+    { signal },
+  )
   combo.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || drop.hidden || event.isComposing || event.keyCode === 229) return
     event.preventDefault() // a dialog around the element stays open
@@ -323,7 +397,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   })
   // The focus stays in the field, so the keyboard of a phone stays too.
   drop.addEventListener('mousedown', (event) => event.preventDefault())
-  box.addEventListener('mousedown', (event) => { if (event.target !== input && !chosen.contains(event.target as Node)) event.preventDefault() })
+  box.addEventListener('mousedown', (event) => {
+    if (event.target !== input && !chosen.contains(event.target as Node)) event.preventDefault()
+  })
   box.addEventListener('click', (event) => {
     if (event.composedPath().includes(chosen)) return // Remove took its own button away already
     input.focus()
@@ -348,13 +424,23 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     if (relatedTarget !== input && !drop.contains(relatedTarget as Node | null)) close()
   })
   // A tap on the page does not always take the focus away. A touch that scrolls the page sends no pointerup.
-  document.addEventListener('pointerup', (event) => { if (event.pointerType !== 'mouse' && !event.composedPath().includes(combo)) close() }, { signal, capture: true })
+  document.addEventListener(
+    'pointerup',
+    (event) => {
+      if (event.pointerType !== 'mouse' && !event.composedPath().includes(combo)) close()
+    },
+    { signal, capture: true },
+  )
   let height = view.height
-  view.addEventListener('resize', () => {
-    const isKeyboard = height - view.height > 120 // and not only the bar of the browser, which comes and goes while a person scrolls
-    height = view.height
-    isKeyboard ? bring() : fit()
-  }, { signal })
+  view.addEventListener(
+    'resize',
+    () => {
+      const isKeyboard = height - view.height > 120 // and not only the bar of the browser, which comes and goes while a person scrolls
+      height = view.height
+      isKeyboard ? bring() : fit()
+    },
+    { signal },
+  )
   view.addEventListener('scroll', fit, { signal })
   document.addEventListener('scroll', fit, { signal, capture: true, passive: true })
   draw()
@@ -368,7 +454,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       if (isOpen) draw()
     },
     searched(now, words) {
-      const isNew = words !== typed, first = now.find(({ input }) => !input.checked), top = topOf(arrow)
+      const isNew = words !== typed,
+        first = now.find(({ input }) => !input.checked),
+        top = topOf(arrow)
       const isSame = now.length === found.length && now.every(({ input }, i) => input === found[i]!.input)
       found = now
       typed = words
@@ -392,7 +480,16 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       isOpen = false
       search.replaceChildren(label, input)
       input.type = 'search'
-      for (const name of ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant', 'aria-invalid', 'spellcheck']) input.removeAttribute(name)
+      for (const name of [
+        'role',
+        'aria-autocomplete',
+        'aria-controls',
+        'aria-expanded',
+        'aria-activedescendant',
+        'aria-invalid',
+        'spellcheck',
+      ])
+        input.removeAttribute(name)
     },
   }
 }

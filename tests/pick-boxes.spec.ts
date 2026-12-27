@@ -8,17 +8,32 @@ import { checkExamples, listen, settle, tooSmall, visit } from './pages.ts'
 checkExamples(['examples/pick/smallest.html'])
 
 const names = ['Water', 'Ice', 'Oceans', 'Carbon', 'Cities']
-const boxes = (type = 'checkbox') => names.map((name) => `<label><input type="${type}" name="topic" value="${name.toLowerCase()}"> ${name}</label>`).join('')
-const pick = (attributes = '', inside = `<fieldset><legend>Topics of this week</legend><fieldset><legend>Climate</legend>${boxes()}</fieldset></fieldset>`) =>
+const boxes = (type = 'checkbox') =>
+  names
+    .map((name) => `<label><input type="${type}" name="topic" value="${name.toLowerCase()}"> ${name}</label>`)
+    .join('')
+const pick = (
+  attributes = '',
+  inside = `<fieldset><legend>Topics of this week</legend><fieldset><legend>Climate</legend>${boxes()}</fieldset></fieldset>`,
+) =>
   `<form method="post" action="/choose"><ubc-pick name="topic" layout="list" unit="topics" ${attributes}>${inside}</ubc-pick><button>Save</button> <button type="reset">Start again</button></form>`
 
 /** A page with one form, and what the form sent. */
 async function start(page: Page, html: string, script = true) {
   const sent: string[] = []
-  const server = await startClass({ routes: {
-    'GET /choose': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Choose</title><link rel="stylesheet" href="/ui/theme.css">${script ? '<script type="module" src="/ui/ubc.js"></script>' : ''}<main><h1>Choose</h1>${html}</main>`),
-    'POST /choose': async ({ form, send }) => { sent.push(String(await form())); send(200, '<!doctype html><html lang="en"><title>Sent</title><h1>Sent</h1>') },
-  } })
+  const server = await startClass({
+    routes: {
+      'GET /choose': ({ send }) =>
+        send(
+          200,
+          `<!doctype html><html lang="en"><title>Choose</title><link rel="stylesheet" href="/ui/theme.css">${script ? '<script type="module" src="/ui/ubc.js"></script>' : ''}<main><h1>Choose</h1>${html}</main>`,
+        ),
+      'POST /choose': async ({ form, send }) => {
+        sent.push(String(await form()))
+        send(200, '<!doctype html><html lang="en"><title>Sent</title><h1>Sent</h1>')
+      },
+    },
+  })
   await page.goto(`${server.url}/choose`)
   if (script) await extrasReady(page)
   await settle(page)
@@ -32,7 +47,9 @@ const error = (page: Page) => page.locator('.ubc-error')
 /** What shows as chosen is what the form will post. */
 const same = async (page: Page, now: string[]) => {
   await expect(chosen(page).locator('.name')).toHaveText(now)
-  expect(await page.evaluate(() => new FormData(document.querySelector('form')!).getAll('topic')).then((all) => all.sort())).toEqual(now.map((name) => name.toLowerCase()).sort())
+  expect(
+    await page.evaluate(() => new FormData(document.querySelector('form')!).getAll('topic')).then((all) => all.sort()),
+  ).toEqual(now.map((name) => name.toLowerCase()).sort())
 }
 
 test('the form posts the same with the script and without it', async ({ page }) => {
@@ -58,7 +75,12 @@ test('at the most, a press on another box does nothing and says why, and Remove 
   await expect(pickPart).toContainText('You have 2, the most. Remove one to choose another.')
   await expect(box(page, 'Carbon')).toHaveAttribute('aria-disabled', 'true')
   // The app must not hear a choice that did not happen.
-  await page.evaluate(() => { for (const name of ['input', 'change']) document.addEventListener(name, () => { document.title = 'heard' }) })
+  await page.evaluate(() => {
+    for (const name of ['input', 'change'])
+      document.addEventListener(name, () => {
+        document.title = 'heard'
+      })
+  })
   await page.locator('label', { hasText: 'Carbon' }).click({ force: true }) // Playwright waits for a box that is not closed
   await box(page, 'Carbon').focus()
   await page.keyboard.press('Space')
@@ -79,7 +101,9 @@ test('at the most, a press on another box does nothing and says why, and Remove 
 
 test('more than the most, from a script, stops the form in words', async ({ page }) => {
   const server = await start(page, pick('max="3"'))
-  await page.evaluate(() => { for (const each of document.querySelectorAll('input')) each.checked = true })
+  await page.evaluate(() => {
+    for (const each of document.querySelectorAll('input')) each.checked = true
+  })
   await save(page)
   await expect(error(page)).toHaveText('Choose at most 3.')
   expect(server.sent).toEqual([])
@@ -92,7 +116,9 @@ test('more than the most, from a script, stops the form in words', async ({ page
   await server.close()
 })
 
-test('required: with nothing chosen the form stops, says why in the page, and moves the focus there', async ({ page }) => {
+test('required: with nothing chosen the form stops, says why in the page, and moves the focus there', async ({
+  page,
+}) => {
   const server = await start(page, pick('required'))
   await save(page)
   await expect(error(page)).toHaveText('Choose at least one.')
@@ -108,7 +134,10 @@ test('required: with nothing chosen the form stops, says why in the page, and mo
 })
 
 test('radio buttons mean one', async ({ page }) => {
-  const server = await start(page, pick('required', `<fieldset><legend>The topic of this week</legend>${boxes('radio')}</fieldset>`))
+  const server = await start(
+    page,
+    pick('required', `<fieldset><legend>The topic of this week</legend>${boxes('radio')}</fieldset>`),
+  )
   await save(page)
   await expect(error(page)).toHaveText('Choose one.')
   for (const name of ['Ice', 'Carbon']) await page.getByRole('radio', { name }).check()
@@ -129,15 +158,23 @@ test('a box that the app adds, ticks, closes or removes later shows', async ({ p
   })
   await same(page, ['Wind'])
   // No event says it when a script ticks a box.
-  await page.evaluate(() => { document.querySelector<HTMLInputElement>('[value="ice"]')!.checked = true })
+  await page.evaluate(() => {
+    document.querySelector<HTMLInputElement>('[value="ice"]')!.checked = true
+  })
   await same(page, ['Wind', 'Ice'])
-  await page.evaluate(() => { document.querySelector('[value="wind"]')!.closest('label')!.remove() })
+  await page.evaluate(() => {
+    document.querySelector('[value="wind"]')!.closest('label')!.remove()
+  })
   await same(page, ['Ice'])
   // A chosen box that the app closes still shows, but it does not post. So there is no Remove, and words say it.
-  await page.evaluate(() => { document.querySelector<HTMLInputElement>('[value="ice"]')!.disabled = true })
+  await page.evaluate(() => {
+    document.querySelector<HTMLInputElement>('[value="ice"]')!.disabled = true
+  })
   await expect(remove(page, 'Ice')).toHaveCount(0)
   await expect(chosen(page)).toContainText('You cannot change this one.')
-  await page.evaluate(() => { document.querySelector<HTMLInputElement>('[value="ice"]')!.disabled = false })
+  await page.evaluate(() => {
+    document.querySelector<HTMLInputElement>('[value="ice"]')!.disabled = false
+  })
   await expect(remove(page, 'Ice')).toBeVisible()
   expect(said).toEqual([])
   await server.close()
@@ -152,8 +189,11 @@ test('the element comes to rest, also at the most and with an error', async ({ p
   const changes = await page.evaluate(async () => {
     let count = 0
     const element = document.querySelector('ubc-pick')!
-    const watcher = new MutationObserver((records) => { count += records.length })
-    for (const root of [element, element.shadowRoot!]) watcher.observe(root, { subtree: true, childList: true, attributes: true, characterData: true })
+    const watcher = new MutationObserver((records) => {
+      count += records.length
+    })
+    for (const root of [element, element.shadowRoot!])
+      watcher.observe(root, { subtree: true, childList: true, attributes: true, characterData: true })
     await new Promise((done) => setTimeout(done, 300))
     return count
   })
@@ -177,7 +217,11 @@ test('Back, a reload and a reset: what shows is what will post', async ({ page }
   await page.reload()
   await extrasReady(page)
   await settle(page)
-  const now = await page.evaluate(() => [...document.querySelectorAll('input:checked')].map((each) => (each as HTMLInputElement).labels![0]!.textContent!.trim()))
+  const now = await page.evaluate(() =>
+    [...document.querySelectorAll('input:checked')].map((each) =>
+      (each as HTMLInputElement).labels![0]!.textContent!.trim(),
+    ),
+  )
   await same(page, now) // a browser can fill the form again, or not
   await page.getByRole('button', { name: 'Start again' }).click()
   await same(page, ['Water'])
@@ -203,18 +247,25 @@ test('Remove by keyboard keeps the place: the next one, then the last, then the 
 
 test('Remove is a click on the box, so a framework that listens for clicks hears it', async ({ page }) => {
   const server = await start(page, pick('max="1"'))
-  await page.evaluate(() => { document.addEventListener('click', ({ target }) => { if (target instanceof HTMLInputElement) document.title += ` ${target.value} ${target.checked}` }) })
+  await page.evaluate(() => {
+    document.addEventListener('click', ({ target }) => {
+      if (target instanceof HTMLInputElement) document.title += ` ${target.value} ${target.checked}`
+    })
+  })
   await box(page, 'Ice').check()
   await remove(page, 'Ice').click()
   await expect(page).toHaveTitle('Choose ice true ice false')
   await same(page, [])
   // `set` says what happened, also before the next drawing: at the most, and right after a script made room.
-  expect(await page.evaluate(() => {
-    const element = document.querySelector('ubc-pick')!, [water, ice] = element.querySelectorAll('input')
-    const all = [element.set(water!, true), element.set(ice!, true)]
-    water!.checked = false
-    return [...all, element.set(ice!, true)]
-  })).toEqual([true, false, true])
+  expect(
+    await page.evaluate(() => {
+      const element = document.querySelector('ubc-pick')!,
+        [water, ice] = element.querySelectorAll('input')
+      const all = [element.set(water!, true), element.set(ice!, true)]
+      water!.checked = false
+      return [...all, element.set(ice!, true)]
+    }),
+  ).toEqual([true, false, true])
   await same(page, ['Ice'])
   await server.close()
 })
@@ -238,8 +289,15 @@ test('words with HTML in them are only words', async ({ page }) => {
 test('an unknown layout warns and gives the default, and a wrong name is put right', async ({ page }) => {
   const said = listen(page)
   await open(page, 'examples/app/smallest.html')
-  await page.evaluate((html) => { document.querySelector('ubc-app')!.insertAdjacentHTML('beforeend', html) },
-    pick('', `<fieldset><legend>Topics</legend>${boxes().replace('name="topic" value="ice"', 'name="other" value="ice"')}</fieldset>`).replace('layout="list"', 'layout="grid" max="none"'))
+  await page.evaluate(
+    (html) => {
+      document.querySelector('ubc-app')!.insertAdjacentHTML('beforeend', html)
+    },
+    pick(
+      '',
+      `<fieldset><legend>Topics</legend>${boxes().replace('name="topic" value="ice"', 'name="other" value="ice"')}</fieldset>`,
+    ).replace('layout="list"', 'layout="grid" max="none"'),
+  )
   await extrasReady(page)
   await settle(page)
   expect(said.join('\n')).toMatch(/has no layout "grid"\. It has: sheet, list, field\./)

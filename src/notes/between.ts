@@ -64,7 +64,9 @@ export const between: Layout = {
     /** The note that a person opened, until it is drawn. “Open all notes” sends no event, so the page stays where it is. */
     let opened: string | undefined
     let wasWriting = false
-    const learn = (event: Event) => { opened = (event as CustomEvent<{ id: string }>).detail.id }
+    const learn = (event: Event) => {
+      opened = (event as CustomEvent<{ id: string }>).detail.id
+    }
     element.addEventListener('ubc-note-open', learn)
     return {
       draw(shown) {
@@ -78,7 +80,7 @@ export const between: Layout = {
         for (const { item, range, isOpen } of notes) {
           const end = endOf(range.endContainer, text)
           item.hidden = !isOpen
-          used.set(end, [...used.get(end) ?? [], item])
+          used.set(end, [...(used.get(end) ?? []), item])
         }
         const old = new Set(lists)
         for (const [end, items] of used) {

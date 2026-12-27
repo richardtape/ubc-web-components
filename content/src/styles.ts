@@ -69,7 +69,10 @@ export const shared: Block = {
 }
 
 /** The rules that a shadow root has from the start: for a source that waits, and for our message when draw.ts does not load. */
-export const firstStyles = (block?: Block): string => sharedHost + (block?.host ?? '') + `
+export const firstStyles = (block?: Block): string =>
+  sharedHost +
+  (block?.host ?? '') +
+  `
     .ubc-problem { overflow-wrap: anywhere }
     .ubc-waiting { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere }
   `

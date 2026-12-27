@@ -9,7 +9,17 @@ const number = (page: Page, n: number) => page.getByRole('button', { name: new R
 const item = (page: Page, id: string) => page.locator(`[data-note="${id}"]`)
 const all = (page: Page, word = 'Open') => page.getByRole('button', { name: `${word} all notes`, exact: true })
 /** The notes that show, with the first words of the part before them. */
-const places = (page: Page) => page.locator('li[data-note]').evaluateAll((all) => all.filter((each) => each.checkVisibility()).map((each) => `${(each as HTMLElement).dataset.note}: ${each.parentElement!.previousElementSibling!.textContent!.trim().slice(0, 12)}`))
+const places = (page: Page) =>
+  page
+    .locator('li[data-note]')
+    .evaluateAll((all) =>
+      all
+        .filter((each) => each.checkVisibility())
+        .map(
+          (each) =>
+            `${(each as HTMLElement).dataset.note}: ${each.parentElement!.previousElementSibling!.textContent!.trim().slice(0, 12)}`,
+        ),
+    )
 const top = (part: Locator) => part.evaluate((each) => Math.round(each.getBoundingClientRect().top))
 
 test('each open note stands below the paragraph of its words, in the order of the text', async ({ page }) => {
@@ -26,7 +36,9 @@ test('each open note stands below the paragraph of its words, in the order of th
 test('"Open all notes" opens each one, and then closes each one, by keyboard', async ({ page }) => {
   const said = listen(page)
   await visit(page, path)
-  await page.evaluate(() => { addEventListener('ubc-note-open', () => console.log('open')) })
+  await page.evaluate(() => {
+    addEventListener('ubc-note-open', () => console.log('open'))
+  })
   await expect(page.locator('ubc-notes').getByText('4 notes', { exact: true })).toBeVisible()
   const y = await top(all(page))
   await all(page).press('Enter')
@@ -47,7 +59,10 @@ test('"Open all notes" opens each one, and then closes each one, by keyboard', a
   expect(said).toEqual(Array(4).fill('open'))
 })
 
-for (const [width, height] of [[1280, 500], [390, 600]] as const)
+for (const [width, height] of [
+  [1280, 500],
+  [390, 600],
+] as const)
   test(`what a person presses stays where it is on the screen, at ${width} px`, async ({ page }) => {
     await visit(page, path, width, height)
     // Room to scroll on both sides, as in a long essay.
@@ -57,9 +72,12 @@ for (const [width, height] of [[1280, 500], [390, 600]] as const)
       const y = await top(part)
       await press()
       await page.waitForTimeout(150) // a browser can move the page a little later
-      expect(Math.abs(await top(after) - y)).toBeLessThanOrEqual(1)
+      expect(Math.abs((await top(after)) - y)).toBeLessThanOrEqual(1)
     }
-    const toTop = (part: Locator) => part.evaluate((each) => { scrollBy(0, each.getBoundingClientRect().top - 60) })
+    const toTop = (part: Locator) =>
+      part.evaluate((each) => {
+        scrollBy(0, each.getBoundingClientRect().top - 60)
+      })
     await toTop(all(page))
     await stays(all(page), () => all(page).click(), all(page, 'Close'))
     await stays(all(page, 'Close'), () => all(page, 'Close').click(), all(page))
@@ -72,10 +90,17 @@ for (const [width, height] of [[1280, 500], [390, 600]] as const)
     await stays(number(page, 4), () => item(page, 'n4').getByRole('button', { name: 'Close' }).click())
   })
 
-test('a note that a person opens near the bottom comes into sight, with its number, and "Open all notes" moves nothing', async ({ page }) => {
+test('a note that a person opens near the bottom comes into sight, with its number, and "Open all notes" moves nothing', async ({
+  page,
+}) => {
   await visit(page, path, 390, 640)
-  await page.locator('ubc-notes').evaluate((notes) => { notes.before(Object.assign(document.createElement('p'), { textContent: 'Read this. '.repeat(150) })) })
-  const toBottom = (part: Locator) => part.evaluate((each) => { scrollBy(0, each.getBoundingClientRect().bottom - innerHeight + 10) })
+  await page.locator('ubc-notes').evaluate((notes) => {
+    notes.before(Object.assign(document.createElement('p'), { textContent: 'Read this. '.repeat(150) }))
+  })
+  const toBottom = (part: Locator) =>
+    part.evaluate((each) => {
+      scrollBy(0, each.getBoundingClientRect().bottom - innerHeight + 10)
+    })
   const y = () => page.evaluate(() => Math.round(scrollY))
   await toBottom(all(page))
   const before = await y()
@@ -95,8 +120,15 @@ test('a note that a person opens near the bottom comes into sight, with its numb
 
 const write = async (page: Page, article: string, quotes: string[]) => {
   await open(page, 'examples/app/smallest.html')
-  await page.evaluate(([article, notes]) => { document.body.innerHTML = `<main><h1>Essay</h1><ubc-notes layout="between"><article>${article}</article><ol>${notes}</ol></ubc-notes></main>` },
-    [article, quotes.map((quote, i) => `<li data-note="n${i + 1}"><blockquote>${quote}</blockquote><p>Why?</p></li>`).join('')])
+  await page.evaluate(
+    ([article, notes]) => {
+      document.body.innerHTML = `<main><h1>Essay</h1><ubc-notes layout="between"><article>${article}</article><ol>${notes}</ol></ubc-notes></main>`
+    },
+    [
+      article,
+      quotes.map((quote, i) => `<li data-note="n${i + 1}"><blockquote>${quote}</blockquote><p>Why?</p></li>`).join(''),
+    ],
+  )
   await extrasReady(page)
   await settle(page)
 }
@@ -106,22 +138,39 @@ test('with no notes it says so, and has no button', async ({ page }) => {
   await expect(page.getByText('No notes yet')).toBeVisible()
   await expect(all(page)).toHaveCount(0)
   // The words of this note are gone, so it is at the end. It is still a note.
-  await page.evaluate(() => { document.querySelector('ubc-notes')!.notes = [{ id: 'a', quote: 'in autumn', text: 'When?' }] })
+  await page.evaluate(() => {
+    document.querySelector('ubc-notes')!.notes = [{ id: 'a', quote: 'in autumn', text: 'When?' }]
+  })
   await expect(page.getByText('1 note', { exact: true })).toBeVisible()
   await expect(all(page)).toHaveCount(0)
 })
 
 test('a note on words in a list, a quotation or a table stands where a list can be', async ({ page }) => {
-  await write(page, `<ul><li>Snow is <em>very white</em> in winter.<ul><li><p>Dust is dark.</p></li></ul></li></ul>
+  await write(
+    page,
+    `<ul><li>Snow is <em>very white</em> in winter.<ul><li><p>Dust is dark.</p></li></ul></li></ul>
     <blockquote><p>Ice reflects light.</p><p>Water does not.</p></blockquote>
-    <table><tbody><tr><td><p>Asphalt</p></td><td>0.05</td></tr></tbody></table><p>The end.</p>`, ['very white', 'Dust is dark', 'reflects light', '0.05'])
+    <table><tbody><tr><td><p>Asphalt</p></td><td>0.05</td></tr></tbody></table><p>The end.</p>`,
+    ['very white', 'Dust is dark', 'reflects light', '0.05'],
+  )
   await all(page).click()
   await settle(page)
-  const where = await page.locator('li[data-note]').evaluateAll((all) => all.map((each) => {
-    const list = each.parentElement!
-    return [list.parentElement!.localName, list.previousSibling!.textContent!.trim(), list.nextElementSibling?.localName]
-  }))
-  expect(where).toEqual([['li', 'in winter.', 'ul'], ['li', 'Dust is dark2.', undefined], ['blockquote', 'Ice reflects light3.', 'p'], ['article', 'Asphalt0.054', 'p']])
+  const where = await page.locator('li[data-note]').evaluateAll((all) =>
+    all.map((each) => {
+      const list = each.parentElement!
+      return [
+        list.parentElement!.localName,
+        list.previousSibling!.textContent!.trim(),
+        list.nextElementSibling?.localName,
+      ]
+    }),
+  )
+  expect(where).toEqual([
+    ['li', 'in winter.', 'ul'],
+    ['li', 'Dust is dark2.', undefined],
+    ['blockquote', 'Ice reflects light3.', 'p'],
+    ['article', 'Asphalt0.054', 'p'],
+  ])
   expect(await axe(page)).toEqual([])
 })
 

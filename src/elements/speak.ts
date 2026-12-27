@@ -36,11 +36,13 @@ const icons = {
 const again = 'and press Speak again. You can still type.'
 const problems: Record<MicProblem, string> = {
   refused: 'The microphone is off for this page. Allow it in the settings of your browser. You can still type.',
-  frame: 'The microphone is off for this part of the page. Allow it in the settings of your browser, or open this part in its own tab. You can still type.',
+  frame:
+    'The microphone is off for this part of the page. Allow it in the settings of your browser, or open this part in its own tab. You can still type.',
   none: `We found no microphone. Connect one, ${again}`,
   busy: `Another app uses the microphone. Close that app, ${again}`,
   cannot: 'This browser cannot record your voice. Update it, or use another browser. You can still type.',
-  insecure: 'The address of this page is not secure, so the microphone stays off. Open the address that starts with https. You can still type.',
+  insecure:
+    'The address of this page is not secure, so the microphone stays off. Open the address that starts with https. You can still type.',
 }
 const listens = 'Listening. Stop to see your words and to type.'
 const listensLive = 'Listening. Stop to type.'
@@ -72,15 +74,25 @@ const mostUnsure = 5
 
 /** What `readonly` says while this element locks the box. When the app closes the box in that time, it says something else, and it stays. */
 const ourLock = 'ubc-speak'
-const isShut = (box: HTMLTextAreaElement) => box.matches(':disabled') || box.readOnly && box.getAttribute('readonly') !== ourLock
+const isShut = (box: HTMLTextAreaElement) =>
+  box.matches(':disabled') || (box.readOnly && box.getAttribute('readonly') !== ourLock)
 
 /** "Check the words", and the ones that the service is not sure of. Those are not our words. */
 function checkWords(unsure: unknown): Words {
-  const all = [...new Set(Array.isArray(unsure) ? unsure : [])].filter((each) => typeof each === 'string' && each.trim()) as string[]
+  const all = [...new Set(Array.isArray(unsure) ? unsure : [])].filter(
+    (each) => typeof each === 'string' && each.trim(),
+  ) as string[]
   if (!all.length) return ['Check the words.']
-  const seen = all.slice(0, mostUnsure), more = all.length - seen.length
-  return ['Check the words. We are not sure of ', ...seen.flatMap((theirs, at) =>
-    [at === 0 ? '“' : !more && at === seen.length - 1 ? '” and “' : '”, “', { theirs }]), more ? `” and ${more} more.` : '”.']
+  const seen = all.slice(0, mostUnsure),
+    more = all.length - seen.length
+  return [
+    'Check the words. We are not sure of ',
+    ...seen.flatMap((theirs, at) => [
+      at === 0 ? '“' : !more && at === seen.length - 1 ? '” and “' : '”, “',
+      { theirs },
+    ]),
+    more ? `” and ${more} more.` : '”.',
+  ]
 }
 
 function makeButton(words: string, act: () => void): HTMLButtonElement {
@@ -103,13 +115,17 @@ function makeIcon(path: string): SVGSVGElement {
 /** The answer of the app, or undefined when it failed. */
 type Answer = { heard: Partial<Heard> | null | undefined; isLive?: boolean } | undefined
 /** After the stop, a list can be silent for this long, in seconds. On Try again, the whole sound goes to the server first. */
-const mostSilent = 15, mostSilentAgain = 60
+const mostSilent = 15,
+  mostSilentAgain = 60
 
-const isList = (words: Promise<Heard> | AsyncIterable<Heard>): words is AsyncIterable<Heard> => Symbol.asyncIterator in words
+const isList = (words: Promise<Heard> | AsyncIterable<Heard>): words is AsyncIterable<Heard> =>
+  Symbol.asyncIterator in words
 
 /** Where the words of this recording go: the text of the box without them, with the caret or the selection of the person. */
 type Place = {
-  text: string; start: number; end: number
+  text: string
+  start: number
+  end: number
   /** What the person said, as it is in the box. */
   words: string
   /** The text of the last `input` event. The app and the draft know this one. */
@@ -118,7 +134,8 @@ type Place = {
 
 /** The text with the spoken words, what they added to it, and the caret after them. */
 function withWords({ text, end, words }: Place): { full: string; added: string; caret: number } {
-  const before = text.slice(0, end), after = text.slice(end)
+  const before = text.slice(0, end),
+    after = text.slice(end)
   const start = words && before && !/\s$/.test(before) ? ` ${words}` : words
   const added = words && after && !/^[\s.,;:!?)]/.test(after) ? `${start} ` : start
   return { full: before + added + after, added, caret: end + start.length }
@@ -126,8 +143,10 @@ function withWords({ text, end, words }: Place): { full: string; added: string; 
 
 /** Changes only what is new, so nothing flickers, and the place of the scroll stays. */
 function put(box: HTMLTextAreaElement, text: string): void {
-  const old = box.value, most = Math.min(old.length, text.length)
-  let start = 0, end = 0
+  const old = box.value,
+    most = Math.min(old.length, text.length)
+  let start = 0,
+    end = 0
   while (start < most && old[start] === text[start]) start++
   while (end < most - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++
   if (old !== text) box.setRangeText(text.slice(start, text.length - end), start, old.length - end)
@@ -148,20 +167,31 @@ function listenTo(mic: Microphone, signal: AbortSignal, begun: () => void): Read
   }
   return new ReadableStream({
     async start(to) {
-      const fail = (why: unknown) => { end(); to.error(why) }
+      const fail = (why: unknown) => {
+        end()
+        to.error(why)
+      }
       signal.addEventListener('abort', () => fail(signal.reason))
       try {
         context = new AudioContext() // with the rate of the browser: a microphone can have another one, and the worklet makes ours
         context.resume().catch(() => {}) // it can start suspended on an iPhone
-        await context.audioWorklet.addModule(new URL(`./speak-pieces.js${new URL(import.meta.url).search}`, import.meta.url))
+        await context.audioWorklet.addModule(
+          new URL(`./speak-pieces.js${new URL(import.meta.url).search}`, import.meta.url),
+        )
         if (isOver) return
-        const worklet = new AudioWorkletNode(context, 'ubc-pieces', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' })
+        const worklet = new AudioWorkletNode(context, 'ubc-pieces', {
+          numberOfOutputs: 0,
+          channelCount: 1,
+          channelCountMode: 'explicit',
+        })
         const close = () => {
           if (isOver) return
           end()
           to.close()
         }
-        worklet.port.onmessage = ({ data }) => { data ? isOver || to.enqueue(data) : close() }
+        worklet.port.onmessage = ({ data }) => {
+          data ? isOver || to.enqueue(data) : close()
+        }
         context.createMediaStreamSource(mic.stream).connect(worklet)
         begun()
         await mic.ended
@@ -170,7 +200,10 @@ function listenTo(mic: Microphone, signal: AbortSignal, begun: () => void): Read
         setTimeout(close, 500) // when the browser holds the sound, no answer comes
       } catch (error) {
         if (isOver) return
-        console.warn('<ubc-speak> has no pieces of the sound for your app. Serve the whole folder that has ubc.js, with speak-pieces.js. See the error:', error)
+        console.warn(
+          '<ubc-speak> has no pieces of the sound for your app. Serve the whole folder that has ubc.js, with speak-pieces.js. See the error:',
+          error,
+        )
         fail(error)
       }
     },
@@ -179,16 +212,21 @@ function listenTo(mic: Microphone, signal: AbortSignal, begun: () => void): Read
 }
 
 /** The pieces of a sound that is kept, for Try again. They come all at once. */
-const cut = (recording: Speak['recording'], signal: AbortSignal): ReadableStream<ArrayBuffer> => new ReadableStream({
-  async start(to) {
-    signal.addEventListener('abort', () => to.error(signal.reason))
-    const { file } = await recording
-    const sound = (await new OfflineAudioContext(1, 1, rate).decodeAudioData(await file.arrayBuffer())).getChannelData(0)
-    for (let at = 0; at < sound.length; at += rate / 10)
-      to.enqueue(Int16Array.from(sound.subarray(at, at + rate / 10), (each) => Math.max(-1, Math.min(1, each)) * 32767).buffer)
-    to.close()
-  },
-})
+const cut = (recording: Speak['recording'], signal: AbortSignal): ReadableStream<ArrayBuffer> =>
+  new ReadableStream({
+    async start(to) {
+      signal.addEventListener('abort', () => to.error(signal.reason))
+      const { file } = await recording
+      const sound = (
+        await new OfflineAudioContext(1, 1, rate).decodeAudioData(await file.arrayBuffer())
+      ).getChannelData(0)
+      for (let at = 0; at < sound.length; at += rate / 10)
+        to.enqueue(
+          Int16Array.from(sound.subarray(at, at + rate / 10), (each) => Math.max(-1, Math.min(1, each)) * 32767).buffer,
+        )
+      to.close()
+    },
+  })
 
 /**
  * A tool for the box of `ubc-writing`: a person speaks, and your app writes the words down. The person starts it and stops it.
@@ -346,10 +384,16 @@ export class UbcSpeak extends UbcElement {
       else if (this.#state === 'listening') void this.#mic!.stop() // `ended` does the rest
     })
     // The same for a key that a person holds.
-    this.#main.addEventListener('keydown', (event) => { if (event.repeat && event.key !== 'Tab') event.preventDefault() })
-    this.#drop.addEventListener('click', ({ detail }) => { if (detail < 2) this.#dropIt() }) // with slot="tools" it comes under the pointer of a slow double click
+    this.#main.addEventListener('keydown', (event) => {
+      if (event.repeat && event.key !== 'Tab') event.preventDefault()
+    })
+    this.#drop.addEventListener('click', ({ detail }) => {
+      if (detail < 2) this.#dropIt()
+    }) // with slot="tools" it comes under the pointer of a slow double click
     this.addEventListener('forget', this.#onLeave) // ubc-writing sends it when the form is reset
-    this.addEventListener('sent', () => { if (!this.#life) this.#onLeave() }) // and this one when the server of the app has the words
+    this.addEventListener('sent', () => {
+      if (!this.#life) this.#onLeave()
+    }) // and this one when the server of the app has the words
   }
 
   connectedCallback(): void {
@@ -378,7 +422,10 @@ export class UbcSpeak extends UbcElement {
     if (!this.#life) this.#writing = writing
     for (const name of ['pointerdown', 'keydown', 'input']) writing?.addEventListener(name, this.#onWriting, true)
     this.#all.hidden = !writing
-    if (!writing) return this.warn('stands outside a <ubc-writing>, so it shows nothing. Write it in one, after the <textarea>, with slot="tools-end".')
+    if (!writing)
+      return this.warn(
+        'stands outside a <ubc-writing>, so it shows nothing. Write it in one, after the <textarea>, with slot="tools-end".',
+      )
     const look = this.getAttribute('look')
     if (look && !looks.includes(look)) this.warn(`has look="${look}". It can be "icon" or "word".`)
     this.#draw()
@@ -387,7 +434,8 @@ export class UbcSpeak extends UbcElement {
   #draw(): void {
     addSheet(this, pageStyles) // each time, because an app can write a new list of sheets
     const state = this.#state
-    const isListening = state === 'listening', isWorking = state === 'working'
+    const isListening = state === 'listening',
+      isWorking = state === 'working'
     const hasWord = this.getAttribute('look') === 'word'
     const isLine = this.#writing?.getAttribute('layout') === 'line'
     const isWords = hasWord && !isLine
@@ -402,13 +450,14 @@ export class UbcSpeak extends UbcElement {
     time.hidden = !isListening
     drop.hidden = !isListening && !isWorking
 
-    this.#icon.firstElementChild!.setAttribute('d', icons[isListening ? isLine ? 'use' : 'stop' : 'speak'])
+    this.#icon.firstElementChild!.setAttribute('d', icons[isListening ? (isLine ? 'use' : 'stop') : 'speak'])
     this.#icon.toggleAttribute('hidden', isWorking)
     this.#spin.hidden = !isWorking
     const name = isListening ? 'Stop, and use the words' : isWorking ? 'Writing it down' : 'Speak'
-    const seen = isWorking ? name : isListening ? isWords ? 'Stop' : '' : hasWord ? name : ''
+    const seen = isWorking ? name : isListening ? (isWords ? 'Stop' : '') : hasWord ? name : ''
     this.#name(main, this.#words, name, seen)
-    if (isWorking) main.ariaDisabled = 'true' // not `disabled`, or the focus goes
+    if (isWorking)
+      main.ariaDisabled = 'true' // not `disabled`, or the focus goes
     else main.removeAttribute('aria-disabled')
     this.#name(drop, this.#dropWords, isWords ? 'Drop it' : 'Stop, and drop what I said', isWords ? 'Drop it' : '')
     this.#dropIcon.toggleAttribute('hidden', isWords)
@@ -460,7 +509,9 @@ export class UbcSpeak extends UbcElement {
   #hold(isOn: boolean): void {
     if (isOn === !!this.#held) return
     if (isOn) {
-      this.#held = [...this.#box?.form?.elements ?? []].filter((each) => (each as HTMLButtonElement).type === 'submit' && !each.hasAttribute('aria-disabled'))
+      this.#held = [...(this.#box?.form?.elements ?? [])].filter(
+        (each) => (each as HTMLButtonElement).type === 'submit' && !each.hasAttribute('aria-disabled'),
+      )
       for (const button of this.#held) button.setAttribute('aria-disabled', 'true')
     } else {
       for (const button of this.#held!) button.removeAttribute('aria-disabled')
@@ -474,15 +525,24 @@ export class UbcSpeak extends UbcElement {
     if (!this.#held) {
       const { value } = box
       // The app can stop the form, because a check fails or its own request does. ubc-chat waits for a reply. Then the words and the sound stay.
-      if (this.#kept || this.#spoken !== undefined) setTimeout(() => { if (box.value !== value || !event.defaultPrevented) this.#onLeave() })
+      if (this.#kept || this.#spoken !== undefined)
+        setTimeout(() => {
+          if (box.value !== value || !event.defaultPrevented) this.#onLeave()
+        })
       return
     }
     event.preventDefault()
     event.stopImmediatePropagation()
-    this.#write(this.#state === 'working' ? 'Wait for your words, or drop them. Then send.' : 'Still listening. Stop first. Then check your words, and send them.')
+    this.#write(
+      this.#state === 'working'
+        ? 'Wait for your words, or drop them. Then send.'
+        : 'Still listening. Stop first. Then check your words, and send them.',
+    )
   }
 
-  #onLeave = () => { if (this.#life || this.#kept || this.#spoken !== undefined) this.#leave() }
+  #onLeave = () => {
+    if (this.#life || this.#kept || this.#spoken !== undefined) this.#leave()
+  }
 
   /** The person speaks in another box now. This recording ends as with Stop, or the words for that box come into this one too. */
   #onOther = (event: Event) => {
@@ -494,7 +554,11 @@ export class UbcSpeak extends UbcElement {
   /** What the person does in the box. */
   #onWriting = (event: Event) => {
     const { type, target } = event
-    if ((target as Element).localName !== 'textarea' || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes((event as KeyboardEvent).key)) return // these keys only go through the box
+    if (
+      (target as Element).localName !== 'textarea' ||
+      ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes((event as KeyboardEvent).key)
+    )
+      return // these keys only go through the box
     this.#known = target
     if (type !== 'input' || this.#spoken === undefined) return
     if (!this.#kept) return this.#leave() // the words are the person's now
@@ -503,7 +567,8 @@ export class UbcSpeak extends UbcElement {
   }
 
   #dropIt(): void {
-    const { told } = this.#place, wasOn = !!this.#life
+    const { told } = this.#place,
+      wasOn = !!this.#life
     this.#leave()
     const { text, start, end } = this.#place
     if (wasOn && told !== text) this.#change(this.#box!, text, start, end) // Try again was on, and the app knows the words from before
@@ -527,7 +592,7 @@ export class UbcSpeak extends UbcElement {
 
   /** The box, when a person can write in it. It also remembers where the words go. */
   #open(): HTMLTextAreaElement | undefined {
-    const box = this.#box = this.#writing?.querySelector('textarea') ?? null
+    const box = (this.#box = this.#writing?.querySelector('textarea') ?? null)
     if (!box) return void this.warn('has no <textarea> beside it in its <ubc-writing>.')
     if (this.shadowRoot.activeElement !== this.#main) this.#main.focus({ preventScroll: true }) // Safari gives a pressed button no focus
     if (isShut(box)) return void this.#leave(`${shut}.`)
@@ -555,11 +620,26 @@ export class UbcSpeak extends UbcElement {
   /** Finds the place of the words again, when the app or the person changed the text around them. */
   #lift(): void {
     const { value, selectionEnd } = this.#box!
-    const { text, end } = this.#place, { full, added } = withWords(this.#place)
+    const { text, end } = this.#place,
+      { full, added } = withWords(this.#place)
     if (value === text || value === full) return
-    const at = !added ? -1 : value.startsWith(added, end) ? end : value.split(added).length === 2 ? value.indexOf(added) : -1
-    this.#place = at < 0 ? { text: value, start: selectionEnd, end: selectionEnd, words: '', told: value }
-      : { text: value.slice(0, at) + value.slice(at + added.length), start: at, end: at, words: this.#place.words, told: value }
+    const at = !added
+      ? -1
+      : value.startsWith(added, end)
+        ? end
+        : value.split(added).length === 2
+          ? value.indexOf(added)
+          : -1
+    this.#place =
+      at < 0
+        ? { text: value, start: selectionEnd, end: selectionEnd, words: '', told: value }
+        : {
+            text: value.slice(0, at) + value.slice(at + added.length),
+            start: at,
+            end: at,
+            words: this.#place.words,
+            told: value,
+          }
   }
 
   /** Words of the app. Each time, `text` has all of them until now. An empty one takes nothing away. */
@@ -575,14 +655,16 @@ export class UbcSpeak extends UbcElement {
 
   /** Draws the words in the box. The app hears of it only at the end, so its count does not run. The newest words, Stop and the line below stay in view. */
   #show(): void {
-    const box = this.#box!, { full, caret } = withWords(this.#place)
+    const box = this.#box!,
+      { full, caret } = withWords(this.#place)
     const isSeen = () => this.#below.getBoundingClientRect().bottom <= innerHeight
     const wasSeen = isSeen()
     put(box, full)
     this.#writing!.dispatchEvent(new Event('fit'))
     if (!box.clientHeight) return // in "line", nobody sees the box now
     if (caret === full.length) box.scrollTop = box.scrollHeight
-    else if (box.scrollHeight > box.clientHeight) { // how high is the text until the caret?
+    else if (box.scrollHeight > box.clientHeight) {
+      // how high is the text until the caret?
       const { height } = box.style
       box.style.height = `${box.offsetHeight}px`
       put(box, full.slice(0, caret))
@@ -595,19 +677,23 @@ export class UbcSpeak extends UbcElement {
   }
 
   async #start(): Promise<void> {
-    const kept = this.#kept, place = this.#place
+    const kept = this.#kept,
+      place = this.#place
     if (!this.#open()) return
     dispatchEvent(new CustomEvent('ubc-speaks', { detail: this }))
-    const { signal } = this.#life = new AbortController()
+    const { signal } = (this.#life = new AbortController())
     this.#go('asking')
     // The browser asks only the first time. After that, the microphone comes at once.
     const slow = setTimeout(() => this.#write('Allow the microphone, and then speak.'), 500)
-    const mic = await openMicrophone({ maxSeconds: maxMinutes * 60, name: 'speech', signal }).catch((): MicProblem => 'cannot')
+    const mic = await openMicrophone({ maxSeconds: maxMinutes * 60, name: 'speech', signal }).catch(
+      (): MicProblem => 'cannot',
+    )
     clearTimeout(slow)
     if (signal.aborted) return
     if (typeof mic === 'string') {
       this.#leave(problems[mic])
-      if (kept) { // there is no new sound, so the old one stays
+      if (kept) {
+        // there is no new sound, so the old one stays
         this.#place = place
         this.#keep(kept, problems[mic])
       }
@@ -630,7 +716,9 @@ export class UbcSpeak extends UbcElement {
 
     this.#mic = mic
     this.#go('listening', isList(words) ? listensLive : listens)
-    void answered.then((answer) => { if (!answer && !signal.aborted && this.#state === 'listening') this.#write(goesOn) })
+    void answered.then((answer) => {
+      if (!answer && !signal.aborted && this.#state === 'listening') this.#write(goesOn)
+    })
     this.#ticks = setInterval(() => this.#tick(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 1000 : 100)
     this.#tick() // after the timer, because it can end all of it
     const why = await mic.ended
@@ -647,16 +735,18 @@ export class UbcSpeak extends UbcElement {
 
   /** Gives the kept sound to the app once more. */
   async #again(): Promise<void> {
-    const got = this.#kept, place = this.#place
+    const got = this.#kept,
+      place = this.#place
     if (!got || !this.#open()) return
-    if (place.words) { // the new words take the place of the ones that came before
+    if (place.words) {
+      // the new words take the place of the ones that came before
       this.#place = { ...place, told: this.#box!.value }
       this.#lift()
     }
-    const { signal } = this.#life = new AbortController()
+    const { signal } = (this.#life = new AbortController())
     this.#go('working', waits)
     const words = this.#ask(Promise.resolve(got), signal)
-    this.#finish(words && await this.#settle(words, signal, mostSilentAgain), got, signal, place.words)
+    this.#finish(words && (await this.#settle(words, signal, mostSilentAgain)), got, signal, place.words)
   }
 
   #keep(got: Recording, words: string): void {
@@ -673,7 +763,10 @@ export class UbcSpeak extends UbcElement {
     if (isAway) answer = undefined
     const { text, unsure } = answer?.heard ?? {}
     if (typeof text === 'string') this.#hear(text)
-    else if (answer) this.warn('got an answer that is not { text }, so its words did not go in. Give answer a promise of { text: "…" }, or a list of them.')
+    else if (answer)
+      this.warn(
+        'got an answer that is not { text }, so its words did not go in. Give answer a promise of { text: "…" }, or a list of them.',
+      )
     this.#lift()
     if (!answer) {
       if (this.#place.words && before.length > this.#place.words.length) this.#place.words = before // the new ones are only a part
@@ -681,13 +774,24 @@ export class UbcSpeak extends UbcElement {
     }
     this.#life = undefined
     this.#go('ready')
-    const { words, told } = this.#place, { full, caret } = withWords(this.#place)
+    const { words, told } = this.#place,
+      { full, caret } = withWords(this.#place)
     if (told !== full) this.#change(box, full, caret)
     else if (box.value !== full) this.#show() // the app knows these words already
     if (words) this.#spoken = full
-    if (!answer) return this.#keep(got, isAway ? 'You left before your words came.' : words ? 'We could not write all of it down.' : 'We could not write it down.')
-    if (!words) return answer.isLive ? this.#keep(got, 'We heard no words.') // the pieces can fail, and the sound is there
-      : this.#write('We heard no words. Press Speak to try again, or type.')
+    if (!answer)
+      return this.#keep(
+        got,
+        isAway
+          ? 'You left before your words came.'
+          : words
+            ? 'We could not write all of it down.'
+            : 'We could not write it down.',
+      )
+    if (!words)
+      return answer.isLive
+        ? this.#keep(got, 'We heard no words.') // the pieces can fail, and the sound is there
+        : this.#write('We heard no words. Press Speak to try again, or type.')
     const says = checkWords(unsure)
     this.#write(says, this.#takeOut)
     const over = full.length - Number(this.#writing!.getAttribute('max') || NaN)
@@ -695,7 +799,8 @@ export class UbcSpeak extends UbcElement {
   }
 
   #undo(): void {
-    const box = this.#box!, { text, start, end } = this.#place
+    const box = this.#box!,
+      { text, start, end } = this.#place
     if (box.value !== this.#spoken) return this.#leave() // an app changed them, and sent no event
     if (isShut(box)) return this.#leave(`${shut}.`)
     this.#leave()
@@ -714,46 +819,68 @@ export class UbcSpeak extends UbcElement {
     box.dispatchEvent(new Event('input', { bubbles: true }))
     // The person can be in another field by now. Then the next keys must not come into this box. After a press on a button, Safari
     // has the focus on a part around it, or on the body.
-    if (!active || active === document.body || active.contains(box) || active.shadowRoot?.contains(box) || this.#writing!.contains(active)) box.focus()
+    if (
+      !active ||
+      active === document.body ||
+      active.contains(box) ||
+      active.shadowRoot?.contains(box) ||
+      this.#writing!.contains(active)
+    )
+      box.focus()
   }
 
   /** Tells the app that a person speaks, and gives what the app answered. With no `mic`, the sound is there already. */
-  #ask(recording: Speak['recording'], signal: AbortSignal, mic?: Microphone): Promise<Heard> | AsyncIterable<Heard> | undefined {
+  #ask(
+    recording: Speak['recording'],
+    signal: AbortSignal,
+    mic?: Microphone,
+  ): Promise<Heard> | AsyncIterable<Heard> | undefined {
     let words: Promise<Heard> | AsyncIterable<Heard> | undefined
     let pieces: ReadableStream<ArrayBuffer> | undefined
     let isLate = false
     const makePieces = () => {
       if (!mic) return cut(recording, signal)
       let begun = () => {}
-      this.#begun = new Promise((done) => { begun = done })
+      this.#begun = new Promise((done) => {
+        begun = done
+      })
       return listenTo(mic, signal, begun)
     }
     this.send<Speak>('ubc-speak', {
-      recording, signal,
-      get pieces() { return pieces ??= makePieces() }, // an app that does not read it pays nothing
+      recording,
+      signal,
+      get pieces() {
+        return (pieces ??= makePieces())
+      }, // an app that does not read it pays nothing
       answer: (value) => {
-        if (isLate) this.warn('answer was called too late, so the microphone is off. Call it in the listener, before any await.')
+        if (isLate)
+          this.warn('answer was called too late, so the microphone is off. Call it in the listener, before any await.')
         else if (words) this.warn('answer was called two times. The first one counts.')
         else words = isList(Object(value)) ? value : Promise.resolve(value as Promise<Heard>) // it can be no promise at all
       },
     })
     isLate = true
-    if (!words) this.warn('sent ubc-speak, and no listener called answer, so the microphone is off. Call event.detail.answer(…) in the listener, with a promise of { text }.')
+    if (!words)
+      this.warn(
+        'sent ubc-speak, and no listener called answer, so the microphone is off. Call event.detail.answer(…) in the listener, with a promise of { text }.',
+      )
     return words
   }
 
   /** Waits for the last words of the app. The words of a list go in the box as they come. */
   async #settle(words: Promise<Heard> | AsyncIterable<Heard>, signal: AbortSignal, most = mostSilent): Promise<Answer> {
-    let timer: ReturnType<typeof setInterval> | undefined, quiet = 0
+    let timer: ReturnType<typeof setInterval> | undefined,
+      quiet = 0
     try {
       if (!isList(words)) return { heard: await words }
       const list = words[Symbol.asyncIterator]()
       const silent = new Promise<never>((_, fail) => {
         timer = setInterval(() => {
-          if (signal.aborted || this.#state === 'working' && ++quiet > most) fail(new Error(`The list of your app was silent for ${most} seconds after the person stopped.`))
+          if (signal.aborted || (this.#state === 'working' && ++quiet > most))
+            fail(new Error(`The list of your app was silent for ${most} seconds after the person stopped.`))
         }, 1000)
       })
-      for (let heard: Heard = { text: '' };;) {
+      for (let heard: Heard = { text: '' }; ; ) {
         const next = await Promise.race([list.next(), silent])
         if (signal.aborted) return
         if (next.done) {
@@ -765,7 +892,8 @@ export class UbcSpeak extends UbcElement {
         if (typeof heard?.text === 'string') this.#hear(heard.text)
       }
     } catch (error) {
-      if (!signal.aborted) console.warn('<ubc-speak> got no words, because what your app gave to answer failed. See the error:', error)
+      if (!signal.aborted)
+        console.warn('<ubc-speak> got no words, because what your app gave to answer failed. See the error:', error)
     } finally {
       clearInterval(timer)
     }

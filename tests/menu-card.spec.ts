@@ -6,18 +6,21 @@ import { extrasReady, open } from './open.ts'
 
 // The layout "card" of ubc-menu: a small list beside the button, over the page. What all layouts share is in menu.spec.ts.
 
-const button = (page: Page, name: string | RegExp = 'Actions for Ice core data') => page.getByRole('button', { name, exact: true })
+const button = (page: Page, name: string | RegExp = 'Actions for Ice core data') =>
+  page.getByRole('button', { name, exact: true })
 const card = (page: Page) => page.locator('.ubc-menu-panel:popover-open')
 const keep = (page: Page) => page.getByRole('button', { name: 'Keep it' })
 const danger = (page: Page) => card(page).locator('[data-asks]')
 /** Adds a sheet, and keeps the one of the element. `adjust` in pages.ts takes that away until the next drawing. */
-const adjust = (page: Page, css: string) => page.evaluate((css) => {
-  const sheet = new CSSStyleSheet()
-  sheet.replaceSync(css)
-  document.adoptedStyleSheets.push(sheet)
-}, css)
+const adjust = (page: Page, css: string) =>
+  page.evaluate((css) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    document.adoptedStyleSheets.push(sheet)
+  }, css)
 /** Only the open menu: axe does not know that a popover is over the page, and mixes the colours of the rows behind it with its own. */
-const axe = async (page: Page) => (await new AxeBuilder({ page }).include('ubc-menu:has(:popover-open)').withTags(wcag).analyze()).violations
+const axe = async (page: Page) =>
+  (await new AxeBuilder({ page }).include('ubc-menu:has(:popover-open)').withTags(wcag).analyze()).violations
 /** Until a mouse press on yes counts. */
 const read = (page: Page) => expect(page.locator('.ubc-menu-ask [data-waits]')).toHaveCount(0)
 const box = async (part: Locator) => {
@@ -28,7 +31,9 @@ const box = async (part: Locator) => {
 /** An example page, with its menus as cards. */
 const start = async (page: Page, name = 'card', width = 1280, height = 900) => {
   await visit(page, `examples/menu/${name}.html`, width, height)
-  await page.evaluate(() => { for (const menu of document.querySelectorAll('ubc-menu')) menu.setAttribute('layout', 'card') })
+  await page.evaluate(() => {
+    for (const menu of document.querySelectorAll('ubc-menu')) menu.setAttribute('layout', 'card')
+  })
   await settle(page)
 }
 const lines = `<li><a href="#rename">Rename</a></li><li><button name="action" value="copy">Copy the link</button></li>
@@ -38,39 +43,55 @@ const lines = `<li><a href="#rename">Rename</a></li><li><button name="action" va
 const one = `<form method="post" action="/files/f2"><ubc-menu about="Ice core data" layout="card"><details><summary>Actions</summary><ul>${lines}</ul></details></ubc-menu></form>`
 /** One menu alone in a page, inside `html`. */
 const write = async (page: Page, html: string) => {
-  await page.evaluate((html) => { document.body.innerHTML = `<main><h1>Files</h1>${html}</main>` }, html)
+  await page.evaluate((html) => {
+    document.body.innerHTML = `<main><h1>Files</h1>${html}</main>`
+  }, html)
   await settle(page)
 }
 
 /** What is wrong with the open card: out of the window, over its button, cut with no sign, or the focus is out of sight. */
-const faults = (page: Page) => page.evaluate(() => {
-  const roots = [document, ...[...document.querySelectorAll('*')].flatMap((each) => each.shadowRoot && each.localName === 'div' ? [each.shadowRoot] : [])]
-  const root = roots.find((each) => each.querySelector('.ubc-menu-panel:popover-open'))
-  if (!root) return ['no card is open']
-  const panel = root.querySelector<HTMLElement>('.ubc-menu-panel:popover-open')!
-  const [at, from] = [panel, panel.parentElement!.querySelector('.ubc-menu-button')!].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect]
-  const found: string[] = []
-  if (at.left < 7 || at.top < 7 || at.right > document.documentElement.clientWidth - 7 || at.bottom > innerHeight - 7) found.push(`out of the window: ${JSON.stringify(at)}`)
-  // Only a question that has no room beside the button may cover it, so that the person sees all of it.
-  const isInMiddle = panel.querySelector('.ubc-menu-ask') && panel.hasAttribute('data-middle')
-  if (!isInMiddle && at.left < from.right && at.right > from.left && at.top < from.bottom && at.bottom > from.top) found.push('over its button')
-  if (panel.scrollWidth > panel.clientWidth) found.push('it scrolls sideways')
-  const sign = (part: string) => /[▲▼]/.test(getComputedStyle(panel, part).content)
-  if (sign('::before') !== panel.scrollTop > 1) found.push(`the sign above is wrong at ${panel.scrollTop}`)
-  if (sign('::after') !== panel.scrollHeight - panel.clientHeight - panel.scrollTop > 1) found.push(`the sign below is wrong at ${panel.scrollTop} of ${panel.scrollHeight - panel.clientHeight}`)
-  const focused = root.activeElement!
-  const it = focused.getBoundingClientRect()
-  const within = panel.contains(focused) ? at : { top: 0, bottom: innerHeight }
-  if (it.top < within.top - 1 || it.bottom > within.bottom + 1) found.push(`the focus is out of sight: ${focused.textContent}`)
-  return found
-})
+const faults = (page: Page) =>
+  page.evaluate(() => {
+    const roots = [
+      document,
+      ...[...document.querySelectorAll('*')].flatMap((each) =>
+        each.shadowRoot && each.localName === 'div' ? [each.shadowRoot] : [],
+      ),
+    ]
+    const root = roots.find((each) => each.querySelector('.ubc-menu-panel:popover-open'))
+    if (!root) return ['no card is open']
+    const panel = root.querySelector<HTMLElement>('.ubc-menu-panel:popover-open')!
+    const [at, from] = [panel, panel.parentElement!.querySelector('.ubc-menu-button')!].map((each) =>
+      each.getBoundingClientRect(),
+    ) as [DOMRect, DOMRect]
+    const found: string[] = []
+    if (at.left < 7 || at.top < 7 || at.right > document.documentElement.clientWidth - 7 || at.bottom > innerHeight - 7)
+      found.push(`out of the window: ${JSON.stringify(at)}`)
+    // Only a question that has no room beside the button may cover it, so that the person sees all of it.
+    const isInMiddle = panel.querySelector('.ubc-menu-ask') && panel.hasAttribute('data-middle')
+    if (!isInMiddle && at.left < from.right && at.right > from.left && at.top < from.bottom && at.bottom > from.top)
+      found.push('over its button')
+    if (panel.scrollWidth > panel.clientWidth) found.push('it scrolls sideways')
+    const sign = (part: string) => /[▲▼]/.test(getComputedStyle(panel, part).content)
+    if (sign('::before') !== panel.scrollTop > 1) found.push(`the sign above is wrong at ${panel.scrollTop}`)
+    if (sign('::after') !== panel.scrollHeight - panel.clientHeight - panel.scrollTop > 1)
+      found.push(`the sign below is wrong at ${panel.scrollTop} of ${panel.scrollHeight - panel.clientHeight}`)
+    const focused = root.activeElement!
+    const it = focused.getBoundingClientRect()
+    const within = panel.contains(focused) ? at : { top: 0, bottom: innerHeight }
+    if (it.top < within.top - 1 || it.bottom > within.bottom + 1)
+      found.push(`the focus is out of sight: ${focused.textContent}`)
+    return found
+  })
 
 test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }))
 
 test('every state is as in the drawing', async ({ page }) => {
   const said = listen(page)
   await start(page)
-  await page.route('**/files/*', (route) => route.request().method() === 'POST' ? route.fulfill({ status: 204 }) : route.fallback())
+  await page.route('**/files/*', (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ status: 204 }) : route.fallback(),
+  )
   await expect(card(page)).toHaveCount(0)
   const all = page.locator('ubc-menu > .ubc-menu-button')
   const name = 'Actions for Climate feedbacks, chapter 7'
@@ -83,7 +104,12 @@ test('every state is as in the drawing', async ({ page }) => {
   expect(list.width).toBeCloseTo(272, 0)
   expect(list.top - from.bottom).toBeCloseTo(8, 0)
   expect(Math.min(Math.abs(list.left - from.left), Math.abs(list.right - from.right))).toBeLessThan(1)
-  expect(await card(page).evaluate((panel) => [getComputedStyle(panel).boxShadow !== 'none', getComputedStyle(panel, '::backdrop').backgroundColor])).toEqual([true, 'rgba(0, 0, 0, 0)'])
+  expect(
+    await card(page).evaluate((panel) => [
+      getComputedStyle(panel).boxShadow !== 'none',
+      getComputedStyle(panel, '::backdrop').backgroundColor,
+    ]),
+  ).toEqual([true, 'rgba(0, 0, 0, 0)'])
   expect(await box(page.locator('ubc-table'))).toEqual(before)
   await expect(card(page).getByRole('heading')).toHaveCount(0)
   await expect(card(page).getByRole('button', { name: 'Close', exact: true })).toHaveCount(0)
@@ -92,7 +118,8 @@ test('every state is as in the drawing', async ({ page }) => {
   await danger(page).click()
   expect(await faults(page)).toEqual([])
   const asks = await box(card(page))
-  for (const side of ['left', 'top', 'width', 'height'] as const) expect(Math.abs(asks[side] - list[side]), side).toBeLessThan(1.5)
+  for (const side of ['left', 'top', 'width', 'height'] as const)
+    expect(Math.abs(asks[side] - list[side]), side).toBeLessThan(1.5)
   expect(asks.bottom - (await box(keep(page))).bottom).toBeLessThan(20)
   await expect(keep(page)).toBeFocused()
 
@@ -104,7 +131,10 @@ test('every state is as in the drawing', async ({ page }) => {
 
   // At the edge at the bottom, it is above.
   const last = all.last()
-  await last.evaluate((each) => { document.body.style.paddingBottom = '100vh'; scrollTo(0, scrollY + each.getBoundingClientRect().bottom - innerHeight + 10) })
+  await last.evaluate((each) => {
+    document.body.style.paddingBottom = '100vh'
+    scrollTo(0, scrollY + each.getBoundingClientRect().bottom - innerHeight + 10)
+  })
   await settle(page)
   await last.click()
   expect(await faults(page)).toEqual([])
@@ -122,25 +152,38 @@ test('every state is as in the drawing', async ({ page }) => {
   expect(said).toEqual([])
 })
 
-test('a keyboard alone opens, acts, asks and closes, and the focus is always in sight', async ({ page, browserName }) => {
+test('a keyboard alone opens, acts, asks and closes, and the focus is always in sight', async ({
+  page,
+  browserName,
+}) => {
   // Safari leaves out links without Alt. The second window is so low that the list scrolls.
   for (const height of [900, 220]) {
     await start(page, 'card', 1280, height)
     await button(page).focus()
     await page.keyboard.press('Enter')
     const count = await card(page).locator('li').count()
-    for (const key of [...Array(count).fill('ArrowDown'), 'Home', 'End', ...Array(count - 1).fill('ArrowUp'), ...Array(count - 1).fill(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')]) {
+    for (const key of [
+      ...Array(count).fill('ArrowDown'),
+      'Home',
+      'End',
+      ...Array(count - 1).fill('ArrowUp'),
+      ...Array(count - 1).fill(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'),
+    ]) {
       await page.keyboard.press(key)
       await settle(page)
       expect(await faults(page), `${height}, ${key}`).toEqual([])
       // Nothing is over the focused line, not the sign either.
-      expect(await page.evaluate(() => {
-        const line = document.activeElement!
-        const [at, panel] = [line.getBoundingClientRect(), line.closest('.ubc-menu-panel')!]
-        const sign = (part: string) => getComputedStyle(panel, part).content === 'none' ? 0 : parseFloat(getComputedStyle(panel, part).height)
-        const { top, bottom } = panel.getBoundingClientRect()
-        return [at.top >= top + sign('::before') - 1, at.bottom <= bottom - sign('::after') + 1]
-      }), `${height}, ${key}`).toEqual([true, true])
+      expect(
+        await page.evaluate(() => {
+          const line = document.activeElement!
+          const [at, panel] = [line.getBoundingClientRect(), line.closest('.ubc-menu-panel')!]
+          const sign = (part: string) =>
+            getComputedStyle(panel, part).content === 'none' ? 0 : parseFloat(getComputedStyle(panel, part).height)
+          const { top, bottom } = panel.getBoundingClientRect()
+          return [at.top >= top + sign('::before') - 1, at.bottom <= bottom - sign('::after') + 1]
+        }),
+        `${height}, ${key}`,
+      ).toEqual([true, true])
     }
     await expect(danger(page)).toBeFocused()
     await page.keyboard.press('Enter')
@@ -157,14 +200,23 @@ test('a keyboard alone opens, acts, asks and closes, and the focus is always in 
   }
 })
 
-test('320 px, 200% text, wide spacing, forced colours, dark, right to left: nothing is cut, 44 px', async ({ page, browserName }) => {
+test('320 px, 200% text, wide spacing, forced colours, dark, right to left: nothing is cut, 44 px', async ({
+  page,
+  browserName,
+}) => {
   test.setTimeout(90_000)
   const looks: [string, () => Promise<unknown>][] = [
     ['320 px', async () => {}],
     ['200% text', () => adjust(page, ':root { font-size: 200% }')],
     ['wide spacing', () => adjust(page, spacing)],
     ['dark', () => page.emulateMedia({ colorScheme: 'dark' })],
-    ['right to left', () => page.evaluate(() => { document.documentElement.dir = 'rtl' })],
+    [
+      'right to left',
+      () =>
+        page.evaluate(() => {
+          document.documentElement.dir = 'rtl'
+        }),
+    ],
   ]
   if (browserName !== 'webkit') looks.push(['forced colours', () => page.emulateMedia({ forcedColors: 'active' })]) // Safari has none
   for (const [look, change] of looks) {
@@ -183,17 +235,29 @@ test('320 px, 200% text, wide spacing, forced colours, dark, right to left: noth
       expect(await sideways(page), where).toBe(0)
       expect(await tooSmall(page), where).toEqual([])
       expect(await axe(page), where).toEqual([])
-      if (state === 'question') expect(await card(page).evaluate((panel) => panel.scrollHeight - panel.clientHeight), `${where}: all of it is in sight`).toBeLessThanOrEqual(1)
+      if (state === 'question')
+        expect(
+          await card(page).evaluate((panel) => panel.scrollHeight - panel.clientHeight),
+          `${where}: all of it is in sight`,
+        ).toBeLessThanOrEqual(1)
       // A person can scroll to each part, and sees all of it.
-      expect(await card(page).evaluate((panel) => {
-        const cut = [...panel.querySelectorAll<HTMLElement>('li > *, .ubc-menu-ask > *')].filter((each) => {
-          if (!each.checkVisibility()) return false
-          each.scrollIntoView({ block: 'nearest' })
-          const [a, b] = [each.getBoundingClientRect(), panel.getBoundingClientRect()]
-          return a.left < b.left || a.right > b.right || (a.height < b.height && (a.top < b.top - 1 || a.bottom > b.bottom + 1)) || each.scrollWidth > each.clientWidth + 1
-        })
-        return cut.map((each) => each.textContent)
-      }), where).toEqual([])
+      expect(
+        await card(page).evaluate((panel) => {
+          const cut = [...panel.querySelectorAll<HTMLElement>('li > *, .ubc-menu-ask > *')].filter((each) => {
+            if (!each.checkVisibility()) return false
+            each.scrollIntoView({ block: 'nearest' })
+            const [a, b] = [each.getBoundingClientRect(), panel.getBoundingClientRect()]
+            return (
+              a.left < b.left ||
+              a.right > b.right ||
+              (a.height < b.height && (a.top < b.top - 1 || a.bottom > b.bottom + 1)) ||
+              each.scrollWidth > each.clientWidth + 1
+            )
+          })
+          return cut.map((each) => each.textContent)
+        }),
+        where,
+      ).toEqual([])
     }
     if (look === 'right to left') {
       await start(page, 'smallest', 1280, 900)
@@ -213,13 +277,18 @@ test('on 320 x 568, Delete is never half hidden with no sign that more follows',
     if (forcedColors === 'active' && browserName === 'webkit') continue // Safari has none
     await page.emulateMedia({ forcedColors })
     for (let top = 0; top <= 520; top += 20) {
-      await page.locator('#at').evaluate((at, top) => { Object.assign(at.style, { position: 'fixed', left: '16px', top: `${top}px` }) }, top)
+      await page.locator('#at').evaluate((at, top) => {
+        Object.assign(at.style, { position: 'fixed', left: '16px', top: `${top}px` })
+      }, top)
       await button(page).click()
       await settle(page)
       expect(await faults(page), `${forcedColors}, ${top}`).toEqual([])
       const sign = await card(page).evaluate((panel) => {
         const { content, height, backgroundColor } = getComputedStyle(panel, '::after')
-        return { scrolls: panel.scrollHeight > panel.clientHeight + 1, shows: content.includes('▼') && parseFloat(height) >= 16 && backgroundColor !== 'rgba(0, 0, 0, 0)' }
+        return {
+          scrolls: panel.scrollHeight > panel.clientHeight + 1,
+          shows: content.includes('▼') && parseFloat(height) >= 16 && backgroundColor !== 'rgba(0, 0, 0, 0)',
+        }
       })
       expect(sign.shows, `${forcedColors}, ${top}`).toBe(sign.scrolls)
       if (sign.scrolls) {
@@ -238,7 +307,9 @@ test('on 320 x 568, Delete is never half hidden with no sign that more follows',
 
   // The window gets lower while the card is open.
   await page.setViewportSize({ width: 320, height: 600 })
-  await page.locator('#at').evaluate((at) => { at.style.top = '20px' })
+  await page.locator('#at').evaluate((at) => {
+    at.style.top = '20px'
+  })
   await button(page).click()
   await expect.poll(() => faults(page)).toEqual([])
   await page.setViewportSize({ width: 320, height: 260 })
@@ -268,7 +339,10 @@ test('a double press, and a quick second press at the same spot, delete nothing'
   for (const width of [390, 1280])
     for (const name of ['card', 'post', 'booking']) {
       await start(page, name, width, 760)
-      await page.route(/\/(files|posts|bookings)\//, (route) => { sent.push(route.request().url()); return route.fulfill({ status: 204 }) })
+      await page.route(/\/(files|posts|bookings)\//, (route) => {
+        sent.push(route.request().url())
+        return route.fulfill({ status: 204 })
+      })
       const last = page.locator('ubc-menu > .ubc-menu-button').last()
       for (const side of ['below', 'above'])
         for (const kind of ['double', 'second']) {
@@ -297,20 +371,27 @@ test('a double press, and a quick second press at the same spot, delete nothing'
 test('the question stays on the side of its list when it fits there, and all of it is in sight', async ({ page }) => {
   test.setTimeout(60_000)
   const seen = new Set<string>()
-  for (const [width, height, size, about] of [[320, 568, '100%', 'Ice core data'], [900, 420, '100%', 'Ice core data'], [900, 420, '100%', 'Ice core data of the long winter in the north '.repeat(4)], [320, 568, '200%', 'Ice core data']] as const) {
+  for (const [width, height, size, about] of [
+    [320, 568, '100%', 'Ice core data'],
+    [900, 420, '100%', 'Ice core data'],
+    [900, 420, '100%', 'Ice core data of the long winter in the north '.repeat(4)],
+    [320, 568, '200%', 'Ice core data'],
+  ] as const) {
     await start(page, 'smallest', width, height)
     await write(page, `<div id="at">${one.replace(/Delete “[^”]*”/, `Delete “${about}”`)}</div>`)
     await adjust(page, `:root { font-size: ${size} }`)
     for (let top = 0; top <= height - 44; top += 25) {
       const where = `${width} x ${height}, ${size}, ${about.length}, ${top}`
-      await page.locator('#at').evaluate((at, top) => { Object.assign(at.style, { position: 'fixed', left: '16px', top: `${top}px` }) }, top)
+      await page.locator('#at').evaluate((at, top) => {
+        Object.assign(at.style, { position: 'fixed', left: '16px', top: `${top}px` })
+      }, top)
       await button(page).click()
       await settle(page)
-      const list = { ...await box(card(page)), side: await card(page).getAttribute('data-side') }
+      const list = { ...(await box(card(page))), side: await card(page).getAttribute('data-side') }
       await danger(page).evaluate((line: HTMLElement) => line.click())
       await settle(page)
       expect(await faults(page), where).toEqual([])
-      const asks = { ...await box(card(page)), side: await card(page).getAttribute('data-side') }
+      const asks = { ...(await box(card(page))), side: await card(page).getAttribute('data-side') }
       const from = await box(button(page))
       const { needs, hidden, isMiddle } = await card(page).evaluate((panel) => {
         const ask = panel.querySelector<HTMLElement>('.ubc-menu-ask')!
@@ -325,7 +406,9 @@ test('the question stays on the side of its list when it fits there, and all of 
       const room = { below: height - 16 - from.bottom, above: from.top - 16, beside: height - 16 }[list.side!]!
       if (needs < room - 1) {
         expect([asks.side, isMiddle], where).toEqual([list.side, false])
-        if (needs <= list.height) for (const side of ['left', 'top', 'width', 'height'] as const) expect(Math.abs(asks[side] - list[side]), `${where}, ${side}`).toBeLessThan(1.5)
+        if (needs <= list.height)
+          for (const side of ['left', 'top', 'width', 'height'] as const)
+            expect(Math.abs(asks[side] - list[side]), `${where}, ${side}`).toBeLessThan(1.5)
       }
       seen.add(isMiddle ? 'middle' : asks.side!)
       await page.keyboard.press('Escape')
@@ -336,20 +419,33 @@ test('the question stays on the side of its list when it fits there, and all of 
 
 test('a press on a bar with an arrow scrolls the list, and runs nothing', async ({ page }) => {
   await start(page, 'smallest', 320, 400)
-  const many = Array.from({ length: 15 }, (_, i) => `<li><button name="action" value="a${i}">Action ${i}</button></li>`).join('')
+  const many = Array.from(
+    { length: 15 },
+    (_, i) => `<li><button name="action" value="a${i}">Action ${i}</button></li>`,
+  ).join('')
   await write(page, `<div id="at">${one.replace(/<ul>.*<\/ul>/s, `<ul>${many}</ul>`)}</div>`)
-  await page.evaluate(() => addEventListener('submit', (event) => { event.preventDefault(); document.title = 'It ran' }))
+  await page.evaluate(() =>
+    addEventListener('submit', (event) => {
+      event.preventDefault()
+      document.title = 'It ran'
+    }),
+  )
   await button(page).click()
   /** The lines that are whole, and not behind a bar. */
-  const whole = () => card(page).evaluate((panel) => {
-    const { top, bottom } = panel.getBoundingClientRect()
-    const bar = (part: string) => getComputedStyle(panel, part).content === 'none' ? 0 : parseFloat(getComputedStyle(panel, part).height)
-    return [...panel.querySelectorAll('li')].flatMap((line, i) => {
-      const at = line.getBoundingClientRect()
-      return at.top >= top + bar('::before') - 1 && at.bottom <= bottom - bar('::after') + 1 ? [i] : []
+  const whole = () =>
+    card(page).evaluate((panel) => {
+      const { top, bottom } = panel.getBoundingClientRect()
+      const bar = (part: string) =>
+        getComputedStyle(panel, part).content === 'none' ? 0 : parseFloat(getComputedStyle(panel, part).height)
+      return [...panel.querySelectorAll('li')].flatMap((line, i) => {
+        const at = line.getBoundingClientRect()
+        return at.top >= top + bar('::before') - 1 && at.bottom <= bottom - bar('::after') + 1 ? [i] : []
+      })
     })
-  })
-  for (const [end, part] of [['bottom', '::after'], ['top', '::before']] as const) {
+  for (const [end, part] of [
+    ['bottom', '::after'],
+    ['top', '::before'],
+  ] as const) {
     const seen = new Set(await whole())
     let presses = 0
     while (await card(page).evaluate((panel, part) => /[▲▼]/.test(getComputedStyle(panel, part).content), part)) {
@@ -357,7 +453,10 @@ test('a press on a bar with an arrow scrolls the list, and runs nothing', async 
       const before = await card(page).evaluate((panel) => panel.scrollTop)
       for (const y of [3, 12, 20]) {
         const [x, down] = [(at.left + at.right) / 2, end === 'bottom' ? at.bottom - y : at.top + y]
-        expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.className, [x, down]), `${end}, ${y}`).toBe('ubc-menu-panel')
+        expect(
+          await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.className, [x, down]),
+          `${end}, ${y}`,
+        ).toBe('ubc-menu-panel')
       }
       await page.mouse.click(at.left + 40, end === 'bottom' ? at.bottom - 12 : at.top + 12)
       await settle(page)
@@ -382,7 +481,10 @@ test('a press on a bar with an arrow scrolls the list, and runs nothing', async 
 // The shared part stops a rising count as a double press. It gets a way for a layout to say that a press is its own.
 test('four quick presses on a bar scroll four times', async ({ page }) => {
   await start(page, 'smallest', 390, 400)
-  await write(page, `<div id="at">${one.replace(/<ul>.*<\/ul>/s, `<ul>${Array.from({ length: 40 }, (_, i) => `<li><button name="action" value="a${i}">Action ${i}</button></li>`).join('')}</ul>`)}</div>`)
+  await write(
+    page,
+    `<div id="at">${one.replace(/<ul>.*<\/ul>/s, `<ul>${Array.from({ length: 40 }, (_, i) => `<li><button name="action" value="a${i}">Action ${i}</button></li>`).join('')}</ul>`)}</div>`,
+  )
   await button(page).click()
   const at = await box(card(page))
   await page.mouse.move(at.left + 40, at.bottom - 12)
@@ -396,7 +498,9 @@ test('four quick presses on a bar scroll four times', async ({ page }) => {
   expect(tops.size).toBe(4)
 })
 
-test('when the menu asks again, or gets its room back, the question is where a person sees all of it', async ({ page }) => {
+test('when the menu asks again, or gets its room back, the question is where a person sees all of it', async ({
+  page,
+}) => {
   await start(page, 'smallest', 320, 568)
   await write(page, `<div id="at">${one}</div>`)
   await adjust(page, ':root { font-size: 200% } #at { position: fixed; inset-block-start: 250px }')
@@ -405,7 +509,9 @@ test('when the menu asks again, or gets its room back, the question is where a p
   await expect(card(page)).toHaveAttribute('data-middle')
   const before = await box(card(page))
   for (const about of ['Ice 2', 'Ice core 3']) {
-    await page.locator('li > [data-asks]').evaluate((line: HTMLElement, about) => { line.dataset.asks = `Delete “${about}”?` }, about)
+    await page.locator('li > [data-asks]').evaluate((line: HTMLElement, about) => {
+      line.dataset.asks = `Delete “${about}”?`
+    }, about)
     await read(page)
     await card(page).locator('.danger').click()
     await expect(page.locator('.ubc-menu-ask p').first()).toHaveText(`Delete “${about}”?`)
@@ -424,7 +530,9 @@ test('when the menu asks again, or gets its room back, the question is where a p
   await danger(page).evaluate((line: HTMLElement) => line.click())
   await page.setViewportSize({ width: 320, height: 240 })
   await expect(card(page)).toHaveAttribute('data-middle')
-  await page.locator('li > [data-asks]').evaluate((line: HTMLElement) => { line.dataset.asks = 'Delete “Ice 4”?' })
+  await page.locator('li > [data-asks]').evaluate((line: HTMLElement) => {
+    line.dataset.asks = 'Delete “Ice 4”?'
+  })
   await read(page)
   await card(page).locator('.danger').click()
   await expect(page.locator('.ubc-menu-ask p').first()).toHaveText('Delete “Ice 4”?')
@@ -467,21 +575,30 @@ for (const site of ['ubc.test', 'course.example'])
   test(`in a tall frame of ${site}, the question is in the part of the window that a person sees`, async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 700 })
     await open(page, 'examples/app/smallest.html')
-    await page.route(`http://${site}/outer`, (route) => route.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><title>Course</title><body style="margin:0"><div style="height:200px">The course</div>
+    await page.route(`http://${site}/outer`, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><title>Course</title><body style="margin:0"><div style="height:200px">The course</div>
         <iframe title="The app" src="http://ubc.test/examples/app/smallest.html" style="display:block;border:0;width:340px;height:2000px"></iframe><div style="height:900px"></div>`,
-    }))
+      }),
+    )
     await page.goto(`http://${site}/outer`)
     const frame = page.frames()[1]!
     await frame.waitForLoadState()
-    const [from, panel, no] = [frame.getByRole('button', { name: 'Actions for Ice core data' }), frame.locator('.ubc-menu-panel:popover-open'), frame.getByRole('button', { name: 'Keep it' })]
+    const [from, panel, no] = [
+      frame.getByRole('button', { name: 'Actions for Ice core data' }),
+      frame.locator('.ubc-menu-panel:popover-open'),
+      frame.getByRole('button', { name: 'Keep it' }),
+    ]
     /** Asks with this note, with the button at this height of the window. */
     const ask = async (note: string, y: number) => {
-      await frame.evaluate((html) => {
-        document.body.innerHTML = `<main>${html}</main>`
-        Object.assign(document.querySelector('form')!.style, { padding: '1000px 0 800px' }) // a real app is as high as its frame
-      }, one.replace('21 students have opened it.', note))
+      await frame.evaluate(
+        (html) => {
+          document.body.innerHTML = `<main>${html}</main>`
+          Object.assign(document.querySelector('form')!.style, { padding: '1000px 0 800px' }) // a real app is as high as its frame
+        },
+        one.replace('21 students have opened it.', note),
+      )
       await extrasReady(frame)
       await settle(frame)
       const { y: now } = (await from.boundingBox())!
@@ -498,7 +615,13 @@ for (const site of ['ubc.test', 'course.example'])
       expect(at.top).toBeGreaterThanOrEqual(0)
       expect(at.bottom).toBeLessThanOrEqual(high)
       expect(end.bottom).toBeLessThanOrEqual(at.bottom)
-      expect(await panel.evaluate((each) => [each.scrollHeight - each.clientHeight > 1, getComputedStyle(each, '::before').content.includes('▲'), getComputedStyle(each, '::after').content.includes('▼')])).toEqual([!all, !all, false])
+      expect(
+        await panel.evaluate((each) => [
+          each.scrollHeight - each.clientHeight > 1,
+          getComputedStyle(each, '::before').content.includes('▲'),
+          getComputedStyle(each, '::after').content.includes('▼'),
+        ]),
+      ).toEqual([!all, !all, false])
     }
     const words = 'Their notes and their answers to the quiz go too. '
     await ask(words.repeat(9), 330)
@@ -530,29 +653,58 @@ for (const site of ['ubc.test', 'course.example'])
 test('it stays in the window at each edge, over a header that stays, and in a wide table', async ({ page }) => {
   await start(page, 'smallest', 700, 600)
   await write(page, `<header id="stays"></header><div id="at">${one}</div>`)
-  await adjust(page, '#stays { position: fixed; inset: 0 0 auto; z-index: 99; block-size: 4rem; background: #ddd } #at { position: fixed; z-index: 100 }')
-  for (const [left, top] of [[0, 0], [560, 0], [0, 270], [560, 270], [0, 550], [560, 550], [300, 270]] as const) {
-    await page.locator('#at').evaluate((at, [left, top]) => { Object.assign(at.style, { left: `${left}px`, top: `${top}px` }) }, [left, top] as const)
+  await adjust(
+    page,
+    '#stays { position: fixed; inset: 0 0 auto; z-index: 99; block-size: 4rem; background: #ddd } #at { position: fixed; z-index: 100 }',
+  )
+  for (const [left, top] of [
+    [0, 0],
+    [560, 0],
+    [0, 270],
+    [560, 270],
+    [0, 550],
+    [560, 550],
+    [300, 270],
+  ] as const) {
+    await page.locator('#at').evaluate(
+      (at, [left, top]) => {
+        Object.assign(at.style, { left: `${left}px`, top: `${top}px` })
+      },
+      [left, top] as const,
+    )
     await button(page).click()
     expect(await faults(page), `${left} ${top}`).toEqual([])
     // Nothing is over the card, at its corners and in its middle.
-    expect(await card(page).evaluate((panel) => {
-      const { left, right, top, bottom } = panel.getBoundingClientRect()
-      return [[left + 12, top + 12], [right - 12, top + 12], [left + 12, bottom - 12], [right - 12, bottom - 12], [(left + right) / 2, (top + bottom) / 2]]
-        .every(([x, y]) => panel.contains(document.elementFromPoint(x!, y!)))
-    }), `${left} ${top}`).toBe(true)
+    expect(
+      await card(page).evaluate((panel) => {
+        const { left, right, top, bottom } = panel.getBoundingClientRect()
+        return [
+          [left + 12, top + 12],
+          [right - 12, top + 12],
+          [left + 12, bottom - 12],
+          [right - 12, bottom - 12],
+          [(left + right) / 2, (top + bottom) / 2],
+        ].every(([x, y]) => panel.contains(document.elementFromPoint(x!, y!)))
+      }),
+      `${left} ${top}`,
+    ).toBe(true)
     await page.keyboard.press('Escape')
   }
   // In a table that scrolls, no box cuts it.
-  await write(page, `<ubc-table><table><thead><tr>${Array(12).fill('<th scope="col">A heading</th>').join('')}<th scope="col">Actions</th></tr></thead>
-    <tbody><tr>${Array(12).fill('<td>Some_long_words</td>').join('')}<td>${one}</td></tr></tbody></table></ubc-table>`)
+  await write(
+    page,
+    `<ubc-table><table><thead><tr>${Array(12).fill('<th scope="col">A heading</th>').join('')}<th scope="col">Actions</th></tr></thead>
+    <tbody><tr>${Array(12).fill('<td>Some_long_words</td>').join('')}<td>${one}</td></tr></tbody></table></ubc-table>`,
+  )
   await button(page).scrollIntoViewIfNeeded()
   await button(page).click()
   expect(await faults(page)).toEqual([])
-  expect(await card(page).evaluate((panel) => {
-    const { left, bottom } = panel.getBoundingClientRect()
-    return panel.contains(document.elementFromPoint(left + 12, bottom - 12))
-  })).toBe(true)
+  expect(
+    await card(page).evaluate((panel) => {
+      const { left, bottom } = panel.getBoundingClientRect()
+      return panel.contains(document.elementFromPoint(left + 12, bottom - 12))
+    }),
+  ).toBe(true)
   expect(await sideways(page)).toBe(0)
 })
 
@@ -603,7 +755,10 @@ test('it works in a dialog, in a box that scrolls, and in the shadow root of an 
     ['a shadow root', '<div id="app"></div>'],
   ] as const) {
     await write(page, html)
-    await adjust(page, '#box { block-size: 120px; overflow: auto } #long { block-size: 900px } dialog { overflow: auto }')
+    await adjust(
+      page,
+      '#box { block-size: 120px; overflow: auto } #long { block-size: 900px } dialog { overflow: auto }',
+    )
     await page.evaluate((one) => {
       document.querySelector('dialog')?.showModal()
       const app = document.querySelector('#app')
@@ -627,26 +782,32 @@ test('it works in a dialog, in a box that scrolls, and in the shadow root of an 
 
 test('less motion: nothing moves', async ({ page }) => {
   await start(page, 'smallest')
-  const moves = () => page.evaluate(() => {
-    document.querySelector<HTMLElement>('.ubc-menu-button')!.click()
-    const all = document.querySelector('ubc-menu')!.getAnimations({ subtree: true }).length
-    document.querySelector<HTMLElement>('.ubc-menu-button')!.click()
-    return all
-  })
+  const moves = () =>
+    page.evaluate(() => {
+      document.querySelector<HTMLElement>('.ubc-menu-button')!.click()
+      const all = document.querySelector('ubc-menu')!.getAnimations({ subtree: true }).length
+      document.querySelector<HTMLElement>('.ubc-menu-button')!.click()
+      return all
+    })
   expect(await moves()).toBe(0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   expect(await moves()).toBe(1)
   // It comes from its button.
-  for (const [top, side, from] of [[20, 'below', '0px -4px'], [600, 'above', '0px 4px']] as const) {
+  for (const [top, side, from] of [
+    [20, 'below', '0px -4px'],
+    [600, 'above', '0px 4px'],
+  ] as const) {
     await write(page, `<div id="at">${one}</div>`)
-    expect(await page.evaluate((top) => {
-      Object.assign(document.querySelector<HTMLElement>('#at')!.style, { position: 'fixed', top: `${top}px` })
-      document.querySelector<HTMLElement>('.ubc-menu-button')!.click()
-      const panel = document.querySelector<HTMLElement>('.ubc-menu-panel')!
-      const [animation] = panel.getAnimations()
-      animation!.pause()
-      animation!.currentTime = 0
-      return [panel.dataset.side, getComputedStyle(panel).translate]
-    }, top)).toEqual([side, from])
+    expect(
+      await page.evaluate((top) => {
+        Object.assign(document.querySelector<HTMLElement>('#at')!.style, { position: 'fixed', top: `${top}px` })
+        document.querySelector<HTMLElement>('.ubc-menu-button')!.click()
+        const panel = document.querySelector<HTMLElement>('.ubc-menu-panel')!
+        const [animation] = panel.getAnimations()
+        animation!.pause()
+        animation!.currentTime = 0
+        return [panel.dataset.side, getComputedStyle(panel).translate]
+      }, top),
+    ).toEqual([side, from])
   }
 })

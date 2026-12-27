@@ -1,12 +1,42 @@
 // The rules of src/upload-rows.ts, in Node: what is sent next, what an answer means, and what may leave the list. No browser.
 import { expect, test } from '@playwright/test'
-import { canLeave, endOf, isAllStored, isInSight, isReplaced, limitRows, nextStep, settle, sizeOf, takes, totalOf, waits, type Answer, type Place, type Row } from '../src/upload-rows.ts'
+import {
+  canLeave,
+  endOf,
+  isAllStored,
+  isInSight,
+  isReplaced,
+  limitRows,
+  nextStep,
+  settle,
+  sizeOf,
+  takes,
+  totalOf,
+  waits,
+  type Answer,
+  type Place,
+  type Row,
+} from '../src/upload-rows.ts'
 
 const place = (max: number) => ({ max }) as unknown as Place
 let ids = 0
 const row = (state: Row['state'] = 'ready', more: Partial<Row> = {}): Row => {
   const id = `f${++ids}`
-  return { id, place: place(5), name: id, size: '', file: state === 'stored' ? undefined : new File(['x'], id), state, percent: 0, why: '', note: '', canRemove: true, asked: state === 'ready', tried: state === 'stored', ...more }
+  return {
+    id,
+    place: place(5),
+    name: id,
+    size: '',
+    file: state === 'stored' ? undefined : new File(['x'], id),
+    state,
+    percent: 0,
+    why: '',
+    note: '',
+    canRemove: true,
+    asked: state === 'ready',
+    tried: state === 'stored',
+    ...more,
+  }
 }
 const ok: Answer = { ok: true }
 const lost: Answer = { ok: false, why: 'lost' }
@@ -41,11 +71,25 @@ test('while it is held nothing is sent, and a Remove is still waited for', async
 })
 
 test('the server speaks about one file, and then the others go on; without words they wait', () => {
-  expect([ok, words, large, { ok: false, why: 'tooLarge' } as Answer, { ok: false, why: 'changed' } as Answer, lost, server].map((answer) => send(row(), answer))).toEqual([true, true, true, true, true, false, false])
+  expect(
+    [
+      ok,
+      words,
+      large,
+      { ok: false, why: 'tooLarge' } as Answer,
+      { ok: false, why: 'changed' } as Answer,
+      lost,
+      server,
+    ].map((answer) => send(row(), answer)),
+  ).toEqual([true, true, true, true, true, false, false])
 })
 
 test('only a 201 is stored; what can never pass is refused, and the rest can be sent again', () => {
-  const after = (answer: Answer) => { const each = row(); send(each, answer); return each.state }
+  const after = (answer: Answer) => {
+    const each = row()
+    send(each, answer)
+    return each.state
+  }
   expect([ok, words, large, lost, server].map(after)).toEqual(['stored', 'failed', 'refused', 'failed', 'failed'])
 })
 
@@ -76,7 +120,14 @@ test('a file that is not known as stored can always leave: the second Remove is 
 
 test('the last step waits for each file, each Remove, and each file that must go', () => {
   expect(isAllStored([row('stored'), row('stored', { note: 'detailsKept' })])).toBe(true)
-  for (const other of [row(), row('sending'), row('failed'), row('refused'), row('stored', { leaving: true }), row('stored', { note: 'notRemoved' })])
+  for (const other of [
+    row(),
+    row('sending'),
+    row('failed'),
+    row('refused'),
+    row('stored', { leaving: true }),
+    row('stored', { note: 'notRemoved' }),
+  ])
     expect(isAllStored([row('stored'), other]), other.state).toBe(false)
   const now = row('stored')
   expect(isAllStored([row('stored', { replacedBy: now }), now])).toBe(false)
@@ -85,7 +136,10 @@ test('the last step waits for each file, each Remove, and each file that must go
 test('with a limit of one, the old file goes only after the new one is stored, and comes back when that one leaves', () => {
   const one = place(1)
   const now = row('ready', { place: one })
-  for (const old of [row('stored', { place: one, replacedBy: now }), row('failed', { place: one, tried: true, replacedBy: now })]) {
+  for (const old of [
+    row('stored', { place: one, replacedBy: now }),
+    row('failed', { place: one, tried: true, replacedBy: now }),
+  ]) {
     Object.assign(now, { state: 'ready', file: new File(['x'], 'new') })
     const rows = [old, now]
     limitRows([one], rows)
@@ -107,9 +161,19 @@ test('with a limit of one, the old file goes only after the new one is stored, a
 
 test('files over the limit are refused, and ready when there is room; a file on its way stays', () => {
   const two = place(2)
-  const rows = [row('stored', { place: two }), row('refused', { place: two, why: 'empty' }), row('sending', { place: two }), row('ready', { place: two })]
+  const rows = [
+    row('stored', { place: two }),
+    row('refused', { place: two, why: 'empty' }),
+    row('sending', { place: two }),
+    row('ready', { place: two }),
+  ]
   limitRows([two], rows)
-  expect(rows.map(({ state, why }) => [state, why])).toEqual([['stored', ''], ['refused', 'empty'], ['sending', ''], ['refused', 'tooMany']])
+  expect(rows.map(({ state, why }) => [state, why])).toEqual([
+    ['stored', ''],
+    ['refused', 'empty'],
+    ['sending', ''],
+    ['refused', 'tooMany'],
+  ])
   limitRows([two], rows.slice(1))
   expect(rows[3]).toMatchObject({ state: 'ready', why: '' })
   const [first, second] = [row('stored', { place: two }), row('stored', { place: two })]
@@ -135,11 +199,20 @@ test('accept: by name, by type, and what a browser does not know is left to the 
     ['*', 'a.txt', 'text/plain', true],
     ['.pdf', 'a.bin', 'application/octet-stream', true],
   ]
-  for (const [accept, name, type, isTaken] of all) expect(takes(accept, { name, type }), `${accept} ${name} ${type}`).toBe(isTaken)
+  for (const [accept, name, type, isTaken] of all)
+    expect(takes(accept, { name, type }), `${accept} ${name} ${type}`).toBe(isTaken)
 })
 
 test('sizes round up', () => {
-  expect([1, 1024, 1025, 1023 * 1024 + 1, 1024 * 1024, 9 * 1024 * 1024, 9 * 1024 * 1024 + 1].map(sizeOf)).toEqual(['1 KB', '1 KB', '2 KB', '1 MB', '1 MB', '9 MB', '9.1 MB'])
+  expect([1, 1024, 1025, 1023 * 1024 + 1, 1024 * 1024, 9 * 1024 * 1024, 9 * 1024 * 1024 + 1].map(sizeOf)).toEqual([
+    '1 KB',
+    '1 KB',
+    '2 KB',
+    '1 MB',
+    '1 MB',
+    '9 MB',
+    '9.1 MB',
+  ])
 })
 
 test('all sizes together: as in the drawings, and nothing when one size is not ours', () => {
@@ -151,12 +224,25 @@ test('all sizes together: as in the drawings, and nothing when one size is not o
 })
 
 test('the end of a name is short, in capitals, or FILE', () => {
-  expect(['a.pdf', 'IMG.1.jpeg', 'measurements.numbers', 'README', 'Dr. Lee', 'a.', '.csv', 'قياسات.csv'].map(endOf)).toEqual(['PDF', 'JPEG', 'FILE', 'FILE', 'FILE', 'FILE', 'CSV', 'CSV'])
+  expect(
+    ['a.pdf', 'IMG.1.jpeg', 'measurements.numbers', 'README', 'Dr. Lee', 'a.', '.csv', 'قياسات.csv'].map(endOf),
+  ).toEqual(['PDF', 'JPEG', 'FILE', 'FILE', 'FILE', 'FILE', 'CSV', 'CSV'])
 })
 
 test('a closed list never hides a file with a problem, or one that a person waits for', () => {
-  expect([row('refused'), row('failed'), row('stored', { note: 'notRemoved' }), row('stored', { note: 'detailsKept' }), row('stored', { leaving: true }), row('sending', { retried: true })].map(isInSight)).toEqual(Array(6).fill(true))
-  expect([row('ready'), row('sending'), row('stored'), row('stored', { retried: true })].map(isInSight)).toEqual(Array(4).fill(false))
+  expect(
+    [
+      row('refused'),
+      row('failed'),
+      row('stored', { note: 'notRemoved' }),
+      row('stored', { note: 'detailsKept' }),
+      row('stored', { leaving: true }),
+      row('sending', { retried: true }),
+    ].map(isInSight),
+  ).toEqual(Array(6).fill(true))
+  expect([row('ready'), row('sending'), row('stored'), row('stored', { retried: true })].map(isInSight)).toEqual(
+    Array(4).fill(false),
+  )
 })
 
 test('with places, each has its own limit, and max-files counts all of them, in the order that they came', () => {

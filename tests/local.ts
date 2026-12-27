@@ -21,12 +21,22 @@ export async function serveLocal(pages: Record<string, string> = {}) {
       const { status, headers, body } = await answerFor(pathname)
       return response.writeHead(status, headers).end(body)
     }
-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': `${policy}; frame-src 'self' ${other}` })
-      .end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test</title></head><body>${page}</body></html>`)
+    response
+      .writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'content-security-policy': `${policy}; frame-src 'self' ${other}`,
+      })
+      .end(
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test</title></head><body>${page}</body></html>`,
+      )
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const { port } = server.address() as AddressInfo
   const other = `http://localhost:${port}`
-  const stop = () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections() })
+  const stop = () =>
+    new Promise<void>((done) => {
+      server.close(() => done())
+      server.closeAllConnections()
+    })
   return { url: `http://127.0.0.1:${port}`, other, pages, posts, stop }
 }

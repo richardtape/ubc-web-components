@@ -5,9 +5,27 @@ import { drive, type State, type Step } from './drive.ts'
 import { open } from './open.ts'
 import { serve } from './server.ts'
 
-const [one, many, rating, quiz, times, reflection] = ['choice/one', 'choice/many', 'choice/rating', 'choice/quiz', 'choice/times', 'writing/reflection'].map((name) => `examples/${name}.html`) as [string, string, string, string, string, string]
+const [one, many, rating, quiz, times, reflection] = [
+  'choice/one',
+  'choice/many',
+  'choice/rating',
+  'choice/quiz',
+  'choice/times',
+  'writing/reflection',
+].map((name) => `examples/${name}.html`) as [string, string, string, string, string, string]
 const marked = ['one', 'many', 'rating', 'quiz'].map((name) => `examples/choice/marked-${name}.html`)
-const examples = [one, many, rating, quiz, times, reflection, ...marked, 'examples/choice/sent.html', 'examples/writing/sent.html', 'examples/writing/signed-out.html']
+const examples = [
+  one,
+  many,
+  rating,
+  quiz,
+  times,
+  reflection,
+  ...marked,
+  'examples/choice/sent.html',
+  'examples/writing/sent.html',
+  'examples/writing/signed-out.html',
+]
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 let said: string[]
@@ -19,19 +37,26 @@ test.beforeEach(({ page }) => {
 
 /** Two frames: one for an element to draw, one for what that drawing changes. */
 const settle = (page: Page) =>
-  page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))))
+  page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))),
+  )
 
 const visit = async (page: Page, path: string, { width = 390, script = true } = {}) => {
   await page.setViewportSize({ width, height: 844 })
   await open(page, path, { script })
-  if (script) await page.waitForFunction(() => customElements.get('ubc-choice') && customElements.get('ubc-writing'), undefined, { timeout: 3000 })
+  if (script)
+    await page.waitForFunction(() => customElements.get('ubc-choice') && customElements.get('ubc-writing'), undefined, {
+      timeout: 3000,
+    })
   await settle(page)
 }
 
 /** Opens a page, then puts this HTML in it, as an app that draws its own page does. */
 const put = async (page: Page, html: string, width?: number) => {
   await visit(page, one, { width })
-  await page.evaluate((text) => { document.body.innerHTML = text }, html)
+  await page.evaluate((text) => {
+    document.body.innerHTML = text
+  }, html)
   await settle(page)
 }
 
@@ -43,7 +68,8 @@ const adjust = (page: Page, css: string) =>
     document.adoptedStyleSheets = [sheet]
   }, css)
 
-const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+const sideways = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 /** Presses the words, as a person does. They can be in front of the input. */
 const pick = (input: Locator) => input.locator('xpath=..').click({ position: { x: 10, y: 10 } })
@@ -54,23 +80,34 @@ const faint = (part: Locator) =>
     const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
     const paint = (colors: string[]) => {
       canvas.globalAlpha = 1
-      for (const color of colors) { canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1) }
-      const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((each) => (each / 255 <= 0.04045 ? each / 255 / 12.92 : ((each / 255 + 0.055) / 1.055) ** 2.4))
+      for (const color of colors) {
+        canvas.fillStyle = color
+        canvas.fillRect(0, 0, 1, 1)
+      }
+      const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((each) =>
+        each / 255 <= 0.04045 ? each / 255 / 12.92 : ((each / 255 + 0.055) / 1.055) ** 2.4,
+      )
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05
     }
-    return parts.flatMap((root) => [root, ...root.querySelectorAll('*')]).filter((el) => [...el.childNodes].some((node) => node instanceof Text && node.data.trim())).flatMap((el) => {
-      const above: Element[] = []
-      for (let each: Element | null = el; each; each = each.parentElement) above.unshift(each)
-      if (el.matches('[kind="rating"] label')) above.push(el.querySelector('input')!) // it is the box behind the number
-      const back = ['white', ...above.map((each) => getComputedStyle(each).backgroundColor)]
-      const [a, b] = [paint(back), paint([...back, getComputedStyle(el).color])]
-      const ratio = (Math.max(a, b) / Math.min(a, b)) * above.reduce((all, each) => all * Number(getComputedStyle(each).opacity), 1)
-      return ratio < 4.5 ? [`${el.textContent!.trim()}: ${ratio.toFixed(2)}`] : []
-    })
+    return parts
+      .flatMap((root) => [root, ...root.querySelectorAll('*')])
+      .filter((el) => [...el.childNodes].some((node) => node instanceof Text && node.data.trim()))
+      .flatMap((el) => {
+        const above: Element[] = []
+        for (let each: Element | null = el; each; each = each.parentElement) above.unshift(each)
+        if (el.matches('[kind="rating"] label')) above.push(el.querySelector('input')!) // it is the box behind the number
+        const back = ['white', ...above.map((each) => getComputedStyle(each).backgroundColor)]
+        const [a, b] = [paint(back), paint([...back, getComputedStyle(el).color])]
+        const ratio =
+          (Math.max(a, b) / Math.min(a, b)) *
+          above.reduce((all, each) => all * Number(getComputedStyle(each).opacity), 1)
+        return ratio < 4.5 ? [`${el.textContent!.trim()}: ${ratio.toFixed(2)}`] : []
+      })
   })
 
 /** What the form of the page would post. */
-const posts = (page: Page) => page.evaluate(() => [...new FormData(document.querySelector('form')!)].map(([name, value]) => `${name}=${value}`))
+const posts = (page: Page) =>
+  page.evaluate(() => [...new FormData(document.querySelector('form')!)].map(([name, value]) => `${name}=${value}`))
 
 /** Presses the button that sends, and returns what the browser posted, or undefined when it posted nothing. */
 const send = async (page: Page, name: string | RegExp = /^Send/) => {
@@ -89,7 +126,13 @@ const choice = (attributes: string, inside: string, question = 'Which one?') =>
 const writing = (attributes: string, textarea = '<textarea name="t" autocomplete="off"></textarea>') =>
   `<main><form method="post" action="sent.html"><ubc-writing ${attributes}><label>What did you learn? ${textarea}</label></ubc-writing><button>Send</button><button type="reset">Reset</button></form></main>`
 
-const drafts = (page: Page) => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key !== 'ubc-writing token').map(([, value]) => value).join('\n'))
+const drafts = (page: Page) =>
+  page.evaluate(() =>
+    Object.entries(localStorage)
+      .filter(([key]) => key !== 'ubc-writing token')
+      .map(([, value]) => value)
+      .join('\n'),
+  )
 const box = (page: Page) => page.locator('textarea')
 const count = (page: Page) => page.locator('ubc-writing .count')
 const status = (page: Page) => page.locator('ubc-writing [role="status"]')
@@ -104,7 +147,9 @@ for (const path of examples)
           for (const width of [1440, 320]) {
             await page.setViewportSize({ width, height: 844 })
             await settle(page)
-            expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations, `${state}, ${width}`).toEqual([])
+            expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations, `${state}, ${width}`).toEqual(
+              [],
+            )
           }
         }
         await clean('as it opens')
@@ -124,9 +169,18 @@ for (const path of examples)
       expect(html).toContain('<script type="module" src="/ui/ubc.js"></script>')
       expect(html).not.toMatch(/\sstyle=|<style|<script(?![^>]*\ssrc=)|\son\w+=/)
       expect(await sideways(page)).toBe(0)
-      await adjust(page, '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }')
+      await adjust(
+        page,
+        '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }',
+      )
       expect(await sideways(page)).toBe(0)
-      const cut = await page.locator('label, legend, button, h1').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1 && !el.querySelector('small')).map((el) => el.textContent))
+      const cut = await page
+        .locator('label, legend, button, h1')
+        .evaluateAll((all) =>
+          all
+            .filter((el) => el.scrollWidth > el.clientWidth + 1 && !el.querySelector('small'))
+            .map((el) => el.textContent),
+        )
       expect(cut).toEqual([])
       expect(said).toEqual([])
     })
@@ -141,17 +195,25 @@ test.describe('an ordinary form post', () => {
       await page.getByLabel('Carbon in the deep ocean').check()
       await box(page).fill('Snow & ice melt.')
       await pick(page.getByLabel('4'))
-      expect(await posts(page)).toEqual(['gas=vapour', 'slow=ice-sheets', 'slow=ocean', 'example=Snow & ice melt.', 'sure=4'].map((each) => each.replace('gas=vapour', 'gas=water')))
+      expect(await posts(page)).toEqual(
+        ['gas=vapour', 'slow=ice-sheets', 'slow=ocean', 'example=Snow & ice melt.', 'sure=4'].map((each) =>
+          each.replace('gas=vapour', 'gas=water'),
+        ),
+      )
       expect(await send(page)).toBe('gas=water&slow=ice-sheets&slow=ocean&example=Snow+%26+ice+melt.&sure=4')
     })
 
   test('without the script the answers already look right', async ({ page }) => {
     const look = async () => ({
-      labels: await page.locator('ubc-choice label').evaluateAll((all) => all.map((el) => {
-        const { width, height } = el.getBoundingClientRect()
-        return [Math.round(width), Math.round(height), getComputedStyle(el).backgroundColor]
-      })),
-      numbers: await page.locator('[kind="rating"] input').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().height))),
+      labels: await page.locator('ubc-choice label').evaluateAll((all) =>
+        all.map((el) => {
+          const { width, height } = el.getBoundingClientRect()
+          return [Math.round(width), Math.round(height), getComputedStyle(el).backgroundColor]
+        }),
+      ),
+      numbers: await page
+        .locator('[kind="rating"] input')
+        .evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().height))),
     })
     await visit(page, quiz, { script: false })
     const before = await look()
@@ -165,12 +227,17 @@ test.describe('ubc-choice', () => {
   test('the question names the group once, and each input has only its own words', async ({ page }) => {
     await visit(page, one)
     await expect(page.getByRole('group')).toHaveCount(1)
-    await expect(page.getByRole('group')).toHaveAccessibleName('Which gas contributes most to Earth’s natural greenhouse effect?')
+    await expect(page.getByRole('group')).toHaveAccessibleName(
+      'Which gas contributes most to Earth’s natural greenhouse effect?',
+    )
     await expect(page.getByRole('radio').first()).toHaveAccessibleName('Water vapour')
   })
 
   test('without a fieldset the element is the group, and it asks for a name', async ({ page }) => {
-    await put(page, `<main><h2 id="q">Which?</h2><ubc-choice name="a" aria-labelledby="q">${input('radio', 'a', [1, 2])}</ubc-choice></main>`)
+    await put(
+      page,
+      `<main><h2 id="q">Which?</h2><ubc-choice name="a" aria-labelledby="q">${input('radio', 'a', [1, 2])}</ubc-choice></main>`,
+    )
     await expect(page.getByRole('group', { name: 'Which?' })).toHaveCount(1)
     expect(said).toEqual([])
     await put(page, `<main><ubc-choice name="a">${input('radio', 'a', [1, 2])}</ubc-choice></main>`)
@@ -202,7 +269,9 @@ test.describe('ubc-choice', () => {
       await visit(page, path)
       const first = page.locator('input').first()
       await pick(first)
-      const mark = await first.evaluate((el) => getComputedStyle(el, '::before').content + getComputedStyle(el, '::before').width)
+      const mark = await first.evaluate(
+        (el) => getComputedStyle(el, '::before').content + getComputedStyle(el, '::before').width,
+      )
       expect(mark, path).toMatch(/^""[1-9]/)
     }
     await page.emulateMedia({ forcedColors: 'active' })
@@ -217,12 +286,21 @@ test.describe('ubc-choice', () => {
   })
 
   test('the focus shows around the choice, and 3 to 1 against the page', async ({ page }) => {
-    for (const [path, ringed] of [[one, 'label'], [many, 'label'], [rating, 'input']] as const) {
+    for (const [path, ringed] of [
+      [one, 'label'],
+      [many, 'label'],
+      [rating, 'input'],
+    ] as const) {
       await visit(page, path)
       const first = page.locator('input').first()
       await page.keyboard.press('Tab')
-      await first.evaluate((el: HTMLInputElement) => { el.checked = true; el.focus() })
-      const ring = await (ringed === 'label' ? page.locator('label').first() : first).evaluate((el) => `${getComputedStyle(el).outlineStyle} ${getComputedStyle(el).outlineWidth}`)
+      await first.evaluate((el: HTMLInputElement) => {
+        el.checked = true
+        el.focus()
+      })
+      const ring = await (ringed === 'label' ? page.locator('label').first() : first).evaluate(
+        (el) => `${getComputedStyle(el).outlineStyle} ${getComputedStyle(el).outlineWidth}`,
+      )
       expect(ring, path).toBe('solid 3px')
     }
   })
@@ -241,8 +319,13 @@ test.describe('ubc-choice', () => {
   test('five numbers and ten are each on one line at 320 px, and large enough', async ({ page }) => {
     for (const script of [true, false]) {
       await visit(page, rating, { width: 320, script })
-      for (const [name, length] of [['sure', 5], ['pace', 10]] as const) {
-        const cells = await page.locator(`input[name="${name}"]`).evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))
+      for (const [name, length] of [
+        ['sure', 5],
+        ['pace', 10],
+      ] as const) {
+        const cells = await page
+          .locator(`input[name="${name}"]`)
+          .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))
         expect(cells).toHaveLength(length)
         expect(new Set(cells.map(({ top }) => Math.round(top))).size, name).toBe(1)
         for (const { width, height } of cells) {
@@ -258,7 +341,9 @@ test.describe('ubc-choice', () => {
   test('no content can push a number to a second line', async ({ page }) => {
     await put(page, choice('name="a" kind="rating"', input('radio', 'a', [1, 2, 3, 4, 'Extraordinarily'])), 320)
     await adjust(page, ':root { font-size: 200% }')
-    const tops = await page.locator('input').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)))
+    const tops = await page
+      .locator('input')
+      .evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)))
     expect(new Set(tops).size).toBe(1)
     expect(await sideways(page)).toBe(0)
   })
@@ -269,7 +354,9 @@ test.describe('ubc-choice', () => {
     await expect(page.locator('input[name="sure"]').last()).toHaveAccessibleName('5 Very sure')
     for (const name of ['sure', 'pace']) {
       const group = (await page.locator(`ubc-choice[name="${name}"] fieldset`).boundingBox())!
-      const [low, high] = await page.locator(`ubc-choice[name="${name}"] label small`).evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))
+      const [low, high] = await page
+        .locator(`ubc-choice[name="${name}"] label small`)
+        .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))
       expect(low!.left).toBeGreaterThanOrEqual(group.x - 1)
       expect(high!.right).toBeLessThanOrEqual(group.x + group.width + 1)
       expect(low!.right).toBeLessThanOrEqual(high!.left)
@@ -278,12 +365,25 @@ test.describe('ubc-choice', () => {
   })
 
   test('more than ten numbers warn', async ({ page }) => {
-    await put(page, choice('name="a" kind="rating"', input('radio', 'a', Array.from({ length: 11 }, (_, i) => i))))
+    await put(
+      page,
+      choice(
+        'name="a" kind="rating"',
+        input(
+          'radio',
+          'a',
+          Array.from({ length: 11 }, (_, i) => i),
+        ),
+      ),
+    )
     expect(said).toEqual([expect.stringMatching(/ten/)])
   })
 
   test('inputs that disagree with the element are put right, with one warning', async ({ page }) => {
-    await put(page, choice('name="a" kind="one"', input('checkbox', 'a', [1, 2], ' checked') + input('radio', 'b', [3])))
+    await put(
+      page,
+      choice('name="a" kind="one"', input('checkbox', 'a', [1, 2], ' checked') + input('radio', 'b', [3])),
+    )
     expect(said).toEqual([expect.stringMatching(/<ubc-choice>.*3 of its 3 inputs.*name="a".*type="radio"/)])
     expect(await posts(page)).toHaveLength(1)
     await page.getByLabel('3').check()
@@ -305,17 +405,26 @@ test.describe('ubc-choice', () => {
   })
 
   for (const path of [one, many])
-    test(`${path}: with no answer the form stays, says why in words, and puts the focus on the first choice`, async ({ page }) => {
+    test(`${path}: with no answer the form stays, says why in words, and puts the focus on the first choice`, async ({
+      page,
+    }) => {
       await visit(page, path)
       expect(await send(page)).toBeUndefined()
       const error = page.locator('.ubc-error')
       await expect(error).toBeVisible()
       await expect(error).toHaveText(/\w+ \w+/)
-      expect(await page.locator('label').first().evaluate((el) => getComputedStyle(el, '::after').borderTopColor)).toBe(await error.evaluate((el) => getComputedStyle(el).color))
+      expect(
+        await page
+          .locator('label')
+          .first()
+          .evaluate((el) => getComputedStyle(el, '::after').borderTopColor),
+      ).toBe(await error.evaluate((el) => getComputedStyle(el).color))
       const first = page.locator('input').first()
       await expect(first).toBeFocused()
       await expect(first).toHaveAccessibleDescription(await error.innerText())
-      expect(await page.locator('input').evaluateAll((all) => (all[0] as HTMLInputElement).validationMessage)).toBe(await error.innerText())
+      expect(await page.locator('input').evaluateAll((all) => (all[0] as HTMLInputElement).validationMessage)).toBe(
+        await error.innerText(),
+      )
       await expect(page.getByRole('group')).not.toHaveAccessibleName(await error.innerText())
 
       await page.locator('input').nth(1).check()
@@ -340,19 +449,37 @@ test.describe('ubc-choice', () => {
 
   test('many: a choice that the app makes with a script counts when the person sends', async ({ page }) => {
     await visit(page, many)
-    await page.locator('input').nth(2).evaluate((el: HTMLInputElement) => { el.checked = true })
+    await page
+      .locator('input')
+      .nth(2)
+      .evaluate((el: HTMLInputElement) => {
+        el.checked = true
+      })
     expect(await send(page)).toBe('feedback=permafrost')
   })
 
   test('many: a disabled group asks for nothing, and an enabled one does', async ({ page }) => {
-    await put(page, choice('name="a" kind="many" required', input('checkbox', 'a', [1, 2])).replace('<fieldset>', '<fieldset disabled>'))
+    await put(
+      page,
+      choice('name="a" kind="many" required', input('checkbox', 'a', [1, 2])).replace(
+        '<fieldset>',
+        '<fieldset disabled>',
+      ),
+    )
     const valid = () => page.evaluate(() => document.forms[0]!.checkValidity())
     expect(await valid()).toBe(true)
-    await page.locator('fieldset').evaluate((el: HTMLFieldSetElement) => { el.disabled = false })
+    await page.locator('fieldset').evaluate((el: HTMLFieldSetElement) => {
+      el.disabled = false
+    })
     await settle(page)
     expect(await valid()).toBe(false)
     // The first box can close by itself: then the next one carries the message.
-    await page.locator('input').first().evaluate((el: HTMLInputElement) => { el.disabled = true })
+    await page
+      .locator('input')
+      .first()
+      .evaluate((el: HTMLInputElement) => {
+        el.disabled = true
+      })
     await settle(page)
     expect(await valid()).toBe(false)
   })
@@ -376,39 +503,60 @@ test.describe('ubc-choice', () => {
     await page.locator('ubc-choice').evaluate((el) => {
       el.removeAttribute('required')
       el.setAttribute('data-round', '2')
-      el.querySelector('fieldset')!.insertAdjacentHTML('beforeend', '<label><input type="radio" name="gas" value="argon"> Argon</label>')
+      el.querySelector('fieldset')!.insertAdjacentHTML(
+        'beforeend',
+        '<label><input type="radio" name="gas" value="argon"> Argon</label>',
+      )
     })
     await settle(page)
     await expect(page.locator('input').nth(2)).toBeChecked()
     await expect(page.locator('input').nth(2)).toBeFocused()
-    expect(await page.locator('input').evaluateAll((all) => all.some((el) => (el as HTMLInputElement).required))).toBe(false)
+    expect(await page.locator('input').evaluateAll((all) => all.some((el) => (el as HTMLInputElement).required))).toBe(
+      false,
+    )
   })
 
   test('labels hold HTML as words, other writing, emoji and 2,000 characters', async ({ page }) => {
     const words = ['<img src=x onerror=alert(1)>', 'بخار الماء هو الجواب', '👩🏽‍🔬 لا 🌍', 'w'.repeat(2000)]
     await put(page, choice('name="a"', input('radio', 'a', [1, 2, 3, 4])), 320)
-    await page.locator('label').evaluateAll((labels, all) => labels.forEach((label, i) => { label.lastChild!.textContent = all[i]! }), words)
+    await page.locator('label').evaluateAll(
+      (labels, all) =>
+        labels.forEach((label, i) => {
+          label.lastChild!.textContent = all[i]!
+        }),
+      words,
+    )
     await settle(page)
     expect(await sideways(page)).toBe(0)
     for (const [i, each] of words.entries()) await expect(page.locator('label').nth(i)).toHaveText(each)
     await expect(page.locator('label img')).toHaveCount(0)
-    await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
     const label = (await page.locator('label').nth(1).boundingBox())!
     const radio = (await page.locator('input').nth(1).boundingBox())!
     expect(radio.x).toBeGreaterThan(label.x + label.width / 2)
     expect(await sideways(page)).toBe(0)
   })
 
-  test('groups inside the question have a smaller legend and a name of their own, and post one value', async ({ page }) => {
+  test('groups inside the question have a smaller legend and a name of their own, and post one value', async ({
+    page,
+  }) => {
     await visit(page, times)
     await expect(page.getByRole('group')).toHaveCount(3)
     await expect(page.getByRole('group').first()).toHaveAccessibleName(/^Choose a time to meet/)
     await expect(page.getByRole('group', { name: 'Tuesday 13 January', exact: true }).getByRole('radio')).toHaveCount(3)
-    const size = (at: number) => page.locator('legend').nth(at).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+    const size = (at: number) =>
+      page
+        .locator('legend')
+        .nth(at)
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
     expect(await size(1)).toBeLessThan(await size(0))
     expect(await size(1)).toBe(16)
     expect(await send(page, 'Book this time')).toBeUndefined()
-    expect(await page.locator('.ubc-error').evaluate((el) => el.previousElementSibling!.textContent)).toContain('Choose a time to meet')
+    expect(await page.locator('.ubc-error').evaluate((el) => el.previousElementSibling!.textContent)).toContain(
+      'Choose a time to meet',
+    )
     await page.getByLabel('10:00').check()
     await page.getByLabel('14:15').check()
     expect(await send(page, 'Book this time')).toBe('time=15-1415')
@@ -420,17 +568,37 @@ test.describe('ubc-choice', () => {
       await visit(page, times)
       const taken = page.locator('label', { hasText: 'Taken' }).first()
       expect(await faint(taken)).toEqual([])
-      expect(await taken.evaluate((el) => [getComputedStyle(el, '::after').borderTopStyle, getComputedStyle(el.querySelector('input')!, '::before').content])).toEqual(['dashed', '""'])
+      expect(
+        await taken.evaluate((el) => [
+          getComputedStyle(el, '::after').borderTopStyle,
+          getComputedStyle(el.querySelector('input')!, '::before').content,
+        ]),
+      ).toEqual(['dashed', '""'])
       await expect(taken.locator('input')).toHaveAccessibleName('10:15 Taken')
     }
   })
 
   test('a whole group that is closed looks like choices that are not available', async ({ page }) => {
-    await put(page, choice('name="a"', `<fieldset disabled><legend>Monday</legend>${input('radio', 'a', [1])}</fieldset><fieldset><legend>Tuesday</legend>${input('radio', 'a', [2])}<label><input type="radio" name="a" value="3" disabled> 3</label></fieldset>`))
-    const looks = await page.locator('label').evaluateAll((all) => all.map((el) => {
-      const [edge, line] = [getComputedStyle(el, '::after'), getComputedStyle(el.querySelector('input')!, '::before')]
-      return [edge.borderTopStyle, edge.borderTopColor, getComputedStyle(el).backgroundColor, getComputedStyle(el).cursor, line.content, line.rotate].join()
-    }))
+    await put(
+      page,
+      choice(
+        'name="a"',
+        `<fieldset disabled><legend>Monday</legend>${input('radio', 'a', [1])}</fieldset><fieldset><legend>Tuesday</legend>${input('radio', 'a', [2])}<label><input type="radio" name="a" value="3" disabled> 3</label></fieldset>`,
+      ),
+    )
+    const looks = await page.locator('label').evaluateAll((all) =>
+      all.map((el) => {
+        const [edge, line] = [getComputedStyle(el, '::after'), getComputedStyle(el.querySelector('input')!, '::before')]
+        return [
+          edge.borderTopStyle,
+          edge.borderTopColor,
+          getComputedStyle(el).backgroundColor,
+          getComputedStyle(el).cursor,
+          line.content,
+          line.rotate,
+        ].join()
+      }),
+    )
     expect(looks[0]).toBe(looks[2])
     expect(looks[0]).not.toBe(looks[1])
     expect(looks[0]).toContain('dashed')
@@ -438,40 +606,62 @@ test.describe('ubc-choice', () => {
 
   test('direction B comes from named values alone, and choosing moves nothing', async ({ page }) => {
     await visit(page, one)
-    await adjust(page, `:root {
+    await adjust(
+      page,
+      `:root {
       --ubc-choice-background: transparent; --ubc-choice-edge-width: 0 0 1px 0; --ubc-choice-padding: 0px; --ubc-choice-gap: 0px;
       --ubc-choice-weight: 400; --ubc-choice-chosen-weight: 600; --ubc-choice-chosen-background: transparent;
-      --ubc-choice-chosen-text: var(--ubc-color-action); --ubc-choice-chosen-edge-width: 0 0 3px 0 }`)
-    const edge = (at: number) => page.locator('label').nth(at).evaluate((el) => getComputedStyle(el, '::after').borderWidth)
+      --ubc-choice-chosen-text: var(--ubc-color-action); --ubc-choice-chosen-edge-width: 0 0 3px 0 }`,
+    )
+    const edge = (at: number) =>
+      page
+        .locator('label')
+        .nth(at)
+        .evaluate((el) => getComputedStyle(el, '::after').borderWidth)
     const places = () => page.locator('label').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))
     const before = await places()
     expect(await edge(1)).toBe('0px 0px 1px')
     await page.locator('input').nth(1).check()
     expect(await edge(1)).toBe('0px 0px 3px')
     expect(await places()).toEqual(before)
-    const chosen = await page.locator('label').nth(1).evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).fontWeight, getComputedStyle(el).color])
+    const chosen = await page
+      .locator('label')
+      .nth(1)
+      .evaluate((el) => [
+        getComputedStyle(el).backgroundColor,
+        getComputedStyle(el).fontWeight,
+        getComputedStyle(el).color,
+      ])
     const action = await page.locator('ubc-app').evaluate((el) => {
       const probe = el.appendChild(document.createElement('i'))
       probe.style.color = 'var(--ubc-color-action)'
       return getComputedStyle(probe).color
     })
     expect(chosen).toEqual(['rgba(0, 0, 0, 0)', '600', action])
-    const [label, radio] = [(await page.locator('label').nth(1).boundingBox())!, (await page.locator('input').nth(1).boundingBox())!]
+    const [label, radio] = [
+      (await page.locator('label').nth(1).boundingBox())!,
+      (await page.locator('input').nth(1).boundingBox())!,
+    ]
     expect(radio.x).toBe(label.x)
   })
 })
 
 test.describe('after a send that is not complete', () => {
   /** Where the parts of the first wrong question are, and whether something covers them. */
-  const where = (page: Page, name: string) => page.locator(name).evaluate((el) => {
-    const place = (part: Element) => {
-      const { left, top, bottom } = part.getBoundingClientRect()
-      const at = document.elementFromPoint(left + 5, top + 5)
-      return { top, bottom, isOpen: at !== null && (part.contains(at) || at.contains(part)) }
-    }
-    const control = document.activeElement!
-    return { hasFocus: el.contains(control), parts: [el.querySelector('legend, label')!, el.querySelector('.ubc-error')!, control].map(place), height: innerHeight }
-  })
+  const where = (page: Page, name: string) =>
+    page.locator(name).evaluate((el) => {
+      const place = (part: Element) => {
+        const { left, top, bottom } = part.getBoundingClientRect()
+        const at = document.elementFromPoint(left + 5, top + 5)
+        return { top, bottom, isOpen: at !== null && (part.contains(at) || at.contains(part)) }
+      }
+      const control = document.activeElement!
+      return {
+        hasFocus: el.contains(control),
+        parts: [el.querySelector('legend, label')!, el.querySelector('.ubc-error')!, control].map(place),
+        height: innerHeight,
+      }
+    })
   const expectSeen = async (page: Page, name: string, what: string) => {
     await settle(page)
     await settle(page)
@@ -486,9 +676,14 @@ test.describe('after a send that is not complete', () => {
   }
   const press = (page: Page) => page.getByRole('button', { name: /^Send/ }).click()
 
-  for (const [size, width, height] of [['a laptop', 1280, 800], ['an iPhone 13', 390, 664]] as const)
+  for (const [size, width, height] of [
+    ['a laptop', 1280, 800],
+    ['an iPhone 13', 390, 664],
+  ] as const)
     for (const reducedMotion of ['reduce', 'no-preference'] as const)
-      test(`a person sees the first wrong question, its error and the focus, on ${size}, motion ${reducedMotion}`, async ({ page }) => {
+      test(`a person sees the first wrong question, its error and the focus, on ${size}, motion ${reducedMotion}`, async ({
+        page,
+      }) => {
         await page.emulateMedia({ reducedMotion })
         await visit(page, quiz)
         await page.setViewportSize({ width, height })
@@ -509,10 +704,15 @@ test.describe('after a send that is not complete', () => {
       })
 
   test('a header that stays in place covers nothing', async ({ page }) => {
-    for (const css of ['ubc-app::part(header) { position: sticky; inset-block-start: 0; z-index: 5 }', '.bar { position: fixed; inset: 0 0 auto; block-size: 90px; background: white; z-index: 5 }']) {
+    for (const css of [
+      'ubc-app::part(header) { position: sticky; inset-block-start: 0; z-index: 5 }',
+      '.bar { position: fixed; inset: 0 0 auto; block-size: 90px; background: white; z-index: 5 }',
+    ]) {
       await visit(page, quiz)
       await page.setViewportSize({ width: 390, height: 700 })
-      await page.evaluate(() => document.body.append(Object.assign(document.createElement('div'), { className: 'bar' })))
+      await page.evaluate(() =>
+        document.body.append(Object.assign(document.createElement('div'), { className: 'bar' })),
+      )
       await adjust(page, css)
       await pick(page.locator('input[name="gas"]').first())
       await press(page)
@@ -526,7 +726,9 @@ test.describe('after a send that is not complete', () => {
     await box.click()
     await page.evaluate(() => {
       const form = document.forms[0]!
-      form.addEventListener('input', () => { form.checkValidity() })
+      form.addEventListener('input', () => {
+        form.checkValidity()
+      })
     })
     await box.pressSequentially('I')
     await settle(page)
@@ -537,14 +739,20 @@ test.describe('after a send that is not complete', () => {
     const now = await page.evaluate(() => scrollY)
     await box.pressSequentially(' More')
     await settle(page)
-    expect(Math.abs(await page.evaluate(() => scrollY) - now)).toBeLessThan(60) // a browser can show the line of the caret
+    expect(Math.abs((await page.evaluate(() => scrollY)) - now)).toBeLessThan(60) // a browser can show the line of the caret
     expect(at).toBeGreaterThan(300)
     expect(now).toBeGreaterThan(300)
     await expect(box).toBeFocused()
   })
 
   test('a wrong field of the page that is first keeps the place that the browser gives it', async ({ page }) => {
-    await put(page, writing('name="t"', '<textarea name="t" required></textarea>').replace('<form method="post" action="sent.html">', `<form method="post" action="sent.html">${'<p>Words</p>'.repeat(30)}<input name="who" aria-label="Who" required>${'<p>Words</p>'.repeat(30)}`))
+    await put(
+      page,
+      writing('name="t"', '<textarea name="t" required></textarea>').replace(
+        '<form method="post" action="sent.html">',
+        `<form method="post" action="sent.html">${'<p>Words</p>'.repeat(30)}<input name="who" aria-label="Who" required>${'<p>Words</p>'.repeat(30)}`,
+      ),
+    )
     await press(page)
     await settle(page)
     await expect(page.locator('input')).toBeFocused()
@@ -553,20 +761,39 @@ test.describe('after a send that is not complete', () => {
 })
 
 test.describe('a copy of a question, as an app makes with cloneNode', () => {
-  for (const [name, html] of [['ubc-choice', choice('name="t" required', input('radio', 't', ['a', 'b']))], ['ubc-writing', writing('name="t" max="50"', '<textarea name="t" required></textarea>')]] as const)
+  for (const [name, html] of [
+    ['ubc-choice', choice('name="t" required', input('radio', 't', ['a', 'b']))],
+    ['ubc-writing', writing('name="t" max="50"', '<textarea name="t" required></textarea>')],
+  ] as const)
     test(`${name}: it has no old error, and a new one goes when the answer is good`, async ({ page }) => {
       await put(page, html)
       await page.evaluate(() => document.forms[0]!.checkValidity())
       await expect(page.locator('.ubc-error')).toHaveCount(1)
       await page.evaluate((name) => {
         const form = document.forms[0]!.cloneNode(true) as HTMLFormElement
-        form.querySelector(name)!.append(Object.assign(document.createElement('p'), { className: 'ubc-error', id: 'mine', textContent: 'Of the page' }))
+        form
+          .querySelector(name)!
+          .append(
+            Object.assign(document.createElement('p'), {
+              className: 'ubc-error',
+              id: 'mine',
+              textContent: 'Of the page',
+            }),
+          )
         document.querySelector('main')!.append(form)
       }, name)
       await settle(page)
       const copy = page.locator('form').last()
       await expect(copy.locator('.ubc-error')).toHaveText(['Of the page'])
-      const refer = await copy.locator('[name="t"]').last().evaluate((el) => (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.closest('form') === el.closest('form')))
+      const refer = await copy
+        .locator('[name="t"]')
+        .last()
+        .evaluate((el) =>
+          (el.getAttribute('aria-describedby') ?? '')
+            .split(' ')
+            .filter(Boolean)
+            .map((id) => document.getElementById(id)?.closest('form') === el.closest('form')),
+        )
       expect(refer, 'each note is in its own form').toEqual(name === 'ubc-writing' ? [true] : [])
       await copy.evaluate((form: HTMLFormElement) => form.checkValidity())
       await expect(copy.locator('.ubc-error')).toHaveCount(2)
@@ -578,17 +805,32 @@ test.describe('a copy of a question, as an app makes with cloneNode', () => {
 })
 
 test('what only a screen reader hears makes no empty room below a page', async ({ page }) => {
-  const long = input('radio', 'a', Array.from({ length: 20 }, (_, i) => i))
-  await put(page, `<main class="scrolls"><p>${'Words. '.repeat(20)}</p>${long}
+  const long = input(
+    'radio',
+    'a',
+    Array.from({ length: 20 }, (_, i) => i),
+  )
+  await put(
+    page,
+    `<main class="scrolls"><p>${'Words. '.repeat(20)}</p>${long}
     <ubc-choice name="a"><fieldset><legend>Which?</legend>${long}</fieldset></ubc-choice>
     <ubc-writing name="t"><label>Why? <textarea name="t"></textarea></label></ubc-writing>
     <ubc-table filter><table><thead><tr><th>A</th></tr></thead><tbody>${'<tr><td>1</td></tr>'.repeat(20)}</tbody></table></ubc-table>
-    <ubc-message>Hello</ubc-message><ubc-cards></ubc-cards><ubc-chart></ubc-chart></main>`)
+    <ubc-message>Hello</ubc-message><ubc-cards></ubc-cards><ubc-chart></ubc-chart></main>`,
+  )
   await adjust(page, 'body { padding: 0 } .scrolls { block-size: 300px; overflow: auto }')
   await settle(page)
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
-  expect(await page.evaluate(() => [...document.querySelectorAll('ubc-choice, ubc-writing, ubc-table, ubc-message, ubc-cards, ubc-chart')].flatMap((el) =>
-    [...el.shadowRoot!.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]')].filter((part) => part.offsetParent !== el).map(() => el.localName)))).toEqual([])
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('ubc-choice, ubc-writing, ubc-table, ubc-message, ubc-cards, ubc-chart')].flatMap(
+        (el) =>
+          [...el.shadowRoot!.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]')]
+            .filter((part) => part.offsetParent !== el)
+            .map(() => el.localName),
+      ),
+    ),
+  ).toEqual([])
 })
 
 test.describe('ubc-writing', () => {
@@ -610,7 +852,9 @@ test.describe('ubc-writing', () => {
     expect(await send(page)).toBeUndefined()
     await expect(box(page)).toBeFocused()
     await expect(page.locator('.ubc-error')).toHaveText('Shorten this to 10 characters or fewer.')
-    await expect(box(page)).toHaveAccessibleDescription('At most 10 characters. Shorten this to 10 characters or fewer.')
+    await expect(box(page)).toHaveAccessibleDescription(
+      'At most 10 characters. Shorten this to 10 characters or fewer.',
+    )
     await box(page).fill('abc')
     await expect(page.locator('.ubc-error')).toHaveCount(0)
     expect(await send(page)).toBe('t=abc')
@@ -632,7 +876,11 @@ test.describe('ubc-writing', () => {
     await page.evaluate(() => {
       const log: string[] = ((window as unknown as { log: string[] }).log = [])
       const part = document.querySelector('ubc-writing')!.shadowRoot!.querySelector('[role="status"]')!
-      new MutationObserver(() => log.push(part.textContent!)).observe(part, { childList: true, characterData: true, subtree: true })
+      new MutationObserver(() => log.push(part.textContent!)).observe(part, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      })
     })
     const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log)
     await box(page).pressSequentially('a'.repeat(50))
@@ -647,28 +895,38 @@ test.describe('ubc-writing', () => {
     await expect(status(page)).toHaveText('1 character too many')
   })
 
-  for (const old of [false, true]) test(`the box grows and shrinks with its words, and the page does not jump${old ? ', in a browser without field-sizing' : ''}`, async ({ page }) => {
-    if (old) await page.addInitScript(() => { CSS.supports = () => false })
-    await put(page, writing('name="t"') + '<div class="after"></div>')
-    await adjust(page, `.after { block-size: 1500px } ${old ? 'ubc-writing textarea { field-sizing: fixed }' : ''}`)
-    const height = async () => (await box(page).boundingBox())!.height
-    const small = await height()
-    await box(page).fill('line\n'.repeat(30))
-    await expect.poll(height).toBeGreaterThan(small * 3)
-    expect(await box(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
-    await settle(page) // Firefox scrolls to the caret a moment after the words come
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-    const at = await page.evaluate(() => scrollY)
-    await box(page).evaluate((el: HTMLTextAreaElement) => { el.focus({ preventScroll: true }); el.setRangeText('x', 0, 0); el.dispatchEvent(new InputEvent('input', { bubbles: true })) })
-    await settle(page)
-    expect(await page.evaluate(() => scrollY)).toBe(at)
-    await box(page).fill('')
-    await expect.poll(height).toBe(small)
-    await box(page).fill('word '.repeat(80))
-    const wide = await height()
-    await page.setViewportSize({ width: 320, height: 844 })
-    await expect.poll(height).toBeGreaterThan(wide)
-  })
+  for (const old of [false, true])
+    test(`the box grows and shrinks with its words, and the page does not jump${old ? ', in a browser without field-sizing' : ''}`, async ({
+      page,
+    }) => {
+      if (old)
+        await page.addInitScript(() => {
+          CSS.supports = () => false
+        })
+      await put(page, writing('name="t"') + '<div class="after"></div>')
+      await adjust(page, `.after { block-size: 1500px } ${old ? 'ubc-writing textarea { field-sizing: fixed }' : ''}`)
+      const height = async () => (await box(page).boundingBox())!.height
+      const small = await height()
+      await box(page).fill('line\n'.repeat(30))
+      await expect.poll(height).toBeGreaterThan(small * 3)
+      expect(await box(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+      await settle(page) // Firefox scrolls to the caret a moment after the words come
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      const at = await page.evaluate(() => scrollY)
+      await box(page).evaluate((el: HTMLTextAreaElement) => {
+        el.focus({ preventScroll: true })
+        el.setRangeText('x', 0, 0)
+        el.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      })
+      await settle(page)
+      expect(await page.evaluate(() => scrollY)).toBe(at)
+      await box(page).fill('')
+      await expect.poll(height).toBe(small)
+      await box(page).fill('word '.repeat(80))
+      const wide = await height()
+      await page.setViewportSize({ width: 320, height: 844 })
+      await expect.poll(height).toBeGreaterThan(wide)
+    })
 
   test('the last line that a person types stays on the screen', async ({ page }) => {
     await put(page, writing('name="t"'))
@@ -679,10 +937,16 @@ test.describe('ubc-writing', () => {
     expect(y + height).toBeLessThanOrEqual(844)
   })
 
-  test('changes around a person who types keep the words, the focus, the caret and the composition', async ({ page, browserName }) => {
+  test('changes around a person who types keep the words, the focus, the caret and the composition', async ({
+    page,
+    browserName,
+  }) => {
     await put(page, writing('name="t" max="50" keep="a"') + '<p class="near">Near</p>')
     await box(page).pressSequentially('Hello world')
-    await box(page).evaluate((el: HTMLTextAreaElement) => { el.setSelectionRange(5, 5); (window as unknown as { same: Element }).same = el })
+    await box(page).evaluate((el: HTMLTextAreaElement) => {
+      el.setSelectionRange(5, 5)
+      ;(window as unknown as { same: Element }).same = el
+    })
     const client = browserName === 'chromium' ? await page.context().newCDPSession(page) : undefined
     await client?.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 })
     const middle = client ? 'Helloにほ world' : 'Hello world'
@@ -699,7 +963,12 @@ test.describe('ubc-writing', () => {
     await settle(page)
     await expect(box(page)).toHaveValue(middle)
     await expect(box(page)).toBeFocused()
-    expect(await box(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el === (window as unknown as { same: Element }).same])).toEqual([client ? 7 : 5, true])
+    expect(
+      await box(page).evaluate((el: HTMLTextAreaElement) => [
+        el.selectionStart,
+        el === (window as unknown as { same: Element }).same,
+      ]),
+    ).toEqual([client ? 7 : 5, true])
     if (client) {
       await expect(page.locator('body')).not.toHaveAttribute('data-ended')
       await client.send('Input.insertText', { text: '日本' })
@@ -725,7 +994,9 @@ test.describe('ubc-writing', () => {
     await box(page).fill(words)
     expect(await sideways(page)).toBe(0)
     await expect(count(page)).toHaveText(`${(9000 - words.length).toLocaleString('en')} characters left`)
-    await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
     expect(await sideways(page)).toBe(0)
     await visit(page, one)
     await put(page, writing('name="t" max="9000" keep="k"'), 320)
@@ -806,7 +1077,9 @@ test.describe('a kept draft', () => {
     expect(said).toEqual([])
 
     await page.evaluate(() => history.replaceState(null, '', '/another-app/'))
-    await page.evaluate((html) => { document.body.innerHTML = html }, two)
+    await page.evaluate((html) => {
+      document.body.innerHTML = html
+    }, two)
     await settle(page)
     await expect(page.getByLabel('A')).toHaveValue('')
 
@@ -820,9 +1093,24 @@ test.describe('a kept draft', () => {
   })
 
   for (const [how, breakIt] of [
-    ['blocked', () => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('no', 'SecurityError') } })],
+    [
+      'blocked',
+      () =>
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw new DOMException('no', 'SecurityError')
+          },
+        }),
+    ],
     ['absent', () => Object.defineProperty(window, 'localStorage', { value: null })],
-    ['full', () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') } }],
+    [
+      'full',
+      () => {
+        Storage.prototype.setItem = () => {
+          throw new DOMException('full', 'QuotaExceededError')
+        }
+      },
+    ],
   ] as const)
     test(`storage that is ${how} does not break the page`, async ({ page }) => {
       await page.addInitScript(breakIt)
@@ -835,9 +1123,20 @@ test.describe('a kept draft', () => {
     })
 
   test('a box with no keep never uses storage', async ({ page }) => {
-    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('no', 'SecurityError') } }))
+    await page.addInitScript(() =>
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('no', 'SecurityError')
+        },
+      }),
+    )
     await visit(page, one)
-    await page.evaluate((html) => { document.body.innerHTML = html }, writing('name="t"').replace('action="sent.html"', 'action="/examples/writing/sent.html"'))
+    await page.evaluate(
+      (html) => {
+        document.body.innerHTML = html
+      },
+      writing('name="t"').replace('action="sent.html"', 'action="/examples/writing/sent.html"'),
+    )
     await settle(page)
     await box(page).fill(words)
     expect(await send(page)).toBe('t=Ice+reflects+light.')
@@ -848,7 +1147,9 @@ test.describe('a kept draft', () => {
     await visit(page, reflection)
     await box(page).fill(words)
     for (const bad of ['{', 'null', '{"text":5}']) {
-      await page.evaluate((value) => { for (const key of Object.keys(localStorage)) localStorage.setItem(key, value) }, bad)
+      await page.evaluate((value) => {
+        for (const key of Object.keys(localStorage)) localStorage.setItem(key, value)
+      }, bad)
       await visit(page, reflection)
       await expect(box(page), bad).toHaveValue('')
     }
@@ -869,20 +1170,41 @@ test.describe('an answer that was marked', () => {
   const [markedOne, markedMany, markedRating, markedQuiz] = marked as [string, string, string, string]
   const mark = (value: string, words = '') => `<small data-mark="${value}">${words}</small>`
   const result = (value: string, words = '') => `<p data-mark="${value}">${words}</p>`
-  const closed = (attributes: string, inside: string) => choice(attributes, inside).replace('<fieldset>', '<fieldset disabled>')
-  const answer = (name: string, words: string, more = '', type = 'radio', after = '') => `<label><input type="${type}" name="${name}" value="${words}" ${more}> ${words} ${after}</label>`
+  const closed = (attributes: string, inside: string) =>
+    choice(attributes, inside).replace('<fieldset>', '<fieldset disabled>')
+  const answer = (name: string, words: string, more = '', type = 'radio', after = '') =>
+    `<label><input type="${type}" name="${name}" value="${words}" ${more}> ${words} ${after}</label>`
 
-  test('the result reads in order, with the script and without it: question, result, choices, explanation', async ({ page }) => {
+  test('the result reads in order, with the script and without it: question, result, choices, explanation', async ({
+    page,
+  }) => {
     for (const script of [true, false]) {
       await visit(page, markedMany, { script })
       const group = page.getByRole('group', { name: 'Which of these make warming stronger?', exact: true })
       await expect(group).toHaveCount(1)
       const words = await group.innerText()
-      const order = ['Which of these', 'Partly right. You found two', 'Sea ice melts', 'You chose this. It is right.', 'Right, and you did not choose it.', 'You chose this. It is not right.', 'This one makes', 'A feedback makes', 'less ice'].map((each) => words.indexOf(each))
+      const order = [
+        'Which of these',
+        'Partly right. You found two',
+        'Sea ice melts',
+        'You chose this. It is right.',
+        'Right, and you did not choose it.',
+        'You chose this. It is not right.',
+        'This one makes',
+        'A feedback makes',
+        'less ice',
+      ].map((each) => words.indexOf(each))
       expect(order).toEqual([...order].sort((a, b) => a - b))
       expect(order).not.toContain(-1)
-      await expect(page.getByRole('checkbox', { name: 'Sea ice melts, and dark water takes in more heat You chose this. It is right.', exact: true })).toBeChecked()
-      await expect(page.getByRole('checkbox', { name: /methane Right, and you did not choose it\.$/ })).not.toBeChecked()
+      await expect(
+        page.getByRole('checkbox', {
+          name: 'Sea ice melts, and dark water takes in more heat You chose this. It is right.',
+          exact: true,
+        }),
+      ).toBeChecked()
+      await expect(
+        page.getByRole('checkbox', { name: /methane Right, and you did not choose it\.$/ }),
+      ).not.toBeChecked()
     }
   })
 
@@ -891,9 +1213,14 @@ test.describe('an answer that was marked', () => {
       await visit(page, markedOne, { script })
       const { x, y } = (await page.locator('label').nth(2).boundingBox())!
       await page.mouse.click(x + 20, y + 20)
-      expect(await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).checked))).toEqual([false, true, false, false])
+      expect(
+        await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).checked)),
+      ).toEqual([false, true, false, false])
     }
-    await put(page, closed('name="a" kind="many" required', result('wrong', 'Not right.') + answer('a', '1', '', 'checkbox')))
+    await put(
+      page,
+      closed('name="a" kind="many" required', result('wrong', 'Not right.') + answer('a', '1', '', 'checkbox')),
+    )
     expect(await posts(page)).toEqual([])
     expect(await page.evaluate(() => document.forms[0]!.checkValidity())).toBe(true)
   })
@@ -908,35 +1235,81 @@ test.describe('an answer that was marked', () => {
     })
 
   test('each result has its own shape, not only a colour, also in forced colours and in print', async ({ page }) => {
-    await put(page, closed('name="a" kind="many"', result('partly', 'Partly right.') + answer('a', '1', 'checked', 'checkbox', mark('right', 'Words')) + answer('a', '2', 'checked', 'checkbox', mark('partly', 'Words')) + answer('a', '3', 'checked', 'checkbox', mark('wrong', 'Words')) + answer('a', '4', '', 'checkbox', mark('right', 'Words'))))
-    const shapes = () => page.locator('label [data-mark]').evaluateAll((all) => all.map((el) => {
-      const { clipPath, inlineSize, printColorAdjust, color, content } = getComputedStyle(el, '::before')
-      return { clipPath, inlineSize, printColorAdjust, content, seen: color !== getComputedStyle(document.body).backgroundColor }
-    }))
+    await put(
+      page,
+      closed(
+        'name="a" kind="many"',
+        result('partly', 'Partly right.') +
+          answer('a', '1', 'checked', 'checkbox', mark('right', 'Words')) +
+          answer('a', '2', 'checked', 'checkbox', mark('partly', 'Words')) +
+          answer('a', '3', 'checked', 'checkbox', mark('wrong', 'Words')) +
+          answer('a', '4', '', 'checkbox', mark('right', 'Words')),
+      ),
+    )
+    const shapes = () =>
+      page.locator('label [data-mark]').evaluateAll((all) =>
+        all.map((el) => {
+          const { clipPath, inlineSize, printColorAdjust, color, content } = getComputedStyle(el, '::before')
+          return {
+            clipPath,
+            inlineSize,
+            printColorAdjust,
+            content,
+            seen: color !== getComputedStyle(document.body).backgroundColor,
+          }
+        }),
+      )
     for (const media of [{}, { forcedColors: 'active' }, { forcedColors: null, media: 'print' }] as const) {
       await page.emulateMedia(media)
       const all = await shapes()
       expect(new Set(all.slice(0, 3).map(({ clipPath }) => clipPath)).size).toBe(3)
-      for (const each of all) expect(each).toMatchObject({ content: '""', inlineSize: '16px', printColorAdjust: 'exact', seen: true })
+      for (const each of all)
+        expect(each).toMatchObject({ content: '""', inlineSize: '16px', printColorAdjust: 'exact', seen: true })
     }
-    const edges = await page.locator('label').evaluateAll((all) => all.map((el) => getComputedStyle(el, '::after').borderTopStyle))
+    const edges = await page
+      .locator('label')
+      .evaluateAll((all) => all.map((el) => getComputedStyle(el, '::after').borderTopStyle))
     expect(edges).toEqual(['solid', 'solid', 'solid', 'dashed'])
     await page.emulateMedia({ media: 'screen', forcedColors: 'active' })
     // Without this the browser would paint each shape in the colour of the page. Safari has no forced colours.
     if (await page.evaluate(() => CSS.supports('forced-color-adjust', 'none')))
-      expect(await page.locator('label [data-mark]').evaluateAll((all) => all.map((el) => getComputedStyle(el, '::before').forcedColorAdjust))).toEqual(['none', 'none', 'none', 'none'])
+      expect(
+        await page
+          .locator('label [data-mark]')
+          .evaluateAll((all) => all.map((el) => getComputedStyle(el, '::before').forcedColorAdjust)),
+      ).toEqual(['none', 'none', 'none', 'none'])
   })
 
   test('a mark with no words gets them, one for each case, and warns', async ({ page }) => {
-    const cases = [['right', 'checked', 'You chose this. It is right.'], ['partly', 'checked', 'You chose this. It is partly right.'], ['wrong', 'checked', 'You chose this. It is not right.'], ['right', '', 'Right, and you did not choose it.'], ['partly', '', 'Partly right, and you did not choose it.'], ['wrong', '', 'Not right, and you did not choose it.']] as const
-    await put(page, closed('name="a" kind="many"', result('partly') + cases.map(([value, more], i) => answer('a', `${i}`, more, 'checkbox', mark(value))).join('')))
+    const cases = [
+      ['right', 'checked', 'You chose this. It is right.'],
+      ['partly', 'checked', 'You chose this. It is partly right.'],
+      ['wrong', 'checked', 'You chose this. It is not right.'],
+      ['right', '', 'Right, and you did not choose it.'],
+      ['partly', '', 'Partly right, and you did not choose it.'],
+      ['wrong', '', 'Not right, and you did not choose it.'],
+    ] as const
+    await put(
+      page,
+      closed(
+        'name="a" kind="many"',
+        result('partly') + cases.map(([value, more], i) => answer('a', `${i}`, more, 'checkbox', mark(value))).join(''),
+      ),
+    )
     expect(await page.locator('label [data-mark]').allTextContents()).toEqual(cases.map(([, , words]) => words))
     await expect(page.locator('p[data-mark]')).toHaveText('Partly right.')
     expect(said).toEqual([expect.stringMatching(/no words.*without the script/)])
   })
 
   test('the app can write its own words, in another language', async ({ page }) => {
-    await put(page, closed('name="a"', result('right', 'Bonne réponse.') + answer('a', '1', 'checked', 'radio', mark('right', 'Votre choix. C’est juste.'))))
+    await put(
+      page,
+      closed(
+        'name="a"',
+        result('right', 'Bonne réponse.') +
+          answer('a', '1', 'checked', 'radio', mark('right', 'Votre choix. C’est juste.')),
+      ),
+    )
     await expect(page.locator('label')).toContainText('Votre choix. C’est juste.')
     expect(said).toEqual([])
   })
@@ -944,11 +1317,20 @@ test.describe('an answer that was marked', () => {
   test('each mistake in the marks gives one clear warning', async ({ page }) => {
     const right = answer('a', '1', 'checked', 'radio', mark('right', 'Right'))
     for (const [html, words] of [
-      [closed('name="a"', result('correct', 'Yes') + right + answer('a', '2', '', 'radio', mark('correct', 'No'))), /data-mark="correct".*right, partly or wrong/],
+      [
+        closed('name="a"', result('correct', 'Yes') + right + answer('a', '2', '', 'radio', mark('correct', 'No'))),
+        /data-mark="correct".*right, partly or wrong/,
+      ],
       [closed('name="a"', right), /<p data-mark="right">.*after the <legend>/],
       [closed('name="a"', right + result('right', 'Right')), /<p data-mark="right">.*after the <legend>/],
-      [closed('name="a"', result('right', 'Right') + right + '<div data-explains="answer">x</div>'), /data-explains="answer".*choice or question/],
-      [closed('name="a" kind="rating"', answer('a', '1', 'checked', 'radio', mark('right', 'Yes'))), /rating has no right number/],
+      [
+        closed('name="a"', result('right', 'Right') + right + '<div data-explains="answer">x</div>'),
+        /data-explains="answer".*choice or question/,
+      ],
+      [
+        closed('name="a" kind="rating"', answer('a', '1', 'checked', 'radio', mark('right', 'Yes'))),
+        /rating has no right number/,
+      ],
     ] as const) {
       said = []
       await put(page, html)
@@ -956,17 +1338,37 @@ test.describe('an answer that was marked', () => {
     }
   })
 
-  test('an explanation in a question that is still open warns that it can hold the answer, and does not close it', async ({ page }) => {
+  test('an explanation in a question that is still open warns that it can hold the answer, and does not close it', async ({
+    page,
+  }) => {
     await put(page, choice('name="a"', `${input('radio', 'a', [1, 2])}<div data-explains="question">It is 2.</div>`))
-    expect(said).toEqual([expect.stringMatching(/has data-explains in a question that is still open.*read the answer.*Send explanations only after the answer/)])
+    expect(said).toEqual([
+      expect.stringMatching(
+        /has data-explains in a question that is still open.*read the answer.*Send explanations only after the answer/,
+      ),
+    ])
     await expect(page.locator('input').first()).toBeEnabled()
     said = []
-    await put(page, choice('name="a"', `${input('radio', 'a', [1, 2])}<div data-explains="question">Thank you.</div>`).replace('<fieldset>', '<fieldset disabled>'))
+    await put(
+      page,
+      choice('name="a"', `${input('radio', 'a', [1, 2])}<div data-explains="question">Thank you.</div>`).replace(
+        '<fieldset>',
+        '<fieldset disabled>',
+      ),
+    )
     expect(said).toEqual([])
   })
 
-  test('a mark in a question that is still open warns that a person can read the answer, and closes it', async ({ page }) => {
-    await put(page, choice('name="a" required', result('right', 'Right') + answer('a', '1', '', 'radio', mark('right', 'Right')) + answer('a', '2')))
+  test('a mark in a question that is still open warns that a person can read the answer, and closes it', async ({
+    page,
+  }) => {
+    await put(
+      page,
+      choice(
+        'name="a" required',
+        result('right', 'Right') + answer('a', '1', '', 'radio', mark('right', 'Right')) + answer('a', '2'),
+      ),
+    )
     expect(said).toEqual([expect.stringMatching(/still open.*read the right answer.*<fieldset disabled>/)])
     await expect(page.locator('input').first()).toBeDisabled()
     expect(await posts(page)).toEqual([])
@@ -977,7 +1379,11 @@ test.describe('an answer that was marked', () => {
     await page.evaluate(() => {
       const log: string[] = ((window as unknown as { log: string[] }).log = [])
       const part = document.querySelector('ubc-choice')!.shadowRoot!.querySelector('[role="status"]')!
-      new MutationObserver(() => log.push(part.textContent!)).observe(part, { childList: true, characterData: true, subtree: true })
+      new MutationObserver(() => log.push(part.textContent!)).observe(part, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      })
     })
     await page.locator('input').nth(1).check()
     await page.locator('input').nth(1).focus()
@@ -985,7 +1391,9 @@ test.describe('an answer that was marked', () => {
       const group = document.querySelector('fieldset')!
       group.disabled = true
       group.querySelector('legend')!.insertAdjacentHTML('afterend', '<p data-mark="wrong">Not right.</p>')
-      group.querySelector('label')!.insertAdjacentHTML('beforeend', '<small data-mark="right">Right, and you did not choose it.</small>')
+      group
+        .querySelector('label')!
+        .insertAdjacentHTML('beforeend', '<small data-mark="right">Right, and you did not choose it.</small>')
     })
     await settle(page)
     await expect(page.locator('p[data-mark]')).toBeFocused()
@@ -997,17 +1405,22 @@ test.describe('an answer that was marked', () => {
     expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual([])
 
     // The app can also replace all that is inside.
-    const inside = '<legend>Which one?</legend><p data-mark="right">Right.</p><label><input type="radio" name="a" value="1" checked disabled> 1</label>'
+    const inside =
+      '<legend>Which one?</legend><p data-mark="right">Right.</p><label><input type="radio" name="a" value="1" checked disabled> 1</label>'
     await put(page, choice('name="a"', answer('a', '1')))
     await page.locator('input').focus()
-    await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, inside)
+    await page.evaluate((html) => {
+      document.querySelector('fieldset')!.innerHTML = html
+    }, inside)
     await settle(page)
     await expect(page.locator('p[data-mark]')).toBeFocused()
 
     // A person who is somewhere else stays there.
     await put(page, choice('name="a"', answer('a', '1')))
     await page.getByRole('button', { name: 'Send' }).focus()
-    await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, inside)
+    await page.evaluate((html) => {
+      document.querySelector('fieldset')!.innerHTML = html
+    }, inside)
     await settle(page)
     await expect(page.getByRole('button', { name: 'Send' })).toBeFocused()
     await expect(page.locator('ubc-choice [role="status"]')).toHaveText('Right.')
@@ -1033,11 +1446,14 @@ test.describe('an answer that was marked', () => {
     await visit(page, markedRating, { width: 320 })
     await expect(page.getByRole('radio', { name: '4' })).toBeChecked()
     await expect(page.locator('[data-mark]')).toHaveCount(0)
-    expect(await page.locator('input').evaluateAll((all) => new Set(all.map((el) => el.getBoundingClientRect().top)).size)).toBe(1)
+    expect(
+      await page.locator('input').evaluateAll((all) => new Set(all.map((el) => el.getBoundingClientRect().top)).size),
+    ).toBe(1)
   })
 
   test('no page that still asks holds a mark', () => {
-    for (const path of [one, many, rating, quiz, times]) expect(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')).not.toMatch(/data-mark|data-explains/)
+    for (const path of [one, many, rating, quiz, times])
+      expect(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')).not.toMatch(/data-mark|data-explains/)
   })
 })
 
@@ -1046,8 +1462,12 @@ type Writing = HTMLElement & { clear(): void }
 // One test for each row of the table in the comment of ubc-writing.
 test.describe('what a browser keeps of the words', () => {
   const words = 'Ice reflects light.'
-  const form = (inside: string) => `<form method="post" action="/send">${inside}<button>Send</button><button type="reset">Reset</button></form><a href="/other">Another page</a>`
-  const plain = (text = '', more = '') => form(`<ubc-writing name="t" keep="k"><label>What did you learn? <textarea name="t" autocomplete="off"${more}>${text}</textarea></label></ubc-writing>`)
+  const form = (inside: string) =>
+    `<form method="post" action="/send">${inside}<button>Send</button><button type="reset">Reset</button></form><a href="/other">Another page</a>`
+  const plain = (text = '', more = '') =>
+    form(
+      `<ubc-writing name="t" keep="k"><label>What did you learn? <textarea name="t" autocomplete="off"${more}>${text}</textarea></label></ubc-writing>`,
+    )
   const fromServer = 'Saved on Monday'
   let server: Awaited<ReturnType<typeof serve>>
   test.beforeEach(async () => {
@@ -1065,12 +1485,19 @@ test.describe('what a browser keeps of the words', () => {
   const putBack = (page: Page) => page.getByRole('button', { name: /^Put back/ })
   const sentOffer = (page: Page) => page.getByRole('button', { name: 'Put back the words you sent' })
   const draftOffer = (page: Page) => page.getByRole('button', { name: 'Put back the earlier draft' })
-  const stored = (page: Page) => page.evaluate(() => ({
-    draft: Object.entries(localStorage).filter(([key]) => key !== 'ubc-writing token').map(([, value]) => JSON.parse(value).text).join('|'),
-    copy: Object.values(sessionStorage).map((value) => JSON.parse(value).text).join('|'),
-  }))
+  const stored = (page: Page) =>
+    page.evaluate(() => ({
+      draft: Object.entries(localStorage)
+        .filter(([key]) => key !== 'ubc-writing token')
+        .map(([, value]) => JSON.parse(value).text)
+        .join('|'),
+      copy: Object.values(sessionStorage)
+        .map((value) => JSON.parse(value).text)
+        .join('|'),
+    }))
   const clear = (page: Page) => page.locator('ubc-writing').evaluate((el) => (el as Writing).clear())
-  const clearAll = (page: Page) => page.evaluate(() => (customElements.get('ubc-writing') as unknown as { clearAll(): void }).clearAll())
+  const clearAll = (page: Page) =>
+    page.evaluate(() => (customElements.get('ubc-writing') as unknown as { clearAll(): void }).clearAll())
 
   /** Writes, sends, and waits until the browser is on another page or its own error page. After a broken connection, Safari stays. */
   const sendAndLeave = async (page: Page, text = words) => {
@@ -1111,7 +1538,11 @@ test.describe('what a browser keeps of the words', () => {
     expect(await stored(page)).toEqual({ draft: 'Four tw', copy: '' })
   })
 
-  for (const [what, typed] of [['a space', ' Hello'], ['a new line', '\nHello'], ['a blank line, pasted', '\n\nHello\n\nthere']] as const)
+  for (const [what, typed] of [
+    ['a space', ' Hello'],
+    ['a new line', '\nHello'],
+    ['a blank line, pasted', '\n\nHello\n\nthere'],
+  ] as const)
     test(`an answer that begins with ${what} is the person's own`, async ({ page }) => {
       const write = async () => {
         await box(page).focus()
@@ -1134,7 +1565,10 @@ test.describe('what a browser keeps of the words', () => {
       expect(await stored(page)).toEqual({ draft: typed, copy: '' })
     })
 
-  for (const [key, at] of [['Delete', 99], ['Backspace', 0]] as const)
+  for (const [key, at] of [
+    ['Delete', 99],
+    ['Backspace', 0],
+  ] as const)
     test(`${key} that changes nothing: the words in the box can still be had again`, async ({ page }) => {
       const change = async () => {
         await box(page).pressSequentially('Mine now')
@@ -1152,7 +1586,8 @@ test.describe('what a browser keeps of the words', () => {
       await go(page)
       await change()
       await page.waitForTimeout(100) // Chromium runs timers a little later after a key
-      await box(page).evaluate((el: HTMLTextAreaElement) => { // an app changes the words
+      await box(page).evaluate((el: HTMLTextAreaElement) => {
+        // an app changes the words
         el.value = 'A plan to fill in'
         el.dispatchEvent(new Event('input', { bubbles: true }))
       })
@@ -1163,7 +1598,10 @@ test.describe('what a browser keeps of the words', () => {
     server.pages['/box'] = plain('One&#13;\nTwo')
     await go(page)
     expect(await stored(page)).toEqual({ draft: '', copy: '' })
-    await box(page).evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(99, 99) })
+    await box(page).evaluate((el: HTMLTextAreaElement) => {
+      el.focus()
+      el.setSelectionRange(99, 99)
+    })
     await page.keyboard.type(' and three')
     await go(page)
     await expect(box(page)).toHaveValue('One\nTwo and three')
@@ -1206,8 +1644,13 @@ test.describe('what a browser keeps of the words', () => {
   })
 
   for (const way of ['Enter', 'a click'])
-    for (const [what, name] of [['Remove', 'Remove the words you sent'], ['Put back', 'Put back the words you sent']] as const)
-      test(`${what} (${way}), when the words on offer changed to an earlier draft a moment ago, only shows the new offer`, async ({ page }) => {
+    for (const [what, name] of [
+      ['Remove', 'Remove the words you sent'],
+      ['Put back', 'Put back the words you sent'],
+    ] as const)
+      test(`${what} (${way}), when the words on offer changed to an earlier draft a moment ago, only shows the new offer`, async ({
+        page,
+      }) => {
         await sendAndLeave(page)
         await go(page)
         const button = page.getByRole('button', { name })
@@ -1253,10 +1696,13 @@ test.describe('what a browser keeps of the words', () => {
       await go(page)
       await expect(status(page)).toHaveText(/^You sent words from this box/)
       await expect(box(page)).toHaveAccessibleDescription(/^You sent words from this box/)
-      for (const button of [putBack(page), page.getByRole('button', { name: /^Remove/ })]) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      for (const button of [putBack(page), page.getByRole('button', { name: /^Remove/ })])
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
       expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
       expect(await sideways(page)).toBe(0)
-      expect(await page.locator('ubc-writing').evaluate((el) => el.shadowRoot!.textContent! + el.outerHTML)).not.toContain('Ice')
+      expect(
+        await page.locator('ubc-writing').evaluate((el) => el.shadowRoot!.textContent! + el.outerHTML),
+      ).not.toContain('Ice')
     }
     await clear(page)
     await expect(box(page)).toHaveAccessibleDescription('')
@@ -1288,10 +1734,12 @@ test.describe('what a browser keeps of the words', () => {
     await go(page)
     await box(page).fill(words)
     // Playwright waits for a send that was stopped, so the page stops it and follows the link itself.
-    await page.evaluate(() => setTimeout(() => {
-      stop()
-      document.querySelector('a')!.click()
-    }, 700))
+    await page.evaluate(() =>
+      setTimeout(() => {
+        stop()
+        document.querySelector('a')!.click()
+      }, 700),
+    )
     await press(page)
     await expect.poll(() => server.posted.length).toBe(1)
     await expect.poll(() => page.url()).toContain('/other')
@@ -1301,7 +1749,10 @@ test.describe('what a browser keeps of the words', () => {
     await expect(box(page)).toHaveValue(words)
   })
 
-  test('a good send: no draft is left, another tab gets no offer, and words that the server shows are not offered', async ({ page, context }) => {
+  test('a good send: no draft is left, another tab gets no offer, and words that the server shows are not offered', async ({
+    page,
+    context,
+  }) => {
     await sendAndLeave(page)
     await expect(page.getByRole('heading')).toHaveText('We have your answer')
     expect(server.posted).toEqual(['t=Ice+reflects+light.'])
@@ -1315,7 +1766,9 @@ test.describe('what a browser keeps of the words', () => {
     await expect(putBack(page)).toBeHidden()
   })
 
-  test('a send of unchanged words makes the earlier draft the copy, and a send of new words replaces it', async ({ page }) => {
+  test('a send of unchanged words makes the earlier draft the copy, and a send of new words replaces it', async ({
+    page,
+  }) => {
     await withEarlierDraft(page)
     await press(page)
     await page.waitForURL(/done/)
@@ -1334,7 +1787,9 @@ test.describe('what a browser keeps of the words', () => {
   test('an app that stops the event from spreading leaves no draft behind', async ({ page }) => {
     await go(page)
     await box(page).fill(words)
-    await page.evaluate(() => document.querySelector('form')!.addEventListener('submit', (event) => event.stopPropagation()))
+    await page.evaluate(() =>
+      document.querySelector('form')!.addEventListener('submit', (event) => event.stopPropagation()),
+    )
     await press(page)
     await page.waitForURL(/done/)
     expect((await stored(page)).draft).toBe('')
@@ -1350,13 +1805,23 @@ test.describe('what a browser keeps of the words', () => {
   })
 
   /** A browser with its page cache on. Playwright turns it off, and cannot turn it on in WebKit. */
-  const withPageCache = async (browserName: 'chromium' | 'firefox' | 'webkit', playwright: Record<'chromium' | 'firefox' | 'webkit', BrowserType>, use: (browser: Browser) => Promise<void>) => {
+  const withPageCache = async (
+    browserName: 'chromium' | 'firefox' | 'webkit',
+    playwright: Record<'chromium' | 'firefox' | 'webkit', BrowserType>,
+    use: (browser: Browser) => Promise<void>,
+  ) => {
     test.setTimeout(150_000) // at most about 20 seconds, but builders share this computer
     test.skip(browserName === 'webkit', 'Playwright cannot turn the page cache on in WebKit')
-    const browser = await playwright[browserName].launch(browserName === 'chromium'
-      ? { channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] }
-      : { firefoxUserPrefs: { 'fission.bfcacheInParent': true, 'browser.sessionhistory.max_total_viewers': 8 } })
-    try { await use(browser) } finally { await browser.close() }
+    const browser = await playwright[browserName].launch(
+      browserName === 'chromium'
+        ? { channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] }
+        : { firefoxUserPrefs: { 'fission.bfcacheInParent': true, 'browser.sessionhistory.max_total_viewers': 8 } },
+    )
+    try {
+      await use(browser)
+    } finally {
+      await browser.close()
+    }
   }
   /** Does the steps in a new tab, until the last one shows a page from the cache. Chromium sometimes makes the page again in its first seconds. */
   const untilCached = async (browser: Browser, steps: Step[]): Promise<State> => {
@@ -1374,21 +1839,48 @@ test.describe('what a browser keeps of the words', () => {
   }
 
   const firstPerson: [string, Step[]][] = [
-    ['wrote', [{ do: 'open', what: '/box' }, { do: 'type', what: 'a1' }]],
+    [
+      'wrote',
+      [
+        { do: 'open', what: '/box' },
+        { do: 'type', what: 'a1' },
+      ],
+    ],
     ['wrote before the script loaded', [{ do: 'open', what: '/box?early' }]],
     ['wrote, and the app called clear()', [{ do: 'open', what: '/box' }, { do: 'type', what: 'a1' }, { do: 'clear' }]],
   ]
   for (const [what, steps] of firstPerson)
     for (const signOut of ['signOut', 'emptyStorage'] as const)
-      test(`page cache: a person ${what}, ${signOut}, the next person types and goes back`, async ({ browserName, playwright }) => {
+      test(`page cache: a person ${what}, ${signOut}, the next person types and goes back`, async ({
+        browserName,
+        playwright,
+      }) => {
         server.pages['/box?early'] = plain()
         const path = steps[0]!.do === 'open' ? steps[0]!.what : ''
         await withPageCache(browserName, playwright, async (browser) => {
-          const back = await untilCached(browser, [...steps, { do: 'open', what: '/other' }, { do: signOut }, { do: 'back' }])
+          const back = await untilCached(browser, [
+            ...steps,
+            { do: 'open', what: '/other' },
+            { do: signOut },
+            { do: 'back' },
+          ])
           expect(back).toMatchObject({ path, box: '', isOffered: false, said: '' })
           // The next person has a draft for the same question. It is theirs, so they see it.
-          const next: Step[] = path === '/box' ? [{ do: 'open', what: '/box' }, { do: 'type', what: 'b1' }] : []
-          const again = await untilCached(browser, [...steps, { do: 'open', what: '/other' }, { do: signOut }, ...next, { do: 'back' }, ...(next.length ? [{ do: 'back' } as Step] : [])])
+          const next: Step[] =
+            path === '/box'
+              ? [
+                  { do: 'open', what: '/box' },
+                  { do: 'type', what: 'b1' },
+                ]
+              : []
+          const again = await untilCached(browser, [
+            ...steps,
+            { do: 'open', what: '/other' },
+            { do: signOut },
+            ...next,
+            { do: 'back' },
+            ...(next.length ? [{ do: 'back' } as Step] : []),
+          ])
           expect(again.path).toBe(path)
           expect(again.box).toBe(next.length ? 'b1' : '')
           expect(again.isOffered).toBe(false)
@@ -1396,12 +1888,24 @@ test.describe('what a browser keeps of the words', () => {
         })
       })
 
-  test('page cache: a key that changed nothing before the sign-out does not give the draft to the next person', async ({ browserName, playwright }) => {
+  test('page cache: a key that changed nothing before the sign-out does not give the draft to the next person', async ({
+    browserName,
+    playwright,
+  }) => {
     server.pages['/box?id=1'] = server.pages['/box?id=2'] = plain()
     await withPageCache(browserName, playwright, async (browser) => {
       const state = await untilCached(browser, [
-        { do: 'open', what: '/box?id=1' }, { do: 'type', what: 'a1' }, { do: 'push', what: '/box?id=2' }, { do: 'push', what: '/box?id=1' }, { do: 'deleteNothing' },
-        { do: 'open', what: '/other' }, { do: 'signOut' }, { do: 'open', what: '/box?id=1' }, { do: 'type', what: 'b1' }, { do: 'back' }, { do: 'back' },
+        { do: 'open', what: '/box?id=1' },
+        { do: 'type', what: 'a1' },
+        { do: 'push', what: '/box?id=2' },
+        { do: 'push', what: '/box?id=1' },
+        { do: 'deleteNothing' },
+        { do: 'open', what: '/other' },
+        { do: 'signOut' },
+        { do: 'open', what: '/box?id=1' },
+        { do: 'type', what: 'b1' },
+        { do: 'back' },
+        { do: 'back' },
       ])
       expect(state).toMatchObject({ path: '/box?id=1', box: 'b1', isOffered: false, copies: {} })
     })
@@ -1409,16 +1913,30 @@ test.describe('what a browser keeps of the words', () => {
 
   test('page cache: with no sign-out the words stay, also when they were sent', async ({ browserName, playwright }) => {
     await withPageCache(browserName, playwright, async (browser) => {
-      const write: Step[] = [{ do: 'open', what: '/box' }, { do: 'type', what: 'a1' }]
-      expect(await untilCached(browser, [...write, { do: 'open', what: '/other' }, { do: 'back' }])).toMatchObject({ box: 'a1', isOffered: false })
-      expect(await untilCached(browser, [...write, { do: 'press', what: 'Send' }, { do: 'back' }])).toMatchObject({ box: 'a1', isOffered: false })
+      const write: Step[] = [
+        { do: 'open', what: '/box' },
+        { do: 'type', what: 'a1' },
+      ]
+      expect(await untilCached(browser, [...write, { do: 'open', what: '/other' }, { do: 'back' }])).toMatchObject({
+        box: 'a1',
+        isOffered: false,
+      })
+      expect(await untilCached(browser, [...write, { do: 'press', what: 'Send' }, { do: 'back' }])).toMatchObject({
+        box: 'a1',
+        isOffered: false,
+      })
     })
   })
 
-  test('the words change after Send: white space counts as sent, and other words stay as the draft', async ({ context }) => {
+  test('the words change after Send: white space counts as sent, and other words stay as the draft', async ({
+    context,
+  }) => {
     const tab = await drive(context, server, 1)
     server.mode = 'late'
-    for (const [extra, draft] of [[' ', undefined], [' and more', `${words} and more`]] as const) {
+    for (const [extra, draft] of [
+      [' ', undefined],
+      [' and more', `${words} and more`],
+    ] as const) {
       await tab.step({ do: 'open', what: '/box' })
       if (tab.state.box === '') await tab.step({ do: 'type', what: words })
       await tab.step({ do: 'sendThenType', what: extra })
@@ -1431,19 +1949,27 @@ test.describe('what a browser keeps of the words', () => {
   test('an app that trims the words in its submit handler leaves no draft', async ({ page }) => {
     await go(page)
     await box(page).fill(`${words}  `)
-    await page.evaluate(() => document.querySelector('form')!.addEventListener('submit', () => {
-      const textarea = document.querySelector('textarea')!
-      textarea.value = textarea.value.trim()
-      textarea.dispatchEvent(new Event('input', { bubbles: true }))
-    }))
+    await page.evaluate(() =>
+      document.querySelector('form')!.addEventListener('submit', () => {
+        const textarea = document.querySelector('textarea')!
+        textarea.value = textarea.value.trim()
+        textarea.dispatchEvent(new Event('input', { bubbles: true }))
+      }),
+    )
     await press(page)
     await page.waitForURL(/done/)
     expect((await stored(page)).draft).toBe('')
   })
 
-  test('Send and Reset after the address changed: only the new address counts, and Send fills nothing', async ({ context }) => {
+  test('Send and Reset after the address changed: only the new address counts, and Send fills nothing', async ({
+    context,
+  }) => {
     const [first, second] = [`ubc-writing ["/box?id=1","k","t"]`, `ubc-writing ["/box?id=2","k","t"]`]
-    for (const [what, typed] of [['Send', ''], ['Send', 'Two'], ['Reset', '']] as const) {
+    for (const [what, typed] of [
+      ['Send', ''],
+      ['Send', 'Two'],
+      ['Reset', ''],
+    ] as const) {
       const tab = await drive(context, server, 1)
       await tab.step({ do: 'open', what: '/box?id=2' })
       await tab.step({ do: 'type', what: 'Old two' })
@@ -1463,7 +1989,8 @@ test.describe('what a browser keeps of the words', () => {
   })
 
   test('two boxes in one form: a send with one of them empty keeps the copy of that one', async ({ page }) => {
-    const one = (name: string) => `<ubc-writing name="${name}" keep="k"><label>${name} <textarea name="${name}" autocomplete="off"></textarea></label></ubc-writing>`
+    const one = (name: string) =>
+      `<ubc-writing name="${name}" keep="k"><label>${name} <textarea name="${name}" autocomplete="off"></textarea></label></ubc-writing>`
     server.pages['/box'] = form(one('A') + one('B'))
     server.mode = 'fail'
     await go(page)
@@ -1497,7 +2024,11 @@ test.describe('what a browser keeps of the words', () => {
 
   test('one failed save does not change autocomplete', async ({ page }) => {
     await go(page)
-    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') } })
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError')
+      }
+    })
     await box(page).fill(words)
     await expect(box(page)).toHaveAttribute('autocomplete', 'off')
   })
@@ -1528,18 +2059,22 @@ test.describe('what a browser keeps of the words', () => {
    * Random steps, always the same ones. Two people use one browser, with two tabs and two questions. Each word is new:
    * the first person writes a1, a2 and so on, and the second person b1, b2.
    */
-  test('random steps: a sign-out hides everything, and words that were not sent are never lost', async ({ browserName, playwright }) => {
+  test('random steps: a sign-out hides everything, and words that were not sent are never lost', async ({
+    browserName,
+    playwright,
+  }) => {
     await withPageCache(browserName, playwright, async (browser) => {
       let fromCache = 0
       const seen = new Map<string, number>()
       // To try others: SEED=100 npx playwright test -g "random steps"
       for (let seed = Number(process.env.SEED ?? 1), end = seed + 5; seed < end; seed++) {
-        let random = seed * 2_654_435_761 >>> 0
-        const next = (below: number) => { // mulberry32
-          random = random + 0x6d2b79f5 >>> 0
-          let t = Math.imul(random ^ random >>> 15, 1 | random)
-          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
-          return ((t ^ t >>> 14) >>> 0) % below
+        let random = (seed * 2_654_435_761) >>> 0
+        const next = (below: number) => {
+          // mulberry32
+          random = (random + 0x6d2b79f5) >>> 0
+          let t = Math.imul(random ^ (random >>> 15), 1 | random)
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+          return ((t ^ (t >>> 14)) >>> 0) % below
         }
         const context = await browser.newContext()
         const tabs = [await drive(context, server, 1), await drive(context, server, 2)]
@@ -1558,18 +2093,33 @@ test.describe('what a browser keeps of the words', () => {
         const act = async (at: number, step: Step) => {
           log.push(`tab ${at + 1}: ${Object.values(step).join(' ')}`)
           seen.set(step.do, (seen.get(step.do) ?? 0) + 1)
-          const state = await tabs[at]!.step(step).catch((error: Error) => { throw new Error(`${error.message}: seed ${seed}\n${log.join('\n')}`) })
+          const state = await tabs[at]!.step(step).catch((error: Error) => {
+            throw new Error(`${error.message}: seed ${seed}\n${log.join('\n')}`)
+          })
           fromCache += Number(state.isCached)
           const about = `seed ${seed}, browser ${browserName}\n${log.join('\n')}\n${JSON.stringify(state, null, 1)}`
-          const offers = state.isOffered ? [state.copies[state.key]?.token === state.token ? state.copies[state.key]!.text : '', state.drafts[state.key] ?? ''] : []
-          if (person === 'b') expect([state.box, ...Object.values(state.drafts), ...offers].join(' '), about).not.toMatch(/\ba\d/)
+          const offers = state.isOffered
+            ? [
+                state.copies[state.key]?.token === state.token ? state.copies[state.key]!.text : '',
+                state.drafts[state.key] ?? '',
+              ]
+            : []
+          if (person === 'b')
+            expect([state.box, ...Object.values(state.drafts), ...offers].join(' '), about).not.toMatch(/\ba\d/)
           drafts = state.drafts
           for (const [path, words] of last) {
-            const places = [drafts[keyOf(path)], ...tabs.flatMap((tab) => [tab.state.copies[keyOf(path)]?.text, tab.state.path === path ? tab.state.box : undefined])]
+            const places = [
+              drafts[keyOf(path)],
+              ...tabs.flatMap((tab) => [
+                tab.state.copies[keyOf(path)]?.text,
+                tab.state.path === path ? tab.state.box : undefined,
+              ]),
+            ]
             expect(places, `${path} lost "${words}": ${about}`).toContain(words)
           }
           // A page that opens shows the draft in its box, or offers it.
-          if (step.do === 'open' && last.has(state.path) && drafts[state.key] === last.get(state.path)) expect(state.box === last.get(state.path) || state.isOffered, about).toBe(true)
+          if (step.do === 'open' && last.has(state.path) && drafts[state.key] === last.get(state.path))
+            expect(state.box === last.get(state.path) || state.isOffered, about).toBe(true)
           return state
         }
 
@@ -1590,7 +2140,8 @@ test.describe('what a browser keeps of the words', () => {
                 seen.set('typed over a draft', (seen.get('typed over a draft') ?? 0) + 1)
               }
             }),
-            async () => { // the person takes away what they wrote last: that is not an earlier draft
+            async () => {
+              // the person takes away what they wrote last: that is not an earlier draft
               if (!before || before.startsWith('Server') || drafts[keyOf(path)] !== before) return
               const copy = state.copies[state.key]?.text
               last.delete(path)
@@ -1598,12 +2149,14 @@ test.describe('what a browser keeps of the words', () => {
               if (after.box) last.set(path, after.box)
               expect(after.copies[after.key]?.text, log.join('\n')).toBe(copy)
             },
-            async () => { // a key that changes nothing
+            async () => {
+              // a key that changes nothing
               const kept = drafts // also what the other tab wrote
               const after = await act(at, { do: 'deleteNothing' })
               expect([after.box, after.drafts, after.copies], log.join('\n')).toEqual([before, kept, state.copies])
             },
-            async () => { // a send that arrives, or fails
+            async () => {
+              // a send that arrives, or fails
               server.mode = next(2) ? 'accept' : 'fail'
               if (last.get(path) === before) last.delete(path)
               const failed = server.mode === 'fail'
@@ -1625,8 +2178,12 @@ test.describe('what a browser keeps of the words', () => {
             () => act(at, { do: 'open', what: paths[next(2)]! }),
             () => act(at, { do: 'back' }),
             () => act(at, { do: 'push', what: paths[1 - paths.indexOf(path)]! }),
-            async () => { last.delete(path); await act(at, next(2) ? { do: 'clear' } : { do: 'press', what: 'Reset' }) },
-            async () => { // the server has other words now
+            async () => {
+              last.delete(path)
+              await act(at, next(2) ? { do: 'clear' } : { do: 'press', what: 'Reset' })
+            },
+            async () => {
+              // the server has other words now
               server.pages[paths[next(2)]!] = plain(next(2) ? `Server ${count}` : '')
             },
             ...Array<() => Promise<unknown>>(state.isOffered ? 4 : 0).fill(async () => {
@@ -1636,7 +2193,8 @@ test.describe('what a browser keeps of the words', () => {
                 if (after.box) last.set(path, after.box) // an offer that is left from the other question gives nothing
               } else {
                 const copy = state.copies[state.key]
-                const offered = copy && copy.token === state.token && !has(before, copy.text) ? copy.text : state.drafts[state.key]
+                const offered =
+                  copy && copy.token === state.token && !has(before, copy.text) ? copy.text : state.drafts[state.key]
                 if (last.get(path) === offered) last.delete(path)
                 await act(at, { do: 'press', what: 'Remove' })
               }
@@ -1662,7 +2220,20 @@ test.describe('what a browser keeps of the words', () => {
       if (process.env.SEED) return
       // With the seeds above, each kind of step does happen.
       expect(fromCache).toBeGreaterThan(5)
-      for (const step of ['type', 'erase', 'deleteNothing', 'typed over a draft', 'press', 'written late', 'push', 'back', 'clear', 'signOut', 'emptyStorage']) expect(seen.get(step), step).toBeGreaterThan(0)
+      for (const step of [
+        'type',
+        'erase',
+        'deleteNothing',
+        'typed over a draft',
+        'press',
+        'written late',
+        'push',
+        'back',
+        'clear',
+        'signOut',
+        'emptyStorage',
+      ])
+        expect(seen.get(step), step).toBeGreaterThan(0)
     })
   })
 
@@ -1689,7 +2260,8 @@ test.describe('what a browser keeps of the words', () => {
       // The send waits for the server. Playwright waits too, so the page does the rest itself, then follows a link.
       await page.evaluate((what) => {
         const el = document.querySelector('ubc-writing') as Writing
-        if (what === 'clear in the submit event') document.querySelector('form')!.addEventListener('submit', () => el.clear())
+        if (what === 'clear in the submit event')
+          document.querySelector('form')!.addEventListener('submit', () => el.clear())
         setTimeout(() => {
           if (what === 'clear') el.clear()
           if (what === 'clearAll') (el.constructor as unknown as { clearAll(): void }).clearAll()
@@ -1728,8 +2300,16 @@ test.describe('what a browser keeps of the words', () => {
     await page.addInitScript(() => {
       const log: string[] = ((window as unknown as { log: string[] }).log = [])
       const { set, get } = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!
-      Object.defineProperty(HTMLTextAreaElement.prototype, 'value', { get, set(value) { log.push(value); set!.call(this, value) } })
-      void customElements.whenDefined('ubc-writing').then(() => (document.querySelector('ubc-writing') as Writing).clear())
+      Object.defineProperty(HTMLTextAreaElement.prototype, 'value', {
+        get,
+        set(value) {
+          log.push(value)
+          set!.call(this, value)
+        },
+      })
+      void customElements
+        .whenDefined('ubc-writing')
+        .then(() => (document.querySelector('ubc-writing') as Writing).clear())
     })
     await go(page)
     await expect(box(page)).toHaveValue('')
@@ -1754,7 +2334,10 @@ test.describe('what a browser keeps of the words', () => {
     expect((await stored(page)).draft).toBe('')
   })
 
-  test('clearAll() works on a page with no box, for each draft, and for the copies in other tabs', async ({ page, context }) => {
+  test('clearAll() works on a page with no box, for each draft, and for the copies in other tabs', async ({
+    page,
+    context,
+  }) => {
     await sendAndLeave(page)
     const second = await context.newPage()
     for (const path of ['/box?q=1', '/box?q=2']) {
@@ -1777,7 +2360,9 @@ test.describe('what a browser keeps of the words', () => {
     await go(second, '/other')
     await go(page)
     await box(page).fill(words)
-    await page.evaluate(() => addEventListener('storage', () => setTimeout(() => document.querySelector('a')!.click(), 200))) // it leaves after the other tab clears
+    await page.evaluate(() =>
+      addEventListener('storage', () => setTimeout(() => document.querySelector('a')!.click(), 200)),
+    ) // it leaves after the other tab clears
     await press(page)
     await expect.poll(() => server.posted.length).toBe(1)
     await clearAll(second)
@@ -1805,7 +2390,10 @@ test.describe('what a browser keeps of the words', () => {
       await expect(draftOffer(page)).toBeVisible()
       expect(await stored(page)).toEqual({ draft: 'Monday, and more', copy: '' })
     }
-    await box(page).evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(99, 99) })
+    await box(page).evaluate((el: HTMLTextAreaElement) => {
+      el.focus()
+      el.setSelectionRange(99, 99)
+    })
     await page.keyboard.type('!')
     expect(await stored(page)).toEqual({ draft: 'Saved on Tuesday!', copy: 'Monday, and more' })
     await draftOffer(page).click()
@@ -1817,7 +2405,9 @@ test.describe('what a browser keeps of the words', () => {
     await go(page)
     await box(page).fill(words)
     let load = () => {}
-    server.scriptWaits = new Promise((done) => { load = done })
+    server.scriptWaits = new Promise((done) => {
+      load = done
+    })
     await page.goto(`${server.url}/box`, { waitUntil: 'commit' })
     await box(page).pressSequentially('New')
     load()
@@ -1827,14 +2417,18 @@ test.describe('what a browser keeps of the words', () => {
 
     // With no older draft they are saved at once too.
     await clearAll(page)
-    server.scriptWaits = new Promise((done) => { load = done })
+    server.scriptWaits = new Promise((done) => {
+      load = done
+    })
     await page.goto(`${server.url}/box`, { waitUntil: 'commit' })
     await box(page).pressSequentially('Early')
     load()
     await expect.poll(async () => (await stored(page)).draft).toBe('Early')
   })
 
-  test('the key changes: each key keeps its own draft, also when the app empties the box with no event', async ({ page }) => {
+  test('the key changes: each key keeps its own draft, also when the app empties the box with no event', async ({
+    page,
+  }) => {
     await go(page, '/box?id=1')
     await box(page).fill(words)
     await page.evaluate(() => {
@@ -1863,19 +2457,24 @@ test.describe('what a browser keeps of the words', () => {
     await expect(box(page)).toHaveValue('')
   })
 
-  for (const typed of [true, false]) test(`the app shows question 1, 2 and 1 again in the same box, and the person ${typed ? 'writes for 2' : 'only looks at 2'}: the first draft is kept`, async ({ context }) => {
-    const tab = await drive(context, server, 1)
-    await tab.step({ do: 'open', what: '/box?id=1' })
-    await tab.step({ do: 'type', what: 'One' })
-    await tab.step({ do: 'push', what: '/box?id=2' })
-    if (typed) await tab.step({ do: 'type', what: 'Two' })
-    await tab.step({ do: 'push', what: '/box?id=1' })
-    await tab.step({ do: 'type', what: 'New' })
-    expect(tab.state).toMatchObject({ box: 'New', isOffered: true })
-    expect(tab.state.copies[tab.state.key]!.text).toBe('One')
-  })
+  for (const typed of [true, false])
+    test(`the app shows question 1, 2 and 1 again in the same box, and the person ${typed ? 'writes for 2' : 'only looks at 2'}: the first draft is kept`, async ({
+      context,
+    }) => {
+      const tab = await drive(context, server, 1)
+      await tab.step({ do: 'open', what: '/box?id=1' })
+      await tab.step({ do: 'type', what: 'One' })
+      await tab.step({ do: 'push', what: '/box?id=2' })
+      if (typed) await tab.step({ do: 'type', what: 'Two' })
+      await tab.step({ do: 'push', what: '/box?id=1' })
+      await tab.step({ do: 'type', what: 'New' })
+      expect(tab.state).toMatchObject({ box: 'New', isOffered: true })
+      expect(tab.state.copies[tab.state.key]!.text).toBe('One')
+    })
 
-  test('the element moves, or the page opens again: the words in the box are never offered as an earlier draft', async ({ page }) => {
+  test('the element moves, or the page opens again: the words in the box are never offered as an earlier draft', async ({
+    page,
+  }) => {
     server.pages['/box'] = `${plain()}<div class="there"></div>`
     await go(page)
     for (let i = 0; i < 3; i++) {
@@ -1921,13 +2520,16 @@ test.describe('what a browser keeps of the words', () => {
     server.pages['/box'] = plain()
     await sendAndLeave(page)
     await page.evaluate(() => {
-      for (const [key, value] of Object.entries(sessionStorage)) sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(value), at: Date.now() - 3_600_001 }))
+      for (const [key, value] of Object.entries(sessionStorage))
+        sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(value), at: Date.now() - 3_600_001 }))
     })
     await go(page, '/other')
     expect((await stored(page)).copy).toBe('')
   })
 
-  test('a box that is disabled, by itself or by its fieldset, keeps its draft when the rest of the form is sent', async ({ page }) => {
+  test('a box that is disabled, by itself or by its fieldset, keeps its draft when the rest of the form is sent', async ({
+    page,
+  }) => {
     for (const change of ['disabled', 'fieldset']) {
       await go(page)
       await box(page).fill(words)
@@ -1953,7 +2555,9 @@ test.describe('what a browser keeps of the words', () => {
     await go(page)
     await box(page).fill(words)
     await page.getByRole('button', { name: 'Clear search' }).click()
-    await page.evaluate(() => document.querySelector('form')!.addEventListener('reset', (event) => event.preventDefault()))
+    await page.evaluate(() =>
+      document.querySelector('form')!.addEventListener('reset', (event) => event.preventDefault()),
+    )
     await page.getByRole('button', { name: 'Reset' }).click()
     await page.waitForTimeout(50)
     await expect(box(page)).toHaveValue(words)
@@ -1966,13 +2570,25 @@ test.describe('a name that is missing', () => {
     for (const kind of ['one', 'many']) {
       said = []
       const type = kind === 'one' ? 'radio' : 'checkbox'
-      await put(page, choice(`kind="${kind}"`, `<label><input type="${type}" value="1"> 1</label><label><input type="${type}" name="q" value="2" checked> 2</label>`))
+      await put(
+        page,
+        choice(
+          `kind="${kind}"`,
+          `<label><input type="${type}" value="1"> 1</label><label><input type="${type}" name="q" value="2" checked> 2</label>`,
+        ),
+      )
       expect(await posts(page), kind).toEqual(['q=2'])
-      expect(await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).name))).toEqual(['q', 'q'])
+      expect(await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).name))).toEqual([
+        'q',
+        'q',
+      ])
       expect(said).toEqual([expect.stringContaining('name="q"')])
       said = []
       await put(page, choice(`name="" kind="${kind}"`, input(type, 'q', [1, 2])))
-      expect(await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).name))).toEqual(['q', 'q'])
+      expect(await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).name))).toEqual([
+        'q',
+        'q',
+      ])
     }
   })
 
@@ -1989,7 +2605,11 @@ test.describe('a name that is missing', () => {
   })
 
   test('two questions with one name in one form warn once', async ({ page }) => {
-    const two = (second: string) => choice('name="a"', input('radio', 'a', [1])).replace('<button>', `<ubc-choice name="${second}"><fieldset><legend>Two?</legend>${input('radio', second, [2])}</fieldset></ubc-choice><button>`)
+    const two = (second: string) =>
+      choice('name="a"', input('radio', 'a', [1])).replace(
+        '<button>',
+        `<ubc-choice name="${second}"><fieldset><legend>Two?</legend>${input('radio', second, [2])}</fieldset></ubc-choice><button>`,
+      )
     await put(page, two('a'))
     expect(said).toEqual([expect.stringMatching(/<ubc-choice>.*name="a".*another/)])
     said = []

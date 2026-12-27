@@ -7,8 +7,16 @@ import { draw, read } from '../src/mermaid.ts'
 import { sources } from './diagram-list.ts'
 
 const names: Record<string, string> = {
-  'flowchart-1': 'marks', 'flowchart-2': 'groups in groups', 'sequence-1': 'feedback', 'sequence-2': 'activations', 'state-1': 'nested', 'state-2': 'choice and fork',
-  'class-1': 'animals', 'class-2': 'relations', 'er-1': 'orders', 'er-2': 'every number',
+  'flowchart-1': 'marks',
+  'flowchart-2': 'groups in groups',
+  'sequence-1': 'feedback',
+  'sequence-2': 'activations',
+  'state-1': 'nested',
+  'state-2': 'choice and fork',
+  'class-1': 'animals',
+  'class-2': 'relations',
+  'er-1': 'orders',
+  'er-2': 'every number',
 }
 export const files = Object.keys(names)
 

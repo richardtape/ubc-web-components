@@ -18,38 +18,63 @@ const boxes = (page: Page) => page.locator('ubc-pick').getByRole('checkbox')
 const box = (page: Page, name: string | RegExp) => page.locator('ubc-pick').getByRole('checkbox', { name })
 const status = (page: Page) => page.locator('ubc-pick').getByRole('status')
 const chosen = (page: Page) => page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')
-const posts = (page: Page, name = 'who') => page.evaluate((name) => new FormData(document.querySelector('form')!).getAll(name), name)
+const posts = (page: Page, name = 'who') =>
+  page.evaluate((name) => new FormData(document.querySelector('form')!).getAll(name), name)
 
 type Choice = { value: string; label: string; group?: string; note?: string; lang?: string }
 type Asked = { words: string; signal: AbortSignal; give: (choices: Choice[]) => void; fail: () => void }
-const people = '<fieldset><legend>People in this group</legend><label><input type="checkbox" name="who" value="ada" checked> Ada Park</label><label><input type="checkbox" name="who" value="sam"> Sam Lee <small>Physics</small></label></fieldset>'
-const noScript = '<div slot="find"><label for="words">Search people</label> <input id="words" type="search" name="words" value="old word"> <button name="action" value="find">Search</button></div>'
+const people =
+  '<fieldset><legend>People in this group</legend><label><input type="checkbox" name="who" value="ada" checked> Ada Park</label><label><input type="checkbox" name="who" value="sam"> Sam Lee <small>Physics</small></label></fieldset>'
+const noScript =
+  '<div slot="find"><label for="words">Search people</label> <input id="words" type="search" name="words" value="old word"> <button name="action" value="find">Search</button></div>'
 
 /** A page whose app keeps each question in `window.asked`, and the test gives the answer. */
 async function start(page: Page, attributes = '', inside = people) {
-  const server = await startClass({ routes: {
-    'GET /group': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Group</h1>
-      <form method="post" action="/group"><ubc-pick name="who" layout="list" unit="people" ${attributes}>${inside}</ubc-pick><button>Save</button></form></main>`),
-  } })
+  const server = await startClass({
+    routes: {
+      'GET /group': ({ send }) =>
+        send(
+          200,
+          `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Group</h1>
+      <form method="post" action="/group"><ubc-pick name="who" layout="list" unit="people" ${attributes}>${inside}</ubc-pick><button>Save</button></form></main>`,
+        ),
+    },
+  })
   await page.goto(`${server.url}/group`)
   await extrasReady(page)
   await page.evaluate(() => {
     const asked: Asked[] = []
     Object.assign(window, { asked })
     document.addEventListener('ubc-pick-find', ({ detail: { words, signal, answer } }: CustomEventInit) => {
-      answer(new Promise<Choice[]>((give, fail) => { asked.push({ words, signal, give, fail: () => fail(new Error('The network is away')) }) }))
+      answer(
+        new Promise<Choice[]>((give, fail) => {
+          asked.push({ words, signal, give, fail: () => fail(new Error('The network is away')) })
+        }),
+      )
     })
   })
   await settle(page)
   return server
 }
-const asked = (page: Page) => page.evaluate(() => (window as unknown as { asked: Asked[] }).asked.map(({ words, signal }) => [words, signal.aborted]))
+const asked = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { asked: Asked[] }).asked.map(({ words, signal }) => [words, signal.aborted]),
+  )
 const waitFor = (page: Page, count: number) => expect.poll(async () => (await asked(page)).length).toBe(count)
 /** Answers the question at this place: with choices, or with a failure. */
 const give = (page: Page, at: number, choices?: Choice[]) =>
-  page.evaluate(([at, choices]) => { const one = (window as unknown as { asked: Asked[] }).asked[at]!; if (choices) one.give(choices); else one.fail() }, [at, choices] as const)
+  page.evaluate(
+    ([at, choices]) => {
+      const one = (window as unknown as { asked: Asked[] }).asked[at]!
+      if (choices) one.give(choices)
+      else one.fail()
+    },
+    [at, choices] as const,
+  )
 
-test('a person types, and the answer of the app becomes real boxes of the form, with no request of the element', async ({ page }) => {
+test('a person types, and the answer of the app becomes real boxes of the form, with no request of the element', async ({
+  page,
+}) => {
   const server = await start(page)
   const requests: string[] = []
   page.on('request', (request) => requests.push(request.url()))
@@ -75,7 +100,10 @@ test('a person types, and the answer of the app becomes real boxes of the form, 
   // A newer answer: what is chosen stays, and is there once.
   await search(page).fill('ana')
   await waitFor(page, 2)
-  await give(page, 1, [{ value: 'ana', label: 'Ana Lee', note: 'Geography' }, { value: 'ana2', label: 'Ana Ito' }])
+  await give(page, 1, [
+    { value: 'ana', label: 'Ana Lee', note: 'Geography' },
+    { value: 'ana2', label: 'Ana Ito' },
+  ])
   await expect(boxes(page)).toHaveCount(2)
   await expect(box(page, 'Ana Lee')).toBeChecked()
   expect(await posts(page)).toEqual(['ada', 'ana', 'bad'])
@@ -97,7 +125,10 @@ test('an answer to an old search is dropped, and its signal stops it', async ({ 
   await waitFor(page, 1)
   await search(page).fill('an')
   await waitFor(page, 2)
-  expect(await asked(page)).toEqual([['a', true], ['an', false]])
+  expect(await asked(page)).toEqual([
+    ['a', true],
+    ['an', false],
+  ])
   await give(page, 1, [{ value: 'new', label: 'Ana New' }])
   await expect(box(page, 'Ana New')).toBeVisible()
   await give(page, 0, [{ value: 'old', label: 'Ana Old' }])
@@ -115,7 +146,9 @@ test('an answer to an old search is dropped, and its signal stops it', async ({ 
   await server.close()
 })
 
-test('a slow search, a search that fails, and a search that finds nothing say so, and a person tries again', async ({ page }) => {
+test('a slow search, a search that fails, and a search that finds nothing say so, and a person tries again', async ({
+  page,
+}) => {
   const server = await start(page)
   const element = page.locator('ubc-pick')
   await search(page).fill('lee')
@@ -143,7 +176,9 @@ test('a slow search, a search that fails, and a search that finds nothing say so
   await server.close()
 })
 
-test('an element with no boxes yet: `name` and checkboxes, `required` stops the form, and `max` closes what comes', async ({ page }) => {
+test('an element with no boxes yet: `name` and checkboxes, `required` stops the form, and `max` closes what comes', async ({
+  page,
+}) => {
   const server = await start(page, 'required max="1"', '<fieldset><legend>People in this group</legend></fieldset>')
   await expect(search(page)).toHaveAccessibleName('Search people')
   await page.getByRole('button', { name: 'Save' }).click()
@@ -152,7 +187,10 @@ test('an element with no boxes yet: `name` and checkboxes, `required` stops the 
   expect(await posts(page)).toEqual([])
   await search(page).fill('ana')
   await waitFor(page, 1)
-  await give(page, 0, [{ value: 'a', label: 'Ana Lee' }, { value: 'b', label: 'Ana Ito' }])
+  await give(page, 0, [
+    { value: 'a', label: 'Ana Lee' },
+    { value: 'b', label: 'Ana Ito' },
+  ])
   await box(page, 'Ana Ito').check()
   await expect(box(page, 'Ana Lee')).toHaveAttribute('aria-disabled', 'true')
   await expect(page.locator('.ubc-error')).toHaveCount(0)
@@ -161,7 +199,9 @@ test('an element with no boxes yet: `name` and checkboxes, `required` stops the 
   await server.close()
 })
 
-test('the search of a page with no script does not show, posts nothing, and Enter in another field still saves', async ({ page }) => {
+test('the search of a page with no script does not show, posts nothing, and Enter in another field still saves', async ({
+  page,
+}) => {
   const server = await start(page, '', noScript + people)
   await expect(page.getByRole('searchbox')).toHaveCount(1)
   await expect(search(page)).toHaveValue('')
@@ -171,7 +211,10 @@ test('the search of a page with no script does not show, posts nothing, and Ente
   await page.evaluate(() => {
     const form = document.querySelector('form')!
     form.insertAdjacentHTML('beforeend', '<label>Name of the group <input id="other"></label>')
-    form.addEventListener('submit', (event) => { event.preventDefault(); form.dataset.sent = event.submitter!.textContent })
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      form.dataset.sent = event.submitter!.textContent
+    })
   })
   await page.getByLabel('Name of the group').press('Enter')
   await expect(page.locator('form')).toHaveAttribute('data-sent', 'Save')
@@ -180,7 +223,9 @@ test('the search of a page with no script does not show, posts nothing, and Ente
 
 test('when no listener answers, the element searches the boxes of the page', async ({ page }) => {
   const server = await start(page)
-  await page.evaluate(() => document.addEventListener('ubc-pick-find', (event) => event.stopImmediatePropagation(), true))
+  await page.evaluate(() =>
+    document.addEventListener('ubc-pick-find', (event) => event.stopImmediatePropagation(), true),
+  )
   await expect(search(page)).toHaveAccessibleName('Search 2 people')
   await search(page).fill('physics')
   await expect(boxes(page)).toHaveCount(1)
@@ -191,86 +236,121 @@ test('when no listener answers, the element searches the boxes of the page', asy
   await server.close()
 })
 
-for (const inside of ['', noScript]) test(`after Back, only what the person chose is ticked, from a server too, and it posts once${inside && ', with a search for no script'}`, async ({ page }) => {
-  const sent: string[] = []
-  let late = 0
-  const html = `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/late.js"></script><script type="module" src="/app.js"></script><main><h1>Group</h1>
+for (const inside of ['', noScript])
+  test(`after Back, only what the person chose is ticked, from a server too, and it posts once${inside && ', with a search for no script'}`, async ({
+    page,
+  }) => {
+    const sent: string[] = []
+    let late = 0
+    const html = `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/late.js"></script><script type="module" src="/app.js"></script><main><h1>Group</h1>
     <form method="post" action="/group"><ubc-pick name="who" layout="list" unit="people" required>${inside}<fieldset><legend>People in this group</legend>
     <fieldset><legend>Students</legend><label><input type="checkbox" name="who" value="ada"> Ada Park</label></fieldset>
     <fieldset><legend>Teachers</legend><label><input type="checkbox" name="who" value="tom"> Tom Ito</label></fieldset></fieldset></ubc-pick><button>Save</button></form></main>`
-  const found = [{ value: 'bea', label: 'Bea <img src=x onerror=alert(1)>', group: 'Students', note: 'Physics', lang: 'fr' }]
-  const server = await startClass({ routes: {
-    'GET /group': ({ send }) => send(200, html),
-    'POST /group': async ({ form, send }) => { sent.push(String(await form())); send(200, '<!doctype html><html lang="en"><title>Sent</title><h1>Sent</h1>') },
-    'GET /late.js': async ({ response }) => {
-      await new Promise((done) => setTimeout(done, late))
-      response.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' }).end("import '/ui/ubc.js'")
-    },
-    'GET /app.js': ({ response }) => { response.writeHead(200, { 'content-type': 'text/javascript' }).end(`document.addEventListener('ubc-pick-find', ({ detail }) => detail.answer(${JSON.stringify(found)}))`) },
-  } })
-  /** The page is a new one, and not one that the browser kept whole. */
-  const isNew = async () => {
-    await extrasReady(page)
-    expect(await page.evaluate(() => 'old' in window)).toBe(false)
-    await page.evaluate(() => { Object.assign(window, { old: true }) })
-  }
-  await page.goto(`${server.url}/group`)
-  await isNew()
-  await search(page).fill('bea')
-  await box(page, /^Bea/).check()
-  await search(page).fill('')
-  for (const wait of [0, 500]) { // the second time, the script comes late
-    late = wait
+    const found = [
+      { value: 'bea', label: 'Bea <img src=x onerror=alert(1)>', group: 'Students', note: 'Physics', lang: 'fr' },
+    ]
+    const server = await startClass({
+      routes: {
+        'GET /group': ({ send }) => send(200, html),
+        'POST /group': async ({ form, send }) => {
+          sent.push(String(await form()))
+          send(200, '<!doctype html><html lang="en"><title>Sent</title><h1>Sent</h1>')
+        },
+        'GET /late.js': async ({ response }) => {
+          await new Promise((done) => setTimeout(done, late))
+          response
+            .writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' })
+            .end("import '/ui/ubc.js'")
+        },
+        'GET /app.js': ({ response }) => {
+          response
+            .writeHead(200, { 'content-type': 'text/javascript' })
+            .end(`document.addEventListener('ubc-pick-find', ({ detail }) => detail.answer(${JSON.stringify(found)}))`)
+        },
+      },
+    })
+    /** The page is a new one, and not one that the browser kept whole. */
+    const isNew = async () => {
+      await extrasReady(page)
+      expect(await page.evaluate(() => 'old' in window)).toBe(false)
+      await page.evaluate(() => {
+        Object.assign(window, { old: true })
+      })
+    }
+    await page.goto(`${server.url}/group`)
+    await isNew()
+    await search(page).fill('bea')
+    await box(page, /^Bea/).check()
+    await search(page).fill('')
+    for (const wait of [0, 500]) {
+      // the second time, the script comes late
+      late = wait
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+      await page.goBack()
+      await isNew()
+      await expect(chosen(page)).toHaveText([/^Bea <img src=x onerror=alert\(1\)>Physics/])
+      await expect(box(page, 'Tom Ito')).not.toBeChecked()
+      await expect(page.getByRole('group', { name: 'Students' }).getByRole('checkbox')).toHaveCount(2)
+      await expect(page.locator('ubc-pick label[lang="fr"]')).toHaveCount(1)
+      await expect(page.locator('ubc-pick img')).toHaveCount(0)
+      expect(await posts(page)).toEqual(['bea'])
+      expect(await page.evaluate(() => document.querySelector('form')!.checkValidity())).toBe(true)
+    }
+    // A reload treats our boxes as the browser treats the boxes of the app. Firefox keeps them, and the others do not.
+    await box(page, 'Ada Park').check()
+    await page.reload()
+    await isNew()
+    await settle(page)
+    const isKept = await box(page, 'Ada Park').isChecked()
+    expect((await posts(page)).sort()).toEqual(isKept ? ['ada', 'bea'] : [])
+    if (!isKept) {
+      await search(page).fill('bea')
+      await box(page, /^Bea/).check()
+      await search(page).fill('')
+    }
+    // What is taken away stays away.
+    await page.getByRole('button', { name: /^Remove Bea/ }).click()
+    await box(page, 'Ada Park').check()
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
     await page.goBack()
     await isNew()
-    await expect(chosen(page)).toHaveText([/^Bea <img src=x onerror=alert\(1\)>Physics/])
-    await expect(box(page, 'Tom Ito')).not.toBeChecked()
-    await expect(page.getByRole('group', { name: 'Students' }).getByRole('checkbox')).toHaveCount(2)
-    await expect(page.locator('ubc-pick label[lang="fr"]')).toHaveCount(1)
-    await expect(page.locator('ubc-pick img')).toHaveCount(0)
-    expect(await posts(page)).toEqual(['bea'])
-    expect(await page.evaluate(() => document.querySelector('form')!.checkValidity())).toBe(true)
-  }
-  // A reload treats our boxes as the browser treats the boxes of the app. Firefox keeps them, and the others do not.
-  await box(page, 'Ada Park').check()
-  await page.reload()
-  await isNew()
-  await settle(page)
-  const isKept = await box(page, 'Ada Park').isChecked()
-  expect((await posts(page)).sort()).toEqual(isKept ? ['ada', 'bea'] : [])
-  if (!isKept) {
-    await search(page).fill('bea')
-    await box(page, /^Bea/).check()
-    await search(page).fill('')
-  }
-  // What is taken away stays away.
-  await page.getByRole('button', { name: /^Remove Bea/ }).click()
-  await box(page, 'Ada Park').check()
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
-  await page.goBack()
-  await isNew()
-  await expect(chosen(page)).toHaveText([/^Ada Park/])
-  expect(sent).toEqual(['who=bea', 'who=bea', 'who=ada'])
-  await server.close()
-})
+    await expect(chosen(page)).toHaveText([/^Ada Park/])
+    expect(sent).toEqual(['who=bea', 'who=bea', 'who=ada'])
+    await server.close()
+  })
 
-test('after Back, a list that was empty has its choice again, and the other fields of the form keep their words', async ({ page }) => {
-  const server = await startClass({ routes: {
-    'GET /group': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><script type="module" src="/app.js"></script><main><h1>Group</h1>
-      <form method="post" action="/group"><ubc-pick name="who" layout="list" unit="people">${noScript}<fieldset><legend>People in this group</legend></fieldset></ubc-pick><label>Notes <textarea name="notes"></textarea></label><button>Save</button></form><a href="/away">Away</a></main>`),
-    'GET /away': ({ send }) => send(200, '<!doctype html><html lang="en"><title>Away</title><h1>Away</h1>'),
-    'GET /app.js': ({ response }) => { response.writeHead(200, { 'content-type': 'text/javascript' }).end("document.addEventListener('ubc-pick-find', ({ detail }) => detail.answer([{ value: 'bea', label: 'Bea' }]))") },
-  } })
+test('after Back, a list that was empty has its choice again, and the other fields of the form keep their words', async ({
+  page,
+}) => {
+  const server = await startClass({
+    routes: {
+      'GET /group': ({ send }) =>
+        send(
+          200,
+          `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><script type="module" src="/app.js"></script><main><h1>Group</h1>
+      <form method="post" action="/group"><ubc-pick name="who" layout="list" unit="people">${noScript}<fieldset><legend>People in this group</legend></fieldset></ubc-pick><label>Notes <textarea name="notes"></textarea></label><button>Save</button></form><a href="/away">Away</a></main>`,
+        ),
+      'GET /away': ({ send }) => send(200, '<!doctype html><html lang="en"><title>Away</title><h1>Away</h1>'),
+      'GET /app.js': ({ response }) => {
+        response
+          .writeHead(200, { 'content-type': 'text/javascript' })
+          .end(
+            "document.addEventListener('ubc-pick-find', ({ detail }) => detail.answer([{ value: 'bea', label: 'Bea' }]))",
+          )
+      },
+    },
+  })
   await page.goto(`${server.url}/group`)
   await extrasReady(page)
   await search(page).fill('bea')
   await box(page, 'Bea').check()
   await page.getByLabel('Notes').fill('We meet on Monday')
   // The app gives the form another id. The box still belongs to it.
-  await page.evaluate(() => { document.querySelector('form')!.id = 'mine' })
+  await page.evaluate(() => {
+    document.querySelector('form')!.id = 'mine'
+  })
   await page.getByLabel('Notes').click()
   expect(await posts(page)).toEqual(['bea'])
   await page.getByRole('link', { name: 'Away' }).click()
@@ -284,79 +364,97 @@ test('after Back, a list that was empty has its choice again, and the other fiel
 })
 
 /** The script of the element comes this much later. A route also turns the cache of the browser off, so Back asks the server for the page. */
-const delayScript = (page: Page, ms: number) => page.route('**/ui/pick.js', async (route) => {
-  await new Promise((done) => setTimeout(done, ms))
-  await route.continue()
-})
+const delayScript = (page: Page, ms: number) =>
+  page.route('**/ui/pick.js', async (route) => {
+    await new Promise((done) => setTimeout(done, ms))
+    await route.continue()
+  })
 
-for (const isLate of [false, true]) test(`Back after a save shows who is in the group, and the next save drops nobody${isLate ? ', with a late script' : ''}`, async ({ page }) => {
-  const server = await startExample()
-  await delayScript(page, isLate ? 500 : 0)
-  await page.goto(`${server.url}/group`)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  const add = async (words: string, name: RegExp) => {
-    await search(page).fill(words)
-    await box(page, name).first().check()
-  }
-  const save = async (count: number) => {
-    await page.getByRole('button', { name: 'Save the group' }).click()
-    await expect(page.getByText('The group is saved.')).toBeVisible()
+for (const isLate of [false, true])
+  test(`Back after a save shows who is in the group, and the next save drops nobody${isLate ? ', with a late script' : ''}`, async ({
+    page,
+  }) => {
+    const server = await startExample()
+    await delayScript(page, isLate ? 500 : 0)
+    await page.goto(`${server.url}/group`)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    const add = async (words: string, name: RegExp) => {
+      await search(page).fill(words)
+      await box(page, name).first().check()
+    }
+    const save = async (count: number) => {
+      await page.getByRole('button', { name: 'Save the group' }).click()
+      await expect(page.getByText('The group is saved.')).toBeVisible()
+      await extrasReady(page)
+      await expect(chosen(page)).toHaveCount(count)
+    }
     await extrasReady(page)
-    await expect(chosen(page)).toHaveCount(count)
-  }
-  await extrasReady(page)
-  await add('sam lee', /^Sam Lee/)
-  await add('sam kim', /^Sam Kim/)
-  await add('sam ito', /^Sam Ito/)
-  await save(4) // with the teaching assistant, who is in each group
-  await page.getByRole('button', { name: /^Remove Sam Lee/ }).click()
-  await add('sam cohen', /^Sam Cohen/)
-  await page.getByRole('button', { name: 'Save the group' }).click()
-  await expect(chosen(page).filter({ hasText: 'Sam Lee' })).toHaveCount(0)
-  await page.waitForLoadState()
-  await page.goBack()
-  await extrasReady(page)
-  await expect(chosen(page)).toHaveCount(4)
-  const names = async () => (await chosen(page).locator('.name').allTextContents()).sort()
-  expect(await names()).toEqual(['Priya Ahmed', 'Sam Cohen', 'Sam Ito', 'Sam Kim'])
-  await save(4) // with the teaching assistant, who is in each group
-  expect(await names()).toEqual(['Priya Ahmed', 'Sam Cohen', 'Sam Ito', 'Sam Kim'])
-  await server.close()
-})
-
-for (const isLate of [false, true]) test(`Back in a plain list: each tick goes to its own box, also when the app changed the list${isLate ? ', with a late script' : ''}`, async ({ page }) => {
-  const line = (value: string, more = '') => `<label><input type="checkbox" name="who" value="${value}" ${more}> ${value}</label>`
-  let lines = [line('ada', 'checked'), line('bo'), line('cy'), line('di'), line('ed', 'checked disabled')]
-  const server = await startClass({ routes: {
-    'GET /group': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Group</h1>
-      <form><ubc-pick name="who" layout="list" unit="people"><fieldset><legend>People</legend>${lines.join('')}</fieldset></ubc-pick><button type="reset">Start again</button></form><a href="/away">Away</a></main>`),
-    'GET /away': ({ send }) => send(200, '<!doctype html><html lang="en"><title>Away</title><h1>Away</h1>'),
-  } })
-  await delayScript(page, isLate ? 500 : 0)
-  await page.goto(`${server.url}/group`)
-  await extrasReady(page)
-  await box(page, 'ada').uncheck()
-  await box(page, 'bo').check()
-  await box(page, 'di').check()
-  const awayAndBack = async () => {
-    await page.getByRole('link', { name: 'Away' }).click()
-    await expect(page.getByRole('heading', { name: 'Away' })).toBeVisible()
+    await add('sam lee', /^Sam Lee/)
+    await add('sam kim', /^Sam Kim/)
+    await add('sam ito', /^Sam Ito/)
+    await save(4) // with the teaching assistant, who is in each group
+    await page.getByRole('button', { name: /^Remove Sam Lee/ }).click()
+    await add('sam cohen', /^Sam Cohen/)
+    await page.getByRole('button', { name: 'Save the group' }).click()
+    await expect(chosen(page).filter({ hasText: 'Sam Lee' })).toHaveCount(0)
+    await page.waitForLoadState()
     await page.goBack()
     await extrasReady(page)
-    await settle(page)
-  }
-  await awayAndBack()
-  expect(await posts(page)).toEqual(['bo', 'di'])
-  // Another order, "bo" is gone, "flo" is new, and "di" is closed now.
-  lines = [line('flo'), line('ed', 'checked disabled'), line('di', 'disabled'), line('cy'), line('ada', 'checked')]
-  await awayAndBack()
-  expect(await page.locator('ubc-pick input:checked').evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value))).toEqual(['ed'])
-  await expect(boxes(page)).toHaveCount(5)
-  await page.getByRole('button', { name: 'Start again' }).click()
-  await expect(box(page, 'ada')).toBeChecked()
-  expect(await posts(page)).toEqual(['ada'])
-  await server.close()
-})
+    await expect(chosen(page)).toHaveCount(4)
+    const names = async () => (await chosen(page).locator('.name').allTextContents()).sort()
+    expect(await names()).toEqual(['Priya Ahmed', 'Sam Cohen', 'Sam Ito', 'Sam Kim'])
+    await save(4) // with the teaching assistant, who is in each group
+    expect(await names()).toEqual(['Priya Ahmed', 'Sam Cohen', 'Sam Ito', 'Sam Kim'])
+    await server.close()
+  })
+
+for (const isLate of [false, true])
+  test(`Back in a plain list: each tick goes to its own box, also when the app changed the list${isLate ? ', with a late script' : ''}`, async ({
+    page,
+  }) => {
+    const line = (value: string, more = '') =>
+      `<label><input type="checkbox" name="who" value="${value}" ${more}> ${value}</label>`
+    let lines = [line('ada', 'checked'), line('bo'), line('cy'), line('di'), line('ed', 'checked disabled')]
+    const server = await startClass({
+      routes: {
+        'GET /group': ({ send }) =>
+          send(
+            200,
+            `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Group</h1>
+      <form><ubc-pick name="who" layout="list" unit="people"><fieldset><legend>People</legend>${lines.join('')}</fieldset></ubc-pick><button type="reset">Start again</button></form><a href="/away">Away</a></main>`,
+          ),
+        'GET /away': ({ send }) => send(200, '<!doctype html><html lang="en"><title>Away</title><h1>Away</h1>'),
+      },
+    })
+    await delayScript(page, isLate ? 500 : 0)
+    await page.goto(`${server.url}/group`)
+    await extrasReady(page)
+    await box(page, 'ada').uncheck()
+    await box(page, 'bo').check()
+    await box(page, 'di').check()
+    const awayAndBack = async () => {
+      await page.getByRole('link', { name: 'Away' }).click()
+      await expect(page.getByRole('heading', { name: 'Away' })).toBeVisible()
+      await page.goBack()
+      await extrasReady(page)
+      await settle(page)
+    }
+    await awayAndBack()
+    expect(await posts(page)).toEqual(['bo', 'di'])
+    // Another order, "bo" is gone, "flo" is new, and "di" is closed now.
+    lines = [line('flo'), line('ed', 'checked disabled'), line('di', 'disabled'), line('cy'), line('ada', 'checked')]
+    await awayAndBack()
+    expect(
+      await page
+        .locator('ubc-pick input:checked')
+        .evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value)),
+    ).toEqual(['ed'])
+    await expect(boxes(page)).toHaveCount(5)
+    await page.getByRole('button', { name: 'Start again' }).click()
+    await expect(box(page, 'ada')).toBeChecked()
+    expect(await posts(page)).toEqual(['ada'])
+    await server.close()
+  })
 
 test('the app writes its boxes again during a search: the element searches again, one time', async ({ page }) => {
   const server = await start(page)
@@ -364,10 +462,19 @@ test('the app writes its boxes again during a search: the element searches again
   await waitFor(page, 1)
   await give(page, 0, [{ value: 'ana', label: 'Ana Lee' }])
   await expect(boxes(page)).toHaveCount(1)
-  const write = () => page.evaluate((html) => { document.querySelector('ubc-pick > fieldset')!.outerHTML = html }, people.replace('</fieldset>', '<label><input type="checkbox" name="who" value="kim"> Kim Lee</label></fieldset>'))
+  const write = () =>
+    page.evaluate(
+      (html) => {
+        document.querySelector('ubc-pick > fieldset')!.outerHTML = html
+      },
+      people.replace('</fieldset>', '<label><input type="checkbox" name="who" value="kim"> Kim Lee</label></fieldset>'),
+    )
   await write()
   await waitFor(page, 2)
-  await give(page, 1, [{ value: 'kim', label: 'Kim Lee' }, { value: 'ana', label: 'Ana Lee' }])
+  await give(page, 1, [
+    { value: 'kim', label: 'Kim Lee' },
+    { value: 'ana', label: 'Ana Lee' },
+  ])
   await expect(boxes(page)).toHaveCount(2)
   await expect(box(page, 'Kim Lee')).toBeVisible()
   // An app that does this after each answer must not make it ask for ever. Then its boxes show.
@@ -379,11 +486,19 @@ test('the app writes its boxes again during a search: the element searches again
 })
 
 test('the script of the example answers only for its own list', async ({ page }) => {
-  const server = await startClass({ routes: {
-    'GET /two': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Two</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><script type="module" src="/examples/pick/find.js"></script><main><h1>Two</h1>
-      <form>${people.replaceAll('"who"', '"topic"').replace(/^/, '<ubc-pick name="topic" layout="list">')}</ubc-pick></form></main>`),
-    'GET /people/find': ({ response }) => { response.writeHead(200, { 'content-type': 'application/json' }).end('[{"value":"p1","label":"Priya Lee"}]') },
-  } })
+  const server = await startClass({
+    routes: {
+      'GET /two': ({ send }) =>
+        send(
+          200,
+          `<!doctype html><html lang="en"><title>Two</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><script type="module" src="/examples/pick/find.js"></script><main><h1>Two</h1>
+      <form>${people.replaceAll('"who"', '"topic"').replace(/^/, '<ubc-pick name="topic" layout="list">')}</ubc-pick></form></main>`,
+        ),
+      'GET /people/find': ({ response }) => {
+        response.writeHead(200, { 'content-type': 'application/json' }).end('[{"value":"p1","label":"Priya Lee"}]')
+      },
+    },
+  })
   await page.goto(`${server.url}/two`)
   await extrasReady(page)
   await search(page).fill('lee')
@@ -397,7 +512,10 @@ test('a new answer takes the box with the focus away: the focus goes to the sear
   const server = await start(page)
   await search(page).fill('sam')
   await waitFor(page, 1)
-  await give(page, 0, [{ value: 'one', label: 'Sam Ito' }, { value: 'two', label: 'Sam Lee' }])
+  await give(page, 0, [
+    { value: 'one', label: 'Sam Ito' },
+    { value: 'two', label: 'Sam Lee' },
+  ])
   await expect(boxes(page)).toHaveCount(2)
   await search(page).press('End')
   await page.keyboard.type(' lee')
@@ -411,7 +529,10 @@ test('a new answer takes the box with the focus away: the focus goes to the sear
   await search(page).fill('lee')
   await box(page, 'Sam Lee').focus()
   await waitFor(page, 3)
-  await give(page, 2, [{ value: 'two', label: 'Sam Lee' }, { value: 'three', label: 'Ana Lee' }])
+  await give(page, 2, [
+    { value: 'two', label: 'Sam Lee' },
+    { value: 'three', label: 'Ana Lee' },
+  ])
   await expect(boxes(page)).toHaveCount(2)
   await expect(box(page, 'Sam Lee')).toBeFocused()
   await server.close()
@@ -422,7 +543,9 @@ test('before the first answer, the page does not say that there is nothing', asy
   await page.evaluate(() => {
     const words = document.querySelector('ubc-pick')!.shadowRoot!
     const seen = Object.assign(window, { seen: '' })
-    new MutationObserver(() => { for (const part of words.querySelectorAll<HTMLElement>('.nothing:not([hidden])')) seen.seen += part.textContent }).observe(words, { subtree: true, childList: true, attributes: true })
+    new MutationObserver(() => {
+      for (const part of words.querySelectorAll<HTMLElement>('.nothing:not([hidden])')) seen.seen += part.textContent
+    }).observe(words, { subtree: true, childList: true, attributes: true })
   })
   await search(page).fill('zoe')
   await waitFor(page, 1)
@@ -438,9 +561,27 @@ async function startExample(saved: Record<string, string[]> = {}) {
   const server: Http = example.makeServer(groups)
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  const post = (person: string, fields: string, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }) =>
-    fetch(`${url}/group`, { method: 'POST', redirect: 'manual', headers: { ...(person && { cookie: `person=${person}` }), ...headers }, body: new URLSearchParams(fields) })
-  return { url, groups, post, close: () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections() }) }
+  const post = (
+    person: string,
+    fields: string,
+    headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' },
+  ) =>
+    fetch(`${url}/group`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { ...(person && { cookie: `person=${person}` }), ...headers },
+      body: new URLSearchParams(fields),
+    })
+  return {
+    url,
+    groups,
+    post,
+    close: () =>
+      new Promise<void>((done) => {
+        server.close(() => done())
+        server.closeAllConnections()
+      }),
+  }
 }
 /** The first names and last names that the example has. */
 const aName = /Priya|Ahmed|Sam |Lee|Núñez/
@@ -466,11 +607,16 @@ test('the example, in a browser: sign in, find, choose, find again, and save', a
   // More than 50 have an "a", and 50 come.
   await search(page).fill('a')
   await expect(status(page)).toHaveText('50 found')
-  expect(said.filter((each) => !each.includes('401')), 'the browser itself names the 401 of the first page').toEqual([])
+  expect(
+    said.filter((each) => !each.includes('401')),
+    'the browser itself names the 401 of the first page',
+  ).toEqual([])
   await server.close()
 })
 
-test('the example with no script: the server searches, keeps what is chosen, and says that it shows 50', async ({ browser }) => {
+test('the example with no script: the server searches, keeps what is chosen, and says that it shows 50', async ({
+  browser,
+}) => {
   const server = await startExample()
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
@@ -494,9 +640,14 @@ test('the example with no script: the server searches, keeps what is chosen, and
 test.describe('the server of the example', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'it is the same for each browser')
 
-  test('someone who is not signed in gets nobody\'s name', async () => {
+  test("someone who is not signed in gets nobody's name", async () => {
     const server = await startExample()
-    const answers = [await fetch(`${server.url}/people/find?words=sam`), await fetch(`${server.url}/group`), await server.post('', 'words=sam&action=find'), await server.post('', 'person=p1037')]
+    const answers = [
+      await fetch(`${server.url}/people/find?words=sam`),
+      await fetch(`${server.url}/group`),
+      await server.post('', 'words=sam&action=find'),
+      await server.post('', 'person=p1037'),
+    ]
     for (const answer of answers) {
       expect(answer.status).toBe(401)
       expect(await answer.text()).not.toMatch(aName)
@@ -511,7 +662,11 @@ test.describe('the server of the example', () => {
   test('it checks what the form posts, and refuses a post from another site', async () => {
     const server = await startExample()
     const seven = Array.from({ length: 7 }, (_, i) => `person=p${1001 + i}`).join('&')
-    for (const [fields, words] of [['', 'Choose at least one.'], [seven, 'Choose at most 6. You have 7.'], ['person=p1037&person=%3Cimg%3E', 'We do not know one of these people.']] as const) {
+    for (const [fields, words] of [
+      ['', 'Choose at least one.'],
+      [seven, 'Choose at most 6. You have 7.'],
+      ['person=p1037&person=%3Cimg%3E', 'We do not know one of these people.'],
+    ] as const) {
       const answer = await server.post('ada', fields)
       expect(answer.status, fields).toBe(422)
       const html = await answer.text()
@@ -535,8 +690,13 @@ test.describe('the people of the example', () => {
     const server = await startExample({ ada: ['p1941', 'gone', 'p1008'] })
     const { label } = directory.find(({ value }: { value: string }) => value === 'p1008')
     const cookie = { headers: { cookie: 'person=ada' } }
-    expect(await (await fetch(`${server.url}/people/find?${new URLSearchParams({ words: label })}`, cookie)).text()).not.toContain('p1008')
-    for (const [fields, status] of [['person=p1941&person=p1008', 422], ['person=p1008&action=find&words=a', 200]] as const) {
+    expect(
+      await (await fetch(`${server.url}/people/find?${new URLSearchParams({ words: label })}`, cookie)).text(),
+    ).not.toContain('p1008')
+    for (const [fields, status] of [
+      ['person=p1941&person=p1008', 422],
+      ['person=p1008&action=find&words=a', 200],
+    ] as const) {
       const answer = await server.post('ada', fields)
       expect(answer.status, fields).toBe(status)
       expect(await answer.text(), fields).not.toMatch(new RegExp(`${label}|p1008`))

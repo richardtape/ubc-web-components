@@ -44,7 +44,10 @@ const makeRoom = () => {
  * Makes the panel. Call `show` at each `draw`: with all notes, and the open one. Without an open one, the panel goes. The other
  * notes stand in the list in the order of the text, for the keyboard, a screen reader and paper. `above` and `below` are parts of the layout around the note. Give the same ones each time, so the focus stays in them.
  */
-export function panel(host: Host): { show(shown: readonly Shown[], note?: Shown, above?: Node, below?: Node): void; stop(): void } {
+export function panel(host: Host): {
+  show(shown: readonly Shown[], note?: Shown, above?: Node, below?: Node): void
+  stop(): void
+} {
   const room = document.createElement('div')
   const box = document.createElement('div')
   const list = document.createElement('ul')
@@ -94,7 +97,8 @@ export function panel(host: Host): { show(shown: readonly Shown[], note?: Shown,
       const isLine = item.matches('li') // and not the form
       if (isLine && item.parentNode !== list) list.replaceChildren(item)
       const parts = [above, isLine ? list : item, below].filter((part) => part !== undefined)
-      if (box.childNodes.length !== parts.length || parts.some((part, i) => part !== box.childNodes[i])) box.replaceChildren(...parts)
+      if (box.childNodes.length !== parts.length || parts.some((part, i) => part !== box.childNodes[i]))
+        box.replaceChildren(...parts)
       if (!room.isConnected) host.list.after(room)
       boxes.add(box)
       document.addEventListener('focusin', uncover)
@@ -106,7 +110,8 @@ export function panel(host: Host): { show(shown: readonly Shown[], note?: Shown,
       box.scrollTop = 0
       const { top, bottom, height } = range.getBoundingClientRect()
       const free = innerHeight - box.offsetHeight
-      if (top < air || bottom > free - air) scrollBy({ top: top - Math.max(air, (free - height) / 2), behavior: 'instant' })
+      if (top < air || bottom > free - air)
+        scrollBy({ top: top - Math.max(air, (free - height) / 2), behavior: 'instant' })
     },
     stop,
   }

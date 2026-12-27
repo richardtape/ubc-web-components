@@ -14,7 +14,9 @@ test.beforeEach(({ page }) => {
 })
 
 const settle = (page: Page) =>
-  page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))))
+  page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))),
+  )
 
 const visit = async (page: Page, path: string) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -25,27 +27,43 @@ const visit = async (page: Page, path: string) => {
 
 const put = async (page: Page, html: string) => {
   await visit(page, 'examples/choice/one.html')
-  await page.evaluate((text) => { document.body.innerHTML = text }, html)
+  await page.evaluate((text) => {
+    document.body.innerHTML = text
+  }, html)
   await settle(page)
 }
 
-const time = (value: string, more = '', type = 'radio') => `<label><input type="${type}" name="slot" value="${value}" ${more}> ${value} am <small>Room 214</small></label>`
-const day = (name: string, inside: string) => `<fieldset id="${name}"><legend>${name} <small>some free</small></legend>${inside}</fieldset>`
-const week = [day('Monday', time('10:15') + time('10:30')), day('Tuesday', time('11:00') + time('11:15')), day('Friday', '')].join('')
+const time = (value: string, more = '', type = 'radio') =>
+  `<label><input type="${type}" name="slot" value="${value}" ${more}> ${value} am <small>Room 214</small></label>`
+const day = (name: string, inside: string) =>
+  `<fieldset id="${name}"><legend>${name} <small>some free</small></legend>${inside}</fieldset>`
+const week = [
+  day('Monday', time('10:15') + time('10:30')),
+  day('Tuesday', time('11:00') + time('11:15')),
+  day('Friday', ''),
+].join('')
 const choice = (attributes: string, inside = week) =>
   `<main><form method="post" action="sent.html"><ubc-choice name="slot" ${attributes}><fieldset><legend>Which time?</legend>${inside}</fieldset></ubc-choice><button>Send</button><button type="reset">Reset</button></form></main>`
 
 const line = (page: Page, name: string) => page.locator(`#${name} > .ubc-open`)
 const input = (page: Page, value: string) => page.locator(`input[value="${value}"]`)
-const opened = (page: Page) => page.locator('.ubc-open[aria-expanded="true"]').evaluateAll((all) => all.map((each) => each.parentElement!.id))
+const opened = (page: Page) =>
+  page.locator('.ubc-open[aria-expanded="true"]').evaluateAll((all) => all.map((each) => each.parentElement!.id))
 const html = (page: Page) => page.locator('ubc-choice').evaluate((el) => el.outerHTML)
 
 /** Counts what changes in the page while `work` runs. */
 const changes = async (page: Page, work: () => Promise<unknown>) => {
   await page.evaluate(() => {
     const all: string[] = []
-    const watch = new MutationObserver((records) => all.push(...records.map((each) => `${each.type} ${each.attributeName ?? ''} ${each.target.nodeName}`)))
-    watch.observe(document.querySelector('ubc-choice')!, { subtree: true, childList: true, attributes: true, characterData: true })
+    const watch = new MutationObserver((records) =>
+      all.push(...records.map((each) => `${each.type} ${each.attributeName ?? ''} ${each.target.nodeName}`)),
+    )
+    watch.observe(document.querySelector('ubc-choice')!, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    })
     Object.assign(window, { all })
   })
   await work()
@@ -93,7 +111,9 @@ test.describe('layout', () => {
   test('the buttons go when layout is removed or changed, and come back', async ({ page }) => {
     await put(page, choice('layout="days"'))
     const set = async (value: string | null) => {
-      await page.evaluate((layout) => { (document.querySelector('ubc-choice') as unknown as { layout: string | null }).layout = layout }, value)
+      await page.evaluate((layout) => {
+        ;(document.querySelector('ubc-choice') as unknown as { layout: string | null }).layout = layout
+      }, value)
       await settle(page)
     }
     for (const value of [null, 'tiles']) {
@@ -154,9 +174,20 @@ test.describe('layout="days"', () => {
   })
 
   test('our word is in English, and the words of the page keep their language', async ({ page }) => {
-    await put(page, `<div lang="fr">${choice('layout="days"', week.replace('value="10:15"', 'value="10:15" checked'))}</div>`)
-    const languages = await line(page, 'Monday').evaluate((el) => [...el.childNodes].map((each) => [each.textContent!.trim(), (each instanceof Element ? each : el).closest('[lang]')!.getAttribute('lang')]))
-    expect(languages).toEqual([['Chosen:', 'en'], ['10:15 am', 'fr']])
+    await put(
+      page,
+      `<div lang="fr">${choice('layout="days"', week.replace('value="10:15"', 'value="10:15" checked'))}</div>`,
+    )
+    const languages = await line(page, 'Monday').evaluate((el) =>
+      [...el.childNodes].map((each) => [
+        each.textContent!.trim(),
+        (each instanceof Element ? each : el).closest('[lang]')!.getAttribute('lang'),
+      ]),
+    )
+    expect(languages).toEqual([
+      ['Chosen:', 'en'],
+      ['10:15 am', 'fr'],
+    ])
   })
 
   test('checkboxes: every chosen one is in the line of its day', async ({ page }) => {
@@ -168,7 +199,10 @@ test.describe('layout="days"', () => {
 
   test('the pressed line stays under the finger when a day above it closes', async ({ page }) => {
     const long = Array.from({ length: 14 }, (_, i) => time(`8:${10 + i}`)).join('')
-    await put(page, `<div>${'<p>Words</p>'.repeat(20)}</div>${choice('layout="days"', day('Monday', long) + day('Tuesday', long.replaceAll('8:', '9:')) + day('Thursday', time('10:00')))}<div>${'<p>Words</p>'.repeat(40)}</div>`)
+    await put(
+      page,
+      `<div>${'<p>Words</p>'.repeat(20)}</div>${choice('layout="days"', day('Monday', long) + day('Tuesday', long.replaceAll('8:', '9:')) + day('Thursday', time('10:00')))}<div>${'<p>Words</p>'.repeat(40)}</div>`,
+    )
     for (const name of ['Tuesday', 'Monday', 'Tuesday', 'Tuesday']) {
       await line(page, name).evaluate((el) => el.scrollIntoView({ block: 'center' }))
       await settle(page)
@@ -181,9 +215,17 @@ test.describe('layout="days"', () => {
     }
   })
 
-  for (const [what, attributes, words] of [['radios', 'required', /./], ['checkboxes', 'required kind="many"', /^Choose at least one answer\.$/]] as const)
-    test(`${what}: a required question with every day closed: Send opens a day, shows the error and moves the focus`, async ({ page }) => {
-      await put(page, choice(`layout="days" ${attributes}`, what === 'radios' ? week : week.replaceAll('radio', 'checkbox')))
+  for (const [what, attributes, words] of [
+    ['radios', 'required', /./],
+    ['checkboxes', 'required kind="many"', /^Choose at least one answer\.$/],
+  ] as const)
+    test(`${what}: a required question with every day closed: Send opens a day, shows the error and moves the focus`, async ({
+      page,
+    }) => {
+      await put(
+        page,
+        choice(`layout="days" ${attributes}`, what === 'radios' ? week : week.replaceAll('radio', 'checkbox')),
+      )
       await line(page, 'Monday').click()
       expect(await opened(page)).toEqual([])
       await page.getByRole('button', { name: 'Send' }).click()
@@ -209,7 +251,9 @@ test.describe('layout="days"', () => {
     // All times of the open day go.
     await put(page, choice('layout="days" required'))
     await page.evaluate(() => {
-      Object.assign(document.querySelector('ubc-choice')!, { unavailable: ['10:15', '10:30'].map((value) => ({ value, why: 'Taken.' })) })
+      Object.assign(document.querySelector('ubc-choice')!, {
+        unavailable: ['10:15', '10:30'].map((value) => ({ value, why: 'Taken.' })),
+      })
     })
     await settle(page)
     await expect(input(page, '10:15')).toBeDisabled()
@@ -223,7 +267,10 @@ test.describe('layout="days"', () => {
 
   test('Send opens the day of the wrong choice, also when it is in a group inside that day', async ({ page }) => {
     const inner = `<fieldset><legend>Morning</legend>${time('11:00', '', 'checkbox')}</fieldset>`
-    await put(page, choice('layout="days" kind="many" max="1"', day('Monday', time('10:15', '', 'checkbox')) + day('Tuesday', inner)))
+    await put(
+      page,
+      choice('layout="days" kind="many" max="1"', day('Monday', time('10:15', '', 'checkbox')) + day('Tuesday', inner)),
+    )
     await expect(page.locator('.ubc-open')).toHaveCount(2)
     await input(page, '10:15').check()
     await line(page, 'Tuesday').click()
@@ -235,15 +282,20 @@ test.describe('layout="days"', () => {
     expect(said).toEqual([])
   })
 
-  test('an app that puts something after the legend: the button keeps the focus, and still covers its line', async ({ page }) => {
+  test('an app that puts something after the legend: the button keeps the focus, and still covers its line', async ({
+    page,
+  }) => {
     await put(page, choice('layout="days"'))
     await line(page, 'Tuesday').focus()
-    const box = () => line(page, 'Tuesday').evaluate((el) => {
-      const [a, b] = [el, el.parentElement!.querySelector('legend')!].map((each) => each.getBoundingClientRect())
-      return [a!.top - b!.top, a!.left - b!.left, a!.width - b!.width, a!.height - b!.height].map(Math.round)
-    })
+    const box = () =>
+      line(page, 'Tuesday').evaluate((el) => {
+        const [a, b] = [el, el.parentElement!.querySelector('legend')!].map((each) => each.getBoundingClientRect())
+        return [a!.top - b!.top, a!.left - b!.left, a!.width - b!.width, a!.height - b!.height].map(Math.round)
+      })
     const before = await box()
-    await page.locator('#Tuesday > legend').evaluate((el) => el.insertAdjacentHTML('afterend', '<p>Bring your notes.</p>'))
+    await page
+      .locator('#Tuesday > legend')
+      .evaluate((el) => el.insertAdjacentHTML('afterend', '<p>Bring your notes.</p>'))
     await settle(page)
     await expect(line(page, 'Tuesday')).toBeFocused()
     await expect(page.getByText('Bring your notes.')).toBeHidden()
@@ -255,7 +307,10 @@ test.describe('layout="days"', () => {
   })
 
   test('a required question with a later day open: that day stays, and gets the focus', async ({ page }) => {
-    await put(page, `<div>${'<p>Words</p>'.repeat(40)}</div>${choice('layout="days" required')}<div>${'<p>Words</p>'.repeat(40)}</div>`)
+    await put(
+      page,
+      `<div>${'<p>Words</p>'.repeat(40)}</div>${choice('layout="days" required')}<div>${'<p>Words</p>'.repeat(40)}</div>`,
+    )
     await line(page, 'Tuesday').click()
     await page.getByRole('button', { name: 'Send' }).click()
     await expect(input(page, '11:00')).toBeFocused()
@@ -297,10 +352,13 @@ test.describe('layout="days"', () => {
     await expect(line(page, 'Tuesday')).toHaveText('Chosen: 11:00 am')
 
     // Another week.
-    await page.evaluate((text) => {
-      for (const group of document.querySelectorAll('fieldset fieldset')) group.remove()
-      document.querySelector('ubc-choice > fieldset')!.insertAdjacentHTML('beforeend', text)
-    }, day('Wednesday', time('1:00')) + day('Thursday', time('2:00')))
+    await page.evaluate(
+      (text) => {
+        for (const group of document.querySelectorAll('fieldset fieldset')) group.remove()
+        document.querySelector('ubc-choice > fieldset')!.insertAdjacentHTML('beforeend', text)
+      },
+      day('Wednesday', time('1:00')) + day('Thursday', time('2:00')),
+    )
     await settle(page)
     expect(await opened(page)).toEqual(['Wednesday'])
     expect(said).toEqual([])
@@ -360,7 +418,13 @@ test.describe('layout="days"', () => {
 
   test('a drawing with nothing new changes nothing, and a copy works by itself', async ({ page }) => {
     await put(page, choice('layout="days"', week.replace('value="10:15"', 'value="10:15" checked')))
-    expect(await changes(page, () => page.evaluate(() => { document.querySelector('ubc-choice')!.dispatchEvent(new Event('change')) }))).toEqual([])
+    expect(
+      await changes(page, () =>
+        page.evaluate(() => {
+          document.querySelector('ubc-choice')!.dispatchEvent(new Event('change'))
+        }),
+      ),
+    ).toEqual([])
     await page.evaluate(() => {
       const copy = document.querySelector('form')!.cloneNode(true) as HTMLElement
       copy.id = 'copy'
@@ -384,12 +448,15 @@ test.describe('layout="days"', () => {
 })
 
 /** Everything that the status of the element said, in order, from now on. */
-const listen = (page: Page) => page.evaluate(() => {
-  const status = document.querySelector('ubc-choice')!.shadowRoot!.querySelector('[role="status"]')!
-  const heard: string[] = []
-  new MutationObserver(() => { if (status.textContent) heard.push(status.textContent.trim()) }).observe(status, { childList: true, characterData: true, subtree: true })
-  Object.assign(window, { heard })
-})
+const listen = (page: Page) =>
+  page.evaluate(() => {
+    const status = document.querySelector('ubc-choice')!.shadowRoot!.querySelector('[role="status"]')!
+    const heard: string[] = []
+    new MutationObserver(() => {
+      if (status.textContent) heard.push(status.textContent.trim())
+    }).observe(status, { childList: true, characterData: true, subtree: true })
+    Object.assign(window, { heard })
+  })
 /** An announcement waits a moment, so this waits longer. */
 const heard = async (page: Page) => {
   await page.waitForTimeout(250)
@@ -397,7 +464,8 @@ const heard = async (page: Page) => {
 }
 
 test.describe('max', () => {
-  const topics = (attributes: string, more = '') => choice(attributes, ['a', 'b', 'c', 'd'].map((each) => time(each, more, 'checkbox')).join(''))
+  const topics = (attributes: string, more = '') =>
+    choice(attributes, ['a', 'b', 'c', 'd'].map((each) => time(each, more, 'checkbox')).join(''))
   const error = (page: Page) => page.locator('.ubc-error')
 
   test('one too many shows the error at once, says it once, and disables nothing', async ({ page }) => {
@@ -416,7 +484,9 @@ test.describe('max', () => {
     await expect(page.locator('input:disabled')).toHaveCount(0)
     expect(await heard(page)).toEqual(['Choose at most 2.'])
 
-    const posted = page.waitForRequest((request) => request.method() === 'POST', { timeout: 1000 }).catch(() => undefined)
+    const posted = page
+      .waitForRequest((request) => request.method() === 'POST', { timeout: 1000 })
+      .catch(() => undefined)
     await page.getByRole('button', { name: 'Send' }).click()
     expect(await posted).toBeUndefined()
     await expect(input(page, 'a')).toBeFocused()
@@ -433,7 +503,9 @@ test.describe('max', () => {
     expect(await heard(page)).toEqual(['Choose at most 2.', 'Choose at most 2.'])
   })
 
-  test('after Send, the error is in sight, also when the first choice that a person can make is far down', async ({ page }) => {
+  test('after Send, the error is in sight, also when the first choice that a person can make is far down', async ({
+    page,
+  }) => {
     const all = Array.from({ length: 20 }, (_, i) => time(`t${i}`, i < 12 ? 'disabled' : '')).join('')
     await put(page, choice('required', all))
     await page.getByRole('button', { name: 'Send' }).click()
@@ -453,12 +525,18 @@ test.describe('max', () => {
   test('a page that opens with too many shows the error, and a reset takes it away', async ({ page }) => {
     await put(page, topics('kind="many" max="1"', 'checked'))
     await expect(error(page)).toHaveText('Choose at most 1.')
-    await page.evaluate(() => { for (const each of document.querySelectorAll('input')) each.defaultChecked = false })
+    await page.evaluate(() => {
+      for (const each of document.querySelectorAll('input')) each.defaultChecked = false
+    })
     await page.getByRole('button', { name: 'Reset' }).click()
     await expect(error(page)).toHaveCount(0)
   })
 
-  for (const [attributes, type] of [['max="2"', 'radio'], ['max="2" kind="rating"', 'radio'], ...['0', '1.5', '-1', 'two', ''].map((max) => [`kind="many" max="${max}"`, 'checkbox'])] as [string, string][])
+  for (const [attributes, type] of [
+    ['max="2"', 'radio'],
+    ['max="2" kind="rating"', 'radio'],
+    ...['0', '1.5', '-1', 'two', ''].map((max) => [`kind="many" max="${max}"`, 'checkbox']),
+  ] as [string, string][])
     test(`${attributes} warns and does nothing`, async ({ page }) => {
       await put(page, choice(attributes, ['a', 'b', 'c'].map((each) => time(each, 'checked', type)).join('')))
       expect(said).toEqual([expect.stringMatching(/max=.*kind="many".*whole number/)])
@@ -470,10 +548,13 @@ test.describe('max', () => {
 test.describe('unavailable', () => {
   type Gone = { value: string; why: string }
   const set = async (page: Page, value: unknown) => {
-    await page.evaluate((list) => { (document.querySelector('ubc-choice') as unknown as { unavailable: unknown }).unavailable = list }, value)
+    await page.evaluate((list) => {
+      ;(document.querySelector('ubc-choice') as unknown as { unavailable: unknown }).unavailable = list
+    }, value)
     await settle(page)
   }
-  const get = (page: Page) => page.evaluate(() => (document.querySelector('ubc-choice') as unknown as { unavailable: Gone[] }).unavailable)
+  const get = (page: Page) =>
+    page.evaluate(() => (document.querySelector('ubc-choice') as unknown as { unavailable: Gone[] }).unavailable)
   const why = (page: Page, value: string) => page.locator(`label:has([value="${value}"]) > .ubc-why`)
   const taken = 'Just taken. Choose another.'
 
@@ -481,7 +562,11 @@ test.describe('unavailable', () => {
     await put(page, choice('', time('9:00', 'disabled') + week))
     await listen(page)
     const before = await html(page)
-    await set(page, [{ value: '10:15', why: 'Just taken' }, { value: '9:00', why: 'Past' }, { value: 'nobody has this', why: 'x' }])
+    await set(page, [
+      { value: '10:15', why: 'Just taken' },
+      { value: '9:00', why: 'Past' },
+      { value: 'nobody has this', why: 'x' },
+    ])
     await expect(input(page, '10:15')).toBeDisabled()
     await expect(why(page, '10:15')).toHaveText('Just taken')
     await expect(page.locator('label:has([value="10:15"]) > :last-child')).toHaveClass('ubc-why')
@@ -497,7 +582,9 @@ test.describe('unavailable', () => {
     expect(said).toEqual([])
   })
 
-  test('the chosen one stays chosen, says why once, and is disabled when the person chooses another', async ({ page }) => {
+  test('the chosen one stays chosen, says why once, and is disabled when the person chooses another', async ({
+    page,
+  }) => {
     await put(page, `<div lang="fr">${choice('required')}</div>`)
     await listen(page)
     await input(page, '10:15').check()
@@ -524,9 +611,15 @@ test.describe('unavailable', () => {
     await put(page, choice('kind="many"', week.replaceAll('radio', 'checkbox')))
     for (const value of ['10:15', '10:30', '11:00']) await input(page, value).check()
     await listen(page)
-    await set(page, [{ value: '10:15', why: 'Taken.' }, { value: '10:30', why: 'Taken.' }])
+    await set(page, [
+      { value: '10:15', why: 'Taken.' },
+      { value: '10:30', why: 'Taken.' },
+    ])
     expect(await heard(page)).toEqual(['10:15 am. Taken. 10:30 am. Taken.'])
-    await set(page, ['10:15', '10:30', '11:00'].map((value) => ({ value, why: 'Taken.' })))
+    await set(
+      page,
+      ['10:15', '10:30', '11:00'].map((value) => ({ value, why: 'Taken.' })),
+    )
     expect(await heard(page)).toEqual(['10:15 am. Taken. 10:30 am. Taken.', '11:00 am. Taken.'])
   })
 
@@ -534,7 +627,10 @@ test.describe('unavailable', () => {
     await put(page, choice('kind="many" layout="days"', day('Monday', same('m')) + day('Tuesday', same('t'))))
     await listen(page)
     await line(page, 'Monday').click()
-    await set(page, [{ value: 'm', why: 'Taken.' }, { value: 't', why: 'Taken.' }])
+    await set(page, [
+      { value: 'm', why: 'Taken.' },
+      { value: 't', why: 'Taken.' },
+    ])
     expect(await heard(page)).toEqual(['10:15 am. Taken. 10:15 am. Taken.'])
     expect(await opened(page)).toEqual(['Monday', 'Tuesday'])
   })
@@ -557,12 +653,15 @@ test.describe('unavailable', () => {
     await put(page, choice('kind="many"', week.replaceAll('radio', 'checkbox')))
     for (const value of ['10:15', '10:30']) await input(page, value).check()
     await listen(page)
-    await page.evaluate(async (lists) => {
-      for (const unavailable of lists) {
-        Object.assign(document.querySelector('ubc-choice')!, { unavailable })
-        await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
-      }
-    }, [gone('10:15'), gone('10:15', '10:30')])
+    await page.evaluate(
+      async (lists) => {
+        for (const unavailable of lists) {
+          Object.assign(document.querySelector('ubc-choice')!, { unavailable })
+          await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+        }
+      },
+      [gone('10:15'), gone('10:15', '10:30')],
+    )
     expect(await heard(page)).toEqual(['10:15 am. Taken. 10:30 am. Taken.'])
   })
 
@@ -570,10 +669,11 @@ test.describe('unavailable', () => {
     await put(page, choice('kind="many"', week.replaceAll('radio', 'checkbox')))
     for (const value of ['10:15', '10:30', '11:00']) await input(page, value).check()
     await listen(page)
-    const hide = (hidden: boolean) => page.evaluate((hidden) => {
-      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
-      document.dispatchEvent(new Event('visibilitychange'))
-    }, hidden)
+    const hide = (hidden: boolean) =>
+      page.evaluate((hidden) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }, hidden)
     await hide(true)
     for (const list of [gone('10:15'), gone('10:15', '10:30'), gone('10:30', '11:00')]) {
       await set(page, list)
@@ -610,7 +710,12 @@ test.describe('unavailable', () => {
 
     // The same for a press outside the question, while a choice that is gone has the focus.
     await put(page, choice('layout="days"', week))
-    await page.evaluate(() => { document.forms[0]!.addEventListener('submit', (event) => { event.preventDefault(); document.title = 'sent' }) })
+    await page.evaluate(() => {
+      document.forms[0]!.addEventListener('submit', (event) => {
+        event.preventDefault()
+        document.title = 'sent'
+      })
+    })
     await input(page, '10:30').focus()
     await set(page, gone('10:15', '10:30'))
     await page.getByRole('button', { name: 'Send' }).click()
@@ -618,7 +723,9 @@ test.describe('unavailable', () => {
     await expect(input(page, '10:30')).toBeDisabled()
   })
 
-  test('the focus on a choice that nobody chose stays, and the choice is disabled when the person leaves it', async ({ page }) => {
+  test('the focus on a choice that nobody chose stays, and the choice is disabled when the person leaves it', async ({
+    page,
+  }) => {
     await put(page, choice(''))
     await input(page, '10:15').focus()
     await set(page, [{ value: '10:15', why: taken }])
@@ -671,7 +778,10 @@ test.describe('unavailable', () => {
   test('days: the last free time of a day goes while its button has the focus', async ({ page }) => {
     await put(page, choice('layout="days"'))
     await line(page, 'Tuesday').focus()
-    await set(page, [{ value: '11:00', why: taken }, { value: '11:15', why: taken }])
+    await set(page, [
+      { value: '11:00', why: taken },
+      { value: '11:15', why: taken },
+    ])
     await expect(line(page, 'Tuesday')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(line(page, 'Tuesday')).toHaveCount(0)
@@ -681,7 +791,15 @@ test.describe('unavailable', () => {
   test('the wrong shape warns and changes nothing', async ({ page }) => {
     await put(page, choice(''))
     await set(page, [{ value: '10:15', why: taken }])
-    for (const wrong of ['10:15', null, ['10:15'], [{ value: 10, why: 'x' }], [{ value: '10:15' }], [null], { value: '10:15', why: 'x' }]) {
+    for (const wrong of [
+      '10:15',
+      null,
+      ['10:15'],
+      [{ value: 10, why: 'x' }],
+      [{ value: '10:15' }],
+      [null],
+      { value: '10:15', why: 'x' },
+    ]) {
       await set(page, wrong)
       expect(await get(page)).toEqual([{ value: '10:15', why: taken }])
     }
@@ -691,16 +809,24 @@ test.describe('unavailable', () => {
 
   test('a list that is set before the element is defined, or with new choices, still counts', async ({ page }) => {
     await put(page, '<main></main>')
-    await page.evaluate(({ text, why }) => {
-      const page = document.implementation.createHTMLDocument()
-      page.body.innerHTML = text
-      const el = page.querySelector('ubc-choice')!
-      Object.assign(el, { unavailable: [{ value: '10:15', why }] })
-      document.querySelector('main')!.append(el)
-    }, { text: choice(''), why: taken })
+    await page.evaluate(
+      ({ text, why }) => {
+        const page = document.implementation.createHTMLDocument()
+        page.body.innerHTML = text
+        const el = page.querySelector('ubc-choice')!
+        Object.assign(el, { unavailable: [{ value: '10:15', why }] })
+        document.querySelector('main')!.append(el)
+      },
+      { text: choice(''), why: taken },
+    )
     await settle(page)
     await expect(input(page, '10:15')).toBeDisabled()
-    await page.evaluate((text) => { document.querySelector('#Monday')!.innerHTML = text }, `<legend>Monday</legend>${time('10:15') + time('10:45')}`)
+    await page.evaluate(
+      (text) => {
+        document.querySelector('#Monday')!.innerHTML = text
+      },
+      `<legend>Monday</legend>${time('10:15') + time('10:45')}`,
+    )
     await settle(page)
     await expect(input(page, '10:15')).toBeDisabled()
     await expect(why(page, '10:15')).toHaveText(taken)

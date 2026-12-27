@@ -15,7 +15,9 @@ const words: Record<string, [string, string, string]> = {
 }
 
 /** Writes an attribute only when it is new. */
-const put = (part: Element, name: string, value: string) => { if (part.getAttribute(name) !== value) part.setAttribute(name, value) }
+const put = (part: Element, name: string, value: string) => {
+  if (part.getAttribute(name) !== value) part.setAttribute(name, value)
+}
 
 /** A person can choose it: neither it nor a fieldset around it is disabled. */
 const isOpen = (input: Element) => !input.matches(':disabled')
@@ -136,11 +138,15 @@ export class UbcChoice extends UbcAnswer {
   constructor() {
     super()
     this.shadowRoot.append(document.createElement('slot'), this.#voice.region)
-    this.addEventListener('focusin', () => { this.#hasFocus = true })
+    this.addEventListener('focusin', () => {
+      this.#hasFocus = true
+    })
     // An input that is disabled or removed loses the focus too, but the person did not leave. Look when that is done.
-    this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
-      if ((target as Element).isConnected && isOpen(target as Element)) this.#hasFocus = false
-    }))
+    this.addEventListener('focusout', ({ target }) =>
+      queueMicrotask(() => {
+        if ((target as Element).isConnected && isOpen(target as Element)) this.#hasFocus = false
+      }),
+    )
     this.addEventListener('click', ({ target }) => {
       const button = (target as Element).closest<HTMLElement>('.ubc-open')
       if (button) this.#press(button)
@@ -148,18 +154,31 @@ export class UbcChoice extends UbcAnswer {
     // While a radio button in a closed day is chosen, Safari finds no radio button for the Tab key.
     this.addEventListener('keydown', (event) => {
       const button = event.target as Element
-      const next = event.key === 'Tab' && !event.shiftKey && button.matches('.ubc-open[aria-expanded="true"]')
-        && this.controls().some((input) => input.checked && !input.checkVisibility()) && button.parentElement!.querySelector<HTMLElement>('input:enabled')
+      const next =
+        event.key === 'Tab' &&
+        !event.shiftKey &&
+        button.matches('.ubc-open[aria-expanded="true"]') &&
+        this.controls().some((input) => input.checked && !input.checkVisibility()) &&
+        button.parentElement!.querySelector<HTMLElement>('input:enabled')
       if (!next) return
       event.preventDefault()
       next.focus()
     })
     // The browser moves the focus to a wrong choice after this event, but only to one that a person can see and choose.
     // A disabled radio button of a required question is not valid either, so it does not count.
-    this.addEventListener('invalid', ({ target }) => {
-      if ([target as HTMLInputElement, ...this.controls()].some((input) => input.matches(':enabled:invalid') && input.checkVisibility())) return
-      this.refresh(target as Element)
-    }, true)
+    this.addEventListener(
+      'invalid',
+      ({ target }) => {
+        if (
+          [target as HTMLInputElement, ...this.controls()].some(
+            (input) => input.matches(':enabled:invalid') && input.checkVisibility(),
+          )
+        )
+          return
+        this.refresh(target as Element)
+      },
+      true,
+    )
   }
 
   connectedCallback(): void {
@@ -172,9 +191,14 @@ export class UbcChoice extends UbcAnswer {
    * the person chose stays, says why, and is announced once. Write `why` as a whole sentence that ends with a full stop,
    * because other words can come after it. Give the whole list each time. An empty list makes all of them free again.
    */
-  get unavailable(): UnavailableChoice[] { return this.#unavailable.map((each) => ({ ...each })) }
+  get unavailable(): UnavailableChoice[] {
+    return this.#unavailable.map((each) => ({ ...each }))
+  }
   set unavailable(value: UnavailableChoice[]) {
-    if (Array.isArray(value) && value.every((each) => typeof each?.value === 'string' && typeof each.why === 'string')) {
+    if (
+      Array.isArray(value) &&
+      value.every((each) => typeof each?.value === 'string' && typeof each.why === 'string')
+    ) {
       this.#unavailable = value.map((each) => ({ ...each }))
       this.changed()
     } else this.warn('unavailable must be a list of { value: string, why: string }.')
@@ -242,7 +266,13 @@ export class UbcChoice extends UbcAnswer {
     if (fresh.length || old.some((each) => !this.#news.includes(each))) {
       this.#voice.stop() // the same words again are news only in an empty status
       // Asked when it is time to speak. Until then more news can come, and old news can end.
-      this.#voice.say(() => this.#news.map((each) => { const { words } = each; each.words = ''; return words }))
+      this.#voice.say(() =>
+        this.#news.map((each) => {
+          const { words } = each
+          each.words = ''
+          return words
+        }),
+      )
     }
     this.#drawDays(inputs, shown ?? now.find((input) => !this.#open || !before.includes(keyOf(input))), fresh)
   }
@@ -255,15 +285,17 @@ export class UbcChoice extends UbcAnswer {
       let small = this.#whys.get(input)
       if (why === undefined) small?.remove()
       else if (label) {
-        if (!small) this.#whys.set(input, small = makeNote('small', 'ubc-why'))
+        if (!small) this.#whys.set(input, (small = makeNote('small', 'ubc-why')))
         setText(small, why)
         if (!label.contains(small)) label.append(' ', small)
-        if (input.checked && isOpen(input)) this.#news.push({ key: keyOf(input) + why, words: { theirs: wordsOf(input) }, input })
+        if (input.checked && isOpen(input))
+          this.#news.push({ key: keyOf(input) + why, words: { theirs: wordsOf(input) }, input })
       }
       // A disabled input loses the focus, so one that has the focus waits until the first press or key after the person leaves it.
       // To do it at `focusout` moves the lines while a mouse button is down, and then the click is lost.
       const isShut = why !== undefined && !input.checked && input !== this.focused
-      if (input.disabled ? !isShut && this.#disabled.delete(input) : isShut && this.#disabled.add(input)) input.disabled = isShut
+      if (input.disabled ? !isShut && this.#disabled.delete(input) : isShut && this.#disabled.add(input))
+        input.disabled = isShut
     }
   }
 
@@ -271,12 +303,19 @@ export class UbcChoice extends UbcAnswer {
     const layout = this.getAttribute('layout')
     if (layout === null) return
     if (!layouts.includes(layout)) this.warn(`has layout="${layout}". Write tiles, days or sheet.`)
-    else if (inputs.length && !this.#groups.length) this.warn(`has layout="${layout}", but no groups. Write <fieldset><legend>The day</legend> … </fieldset> around each day. A rating has no layout.`)
+    else if (inputs.length && !this.#groups.length)
+      this.warn(
+        `has layout="${layout}", but no groups. Write <fieldset><legend>The day</legend> … </fieldset> around each day. A rating has no layout.`,
+      )
   }
 
   /** The groups inside the question, such as days. A group inside a group is a part of it. */
   get #groups(): Element[] {
-    return this.#kind === 'rating' ? [] : [...this.querySelectorAll(':scope fieldset fieldset:not(:scope fieldset fieldset *) > legend')].map((legend) => legend.parentElement!)
+    return this.#kind === 'rating'
+      ? []
+      : [...this.querySelectorAll(':scope fieldset fieldset:not(:scope fieldset fieldset *) > legend')].map(
+          (legend) => legend.parentElement!,
+        )
   }
 
   /**
@@ -287,7 +326,9 @@ export class UbcChoice extends UbcAnswer {
     const { focused } = this
     const inside = (day: Element) => inputs.filter((input) => day.contains(input))
     const groups = this.getAttribute('layout') === 'days' ? this.#groups : []
-    const days = groups.filter((day) => inside(day).some(isOpen) || (focused && focused === day.querySelector('.ubc-open')))
+    const days = groups.filter(
+      (day) => inside(day).some(isOpen) || (focused && focused === day.querySelector('.ubc-open')),
+    )
     for (const button of this.querySelectorAll('.ubc-open')) if (!days.includes(button.parentElement!)) button.remove()
 
     const marksOf = (day: Element) => [day, ...inside(day).map(keyOf)]
@@ -310,7 +351,11 @@ export class UbcChoice extends UbcAnswer {
       put(button, 'aria-expanded', String(open.includes(day)))
       const words = inside(day).filter(isChosen).map(wordsOf).join('').replace(/,? $/, '')
       if (button.textContent !== (words && `Chosen: ${words}`))
-        button.replaceChildren(...words ? [Object.assign(document.createElement('span'), { lang: 'en', textContent: 'Chosen:' }), ` ${words}`] : [])
+        button.replaceChildren(
+          ...(words
+            ? [Object.assign(document.createElement('span'), { lang: 'en', textContent: 'Chosen:' }), ` ${words}`]
+            : []),
+        )
     }
     this.#open = days.length ? new Set(open.flatMap(marksOf)) : undefined
   }
@@ -322,7 +367,8 @@ export class UbcChoice extends UbcAnswer {
     button.focus() // Safari does not do it, and the day with the focus stays open
     this.#open = new Set()
     this.refresh(button.ariaExpanded === 'true' ? undefined : button)
-    for (let part = button.parentElement; part; part = part.parentElement) part.scrollBy({ top: top() - before, behavior: 'instant' })
+    for (let part = button.parentElement; part; part = part.parentElement)
+      part.scrollBy({ top: top() - before, behavior: 'instant' })
   }
 
   /** `NaN` when there is no limit. */
@@ -339,7 +385,8 @@ export class UbcChoice extends UbcAnswer {
   #nameTheGroup(): void {
     const fieldset = this.querySelector('fieldset')
     if (fieldset) {
-      if (!fieldset.querySelector(':scope > legend')) this.warn('has a fieldset with no question: put it first, in <legend>.')
+      if (!fieldset.querySelector(':scope > legend'))
+        this.warn('has a fieldset with no question: put it first, in <legend>.')
       return
     }
     if (!this.hasAttribute('role')) this.setAttribute('role', 'group')
@@ -351,21 +398,34 @@ export class UbcChoice extends UbcAnswer {
     const marks = [...this.querySelectorAll<HTMLElement>('[data-mark]')]
     const whole = marks.find((mark) => !mark.closest('label'))
     this.#checkWords(marks)
-    for (const { dataset: { explains } } of this.querySelectorAll<HTMLElement>('[data-explains]'))
-      if (explains !== 'choice' && explains !== 'question') this.warn(`has data-explains="${explains}". Write choice or question.`)
+    for (const {
+      dataset: { explains },
+    } of this.querySelectorAll<HTMLElement>('[data-explains]'))
+      if (explains !== 'choice' && explains !== 'question')
+        this.warn(`has data-explains="${explains}". Write choice or question.`)
 
     const isAsking = inputs.some(isOpen)
     if (isAsking && !marks.length && this.querySelector('[data-explains]'))
-      this.warn('has data-explains in a question that is still open, so a student can read the answer in the page. Send explanations only after the answer, with <fieldset disabled>.')
+      this.warn(
+        'has data-explains in a question that is still open, so a student can read the answer in the page. Send explanations only after the answer, with <fieldset disabled>.',
+      )
     if (isAsking && marks.length) {
-      this.warn('has a mark in a question that is still open, so a student can read the right answer in the page. Send marks only after the answer, with <fieldset disabled>.')
+      this.warn(
+        'has a mark in a question that is still open, so a student can read the right answer in the page. Send marks only after the answer, with <fieldset disabled>.',
+      )
       const fieldset = this.querySelector('fieldset')
       if (fieldset) fieldset.disabled = true
       for (const input of inputs) if (isOpen(input)) input.disabled = true
     }
-    if (this.#kind === 'rating' && marks.some((mark) => mark.closest('label'))) this.warn('has a mark on a number, but a rating has no right number. Write kind="one", or remove the mark.')
-    else if (marks.length && !(whole && inputs[0] && whole.compareDocumentPosition(inputs[0]) & Node.DOCUMENT_POSITION_FOLLOWING))
-      this.warn('has marks, but no result before the choices. Write <p data-mark="right">Right.</p> after the <legend>.')
+    if (this.#kind === 'rating' && marks.some((mark) => mark.closest('label')))
+      this.warn('has a mark on a number, but a rating has no right number. Write kind="one", or remove the mark.')
+    else if (
+      marks.length &&
+      !(whole && inputs[0] && whole.compareDocumentPosition(inputs[0]) & Node.DOCUMENT_POSITION_FOLLOWING)
+    )
+      this.warn(
+        'has marks, but no result before the choices. Write <p data-mark="right">Right.</p> after the <legend>.',
+      )
     return whole
   }
 
@@ -374,7 +434,9 @@ export class UbcChoice extends UbcAnswer {
       const value = mark.dataset.mark!
       if (!results.includes(value)) this.warn(`has data-mark="${value}". Write right, partly or wrong.`)
       else if (!mark.textContent!.trim()) {
-        this.warn('has a mark with no words, and put English words in it. Write the words in the HTML: without the script, nobody can read them.')
+        this.warn(
+          'has a mark with no words, and put English words in it. Write the words in the HTML: without the script, nobody can read them.',
+        )
         const input = mark.closest('label')?.querySelector('input')
         mark.textContent = words[value]![input ? (input.checked ? 1 : 2) : 0]
         mark.lang = 'en'
@@ -401,25 +463,36 @@ export class UbcChoice extends UbcAnswer {
   #agree(inputs: HTMLInputElement[]): void {
     const kind = this.getAttribute('kind')
     if (kind !== null && !kinds.includes(kind)) this.warn(`has kind="${kind}". Write one, many or rating.`)
-    if (!inputs.length) return this.warn('has no choices. Write <label><input type="radio" name="…" value="…"> words</label> for each one.')
-    if (this.#kind === 'rating' && inputs.length > 10) this.warn('kind="rating" has more than ten numbers, so they are too small on a phone.')
-    if (inputs.some((input) => !input.hasAttribute('value'))) this.warn('has an input with no value, so the form posts "on". Give each input a value.')
+    if (!inputs.length)
+      return this.warn(
+        'has no choices. Write <label><input type="radio" name="…" value="…"> words</label> for each one.',
+      )
+    if (this.#kind === 'rating' && inputs.length > 10)
+      this.warn('kind="rating" has more than ten numbers, so they are too small on a phone.')
+    if (inputs.some((input) => !input.hasAttribute('value')))
+      this.warn('has an input with no value, so the form posts "on". Give each input a value.')
 
     const type = this.#kind === 'many' ? 'checkbox' : 'radio'
     const own = this.getAttribute('name') || undefined
     const name = this.#name
     if (!name) this.warn('has no name, so the form does not post the answer. Write name="…" on it and on each input.')
     // Checkboxes can have a name each, when the element has none.
-    const isWrong = (input: HTMLInputElement) => name !== undefined && input.name !== name && (own !== undefined || type === 'radio' || !input.name)
+    const isWrong = (input: HTMLInputElement) =>
+      name !== undefined && input.name !== name && (own !== undefined || type === 'radio' || !input.name)
     const others = inputs.filter((input) => input.type !== type || isWrong(input))
     if (others.length) {
-      this.warn(`changed ${others.length} of its ${inputs.length} inputs to ${name ? `name="${name}" ` : ''}type="${type}". Write that in the HTML too: without the script, the form posts what is there.`)
+      this.warn(
+        `changed ${others.length} of its ${inputs.length} inputs to ${name ? `name="${name}" ` : ''}type="${type}". Write that in the HTML too: without the script, the form posts what is there.`,
+      )
       for (const input of others) {
         if (isWrong(input)) input.name = name!
         input.type = type
       }
     }
-    if (name && this.#hasTwinBefore(name, inputs[0]!.form)) this.warn(`has name="${name}", and so has another one before it in this form. They share one answer. Give each question its own name.`)
+    if (name && this.#hasTwinBefore(name, inputs[0]!.form))
+      this.warn(
+        `has name="${name}", and so has another one before it in this form. They share one answer. Give each question its own name.`,
+      )
   }
 
   /** The name of the element, or the first name in it. An empty name posts nothing, so it does not count. */

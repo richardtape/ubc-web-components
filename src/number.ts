@@ -1,20 +1,23 @@
 // A number as a person types it. The page and the server read it with this, so both always agree.
 // Never guess: what can mean two numbers is unclear, and what is not surely a number is not one.
 
-export type Reading = { number: number; problem?: undefined } | { number?: undefined; problem: 'unclear' | 'not a number' }
+export type Reading =
+  { number: number; problem?: undefined } | { number?: undefined; problem: 'unclear' | 'not a number' }
 
 /** No-break and thin spaces, which typeset pages have. */
 const spaces = /[\u00a0\u2009\u202f]/g
 
 /** One spelling for each sign: "3 × 10⁸" becomes "3e8". A power of ten with no number before it stays "10^8". */
-const tidy = (typed: string) => typed.trim()
-  .replace(spaces, ' ')
-  // NFKC lowers the raised signs. Only those of a power of ten: "3⁸" stays, and is not a number.
-  .replace(/10([⁻⁺]?[⁰¹²³⁴-⁹]+)$/, (_, power: string) => '10^' + power.normalize('NFKC'))
-  // Phones and word processors write an en dash for a minus. Typeset pages have the no-break hyphen.
-  .replace(/[−–\u2011]/g, '-')
-  .replace(/ *\^ */, '^')
-  .replace(/ *[x×X*·⋅] *10\^/, 'e')
+const tidy = (typed: string) =>
+  typed
+    .trim()
+    .replace(spaces, ' ')
+    // NFKC lowers the raised signs. Only those of a power of ten: "3⁸" stays, and is not a number.
+    .replace(/10([⁻⁺]?[⁰¹²³⁴-⁹]+)$/, (_, power: string) => '10^' + power.normalize('NFKC'))
+    // Phones and word processors write an en dash for a minus. Typeset pages have the no-break hyphen.
+    .replace(/[−–\u2011]/g, '-')
+    .replace(/ *\^ */, '^')
+    .replace(/ *[x×X*·⋅] *10\^/, 'e')
 
 /** The sign, then a power of ten on its own, or a number that can have a power of ten. */
 const parts = /^([-+]?)(?:10\^([-+]?\d+)|([\d., ]*)(?:[eE]([-+]?\d+))?)$/

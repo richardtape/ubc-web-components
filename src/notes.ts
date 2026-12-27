@@ -21,7 +21,9 @@ export const notesOf = (prose: Element | undefined): Passed[] | undefined => pro
 export const versionOf = (prose: Element | undefined): number => (prose && versions.get(prose)) ?? 0
 
 /** Draws each ubc-sources again: a text came, went or has another id, so each looks for its own. */
-export const drawPlaces = (): void => { for (const draw of places.values()) draw() }
+export const drawPlaces = (): void => {
+  for (const draw of places.values()) draw()
+}
 
 // ---- For ubc-cite
 
@@ -34,7 +36,9 @@ export const addMark = (mark: Element, draw: () => void): void => void marks.set
 /** The ubc-sources that drew its words about each ubc-prose last. */
 const lists = new WeakMap<Element, Element>()
 
-export const drawMarks = (prose: Element): void => { for (const mark of prose.querySelectorAll('ubc-cite')) marks.get(mark)?.() }
+export const drawMarks = (prose: Element): void => {
+  for (const mark of prose.querySelectorAll('ubc-cite')) marks.get(mark)?.()
+}
 
 /** A ubc-sources drew its words, so the marks of its text look in them again. */
 export function drew(place: Element, prose: Element): void {
@@ -46,9 +50,10 @@ export function drew(place: Element, prose: Element): void {
  * They count only when no script gave the text, and only after our own heading: no text can make a heading with a language. */
 export function itemOf(prose: Element, number: number): HTMLElement | undefined {
   const place = lists.get(prose)
-  const list = (place && proseOf(place) === prose && place.shadowRoot!.querySelector('ol'))
-    || (!readings.has(prose) && prose.querySelector(':scope > [lang="en"] + ol'))
-  return list ? list.children[number - 1] as HTMLElement | undefined : undefined
+  const list =
+    (place && proseOf(place) === prose && place.shadowRoot!.querySelector('ol')) ||
+    (!readings.has(prose) && prose.querySelector(':scope > [lang="en"] + ol'))
+  return list ? (list.children[number - 1] as HTMLElement | undefined) : undefined
 }
 
 // ---- What changes them
@@ -74,5 +79,9 @@ export function forget(prose: Element): void {
   drawPlaces()
 }
 
-export const addPlace = (place: Element, draw: () => void) => { places.set(place, draw) }
-export const removePlace = (place: Element) => { places.delete(place) }
+export const addPlace = (place: Element, draw: () => void) => {
+  places.set(place, draw)
+}
+export const removePlace = (place: Element) => {
+  places.delete(place)
+}

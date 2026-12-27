@@ -8,7 +8,9 @@ const from = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 export default function build() {
   const stdio = ['ignore', 'ignore', 'inherit'] as const
   execFileSync('npm', ['run', 'build'], { cwd: from('../../'), stdio: [...stdio] })
-  execFileSync('node', [from('../scripts/build.ts'), '--out', from('./dist'), '--renderers', from('./renderers')], { stdio: [...stdio] })
+  execFileSync('node', [from('../scripts/build.ts'), '--out', from('./dist'), '--renderers', from('./renderers')], {
+    stdio: [...stdio],
+  })
   // The same with the real renderers of src/. `open(page, body, { real: true })` uses it.
   execFileSync('node', [from('../scripts/build.ts'), '--out', from('./real/dist')], { stdio: [...stdio] })
 }

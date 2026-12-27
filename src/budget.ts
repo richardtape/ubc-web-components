@@ -82,7 +82,11 @@ export class Intake {
 
   /** What is left for the sources of this text, and nothing when it was cut. A copy, because more text can come. */
   rest(size: Size): Budget {
-    return { characters: this.isCut || size.isCut ? longest : this.characters, signs: { seen: new Set(this.signs.seen), last: '' }, size: { ...size } }
+    return {
+      characters: this.isCut || size.isCut ? longest : this.characters,
+      signs: { seen: new Set(this.signs.seen), last: '' },
+      size: { ...size },
+    }
   }
 }
 
@@ -93,15 +97,18 @@ export class Intake {
 export function admit(words: string, budget: Budget, canCut = false, tag = 'p'): Passed[] | undefined {
   const { signs } = budget
   const room = longest - budget.characters
-  if (!words || !canCut && words.length > room) return
+  if (!words || (!canCut && words.length > room)) return
   const count = signs.seen.size
   signs.last = ''
   const size = { ...budget.size }
   const start = cutDifferent(cut(words, room), signs)
   const isCut = start !== words
   // The list has letters of its own size, so a sign of the text counts again in it.
-  const kids = isCut && !canCut ? [] : kidsOf(fit(el(tag, finish([start], undefined, { ...nothingSeen(), run: 3 })), size, 'list')) as Passed[]
-  if (!kids[0] || (isCut || size.isCut) && !canCut) {
+  const kids =
+    isCut && !canCut
+      ? []
+      : (kidsOf(fit(el(tag, finish([start], undefined, { ...nothingSeen(), run: 3 })), size, 'list')) as Passed[])
+  if (!kids[0] || ((isCut || size.isCut) && !canCut)) {
     // They are not there, so they count for nothing.
     keepSigns(signs.seen, count)
     keepSigns(size.seen, budget.size.styled)
@@ -113,11 +120,16 @@ export function admit(words: string, budget: Budget, canCut = false, tag = 'p'):
   return kids
 }
 
-type Sentence = 'This text is too long to show whole.' | 'The rest of the list is left out, because it is too long.'
-  | 'The AI named this source. Nobody has checked it.' | 'This quotation is in the source. Check that it supports the sentence.'
-  | 'From this app\'s own sources. We have not checked that it says this.' | 'From this app\'s own sources. There is no room for the quotation.'
+type Sentence =
+  | 'This text is too long to show whole.'
+  | 'The rest of the list is left out, because it is too long.'
+  | 'The AI named this source. Nobody has checked it.'
+  | 'This quotation is in the source. Check that it supports the sentence.'
+  | "From this app's own sources. We have not checked that it says this."
+  | "From this app's own sources. There is no room for the quotation."
   | `Source not found. The AI named "${string}".`
-type Label = '…' | ' ' | ' “' | '“' | '”' | '(' | ')' | 'Sources' | 'Notes' | 'By' | 'Page' | 'Back' | '(opens in a new tab)'
+type Label =
+  '…' | ' ' | ' “' | '“' | '”' | '(' | ')' | 'Sources' | 'Notes' | 'By' | 'Page' | 'Back' | '(opens in a new tab)'
 /** Words of ours. There are no others, so nobody can give the words of a writer here by mistake. */
 export const ours = (words: Sentence | Label): Passed => words as Part as Passed
 
@@ -205,15 +217,20 @@ function turnsIn(text: string, line: Line): Costs {
   return costs
 }
 const brokenIn = (text: string): Costs =>
-  /[\p{RI}\p{EMod}]/u.test(text) ? [...text.matchAll(broken)].flatMap(({ 1: half, index }): Costs => (half ? [[index, brokenSize]] : [])) : []
+  /[\p{RI}\p{EMod}]/u.test(text)
+    ? [...text.matchAll(broken)].flatMap(({ 1: half, index }): Costs => (half ? [[index, brokenSize]] : []))
+    : []
 
 /** The part as far as there is room, or nothing. After the first thing that is left out, everything is. */
-export const fit = (part: Part, size: Size, style = '') => fitIn(part, size, { side: '', turns: 0 }, style) as Passed | undefined
+export const fit = (part: Part, size: Size, style = '') =>
+  fitIn(part, size, { side: '', turns: 0 }, style) as Passed | undefined
 
 function fitIn(part: Part, size: Size, line: Line, style: string): Part | undefined {
   if (size.isCut) return
   if (typeof part === 'string') {
-    const costs = [...turnsIn(part, line), ...brokenIn(part), ...signsIn(part, size.seen, style)].sort(([one], [other]) => one - other)
+    const costs = [...turnsIn(part, line), ...brokenIn(part), ...signsIn(part, size.seen, style)].sort(
+      ([one], [other]) => one - other,
+    )
     size.styled = size.seen.size
     for (const [at, price] of costs) if (!count(size, price)) return part.slice(0, at) || undefined
     return part
@@ -229,7 +246,7 @@ function fitIn(part: Part, size: Size, line: Line, style: string): Part | undefi
     if (fits) kids.push(fits)
     if (size.isCut) break
   }
-  if (size.isCut && isOneThing.test(part.tag) || !kids[0] && part.kids[0]) {
+  if ((size.isCut && isOneThing.test(part.tag)) || (!kids[0] && part.kids[0])) {
     size.marks = marks // what is left out has no mark in it
     return
   }

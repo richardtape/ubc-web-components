@@ -15,7 +15,7 @@ export const line: Look = (desk, face) => {
   return () => {
     const { isOn, take, main } = desk
     const now = isOn ? desk.meter : take ? desk.player(take) : desk.hint
-    if (now !== part) part.replaceWith(part = now)
+    if (now !== part) part.replaceWith((part = now))
     main.classList.toggle('first', isOn || !take)
     desk.write(main, isOn ? 'stop' : take ? 'again' : 'record')
     // A second press by accident on Stop must not record again.

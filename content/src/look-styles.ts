@@ -5,47 +5,94 @@
 
 const lines = {
   areas: '"n eq"',
-  columns: 'minmax(3.25em, max-content) minmax(4em, 1fr)', 'columns-small': 'minmax(3em, max-content) minmax(4em, 1fr)',
+  columns: 'minmax(3.25em, max-content) minmax(4em, 1fr)',
+  'columns-small': 'minmax(3em, max-content) minmax(4em, 1fr)',
   'columns-bare': 'minmax(3em, max-content) minmax(4em, 1fr)', // a small window, and no number
   'columns-wrong': 'minmax(3.25em, max-content) minmax(4em, 1fr)', // a message for wrong LaTeX, which starts at the left
   'columns-paper': 'minmax(3.25em, max-content) minmax(4em, 1fr)',
-  size: '1.08em', 'size-small': '1.08em',
-  side: '0px', room: '0', // auto puts the box in the middle. The room before the maths is as wide as the one after it, so the maths is there too
+  size: '1.08em',
+  'size-small': '1.08em',
+  side: '0px',
+  room: '0', // auto puts the box in the middle. The room before the maths is as wide as the one after it, so the maths is there too
   width: 'none',
   space: '0.85rem', // above and below
   ground: '0%', // how much there is of --ubc-color-surface
-  padding: '0px', 'padding-small': '0px',
+  padding: '0px',
+  'padding-small': '0px',
   edge: '0px', // in forced colours, where a ground does not show
-  'number-side': 'start', 'number-width': '5em', 'number-gap': '0px 0.25em', 'number-gap-small': '0px 0.25em', 'number-below': '0px',
-  open: '""', close: '""',
-  word: 'absolute', 'word-clip': 'inset(50%)', // "Equation" is always there, and here only a screen reader finds it
+  'number-side': 'start',
+  'number-width': '5em',
+  'number-gap': '0px 0.25em',
+  'number-gap-small': '0px 0.25em',
+  'number-below': '0px',
+  open: '""',
+  close: '""',
+  word: 'absolute',
+  'word-clip': 'inset(50%)', // "Equation" is always there, and here only a screen reader finds it
 }
 type Look = Record<keyof typeof lines, string>
 
 const textbook: Look = {
   // The two sides are equal, so the maths is in the middle. When it is wide, it takes the empty side first. There is always 1em before
   // the number, or 43.8 (2.3) looks like a product.
-  ...lines, areas: '". eq n"', columns: 'minmax(0px, 1fr) minmax(4em, max-content) minmax(max-content, 1fr)',
-  'columns-small': '0px minmax(4em, 1fr) minmax(2.75em, max-content)', 'columns-bare': '0px minmax(4em, 1fr) 0px',
+  ...lines,
+  areas: '". eq n"',
+  columns: 'minmax(0px, 1fr) minmax(4em, max-content) minmax(max-content, 1fr)',
+  'columns-small': '0px minmax(4em, 1fr) minmax(2.75em, max-content)',
+  'columns-bare': '0px minmax(4em, 1fr) 0px',
   'columns-wrong': '0px minmax(4em, 1fr) minmax(2.75em, max-content)',
   'columns-paper': 'minmax(0px, 1fr) max-content minmax(max-content, 1fr)', // with no script, wide maths goes over the edge there, and not over its number
-  size: '1.2em', 'size-small': '1.1em',
-  side: 'auto', room: '0.75', width: '42.5rem', space: '1.75rem', 'number-side': 'end', 'number-gap': '1em 0px', 'number-gap-small': '0.25em 0px', open: '"("', close: '")"',
+  size: '1.2em',
+  'size-small': '1.1em',
+  side: 'auto',
+  room: '0.75',
+  width: '42.5rem',
+  space: '1.75rem',
+  'number-side': 'end',
+  'number-gap': '1em 0px',
+  'number-gap-small': '0.25em 0px',
+  open: '"("',
+  close: '")"',
 }
 
 const board: Look = {
-  ...lines, areas: '"n" "eq"', columns: 'minmax(4em, 1fr)', 'columns-small': 'minmax(4em, 1fr)', 'columns-bare': 'minmax(4em, 1fr)', 'columns-wrong': 'minmax(4em, 1fr)', 'columns-paper': 'minmax(4em, 1fr)',
-  size: '1.5em', 'size-small': '1.3em', width: '48rem', space: '1.75rem',
-  ground: '100%', padding: '1.1em 1.5em 1.25em', 'padding-small': '1em', edge: '1px',
-  'number-width': 'none', 'number-gap': '0px', 'number-gap-small': '0px', 'number-below': '0.25em', word: 'static', 'word-clip': 'none',
+  ...lines,
+  areas: '"n" "eq"',
+  columns: 'minmax(4em, 1fr)',
+  'columns-small': 'minmax(4em, 1fr)',
+  'columns-bare': 'minmax(4em, 1fr)',
+  'columns-wrong': 'minmax(4em, 1fr)',
+  'columns-paper': 'minmax(4em, 1fr)',
+  size: '1.5em',
+  'size-small': '1.3em',
+  width: '48rem',
+  space: '1.75rem',
+  ground: '100%',
+  padding: '1.1em 1.5em 1.25em',
+  'padding-small': '1em',
+  edge: '1px',
+  'number-width': 'none',
+  'number-gap': '0px',
+  'number-gap-small': '0px',
+  'number-below': '0.25em',
+  word: 'static',
+  'word-clip': 'none',
 }
 
-const each = Object.entries({ lines, textbook, board }).map(([name, look]) =>
-  [name, Object.entries(look).map(([part, value]) => `--_formula-${part}: ${value}`).join('; ')] as const)
+const each = Object.entries({ lines, textbook, board }).map(
+  ([name, look]) =>
+    [
+      name,
+      Object.entries(look)
+        .map(([part, value]) => `--_formula-${part}: ${value}`)
+        .join('; '),
+    ] as const,
+)
 /** Reads a value of the look. With no look anywhere, it is `lines`. */
 const of = (part: keyof Look) => `var(--_formula-${part}, ${lines[part]})`
 /** On a stage it is larger. Maths that is too wide there gets a size in px from fit.ts, and on paper from more.ts. */
-const size = (small: '' | '-small') => `min((var(--ubc-formula-size, ${of(`size${small}`)})) * var(--_formula-scale, 1), var(--_formula-fit, 9999px))`
+const size = (small: '' | '-small') =>
+  `min((var(--ubc-formula-size, ${of(`size${small}`)})) * var(--_formula-scale, 1), var(--_formula-fit, 9999px))`
 /** The words on the ground of a look. With no ground they have the colour around them. */
 const words = `color-mix(in oklab, var(--ubc-color-text, currentColor) ${of('ground')}, currentColor)`
 /** Any colour that nothing shows through: a mask looks only at that. */

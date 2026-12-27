@@ -6,17 +6,28 @@ import { adjust, axe, checkExamples, listen, settle, sideways, tooSmall } from '
 
 // No test opens a real microphone. See tests/microphone.spec.ts for the pretend ones.
 test.use({
-  launchOptions: ({ browserName }, use) => use(browserName === 'chromium'
-    ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
-    : browserName === 'firefox' ? { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } } : {}),
+  launchOptions: ({ browserName }, use) =>
+    use(
+      browserName === 'chromium'
+        ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
+        : browserName === 'firefox'
+          ? { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } }
+          : {},
+    ),
 })
 
 const path = 'examples/record/button.html'
 let server: Awaited<ReturnType<typeof serveLocal>>
-test.beforeAll(async () => { server = await serveLocal() })
+test.beforeAll(async () => {
+  server = await serveLocal()
+})
 test.afterAll(() => server.stop())
 
-declare global { interface Window { given: MediaStream[] } }
+declare global {
+  interface Window {
+    given: MediaStream[]
+  }
+}
 
 test.beforeEach(async ({ page, browserName }) => {
   // On the prototype, because WebKit can forget what a script puts on `mediaDevices`.
@@ -53,7 +64,10 @@ const middle = async (page: Page, name: string) => {
   return [box.x + box.width / 2, box.y + box.height / 2] as const
 }
 
-test('a keyboard records, listens and sends, and the focus is on the next thing to press', async ({ page, browserName }) => {
+test('a keyboard records, listens and sends, and the focus is on the next thing to press', async ({
+  page,
+  browserName,
+}) => {
   const said = listen(page)
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await start(page)
@@ -89,9 +103,13 @@ test('a keyboard records, listens and sends, and the focus is on the next thing 
 
 test('on a phone on its side, all is in view, and a second press on Stop does not record again', async ({ page }) => {
   await start(page, 844, 390)
-  for (const [name, help] of [['Record', 'Press to record. Nothing is sent until you say so.'], ['Stop', 'Press to stop']] as const) {
+  for (const [name, help] of [
+    ['Record', 'Press to record. Nothing is sent until you say so.'],
+    ['Stop', 'Press to stop'],
+  ] as const) {
     await button(page, name).evaluate((el) => el.scrollIntoView({ block: 'center' }))
-    for (const part of [clock(page), button(page, name), page.getByText(help)]) await expect(part).toBeInViewport({ ratio: 1 })
+    for (const part of [clock(page), button(page, name), page.getByText(help)])
+      await expect(part).toBeInViewport({ ratio: 1 })
     if (name === 'Record') await button(page, name).click()
   }
   const at = await middle(page, 'Stop')
@@ -103,7 +121,9 @@ test('on a phone on its side, all is in view, and a second press on Stop does no
   await expect(button(page, 'Record again')).toBeVisible()
 })
 
-test('with large text, Record again is where Stop was, and a second press there keeps the recording', async ({ page }) => {
+test('with large text, Record again is where Stop was, and a second press there keeps the recording', async ({
+  page,
+}) => {
   await start(page, 320)
   await adjust(page, ':root { font-size: 200% }')
   await button(page, 'Record').click()
@@ -112,13 +132,22 @@ test('with large text, Record again is where Stop was, and a second press there 
   const box = (await button(page, 'Stop').boundingBox())!
   const at = { x: box.x + box.width / 2, y: box.y + box.height - 30 }
   // The second press comes 100 ms after the end, and goes to what is there then.
-  const second = page.evaluate(({ x, y }) => new Promise<string>((done) => {
-    addEventListener('ubc-recorded', () => setTimeout(() => {
-      const there = document.querySelector('ubc-record')!.shadowRoot!.elementFromPoint(x, y) as HTMLElement
-      there.click()
-      done(there.textContent)
-    }, 100), { once: true })
-  }), at)
+  const second = page.evaluate(
+    ({ x, y }) =>
+      new Promise<string>((done) => {
+        addEventListener(
+          'ubc-recorded',
+          () =>
+            setTimeout(() => {
+              const there = document.querySelector('ubc-record')!.shadowRoot!.elementFromPoint(x, y) as HTMLElement
+              there.click()
+              done(there.textContent)
+            }, 100),
+          { once: true },
+        )
+      }),
+    at,
+  )
   await page.mouse.click(at.x, at.y)
   expect(await second).toBe('Record again')
   await page.waitForTimeout(600)
@@ -142,7 +171,7 @@ test('the page does not jump when the script comes', async ({ page }) => {
     const before = await height()
     await page.unroute('**/*.js')
     await start(page, width)
-    expect(Math.abs(await height() - before)).toBeLessThan(2)
+    expect(Math.abs((await height()) - before)).toBeLessThan(2)
   }
 })
 
