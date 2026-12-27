@@ -4,7 +4,7 @@
 // A source can change the look, the limits and the links of a drawing in Mermaid. Here it cannot, and there are two reasons for that.
 // `withoutSettings` makes blanks of the settings. `tidy` takes the colours, links and pictures out of the model, before Mermaid
 // measures anything. So a source with them gives the same drawing as one without.
-import { createMermaid } from '@mermaid-js/mermaid-base'
+import { createMermaid, type MermaidError } from '@mermaid-js/mermaid-base'
 import { preprocess } from '@mermaid-js/core/preprocess'
 import { markMonotone, tableMeasurer } from '@mermaid-js/core/text/runtime'
 import type { Mistake } from './draw.ts'
@@ -18,13 +18,77 @@ const mostBraces = 500
 
 // ---- What Mermaid must not take from a source
 
-type Any = Record<string, any>
+/** A box, an arrow, a group, a state, a message, or another part of a model, with the fields that we read. No part has them all. */
+type Part = {
+  id?: string
+  name?: string
+  kind?: string
+  text?: string
+  classes?: readonly string[]
+  statements?: readonly Part[]
+  sections?: readonly Part[]
+  styles?: unknown
+  style?: unknown
+  interpolate?: unknown
+  color?: unknown
+  link?: unknown
+  links?: unknown
+  tooltip?: unknown
+  haveCallback?: unknown
+  img?: unknown
+  icon?: unknown
+  pin?: unknown
+  assetWidth?: unknown
+  assetHeight?: unknown
+  animate?: unknown
+  animation?: unknown
+  step?: unknown
+  start?: unknown
+}
+/** The lists of a model. Each type of diagram has its own. */
+export type List =
+  | 'vertices'
+  | 'edges'
+  | 'subgraphs'
+  | 'participants'
+  | 'boxes'
+  | 'statements'
+  | 'states'
+  | 'regions'
+  | 'classes'
+  | 'styleClasses'
+  | 'namespaces'
+  | 'notes'
+  | 'entities'
+/** What Mermaid makes of a source, with the fields that we read. `Models` in words.ts has each type in full. */
+type Model = { [list in List]?: readonly Part[] } & {
+  title?: string
+  accTitle?: string
+  accDescr?: string
+  direction?: string
+  defaultStyle?: unknown
+  defaultInterpolate?: unknown
+  links?: unknown
+  callbacks?: unknown
+  tooltips?: unknown
+}
+/** A part of a source, as Mermaid read it. `pseudo` says that a state is a choice, a fork or a join. */
+type Syntax = { type: string; name?: string; pseudo?: string; children?: readonly Syntax[] }
+type Parsed = { model?: Model; ast: Syntax }
+/** The package of one type of diagram. */
+type Package = {
+  parse(text: string, context: unknown): Parsed
+  layout(model: Model, context: unknown): unknown
+  render(model: Model, ...rest: unknown[]): unknown
+}
 /** The fixed names of a mark. An author writes `:::warning` after a box. */
 export const marks = ['important', 'warning', 'quiet']
-const without = (object: Any, names: string): Any => {
-  const own = { ...object }
-  for (const each of names.split(' ')) delete own[each]
-  return own
+/** The words in a text: 'a b' has 'a' and 'b'. */
+type WordsIn<Text extends string> = Text extends `${infer First} ${infer Rest}` ? First | WordsIn<Rest> : Text
+const without = <Some extends object, Names extends string>(object: Some, names: Names): Omit<Some, WordsIn<Names>> => {
+  const own: Partial<Some> = { ...object }
+  for (const each of names.split(' ')) delete own[each as keyof Some]
+  return own as Omit<Some, WordsIn<Names>>
 }
 
 /** What we do not draw, in the words of a warning. Each comes once. */
@@ -49,7 +113,7 @@ const leftOut = {
 type LeftOut = keyof typeof leftOut
 
 /** Each part of a source that names a box or a state itself, and not only its style. */
-function* mentions(document: Any): Generator<Any> {
+function* mentions(document: Syntax): Generator<Syntax> {
   const open = [document]
   for (let part = open.pop(); part; part = open.pop()) {
     if (part.type === 'Node' || part.type === 'State') yield part
@@ -61,11 +125,11 @@ function* mentions(document: Any): Generator<Any> {
 type Found = { left: Set<LeftOut>; name: string; describe: string }
 const foundIn = new WeakMap<object, Found>()
 
-function tidy(type: Type, { model: given, ast }: Any): Any {
+function tidy(type: Type, { model: given, ast }: Required<Parsed>): Model {
   const left = new Set<LeftOut>()
-  const known = new Set((given.classes ?? []).concat(given.styleClasses ?? []).map((each: Any) => each.id ?? each.name))
+  const known = new Set((given.classes ?? []).concat(given.styleClasses ?? []).map((each) => each.id ?? each.name))
   /** Keeps only our marks. */
-  const classes = (own: string[] = []) =>
+  const classes = (own: readonly string[] = []) =>
     own.filter((each) => {
       if (!marks.includes(each) && !known.has(each) && each !== 'default' && each !== 'clickable') left.add('class')
       return marks.includes(each)
@@ -83,11 +147,8 @@ function tidy(type: Type, { model: given, ast }: Any): Any {
     see('click', given.links, given.callbacks, given.tooltips)
     Object.assign(model, { classes: [], links: [], callbacks: [], tooltips: [] })
     // `style X` makes a box X when there is none. Only such a box goes away, and never one that the source declares before or after it.
-    const real = new Set([
-      ...given.subgraphs.map((each: Any) => each.id),
-      ...[...mentions(ast)].map((each) => each.name),
-    ])
-    model.vertices = given.vertices.flatMap((each: Any) => {
+    const real = new Set([...given.subgraphs!.map((each) => each.id), ...[...mentions(ast)].map((each) => each.name)])
+    model.vertices = given.vertices!.flatMap((each) => {
       see('style', each.styles)
       see('picture', each.img, each.icon)
       see('place', each.pin, each.assetWidth, each.assetHeight)
@@ -103,26 +164,26 @@ function tidy(type: Type, { model: given, ast }: Any): Any {
         },
       ]
     })
-    model.edges = given.edges.map((each: Any) => {
+    model.edges = given.edges!.map((each) => {
       see('linkStyle', each.style, each.interpolate)
       see('motion', each.animate, each.animation, each.step)
       return { ...without(each, 'style interpolate animate animation step'), classes: [] }
     })
     // A group that somebody folded is open here, so that the drawing and the list say the same.
-    model.subgraphs = given.subgraphs.map((each: Any) => ({
+    model.subgraphs = given.subgraphs!.map((each) => ({
       ...without(each, 'metadata'),
       classes: classes(each.classes),
     }))
   } else if (type === 'sequence') {
-    model.participants = given.participants.map((each: Any) => {
+    model.participants = given.participants!.map((each) => {
       see('click', each.links)
       return without(each, 'links properties')
     })
-    model.boxes = given.boxes.map((each: Any) => {
+    model.boxes = given.boxes!.map((each) => {
       see('colour', each.color)
       return without(each, 'color')
     })
-    const own = (list: Any[]): Any[] =>
+    const own = (list: readonly Part[]): Part[] =>
       list.flatMap((each) => {
         if (each.kind === 'autonumber') {
           see('count', each.start, each.step)
@@ -130,42 +191,41 @@ function tidy(type: Type, { model: given, ast }: Any): Any {
         }
         if (each.kind === 'rect') {
           see('colour', each.color)
-          return [{ ...each, color: '', statements: own(each.statements) }]
+          return [{ ...each, color: '', statements: own(each.statements!) }]
         }
         if (each.kind === 'fragment')
-          return [
-            { ...each, sections: each.sections.map((part: Any) => ({ ...part, statements: own(part.statements) })) },
-          ]
+          return [{ ...each, sections: each.sections!.map((part) => ({ ...part, statements: own(part.statements!) })) }]
         return [each]
       })
-    model.statements = own(given.statements)
+    model.statements = own(given.statements!)
   } else {
     see('classDef', type === 'class' ? given.styleClasses : given.classes)
     see('click', given.links, given.callbacks)
-    const one = (each: Any) => {
+    const one = (each: Part) => {
       see('style', each.styles)
       see('click', each.link, each.tooltip, each.haveCallback)
       return { ...without(each, 'link linkTarget tooltip haveCallback'), styles: [], classes: classes(each.classes) }
     }
     if (type === 'class')
       Object.assign(model, {
-        classes: given.classes.map(one),
+        classes: given.classes!.map(one),
         styleClasses: [],
         callbacks: [],
-        namespaces: given.namespaces.map((each: Any) => ({ ...each, classes: classes(each.classes) })),
+        namespaces: given.namespaces!.map((each) => ({ ...each, classes: classes(each.classes) })),
       })
     else if (type === 'state') {
       // Mermaid draws a choice, a fork or a join that has words as an ordinary box. So the list says what it is, and the author hears of it.
       const signs = new Map(
         [...mentions(ast)].flatMap((each) => (each.pseudo ? [[each.name, each.pseudo] as const] : [])),
       )
-      const states = given.states.map((each: Any) => {
+      const states = given.states!.map((each) => {
         const meant = each.kind === 'plain' && signs.get(each.id)
         if (meant) left.add('sign')
         return { ...one(each), ...(meant && { meant }) }
       })
       Object.assign(model, { states, classes: [], links: [] })
-    } else Object.assign(model, { entities: given.entities.map(one), subgraphs: given.subgraphs.map(one), classes: [] })
+    } else
+      Object.assign(model, { entities: given.entities!.map(one), subgraphs: given.subgraphs!.map(one), classes: [] })
   }
   foundIn.set(model, found)
   return model
@@ -179,30 +239,30 @@ export type Form = { way?: Way | undefined; isDown?: boolean; width?: number; co
 
 /** The form of the drawing that runs now. Mermaid draws in one go, so there is never a second one. */
 let form: Form = {}
-let last: { given: unknown; form: Form; model: Any } | undefined
+let last: { given: unknown; form: Form; model: Model } | undefined
 /** The model with another direction. The same model gives the same object, because Mermaid asks twice. */
-function turned(given: Any): Any {
+function turned(given: Model): Model {
   if (!form.way && !form.isDown) return given
   if (last?.given === given && last.form === form) return last.model
-  const calm = (list?: Any[]) => (form.isDown ? list?.map((each) => without(each, 'dir direction')) : list)
-  const model: Any = { ...given, direction: form.way ?? given.direction }
-  for (const each of ['subgraphs', 'states', 'regions']) if (given[each]) model[each] = calm(given[each])
+  const calm = (list?: readonly Part[]) => (form.isDown ? list?.map((each) => without(each, 'dir direction')) : list)
+  const model: Model = { ...given, direction: form.way ?? given.direction }
+  for (const each of ['subgraphs', 'states', 'regions'] as const) if (given[each]) model[each] = calm(given[each])
   last = { given, form, model }
   return model
 }
 
-const wrap = (type: Type, plugin: Any): Any => ({
+const wrap = (type: Type, plugin: Package): Package => ({
   ...plugin,
-  parse(text: string, context: unknown) {
+  parse(text, context) {
     const parsed = plugin.parse(text, context)
-    return parsed.model ? { ...parsed, model: tidy(type, parsed) } : parsed
+    return parsed.model ? { ...parsed, model: tidy(type, parsed as Required<Parsed>) } : parsed
   },
-  layout: (model: Any, context: unknown) => plugin.layout(turned(model), context),
-  render: (model: Any, ...rest: unknown[]) => plugin.render(turned(model), ...rest),
+  layout: (model, context) => plugin.layout(turned(model), context),
+  render: (model, ...rest) => plugin.render(turned(model), ...rest),
 })
 
 /** Each type is a file of its own, and comes when a page has a diagram of that type. */
-const load: Record<Type, () => Promise<Any>> = {
+const load: Record<Type, () => Promise<{ default: Package }>> = {
   flowchart: () => import('@mermaid-js/diagram-flowchart'),
   sequence: () => import('@mermaid-js/diagram-sequence'),
   state: () => import('@mermaid-js/diagram-state'),
@@ -309,7 +369,7 @@ function withoutSettings(source: string): { own: string; found: LeftOut[]; title
 }
 const lineOf = (source: string, at: number) => source.slice(0, at).split('\n').length
 
-export type Read = { type: Type; own: string; model: Any; name: string; describe: string; warnings: string[] }
+export type Read = { type: Type; own: string; model: Model; name: string; describe: string; warnings: string[] }
 const five = 'we draw five kinds of diagram: flowchart, sequence, state, class and entity relationship'
 const first = /^(?:flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram)\b/i
 
@@ -361,9 +421,8 @@ export async function read(source: string): Promise<Read | Mistake> {
   }
   try {
     const { parse, warnings } = await mermaid.prepare(own)
-    if ((parse as Any).embeds?.length)
-      return { mistake: 'a box holds another diagram. Write it as a diagram of its own' }
-    const model = parse.model as Any
+    if (parse.embeds?.length) return { mistake: 'a box holds another diagram. Write it as a diagram of its own' }
+    const model = parse.model as Model
     const { left, name, describe } = foundIn.get(model)!
     for (const each of found) left.add(each)
     return {
@@ -378,7 +437,7 @@ export async function read(source: string): Promise<Read | Mistake> {
       ],
     }
   } catch (error) {
-    return mistakeOf(type, own, error as Any)
+    return mistakeOf(type, own, error as Partial<MermaidError>)
   }
 }
 
@@ -390,10 +449,10 @@ export async function draw(source: string, how: Form = {}): Promise<{ svg: strin
     const { svg, warnings } = mermaid.renderSync(source, {
       config: { ...drawing, ...how.config },
       ...(how.width && { availableWidth: how.width }),
-    } as never) as Any
+    })
     return { svg, warnings: warningsOf(warnings) }
   } catch (error) {
-    if ((error as Any).code === 'LIMIT') return
+    if ((error as Partial<MermaidError>).code === 'LIMIT') return
     throw error
   } finally {
     form = {}
@@ -419,15 +478,13 @@ const tooMany: Record<string, string> = {
   maxDepth: `it has more than ${most.levels} groups in each other`,
 }
 /** What a person sees for a mistake: a reason that we know, and the line. */
-function mistakeOf(type: Type, source: string, error: Any): Mistake {
-  if (error.code === 'LIMIT') return { mistake: tooMany[error.limit] ?? 'it is too large to draw' }
-  const problem = error.diagnostics?.[0] as
-    | { code: string; range: { start: number; end: number }; expected?: string[] }
-    | undefined
+function mistakeOf(type: Type, source: string, error: Partial<MermaidError>): Mistake {
+  if (error.code === 'LIMIT') return { mistake: tooMany[error.limit!] ?? 'it is too large to draw' }
+  const problem = error.diagnostics?.[0]
   if (!problem) return { mistake: '' }
   return {
     mistake: reasonOf(type, source, problem.code, problem.range.start, problem.expected?.join(' ') ?? ''),
-    line: error.line as number,
+    line: error.line!,
   }
 }
 const arrow = /--|==|-\.|~~~/

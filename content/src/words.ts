@@ -24,6 +24,8 @@ type Sequence = ModelOf<typeof sequenceDiagram>
 type State = ModelOf<typeof stateDiagram>
 type Class = ModelOf<typeof classDiagram>
 type Er = ModelOf<typeof erDiagram>
+/** What Mermaid makes of a source of each type. */
+export type Models = { flowchart: Flow; sequence: Sequence; state: State; class: Class; er: Er }
 
 /** Something with no form in words. `wordsOf` catches it. */
 class Missing extends Error {}
@@ -596,7 +598,9 @@ function stateWords(model: State, current: string): string {
       verb: 'goes',
       rest: `to ${from === to ? 'itself' : nameOf(to)}${answer(read(label), [states.get(from)?.kind, meantOf(states.get(from))].includes('choice'))}`,
     }
-    clauses.get(from)?.push(clause) ?? clauses.set(from, [clause])
+    const own = clauses.get(from)
+    if (own) own.push(clause)
+    else clauses.set(from, [clause])
     nameOf(from)
   }
   const notesOf = (id: string) =>
@@ -881,14 +885,14 @@ function erWords(model: Er, current: string): string {
 
 // ---- What the renderer calls. `model` is `(await mermaid.prepare(source)).parse.model`, and it is never changed.
 
-type Reader = {
+type Reader<Model> = {
   name: string
   one: string
   many: string
-  boxes: (model: any) => Named[]
-  words: (model: any, current: string) => string
+  boxes: (model: Model) => Named[]
+  words: (model: Model, current: string) => string
 }
-const readers: Record<Type, Reader> = {
+const readers: { [Each in Type]: Reader<Models[Each]> } = {
   flowchart: { name: 'Flowchart', one: 'box', many: 'boxes', boxes: flowBoxes, words: flowWords },
   sequence: { name: 'Sequence diagram', one: 'message', many: 'messages', boxes: () => [], words: sequenceWords },
   state: { name: 'State diagram', one: 'state', many: 'states', boxes: stateBoxes, words: stateWords },
@@ -898,17 +902,17 @@ const readers: Record<Type, Reader> = {
 
 /** The boxes with a number, in the order of the model, from 1. Not the start or the end of states, and not a group. A sequence has none: Mermaid numbers its messages.
  * `id` is what the author wrote, also for an entity: `CUSTOMER`, where the model has `n:CUSTOMER`. */
-export const boxesOf = (type: Type, model: unknown): Box[] =>
-  readers[type].boxes(model).map(({ id, name, number, marks }) => ({ id, name, number, marks }))
+export const boxesOf = <Each extends Type>(type: Each, model: unknown): Box[] =>
+  readers[type].boxes(model as Models[Each]).map(({ id, name, number, marks }) => ({ id, name, number, marks }))
 
 /** The list in words, or what has no form in words. Then the reader gets the source and not a list with a hole. */
-export function wordsOf(
-  type: Type,
+export function wordsOf<Each extends Type>(
+  type: Each,
   model: unknown,
   { current }: { current: string },
 ): { html: string } | { missing: string } {
   try {
-    return { html: fitting(() => readers[type].words(model, current)) }
+    return { html: fitting(() => readers[type].words(model as Models[Each], current)) }
   } catch (error) {
     if (error instanceof Missing) return { missing: error.message }
     throw error

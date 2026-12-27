@@ -466,7 +466,7 @@ for (const place of places) {
           await page.emulateMedia({ colorScheme })
           await page.locator(`#${look} .ubc-scroll`).evaluate((box) => {
             box.tabIndex = 0
-            box.focus({ focusVisible: true } as FocusOptions)
+            box.focus({ focusVisible: true })
           })
           await markMore(page, look)
           expect(await styleOf(page, look, '.ubc-scroll', 'outline-style')).toBe('none')
@@ -891,7 +891,7 @@ for (const place of places) {
         await show(page, place, `<p>Words</p>${equation({ look, number: '2.3', is: 'wide' })}`)
         await page.locator('#a .ubc-scroll').evaluate((box) => {
           box.tabIndex = 0
-          box.focus({ focusVisible: true } as FocusOptions)
+          box.focus({ focusVisible: true })
         })
         await markMore(page, 'a')
         const { left, right, top, bottom, middle } = await at(page, 'a', '.ubc-equation')

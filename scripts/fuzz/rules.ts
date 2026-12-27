@@ -1298,7 +1298,7 @@ function checkDollar(text: string, parts: (Tree | string)[]) {
   if (inside == null) return
   const isMaths = !/[/:]$/.test(inside) && !/[A-Z0-9]/.test(next!)
   // A longer row than the most is code. Near the limit it can be both, because the reader keeps room for the accents of the last letter.
-  if (inside!.length > limits.formula - 20) return
+  if (inside.length > limits.formula - 20) return
   if (has(parts[0]!, 'ubc-formula') !== isMaths)
     stop('signs', `${show(text)} is ${isMaths ? '' : 'no '}maths, and comes out as ${show(parts)}`)
 }
@@ -1364,8 +1364,10 @@ const itemsIn = (list: Tree): Item[] =>
             .filter((kid) => typeof kid === 'object' && kid.tag === 'small')
             .map(wordsIn)
             .join('')
-      else if (part.tag === 'p' && words) /^By/.test(wordsIn(part)) ? (found.by = words) : found.pages.push(words)
-      else part.kids.forEach(walk)
+      else if (part.tag === 'p' && words) {
+        if (/^By/.test(wordsIn(part))) found.by = words
+        else found.pages.push(words)
+      } else part.kids.forEach(walk)
     }
     walk(item)
     return found

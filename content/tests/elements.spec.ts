@@ -381,7 +381,7 @@ test('a pile of accents does not paint over the words above', async ({ page }) =
     element.source = `c${'\u0301\u0489'.repeat(300)}`
   })
   await expect(page.locator('ubc-diagram li')).toHaveCount(1)
-  const text = (await inside(page, 'ubc-diagram'))!
+  const text = await inside(page, 'ubc-diagram')
   expect(text).not.toMatch(/[\p{M}\ufe7c]{9}/u)
 })
 
@@ -453,7 +453,7 @@ test('X, Y and X again draws the last one once', async ({ page }) => {
       await new Promise((done) => setTimeout(done, 50))
     }
     await new Promise((done) => setTimeout(done, 600))
-    return [count - (element.shadowRoot!.querySelector('svg')!.textContent!.includes('slow 200') ? 0 : 9)]
+    return [count - (element.shadowRoot!.querySelector('svg')!.textContent.includes('slow 200') ? 0 : 9)]
   })
   // Y can finish before the last X starts. The first X never counts.
   expect(drawn[0]).toBeLessThanOrEqual(2)

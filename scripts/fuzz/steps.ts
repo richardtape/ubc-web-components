@@ -41,7 +41,7 @@ export async function trySteps(
     at === 0 && !isKey ? { ...one, options: { ...one.options, key: undefined } } : one,
   )
   const hosts = [0, 1].map(() => live.appendChild(document.createElement('div')))
-  const proses = [0, 1].map((at) => Object.assign(document.createElement('ubc-prose') as UbcProse, { id: `p${at}` }))
+  const proses = [0, 1].map((at) => Object.assign(document.createElement('ubc-prose'), { id: `p${at}` }))
   const places = [0, 1].map(() => document.createElement('ubc-sources'))
   hosts.forEach((host, at) => host.append(proses[at]!, places[at]!))
 

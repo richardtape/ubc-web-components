@@ -205,7 +205,7 @@ function tryOne(made: Case, html: Html | null): Result {
 
   const places = new Map<Element, Element>()
   const make = (options: Case['options'] = made.options) => {
-    const prose = document.createElement('ubc-prose') as UbcProse
+    const prose = document.createElement('ubc-prose')
     if (options.links) prose.links = links.join(' ')
     if (options.heading !== undefined) prose.setAttribute('heading', String(options.heading))
     if (options.from !== undefined) prose.setAttribute('from', String(options.from))

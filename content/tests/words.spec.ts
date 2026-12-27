@@ -7,16 +7,16 @@ import state from '@mermaid-js/diagram-state'
 import classes from '@mermaid-js/diagram-class'
 import er from '@mermaid-js/diagram-er'
 import { notAllowed, partsOf, unescape } from '../src/safe.ts'
-import { boxesOf, madeNameOf, wordsOf, type Type } from '../src/words.ts'
+import { boxesOf, madeNameOf, wordsOf, type Models, type Type } from '../src/words.ts'
 
 const mermaid = createMermaid()
 const ready = mermaid.registerPlugins([flowchart, sequence, state, classes, er])
 // The renderer writes this too. Without it, the packages of states and entities read every label as markdown.
 mermaid.initialize({ markdownAlwaysOn: false })
-const modelOf = async (source: string): Promise<any> => {
+const modelOf = async (source: string): Promise<unknown> => {
   await ready
   const { parse } = await mermaid.prepare(source)
-  return parse!.model
+  return parse.model
 }
 const typeOf = (source: string): Type =>
   /^\s*flowchart/m.test(source)
@@ -252,7 +252,7 @@ test.describe('flowchart', () => {
     const others = [.../UNDOCUMENTED = ([^;]*);/.exec(text)![1]!.matchAll(/[\w-]+/g)].map(([each]) => [each])
     expect(groups.length).toBeGreaterThan(40)
     expect(others.length).toBeGreaterThan(30)
-    const model = await modelOf('flowchart TD\n a[Kim]')
+    const model = (await modelOf('flowchart TD\n a[Kim]')) as Models['flowchart']
     for (const names of [...groups, ...others])
       for (const type of names) {
         const words = wordsOf('flowchart', { ...model, vertices: [{ ...model.vertices[0], type }] }, { current: '' })
@@ -1111,14 +1111,18 @@ for (const [type, files] of Object.entries(typeFiles)) {
   })
 }
 // Where the things of each interface stand in a model, and sources that together use every field.
-const allStatements = (list: any[]): any[] =>
+type Statement = Models['sequence']['statements'][number]
+const allStatements = (list: readonly Statement[]): Statement[] =>
   list.flatMap((each) => [
     each,
-    ...allStatements(each.statements ?? []),
-    ...(each.sections ?? []).flatMap((one: any) => allStatements(one.statements)),
+    ...('statements' in each ? allStatements(each.statements) : []),
+    ...('sections' in each ? each.sections.flatMap((one) => allStatements(one.statements)) : []),
   ])
-const ofKind = (kind: string) => (m: any) => allStatements(m.statements).filter((each) => each.kind === kind)
-const places: Record<string, Record<string, (model: any) => any[]>> = {
+const ofKind =
+  <Kind extends Statement['kind']>(kind: Kind) =>
+  (m: Models['sequence']) =>
+    allStatements(m.statements).filter((each): each is Extract<Statement, { kind: Kind }> => each.kind === kind)
+const places: { [Each in Type]: Record<string, (model: Models[Each]) => readonly object[]> } = {
   flowchart: {
     FlowModel: (m) => [m],
     FlowVertex: (m) => m.vertices,
@@ -1148,9 +1152,9 @@ const places: Record<string, Record<string, (model: any) => any[]>> = {
   class: {
     ClassModel: (m) => [m],
     ClassMember: () => [],
-    MemberParts: (m) => m.classes.flatMap((each: any) => [...each.attributes, ...each.methods]),
+    MemberParts: (m) => m.classes.flatMap((each) => [...each.attributes, ...each.methods]),
     ClassNode: (m) => m.classes,
-    RelationEnd: (m) => m.relations.flatMap((each: any) => [each.start, each.end]),
+    RelationEnd: (m) => m.relations.flatMap((each) => [each.start, each.end]),
     ClassRelation: (m) => m.relations,
     ClassNamespace: (m) => m.namespaces,
     ClassNote: (m) => m.notes,
@@ -1158,14 +1162,17 @@ const places: Record<string, Record<string, (model: any) => any[]>> = {
   },
   er: {
     ErModel: (m) => [m],
-    ErAttribute: (m) => m.entities.flatMap((each: any) => each.attributes),
+    ErAttribute: (m) => m.entities.flatMap((each) => each.attributes),
     ErEntity: (m) => m.entities,
-    ErEnd: (m) => m.relationships.flatMap((each: any) => [each.from, each.to]),
+    ErEnd: (m) => m.relationships.flatMap((each) => [each.from, each.to]),
     ErRelationship: (m) => m.relationships,
     ErSubgraph: (m) => m.subgraphs,
   },
 }
-const full: Record<string, string> = {
+/** The things of one interface in a model. */
+const thingsIn = <Each extends Type>(type: Each, name: string, model: unknown) =>
+  places[type][name]!(model as Models[Each]) as Record<string, unknown>[]
+const full: Record<Type, string> = {
   flowchart:
     '---\ntitle: T\n---\nflowchart TD\n subgraph g ["`**G**`"]\n a["`**A**`"]\n end\n class g warning\n a e1@-->|"`**x**`"| b{B}:::quiet\n e1@{ step: 2 }\n b -.->|no| a',
   sequence:
@@ -1192,7 +1199,7 @@ for (const [type, source] of Object.entries(full) as [Type, string][]) {
   test(`a change of any fact of a ${type} changes the list`, async () => {
     await htmlOf(source)
     const model = await modelOf(source)
-    const listFor = (one: any) => {
+    const listFor = (one: unknown) => {
       try {
         return JSON.stringify(wordsOf(type, one, { current: '' }))
       } catch {
@@ -1200,16 +1207,17 @@ for (const [type, source] of Object.entries(full) as [Type, string][]) {
       }
     }
     const before = listFor(model)
-    for (const [name, place] of Object.entries(places[type]!)) {
+    for (const name of Object.keys(places[type])) {
       const known = interfacesOf(typeFiles[type]!.map(read).join('\n')).get(name)!
       for (const field of known.filter((each) => fields[type]![name]![each]!.startsWith('words'))) {
         // An empty list has nothing to take away.
-        const has = (each: any) => each[field] !== undefined && !(Array.isArray(each[field]) && !each[field].length)
-        const count = place(model).filter(has).length
-        const seen = place(model).filter((each, i) => {
+        const has = (each: Record<string, unknown>) =>
+          each[field] !== undefined && !(Array.isArray(each[field]) && !each[field].length)
+        const count = thingsIn(type, name, model).filter(has).length
+        const seen = thingsIn(type, name, model).filter((each, i) => {
           if (!has(each)) return false
           const copy = structuredClone(model)
-          const one = place(copy)[i]!
+          const one = thingsIn(type, name, copy)[i]!
           one[field] = changed(one[field])
           return listFor(copy) !== before
         })
@@ -1218,7 +1226,7 @@ for (const [type, source] of Object.entries(full) as [Type, string][]) {
         )
       }
     }
-    expect(Object.keys(places[type]!).sort()).toEqual(Object.keys(fields[type]!).sort())
+    expect(Object.keys(places[type]).sort()).toEqual(Object.keys(fields[type]!).sort())
   })
 }
 
@@ -1233,57 +1241,31 @@ test('we know every kind of participant and statement', () => {
 })
 
 test('a value that we do not know gives no list', async () => {
-  const change = async (source: string, make: (model: any) => void) => {
-    const model = structuredClone(await modelOf(source))
+  /** The list of a source, after `make` gives its model a value. `Object.assign` takes a value that the types refuse. */
+  const change = async <Each extends Type>(type: Each, source: string, make: (model: Models[Each]) => object) => {
+    const model = structuredClone(await modelOf(source)) as Models[Each]
     make(model)
-    return wordsOf(typeOf(source), model, { current: '' })
+    return wordsOf(type, model, { current: '' })
   }
   const flow = 'flowchart TD\n a --> b'
   const flat = 'sequenceDiagram\n A->>B: x'
   for (const words of [
-    await change(flow, (m) => {
-      m.edges[0].type = 'arrow_new'
-    }),
-    await change(flow, (m) => {
-      m.edges[0].stroke = 'wavy'
-    }),
-    await change(flow, (m) => {
-      m.swimlane = true
-    }),
-    await change(flow, (m) => {
-      m.vertices[0].folded = true
-    }),
-    await change(flow, (m) => {
-      m.edges[0].end = 'gone'
-    }),
-    await change(flow, (m) => {
-      m.edges[0].stroke = 'invisible'
-      m.edges[0].text = 'x'
-    }),
-    await change(flat, (m) => {
-      m.statements[0].arrow = 'new'
-    }),
-    await change(flat, (m) => {
-      m.statements[0].kind = 'new'
-    }),
-    await change(flat, (m) => {
-      m.participants[0].kind = 'new'
-    }),
-    await change('stateDiagram-v2\n a --> b', (m) => {
-      m.states[0].kind = 'embed'
-    }),
-    await change('stateDiagram-v2\n a --> b', (m) => {
-      m.states[0].kind = 'new'
-    }),
-    await change('classDiagram\n A --> B', (m) => {
-      m.relations[0].end.type = 'new'
-    }),
-    await change('classDiagram\n A --> B', (m) => {
-      m.relations[0].end.type = 'lollipop'
-    }),
-    await change('erDiagram\n A ||--|| B : x', (m) => {
-      m.relationships[0].to.cardinality = 'new'
-    }),
+    await change('flowchart', flow, (m) => Object.assign(m.edges[0]!, { type: 'arrow_new' })),
+    await change('flowchart', flow, (m) => Object.assign(m.edges[0]!, { stroke: 'wavy' })),
+    await change('flowchart', flow, (m) => Object.assign(m, { swimlane: true })),
+    await change('flowchart', flow, (m) => Object.assign(m.vertices[0]!, { folded: true })),
+    await change('flowchart', flow, (m) => Object.assign(m.edges[0]!, { end: 'gone' })),
+    await change('flowchart', flow, (m) => Object.assign(m.edges[0]!, { stroke: 'invisible', text: 'x' })),
+    await change('sequence', flat, (m) => Object.assign(m.statements[0]!, { arrow: 'new' })),
+    await change('sequence', flat, (m) => Object.assign(m.statements[0]!, { kind: 'new' })),
+    await change('sequence', flat, (m) => Object.assign(m.participants[0]!, { kind: 'new' })),
+    await change('state', 'stateDiagram-v2\n a --> b', (m) => Object.assign(m.states[0]!, { kind: 'embed' })),
+    await change('state', 'stateDiagram-v2\n a --> b', (m) => Object.assign(m.states[0]!, { kind: 'new' })),
+    await change('class', 'classDiagram\n A --> B', (m) => Object.assign(m.relations[0]!.end, { type: 'new' })),
+    await change('class', 'classDiagram\n A --> B', (m) => Object.assign(m.relations[0]!.end, { type: 'lollipop' })),
+    await change('er', 'erDiagram\n A ||--|| B : x', (m) =>
+      Object.assign(m.relationships[0]!.to, { cardinality: 'new' }),
+    ),
   ])
     expect(words).toEqual({ missing: expect.stringMatching(/\w/) })
 })
@@ -1348,48 +1330,48 @@ const large: Record<Type, string> = {
     COURS }|..|{ ÉLÈVE : مرحبا`,
 }
 /** Every text that a model has as a fact, with the number of times that it stands there. */
-const textsOf: Record<Type, (model: any) => string[]> = {
-  flowchart: (m) =>
-    [...m.vertices, ...m.edges].map((each: any) => each.text).concat(m.subgraphs.map((each: any) => each.title)),
+const textsOf: { [Each in Type]: (model: Models[Each]) => string[] } = {
+  flowchart: (m) => [...m.vertices, ...m.edges].map((each) => each.text).concat(m.subgraphs.map((each) => each.title)),
   sequence: (m) => {
-    const all = (list: any[]): string[] =>
+    const all = (list: readonly Statement[]): string[] =>
       list.flatMap((each) =>
         each.kind === 'fragment'
-          ? each.sections.flatMap((one: any) => [one.label, ...all(one.statements)])
-          : [each.text ?? ''],
+          ? each.sections.flatMap((one) => [one.label, ...all(one.statements)])
+          : ['text' in each ? each.text : ''],
       )
-    return [...m.participants.map((each: any) => each.label), ...all(m.statements)]
+    return [...m.participants.map((each) => each.label), ...all(m.statements)]
   },
   state: (m) => [
-    ...m.states.filter((each: any) => /plain|composite/.test(each.kind)).map((each: any) => each.id),
-    ...m.transitions.map((each: any) => each.label),
-    ...m.notes.map((each: any) => each.text),
+    ...m.states.filter((each) => /plain|composite/.test(each.kind)).map((each) => each.id),
+    ...m.transitions.map((each) => each.label),
+    ...m.notes.map((each) => each.text),
   ],
   class: (m) => [
-    ...m.classes.flatMap((each: any) => [
+    ...m.classes.flatMap((each) => [
       each.label,
-      ...each.attributes.map((one: any) => one.name),
-      ...each.methods.flatMap((one: any) => [one.name, one.parameters, one.returnType]),
+      ...each.attributes.map((one) => one.name),
+      ...each.methods.flatMap((one) => [one.name, one.parameters, one.returnType]),
     ]),
-    ...m.relations.map((each: any) => each.label ?? ''),
-    ...m.notes.map((each: any) => each.text),
-    ...m.interfaces.map((each: any) => each.label),
+    ...m.relations.map((each) => each.label ?? ''),
+    ...m.notes.map((each) => each.text),
+    ...m.interfaces.map((each) => each.label),
   ],
   er: (m) => [
-    ...m.entities.flatMap((each: any) => [
+    ...m.entities.flatMap((each) => [
       each.name,
-      ...each.attributes.flatMap((one: any) => [one.type, one.name, one.comment]),
+      ...each.attributes.flatMap((one) => [one.type, one.name, one.comment]),
     ]),
-    ...m.relationships.map((each: any) => each.label),
+    ...m.relationships.map((each) => each.label),
   ],
 }
+const textsIn = <Each extends Type>(type: Each, model: unknown) => textsOf[type](model as Models[Each])
 for (const [type, source] of Object.entries(large) as [Type, string][]) {
   test(`every box, arrow and label of a ${type} is in the list, by count`, async () => {
     const model = await modelOf(source)
     const html = await htmlOf(source)
     const text = unescape(html.replace(/<[^>]*>/g, ''))
     const times = new Map<string, number>()
-    for (const each of textsOf[type](model)) if (each.trim()) times.set(each, (times.get(each) ?? 0) + 1)
+    for (const each of textsIn(type, model)) if (each.trim()) times.set(each, (times.get(each) ?? 0) + 1)
     expect(times.size).toBeGreaterThan(5)
     for (const [each, count] of times) {
       const shown = each
@@ -1502,7 +1484,7 @@ test('no word of a source stands outside a <bdi>', async () => {
   // The source has only capital letters that our own sentences never have.
   for (const [type, source] of Object.entries(full)) {
     const model = await modelOf(source)
-    const change = (value: any, key = ''): any =>
+    const change = (value: unknown, key = ''): unknown =>
       Array.isArray(value)
         ? /^(?:classes|keys|styles|nodes|members|participants)$/.test(key) && typeof value[0] === 'string'
           ? value

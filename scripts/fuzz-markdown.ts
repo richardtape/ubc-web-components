@@ -498,8 +498,8 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
     if (best.repeat) {
       for (const part of [0.5, 0.8])
         while (
-          best.repeat!.times > 1 &&
-          (await keep({ ...best, repeat: { ...best.repeat!, times: Math.floor(best.repeat!.times * part) } }))
+          best.repeat.times > 1 &&
+          (await keep({ ...best, repeat: { ...best.repeat, times: Math.floor(best.repeat.times * part) } }))
         );
       await less(
         () => best.repeat!.after,
@@ -538,8 +538,8 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
         () => best.options.sources!,
         (sources) => ({ ...best, options: { ...best.options, sources } }),
       )
-      for (const [index, source] of best.options.sources!.entries()) {
-        const put = (next: typeof source) => ({
+      for (const index of best.options.sources.keys()) {
+        const put = (next: NonNullable<Case['options']['sources']>[number]) => ({
           ...best,
           options: { ...best.options, sources: best.options.sources!.map((one, at) => (at === index ? next : one)) },
         })

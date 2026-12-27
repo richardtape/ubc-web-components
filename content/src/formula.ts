@@ -374,7 +374,7 @@ function fillRows(table: Node): void {
 const emOf = (value = '0'): number => {
   const [, size, unit] = /^([+-]?[\d.]+)(em|ex|pt|px|%)$/.exec(value) ?? []
   return size
-    ? Number(size) * { em: 1, ex: 0.5, pt: 0.1, px: 0.1, '%': 0.01 }[unit as 'em']!
+    ? Number(size) * { em: 1, ex: 0.5, pt: 0.1, px: 0.1, '%': 0.01 }[unit as 'em']
     : Number(value) === 0
       ? 0
       : 99
