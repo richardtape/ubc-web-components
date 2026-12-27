@@ -12,7 +12,7 @@ Some old code breaks these rules. Do not copy it. New code follows them, and a c
 - One file has one job. You can say the job in one sentence without “and”.
 - `src/elements/<name>.ts` holds the element: its settings, its events, and when it draws.
 - `src/<name>.ts` only defines the element, when it is an extra.
-- `src/<name>/` holds the parts of a large element, one job in each file:
+- `src/<name>/` holds the parts of a large element, one job in each file. The examples show the job, and some of them are old in other ways:
 
 | Part | Example |
 |---|---|
@@ -28,8 +28,8 @@ Some old code breaks these rules. Do not copy it. New code follows them, and a c
 - Decisions stay apart from the page, so a test can call them. `src/upload-rows.ts` does this for `ubc-upload`.
 - A file has at most 500 lines of code. Blank lines and comments do not count. `[lint]`
 - A function has at most 60 lines of code, and at most 15 paths through it. `[lint]`
-- Each name, import and function is in use. `[lint]`
-- A choice with `? :` has no other `? :` inside it. Use `if`, or a table of values. `[lint]`
+- Each name and import is in use. `[lint]`
+- A choice with `? :` has no other `? :` directly inside it. Use `if`, or a table of values. `[lint]`
 
 The limits are for `src/` and `content/src/`.
 
@@ -100,4 +100,4 @@ The limit of 500 lines can be wrong for one file. Then ask for an exception:
 
 An exception is a size, not a freedom: the file cannot grow past it. When the file gets smaller, make its number smaller too. Do not switch a rule off in a comment.
 
-A new function gets no exception: split it. `tools/lint/eslint-suppressions.json` holds the old functions that are over a limit. That list only gets shorter.
+A new function gets no exception: split it. `tools/lint/eslint-suppressions.json` holds the old functions that are over a limit. The check of a pull request counts them, and refuses a larger number. It cannot see that an old function grew, so a reviewer looks for that.

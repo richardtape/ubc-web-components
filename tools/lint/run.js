@@ -1,5 +1,5 @@
 // Starts Biome and ESLint, which have a folder of tools of their own. See `use` below for the commands.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -7,8 +7,9 @@ const use = `Use: node tools/lint/run.js <command>
   format    write the format
   lint      check the format and the rules
   limits    print the entries that limits.js needs
-  suppress  write the known faults of the limits into eslint-suppressions.json
-  prune     take the mended faults out of eslint-suppressions.json`
+  suppress  write the known faults of the limits into eslint-suppressions.json, after a file is split or moved
+  prune     take the mended faults out of eslint-suppressions.json
+  compare <commit>  check that there are no more known faults than in that commit`
 
 const here = import.meta.dirname
 const root = join(here, '../..')
@@ -41,6 +42,27 @@ function faultsInKnown() {
     const refused = Object.keys(rules).filter((rule) => !mayWait.includes(rule))
     return refused.map((rule) => `${path}: ${rule} must pass, so it cannot be a known fault. Mend the code.`)
   })
+}
+
+/** How many known faults there are of each rule, in the text of the file of known faults. */
+function countKnown(text) {
+  const counts = Object.fromEntries(mayWait.map((rule) => [rule, 0]))
+  for (const rules of Object.values(JSON.parse(text)))
+    for (const [rule, { count }] of Object.entries(rules)) counts[rule] += count
+  return counts
+}
+
+/** Compares the totals, and not each file, because a split moves faults to new files. */
+function compare(commit) {
+  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' })
+  if (!commit || git('cat-file', '-e', `${commit}^{commit}`).status !== 0)
+    return { failed: true, output: `There is no commit "${commit ?? ''}" to compare with.` }
+  const before = git('show', `${commit}:${known}`)
+  if (before.status !== 0) return { failed: false, output: `${commit} has no list of known faults.` }
+  const [old, now] = [countKnown(before.stdout), countKnown(readFileSync(join(root, known), 'utf8'))]
+  const more = mayWait.filter((rule) => now[rule] > old[rule])
+  const lines = more.map((rule) => `${rule}: ${now[rule]} known faults, and ${old[rule]} before. Mend the new ones.`)
+  return { failed: more.length > 0, output: lines.join('\n') }
 }
 
 function report(name, { failed, output }) {
@@ -77,6 +99,7 @@ const commands = {
     report('Rules', await eslint(...rules, `--suppressions-location=${known}`))
   },
   prune: async () => report('Rules', await eslint('--prune-suppressions', ...inKnown())),
+  compare: () => report('Number of known faults', compare(process.argv[3])),
 }
 
 const { devDependencies } = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'))

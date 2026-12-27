@@ -13,7 +13,8 @@ export default [
       parser: tseslint.parser,
       parserOptions: { project: './tsconfig.json', tsconfigRootDir: import.meta.dirname },
     },
-    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    // A comment in a file cannot switch a rule off.
+    linterOptions: { noInlineConfig: true },
     plugins: { '@typescript-eslint': tseslint.plugin },
     // These rules must pass everywhere.
     rules: {
