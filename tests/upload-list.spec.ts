@@ -139,7 +139,7 @@ const lines = (page: Page) =>
     .evaluate((el) =>
       [...el.shadowRoot!.querySelectorAll('li')].map((li) =>
         [li.querySelector('.name')!, li.querySelector('.state')!].map((part) =>
-          part.textContent!.replace(/\s+/g, ' ').trim(),
+          part.textContent.replace(/\s+/g, ' ').trim(),
         ),
       ),
     )
@@ -581,7 +581,7 @@ test('a second Enter on Try again, and a key that is held down, remove nothing',
   await expect(again).toHaveAttribute('aria-disabled', 'true')
   await expect.poll(() => lines(page), { timeout: 15_000 }).toEqual([['1.pdf', 'Stored']])
   await expect(again).toHaveCount(0)
-  expect(await page.evaluate(() => document.querySelector('ubc-upload')!.shadowRoot!.activeElement?.localName)).toBe(
+  expect(await page.evaluate(() => document.querySelector('ubc-upload')!.shadowRoot.activeElement?.localName)).toBe(
     'li',
   )
   await page.keyboard.press('Enter')
@@ -896,7 +896,7 @@ test('two forms on a page: each sends its own files, and shows its own problems'
     Promise.all(
       each.map((el) =>
         el.evaluate((el) =>
-          [...el.shadowRoot!.querySelectorAll('li')].map((li) => li.textContent!.includes('Lab 3 closed')),
+          [...el.shadowRoot!.querySelectorAll('li')].map((li) => li.textContent.includes('Lab 3 closed')),
         ),
       ),
     )
@@ -1047,13 +1047,11 @@ test('ubc-files and ubc-uploaded, and preventDefault stops the move', async ({ p
 test('words: the app’s words show, {percent} is filled in, and an unknown name warns', async ({ page, lab }) => {
   const said = listen(page)
   await lab.open(form({ settings: 'lang="fr" max-files="5"' }))
-  await page
-    .locator('ubc-upload')
-    .evaluate((el) =>
-      Object.assign(el, {
-        words: { choose: 'Choisir', sending: 'Envoi, {percent} %', lost: 'Pas de réseau.', chose: 'x' },
-      }),
-    )
+  await page.locator('ubc-upload').evaluate((el) =>
+    Object.assign(el, {
+      words: { choose: 'Choisir', sending: 'Envoi, {percent} %', lost: 'Pas de réseau.', chose: 'x' },
+    }),
+  )
   await expect(button(page, 'Choisir Your files')).toBeVisible()
   expect(said).toEqual([
     expect.stringContaining('<ubc-upload> has no words with the name "chose". It has: choose, more, remove'),
@@ -1624,7 +1622,7 @@ test('the answer is lost, and the list of the app has the file by then: nobody h
         Reflect.apply(append, this, all)
       },
     })
-    new MutationObserver(() => heard.push(el.shadowRoot!.querySelector('[role="alert"]')!.textContent!)).observe(
+    new MutationObserver(() => heard.push(el.shadowRoot!.querySelector('[role="alert"]')!.textContent)).observe(
       el.shadowRoot!.querySelector('[role="alert"]')!,
       { childList: true, subtree: true, characterData: true },
     )

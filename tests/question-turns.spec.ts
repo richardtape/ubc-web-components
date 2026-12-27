@@ -227,7 +227,7 @@ const choices = async (page: Page) =>
   (await face(page).getByRole('group').getByRole('button').allInnerTexts()).map((text) =>
     text.replace(/\s+/g, ' ').trim(),
   )
-const focused = (page: Page) => page.evaluate(() => document.activeElement!.textContent!.replace(/\s+/g, ' ').trim())
+const focused = (page: Page) => page.evaluate(() => document.activeElement!.textContent.replace(/\s+/g, ' ').trim())
 const send = async (page: Page) => {
   await page.getByRole('button', { name: 'Send' }).click()
   await settle(page)
@@ -238,7 +238,7 @@ const hear = (page: Page) =>
   page.evaluate(() => {
     const said: string[] = []
     Object.assign(window, { said })
-    const region = document.querySelector('ubc-question')!.shadowRoot!.querySelector('[role="status"]')!
+    const region = document.querySelector('ubc-question')!.shadowRoot.querySelector('[role="status"]')!
     new MutationObserver(() => {
       if (region.textContent) said.push(region.textContent)
     }).observe(region, { childList: true })
@@ -410,7 +410,7 @@ test('a blank has one width for every answer, and keeps its full stop', async ({
           const stop = document.createRange()
           stop.selectNode(el.lastChild!)
           return (
-            el.textContent!.endsWith('.') &&
+            el.textContent.endsWith('.') &&
             stop.getBoundingClientRect().left > el.firstElementChild!.getBoundingClientRect().right - 1
           )
         }),
@@ -789,7 +789,7 @@ test('320 px, 200% text, wide spacing, forced colours, dark: nothing is cut, 44 
       .first()
       .evaluate((el) => [getComputedStyle(el).borderTopColor, getComputedStyle(document.body).backgroundColor])
     expect(
-      contrast(edge!, back === 'rgba(0, 0, 0, 0)' ? 'rgb(255, 255, 255)' : back!),
+      contrast(edge, back === 'rgba(0, 0, 0, 0)' ? 'rgb(255, 255, 255)' : back),
       'the edge of a choice',
     ).toBeGreaterThanOrEqual(3)
   }
@@ -1241,7 +1241,7 @@ test('Change in an order of 4 lines with gaps and doubles: the line takes the pl
           write(['', '', '', ''])
           write(start)
           const button = document.querySelectorAll<HTMLElement>('.ubc-row')[row]!,
-            place = button.querySelector('.ubc-number')!.textContent!
+            place = button.querySelector('.ubc-number')!.textContent
           button.click()
           const pick = document.querySelectorAll<HTMLElement>('.ubc-pick')[choice]
           if (!pick) {

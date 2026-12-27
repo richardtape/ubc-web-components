@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { createServer, type Server, type ServerResponse } from 'node:http'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { policy } from './open.ts'
 
@@ -31,7 +31,7 @@ export async function serve() {
   /** For each tab: the page that waits for a step, and the test that waits for a page. See drive.ts. */
   const waiting = new Map<number, (step: string) => void>()
   const turns = new Map<number, (state: string) => void>()
-  const server: Server = createServer(async (request, response) => {
+  const answer = async (request: IncomingMessage, response: ServerResponse) => {
     const { pathname, searchParams } = new URL(request.url!, 'http://localhost')
     if (request.method === 'POST') {
       let body = ''
@@ -64,7 +64,8 @@ export async function serve() {
     if (pathname === '/sign-in') return html(response, 200, '<h1>Sign in</h1><a href="/box">Sign in</a>')
     if (pathname === '/other') return html(response, 200, '<h1>Another page</h1>')
     response.writeHead(404).end()
-  })
+  }
+  const server: Server = createServer((request, response) => void answer(request, response))
   const start = () =>
     new Promise<void>((done) =>
       server.listen(state.port, '127.0.0.1', () => {

@@ -191,8 +191,8 @@ test('each shape at the ends of the axes is whole, also the large ones of the re
           { top, right },
         ]
       }, i)
-      expect(mark!.top, `${layout}, shape ${i + 1}`).toBeGreaterThanOrEqual(area!.top)
-      expect(mark!.right, `${layout}, shape ${i + 1}`).toBeLessThanOrEqual(area!.right)
+      expect(mark.top, `${layout}, shape ${i + 1}`).toBeGreaterThanOrEqual(area.top)
+      expect(mark.right, `${layout}, shape ${i + 1}`).toBeLessThanOrEqual(area.right)
     }
 })
 

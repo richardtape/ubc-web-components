@@ -708,7 +708,7 @@ test.describe('sizes', () => {
         }))
         const numbers = (all: { box: number[]; links: number[][] }[]) =>
           all.flatMap(({ box, links }) => [box, ...links]).flat()
-        const [a, b] = [numbers(both[0]!), numbers(mirror as Drawn)]
+        const [a, b] = [numbers(both[0]!), numbers(mirror)]
         expect(Math.max(...a.map((n, i) => Math.abs(n - b[i]!))), `${layout} at ${window}`).toBeLessThanOrEqual(1)
       }
   })

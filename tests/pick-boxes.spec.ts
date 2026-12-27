@@ -192,7 +192,7 @@ test('the element comes to rest, also at the most and with an error', async ({ p
     const watcher = new MutationObserver((records) => {
       count += records.length
     })
-    for (const root of [element, element.shadowRoot!])
+    for (const root of [element, element.shadowRoot])
       watcher.observe(root, { subtree: true, childList: true, attributes: true, characterData: true })
     await new Promise((done) => setTimeout(done, 300))
     return count
@@ -219,7 +219,7 @@ test('Back, a reload and a reset: what shows is what will post', async ({ page }
   await settle(page)
   const now = await page.evaluate(() =>
     [...document.querySelectorAll('input:checked')].map((each) =>
-      (each as HTMLInputElement).labels![0]!.textContent!.trim(),
+      (each as HTMLInputElement).labels![0]!.textContent.trim(),
     ),
   )
   await same(page, now) // a browser can fill the form again, or not

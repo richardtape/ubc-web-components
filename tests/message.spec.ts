@@ -134,7 +134,7 @@ test.describe('what a screen reader says', () => {
     await page.evaluate(() => {
       const spoken: string[] = []
       Object.assign(window, { spoken })
-      for (const each of document.querySelector('ubc-message')!.shadowRoot!.querySelectorAll('.voice'))
+      for (const each of document.querySelector('ubc-message')!.shadowRoot.querySelectorAll('.voice'))
         new MutationObserver(() => {
           if (each.textContent) spoken.push(each.textContent)
         }).observe(each, { childList: true })

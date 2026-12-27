@@ -92,8 +92,8 @@ test.describe('the named values', () => {
       })
       .replace(/ In layout="\w+" the fallback is .+$/gm, '')
     expect(rest).not.toBe(theme)
+    // The header has two defaults: the list gives the first, and says the one for a phone.
     for (const file of ['src/**/*.{css,ts}', 'scripts/*.ts'].flatMap((g) => globSync(g, { cwd: root })))
-      // The header has two defaults: the list gives the first, and says the one for a phone.
       for (const { name, fallback } of uses(file === 'src/theme.css' ? rest : read(file)))
         if (!names.includes(name) && !(name === '--ubc-header-height' && fallback === '3.5rem'))
           expect(fallback, `${name} in ${file}`).toBe(list.get(name))

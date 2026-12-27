@@ -36,7 +36,7 @@ const seen = (page: Page) =>
     .locator('ubc-table tbody tr:visible')
     .evaluateAll((rows) =>
       rows.map((row) =>
-        [...(row as HTMLTableRowElement).cells].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim()).join('|'),
+        [...(row as HTMLTableRowElement).cells].map((cell) => cell.textContent.replace(/\s+/g, ' ').trim()).join('|'),
       ),
     )
 /** The first words of each row that a person sees. */
@@ -57,7 +57,7 @@ const write = async (page: Page, html: string, attributes: Record<string, string
 const give = async (page: Page, columns: unknown, rows: unknown, attributes: Record<string, string> = {}) => {
   await host(page).evaluate(
     (el, [columns, rows, attributes]) => {
-      for (const [name, value] of Object.entries(attributes as Record<string, string>)) el.setAttribute(name, value)
+      for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value)
       if (columns !== null) (el as Table).columns = columns as Column[]
       if (rows !== null) (el as Table).rows = rows as Row[]
     },
@@ -484,7 +484,7 @@ test.describe('sorting', () => {
       getComputedStyle(el, '::after').backgroundColor,
       getComputedStyle(document.body).backgroundColor,
     ])
-    expect(contrast(shape!, ground!)).toBeGreaterThan(3)
+    expect(contrast(shape, ground)).toBeGreaterThan(3)
   })
 
   test('numbers sort as numbers, words by language, and an empty cell is last both ways', async ({ page }) => {
@@ -735,9 +735,9 @@ test.describe('the filter', () => {
   test('it says the result once, after the person stops typing', async ({ page }) => {
     await start(page)
     await page.evaluate(() => {
-      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.voice')!
+      const status = document.querySelector('ubc-table')!.shadowRoot.querySelector('.voice')!
       const log = ((window as unknown as { log: string[] }).log = [] as string[])
-      new MutationObserver(() => log.push(status.textContent!)).observe(status, {
+      new MutationObserver(() => log.push(status.textContent)).observe(status, {
         childList: true,
         characterData: true,
         subtree: true,
@@ -817,7 +817,7 @@ test.describe('the filter', () => {
     await search(page).fill('ada')
     const found = await page.evaluate(() => {
       const el = document.querySelector('ubc-table')!
-      const input = el.shadowRoot!.querySelector('input')!
+      const input = el.shadowRoot.querySelector('input')!
       el.querySelector('tbody th')!.textContent = 'Zed'
       input.value = 'zed'
       input.dispatchEvent(new Event('input'))
@@ -831,7 +831,7 @@ test.describe('the filter', () => {
   test('each finished search is heard, also when the number is the same', async ({ page }) => {
     await start(page)
     await page.evaluate(() => {
-      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.voice')!
+      const status = document.querySelector('ubc-table')!.shadowRoot.querySelector('.voice')!
       const log = ((window as unknown as { log: string[] }).log = [] as string[])
       new MutationObserver(() => status.textContent && log.push(status.textContent)).observe(status, {
         childList: true,
@@ -1109,7 +1109,7 @@ test.describe('the tables that instructors have', () => {
     })
     await give(
       page,
-      columns.map(({ number, ...column }) => column),
+      columns.map(({ number: _number, ...column }) => column),
       [
         { who: 'a', grade: 9.5 },
         { who: 'b', grade: 9.25 },
@@ -1172,7 +1172,7 @@ test.describe('the tables that instructors have', () => {
     await visit(page, bare)
     await give(
       page,
-      columns.map(({ number, ...column }) => column),
+      columns.map(({ number: _number, ...column }) => column),
       people,
       { sortable: '', filter: '' },
     )
@@ -1628,7 +1628,7 @@ test.describe('a person keeps their place', () => {
       for (const row of document.querySelectorAll('tr'))
         row.children[0]!.after(
           Object.assign(document.createElement(row.closest('thead') ? 'th' : 'td'), {
-            textContent: row.closest('thead') ? 'Email' : `${row.textContent!.at(-1)}@x`,
+            textContent: row.closest('thead') ? 'Email' : `${row.textContent.at(-1)}@x`,
           }),
         )
     })
@@ -1724,7 +1724,7 @@ test.describe('a person keeps their place', () => {
         el.getBoundingClientRect()
         return performance.now() - start
       }
-      const input = el.shadowRoot!.querySelector('input')!
+      const input = el.shadowRoot.querySelector('input')!
       const rows = (el as Table).rows
       // From new data to a new picture.
       const fresh = (change: (row: Row, i: number) => Row) =>

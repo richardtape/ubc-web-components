@@ -64,7 +64,7 @@ const focused = (page: Page) =>
   page.evaluate(() => {
     let el = document.activeElement!
     while (el.shadowRoot?.activeElement) el = el.shadowRoot.activeElement
-    return el === document.body ? 'body' : el.textContent!.trim()
+    return el === document.body ? 'body' : el.textContent.trim()
   })
 /** Each part that shows in the bar, from left to right and from the top, with its box. */
 const bar = (page: Page) =>
@@ -223,7 +223,7 @@ test.describe('which bar', () => {
             for (const box of boxes) {
               const el = box.frame.contentDocument!.querySelector('ubc-app')!
               box[key].push(`${width} ${stateOf(box.frame)}`)
-              const button = el.shadowRoot!.querySelector('button')!
+              const button = el.shadowRoot.querySelector('button')!
               if (key === 'down' && button.checkVisibility() && button.ariaExpanded === 'false') button.click() // an open menu does not change the choice
             }
           }

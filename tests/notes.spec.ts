@@ -184,7 +184,7 @@ test('`notes` set twice keeps the focus, the scroll and what is open. A wrong li
     text.replaceChildren(
       ...[...text.querySelectorAll('p')].map((p) => {
         const copy = document.createElement('p')
-        copy.textContent = p.textContent!.replace(/\d/g, '')
+        copy.textContent = p.textContent.replace(/\d/g, '')
         return copy
       }),
     )
@@ -340,7 +340,7 @@ for (const [word, how] of [
     }
     await expect(number(page, 1)).toBeVisible()
     // The box is empty again. Our number must not become a part of the words.
-    await page.locator('article mark').evaluate((mark) => mark.replaceWith(mark.textContent!))
+    await page.locator('article mark').evaluate((mark) => mark.replaceWith(mark.textContent))
     await settle(page)
     expect(
       await page.locator('article p').evaluate((p) =>
@@ -387,7 +387,7 @@ test('a person who types in a text with notes loses no words', async ({ page }) 
   )
   await page.evaluate(() => {
     document.querySelector('article')!.focus()
-    getSelection()!.collapse(document.querySelector('article p')!.firstChild!, 0)
+    getSelection()!.collapse(document.querySelector('article p')!.firstChild, 0)
   })
   await page.keyboard.type('Big ')
   await settle(page)

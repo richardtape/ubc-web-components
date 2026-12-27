@@ -208,7 +208,7 @@ const focused = (page: Page, isWhole: boolean) =>
           : outlineStyle === 'none' || parseFloat(outlineWidth) < 2
             ? 'no ring'
             : ''
-    return { words: at.textContent!.replace(/\s+/g, ' ').trim(), wrong }
+    return { words: at.textContent.replace(/\s+/g, ' ').trim(), wrong }
   }, isWhole)
 /** Firefox does not scroll to a part when some of it is in the window. So all of it is only asked there after the element itself moved something. */
 const inSight = async (page: Page, isWhole = !isIn(page, 'firefox')) => {

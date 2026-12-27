@@ -343,7 +343,7 @@ test.describe('the settings', () => {
     }, at(400))
     await pass(page, 200)
     await timer(page).evaluate((el: UbcTimer, ends) => {
-      el.time = { ...el.time!, ends } as TimerTime
+      el.time = { ...el.time!, ends }
     }, at(460))
     await pass(page, 200)
     await expect(figures(page)).toHaveText(/^6:(40|39)$/)
@@ -354,7 +354,7 @@ test.describe('the settings', () => {
     await timer(page).evaluate(
       (el: UbcTimer, time) => {
         el.total = 3600
-        el.time = time as TimerTime
+        el.time = time
       },
       runs(900, undefined, 1),
     )
@@ -1470,7 +1470,7 @@ test.describe('the strip', () => {
         document.querySelector('h1')!.getBoundingClientRect().left,
       ])
       expect(strip.top).toBe(header)
-      expect((await box(page, '.figures')).left).toBeCloseTo(title!, 0)
+      expect((await box(page, '.figures')).left).toBeCloseTo(title, 0)
     }
     await put(page, runs(900, 1800), more, 'body')
     for (const width of [320, 1280, 1920]) {
@@ -1692,9 +1692,7 @@ test.describe('the strip', () => {
             const { top, bottom } = part.getBoundingClientRect()
             return {
               name:
-                el === document.body
-                  ? ''
-                  : `${el.localName} ${el.textContent!.trim()}${el.getAttribute('value') ?? ''}`,
+                el === document.body ? '' : `${el.localName} ${el.textContent.trim()}${el.getAttribute('value') ?? ''}`,
               isIn,
               top,
               bottom,

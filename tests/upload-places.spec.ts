@@ -57,7 +57,7 @@ const send = (page: Page) => button(page, 'Send files').click()
 const places = (page: Page) =>
   page.locator('ubc-upload').evaluate((el) =>
     [...el.shadowRoot!.querySelectorAll('[part="place"]')].map((place) => {
-      const words = (part: Element) => part.textContent!.replace(/\s+/g, ' ').trim()
+      const words = (part: Element) => part.textContent.replace(/\s+/g, ' ').trim()
       const isSeen = (part: Element) => part.getClientRects().length > 0
       const own = place.querySelector('slot')!.assignedElements()[0] // none until the next frame, when the app changed its page
       return [

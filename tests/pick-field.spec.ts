@@ -55,7 +55,7 @@ async function start(page: Page, html: string, [width, height] = [1440, 900]) {
       },
     },
   })
-  await page.setViewportSize({ width: width!, height: height! })
+  await page.setViewportSize({ width, height })
   await page.goto(`${server.url}/choose`)
   await extrasReady(page)
   await settle(page)

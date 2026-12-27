@@ -216,7 +216,7 @@ for (const [value, path, where, property, before, set, after] of [
             typeof where === 'string'
               ? document.querySelector(where)!
               : document.querySelector(where[0]!)!.shadowRoot!.querySelector(where[1]!)!
-          return getComputedStyle(el).getPropertyValue(property!)
+          return getComputedStyle(el).getPropertyValue(property)
         },
         [where, property] as [string | string[], string],
       )

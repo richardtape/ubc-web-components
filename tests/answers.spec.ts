@@ -101,7 +101,7 @@ const faint = (part: Locator) =>
         const ratio =
           (Math.max(a, b) / Math.min(a, b)) *
           above.reduce((all, each) => all * Number(getComputedStyle(each).opacity), 1)
-        return ratio < 4.5 ? [`${el.textContent!.trim()}: ${ratio.toFixed(2)}`] : []
+        return ratio < 4.5 ? [`${el.textContent.trim()}: ${ratio.toFixed(2)}`] : []
       })
   })
 
@@ -771,15 +771,13 @@ test.describe('a copy of a question, as an app makes with cloneNode', () => {
       await expect(page.locator('.ubc-error')).toHaveCount(1)
       await page.evaluate((name) => {
         const form = document.forms[0]!.cloneNode(true) as HTMLFormElement
-        form
-          .querySelector(name)!
-          .append(
-            Object.assign(document.createElement('p'), {
-              className: 'ubc-error',
-              id: 'mine',
-              textContent: 'Of the page',
-            }),
-          )
+        form.querySelector(name)!.append(
+          Object.assign(document.createElement('p'), {
+            className: 'ubc-error',
+            id: 'mine',
+            textContent: 'Of the page',
+          }),
+        )
         document.querySelector('main')!.append(form)
       }, name)
       await settle(page)
@@ -875,8 +873,8 @@ test.describe('ubc-writing', () => {
     await put(page, writing('name="t" max="100"'))
     await page.evaluate(() => {
       const log: string[] = ((window as unknown as { log: string[] }).log = [])
-      const part = document.querySelector('ubc-writing')!.shadowRoot!.querySelector('[role="status"]')!
-      new MutationObserver(() => log.push(part.textContent!)).observe(part, {
+      const part = document.querySelector('ubc-writing')!.shadowRoot.querySelector('[role="status"]')!
+      new MutationObserver(() => log.push(part.textContent)).observe(part, {
         childList: true,
         characterData: true,
         subtree: true,
@@ -1378,8 +1376,8 @@ test.describe('an answer that was marked', () => {
     await visit(page, one)
     await page.evaluate(() => {
       const log: string[] = ((window as unknown as { log: string[] }).log = [])
-      const part = document.querySelector('ubc-choice')!.shadowRoot!.querySelector('[role="status"]')!
-      new MutationObserver(() => log.push(part.textContent!)).observe(part, {
+      const part = document.querySelector('ubc-choice')!.shadowRoot.querySelector('[role="status"]')!
+      new MutationObserver(() => log.push(part.textContent)).observe(part, {
         childList: true,
         characterData: true,
         subtree: true,
@@ -1701,7 +1699,7 @@ test.describe('what a browser keeps of the words', () => {
       expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
       expect(await sideways(page)).toBe(0)
       expect(
-        await page.locator('ubc-writing').evaluate((el) => el.shadowRoot!.textContent! + el.outerHTML),
+        await page.locator('ubc-writing').evaluate((el) => el.shadowRoot!.textContent + el.outerHTML),
       ).not.toContain('Ice')
     }
     await clear(page)

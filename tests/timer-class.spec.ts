@@ -52,8 +52,8 @@ const gases = [
   ['ozone', 'Ozone'],
 ] as const
 
-/** The pages of the app. Its rules are in examples/timer/server.js. */
-const views: Record<string, (data: any) => string> = {
+/** The pages of the app. Its rules are in examples/timer/server.js. Each page reads only its own part of the data. */
+const views: Record<string, (data: Quiz & Room) => string> = {
   quiz: (quiz: Quiz) =>
     whole(
       'Weekly quiz',
@@ -128,7 +128,7 @@ function likeExpress(routes: Record<string, Route>, clock: { now: Date }, passed
               status = code
               return this
             },
-            render(view: string, data: unknown) {
+            render(view: string, data: Quiz & Room) {
               reply(status, views[view]!(data), headers)
             },
             json(data: unknown) {
@@ -640,10 +640,7 @@ test.describe('the examples’ own scripts', () => {
         'submit',
         (event) => {
           const form = event.target as HTMLFormElement
-          posts.push([
-            form.getAttribute('action'),
-            Object.fromEntries(new FormData(form, (event as SubmitEvent).submitter)),
-          ])
+          posts.push([form.getAttribute('action'), Object.fromEntries(new FormData(form, event.submitter))])
         },
         true,
       )

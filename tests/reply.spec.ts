@@ -26,7 +26,7 @@ test.afterEach(() => {
 
 /** A real server on a free port. It has an empty page and the modules of src/, and it answers a POST as the test says. */
 async function serve(answer: Answer) {
-  const server = createServer(async (request, response) => {
+  const answerTo = async (request: IncomingMessage, response: ServerResponse) => {
     if (request.method === 'POST') {
       request.resume()
       return answer(request, response)
@@ -38,7 +38,8 @@ async function serve(answer: Answer) {
     response
       .writeHead(200, { 'content-type': module ? 'text/javascript' : 'text/html', 'content-security-policy': policy })
       .end(body)
-  })
+  }
+  const server = createServer((request, response) => void answerTo(request, response))
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   open.push(() => {
     server.close()
@@ -1112,7 +1113,7 @@ test.describe('startReply', () => {
     const { lines } = await talk(({ add, end }) => {
       for (const wrong of [undefined, null, 5, { content: 'Ice' }])
         expect(() => add(wrong as unknown as string)).toThrow(TypeError)
-      ;['Ice', '.'].forEach(add as (words: string) => void)
+      ;['Ice', '.'].forEach(add)
       end()
     })
     expect(lines.filter((line) => 'add' in line)).toEqual([{ add: 'Ice' }, { add: '.' }])

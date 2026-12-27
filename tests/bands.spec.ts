@@ -163,7 +163,7 @@ test('a hidden band is nobody’s neighbour: the first and last bands that show 
     await settle(page)
     await settle(page)
     return page.evaluate(() => {
-      const root = document.querySelector('ubc-app')!.shadowRoot!
+      const root = document.querySelector('ubc-app')!.shadowRoot
       const box = (el: Element | null) => {
         const { top, bottom } = el!.getBoundingClientRect()
         return { top, bottom }
@@ -229,9 +229,7 @@ const watch = async (page: Page) => {
     const state = Object.assign(window, { wrong: [] as string[], looked: 0 })
     const look = () => {
       const app = document.querySelector('ubc-app')!
-      const nav = app.matches(':state(column)')
-        ? app.shadowRoot!.querySelector('nav')!.getBoundingClientRect().right
-        : 0
+      const nav = app.matches(':state(column)') ? app.shadowRoot.querySelector('nav')!.getBoundingClientRect().right : 0
       const width = document.documentElement.clientWidth
       const { left, right } = document.querySelector('#first')!.getBoundingClientRect()
       state.looked++
@@ -388,7 +386,7 @@ test('a fixed or sticky part of an app stays where it was', async ({ page }) => 
     expect(
       await page.evaluate(() => {
         const app = document.querySelector('ubc-app')!
-        return [app, ...app.shadowRoot!.querySelectorAll('*'), ...document.querySelectorAll('[data-ubc-band]')].filter(
+        return [app, ...app.shadowRoot.querySelectorAll('*'), ...document.querySelectorAll('[data-ubc-band]')].filter(
           (el) => {
             const { containerType, transform, contain, filter } = getComputedStyle(el)
             return `${containerType} ${transform} ${contain} ${filter}` !== 'normal none none none'
@@ -519,7 +517,7 @@ test('a page with no band pays nothing, and a page scrolled sideways keeps its p
     new MutationObserver((all) => {
       for (const { target } of all)
         written.push(`${(target as Element).className} ${(target as Element).getAttribute('style')}`)
-    }).observe(shadowRoot!, { subtree: true, attributeFilter: ['style'] })
+    }).observe(shadowRoot, { subtree: true, attributeFilter: ['style'] })
   })
   await resize(page, 900)
   await resize(page, 1100)
@@ -528,7 +526,7 @@ test('a page with no band pays nothing, and a page scrolled sideways keeps its p
     await page.evaluate(() => {
       const { shadowRoot } = document.querySelector('ubc-app')!
       return [
-        shadowRoot!.querySelector<HTMLElement>('.content')!.style.length,
+        shadowRoot.querySelector<HTMLElement>('.content')!.style.length,
         (window as unknown as { written: string[] }).written.filter((each) => /band|overflow|content|page/.test(each)),
       ]
     }),

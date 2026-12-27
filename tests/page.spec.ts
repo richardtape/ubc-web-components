@@ -225,7 +225,7 @@ test.describe('ubc-app', () => {
           }
         })
         expect(seen).toMatchObject({ clear: true, ring: 'solid 3px' })
-        if (seen.inHeader) expect(contrast(seen.outlineColor, background), seen.name!).toBeGreaterThanOrEqual(3)
+        if (seen.inHeader) expect(contrast(seen.outlineColor, background), seen.name).toBeGreaterThanOrEqual(3)
       }
     }
   })
@@ -406,7 +406,7 @@ test.describe('ubc-app', () => {
       const boxes = await page.locator('ubc-app .who a, ubc-app > [slot="nav"]').evaluateAll((all) =>
         all.map((el) => {
           const { left, right, height } = el.getBoundingClientRect()
-          return { left, right, height, text: el.textContent!.slice(0, 20) }
+          return { left, right, height, text: el.textContent.slice(0, 20) }
         }),
       )
       expect(boxes).toHaveLength(7)
@@ -524,14 +524,14 @@ test.describe('ubc-stage', () => {
     const frames = await page.evaluate(async () => {
       const stage = document.querySelector('ubc-stage')!
       const table = stage.querySelector('table')!
-      const html = [stage.querySelector('h1')!.textContent!, table.innerHTML]
+      const html = [stage.querySelector('h1')!.textContent, table.innerHTML]
       const seen: string[] = []
       // A timer that starts in a frame runs after the browser has drawn that frame.
       const look = () =>
         new Promise<void>((done) =>
           requestAnimationFrame(() =>
             setTimeout(() => {
-              const aside = stage.shadowRoot!.querySelector('.aside')!.getBoundingClientRect()
+              const aside = stage.shadowRoot.querySelector('.aside')!.getBoundingClientRect()
               seen.push(
                 `${table.getBoundingClientRect().bottom < aside.top + 0.5 && aside.bottom < innerHeight + 0.5} ${getComputedStyle(table).fontSize}`,
               )
@@ -595,7 +595,7 @@ test.describe('ubc-stage', () => {
           setTimeout(() => {
             const aside = document
               .querySelector('ubc-stage')!
-              .shadowRoot!.querySelector('.aside')!
+              .shadowRoot.querySelector('.aside')!
               .getBoundingClientRect()
             // Between a change and its event, the browser has not drawn the new size.
             // The fit allows for the browser's rounding to whole pixels, which can be a little over 1 px.
@@ -807,7 +807,7 @@ test.describe('ubc-stage', () => {
             cell.textContent = words
             // Each word is on one line.
             for (const part of [name, cell])
-              for (const { 0: word, index } of part.textContent!.matchAll(/\S+/g)) {
+              for (const { 0: word, index } of part.textContent.matchAll(/\S+/g)) {
                 const range = document.createRange()
                 range.setStart(part.firstChild!, index)
                 range.setEnd(part.firstChild!, index + word.length)

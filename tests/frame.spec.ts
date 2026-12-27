@@ -42,7 +42,7 @@ const focused = (page: Page) =>
     )
     const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el)
     return {
-      name: el === document.body ? 'body' : el.textContent!.trim(),
+      name: el === document.body ? 'body' : el.textContent.trim(),
       clear: hit !== null && el.contains(hit),
       ring: `${outlineStyle} ${outlineWidth}`,
       outlineColor,
@@ -387,7 +387,7 @@ test.describe('the menu', () => {
                 textContent: 'Reports',
               }),
             )
-          return { frame, button: app.shadowRoot!.querySelector('button')!, looks: [] as string[] }
+          return { frame, button: app.shadowRoot.querySelector('button')!, looks: [] as string[] }
         }),
       )
       const drawn = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
@@ -779,7 +779,7 @@ test.describe('the menu', () => {
       for (let height = all - 60; height <= all + 160; height += 12) {
         await resize(page, width, height)
         const seen = await page.evaluate(async () => {
-          const button = document.querySelector('ubc-app')!.shadowRoot!.querySelector('button')!
+          const button = document.querySelector('ubc-app')!.shadowRoot.querySelector('button')!
           const looks = new Set<string>()
           for (let i = 0; i < 5; i++) {
             await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))

@@ -35,7 +35,7 @@ const chart = (page: Page) => page.locator('ubc-chart')
 const give = async (page: Page, rows: unknown, attributes: Record<string, string> = {}) => {
   await chart(page).evaluate(
     (el, [rows, attributes]) => {
-      for (const [name, value] of Object.entries(attributes as Record<string, string>)) el.setAttribute(name, value)
+      for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value)
       ;(el as Chart).rows = rows as Row[]
     },
     [rows, attributes] as const,
@@ -653,9 +653,9 @@ test.describe('what a screen reader gets', () => {
     await page.clock.install({ time: 0 })
     await page.clock.pauseAt(1000)
     await page.evaluate(() => {
-      const status = document.querySelector('ubc-chart')!.shadowRoot!.querySelector('[role="status"]')!
+      const status = document.querySelector('ubc-chart')!.shadowRoot.querySelector('[role="status"]')!
       const heard: [number, string][] = []
-      new MutationObserver(() => heard.push([Date.now() - 1000, status.textContent!])).observe(status, {
+      new MutationObserver(() => heard.push([Date.now() - 1000, status.textContent])).observe(status, {
         childList: true,
         characterData: true,
         subtree: true,
@@ -853,7 +853,7 @@ test.describe('words that people write', () => {
               each.top >= box.top - 0.5 &&
               each.bottom <= box.bottom + 0.5,
           )
-          return isWhole && label.right <= count.left + 0.5 ? [] : [row.textContent!.slice(0, 30)]
+          return isWhole && label.right <= count.left + 0.5 ? [] : [row.textContent.slice(0, 30)]
         }),
       )
       expect(cut).toEqual([])
@@ -963,7 +963,7 @@ test.describe('on a stage', () => {
     await visit(page, projector, 1024, 768)
     const result = await chart(page).evaluate(async (el) => {
       const list = (el as Chart).shadowRoot.querySelector('ul')!
-      const aside = document.querySelector('ubc-stage')!.shadowRoot!.querySelector('.aside')!
+      const aside = document.querySelector('ubc-stage')!.shadowRoot.querySelector('.aside')!
       let fits = 0
       el.addEventListener('ubc-refit', () => {
         fits++

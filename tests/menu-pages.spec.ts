@@ -25,9 +25,11 @@ async function hold(page: Page, name: string, width: number, button?: 'word' | '
   await page.evaluate(async (button) => {
     if (button)
       for (const menu of document.querySelectorAll('ubc-menu'))
-        menu.toggleAttribute('button', button === 'dots') && menu.setAttribute('button', 'dots')
+        if (menu.toggleAttribute('button', button === 'dots')) menu.setAttribute('button', 'dots')
     await Promise.all(
-      ['ubc-app', 'ubc-table'].map((tag) => document.querySelector(tag) && customElements.whenDefined(tag)),
+      ['ubc-app', 'ubc-table']
+        .filter((tag) => document.querySelector(tag))
+        .map((tag) => customElements.whenDefined(tag)),
     )
   }, button)
   await settle(page)

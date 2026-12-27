@@ -1439,7 +1439,7 @@ test.describe('ubc-prose', () => {
         const place = document.querySelector('#place')!
         const wait = () => new Promise((done) => setTimeout(done, 60))
         const words = (id: string) =>
-          document.querySelector<HTMLElement>(id)!.shadowRoot!.textContent!.replace(/\s+/g, ' ')
+          document.querySelector<HTMLElement>(id)!.shadowRoot!.textContent.replace(/\s+/g, ' ')
         place.innerHTML =
           '<ubc-prose id="one"></ubc-prose><p>between</p><ubc-sources id="s1"></ubc-sources><ubc-prose id="two"></ubc-prose><ubc-sources id="s2"></ubc-sources><aside><ubc-sources id="far" for="one"></ubc-sources></aside>'
         Object.assign(document.querySelector('#one')!, { sources, text: 'x[^a1]' })
@@ -1513,7 +1513,7 @@ test.describe('ubc-prose', () => {
       await open(page, 'examples/prose/sources.html')
       await page.waitForFunction(() => !!document.querySelector('ubc-sources')?.shadowRoot?.querySelector('.ubc-notes'))
       await settle(page)
-      expect(await page.evaluate(() => document.querySelector('ubc-sources')!.textContent!.trim())).toBe('')
+      expect(await page.evaluate(() => document.querySelector('ubc-sources')!.textContent.trim())).toBe('')
       // Nothing moves or changes when the script comes. The link in the title of the page is not a part of this.
       expect(await look()).toEqual(before)
       await page.setViewportSize({ width: 900, height: 200 })

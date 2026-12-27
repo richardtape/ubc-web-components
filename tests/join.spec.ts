@@ -19,7 +19,7 @@ prepareZXingModule({
   },
 })
 // The package is CommonJS, so its types and its value do not agree about `default`.
-const readWithJsqr = ((jsqr as any).default ?? jsqr) as typeof jsqr.default
+const readWithJsqr = jsqr.default ?? (jsqr as unknown as typeof jsqr.default)
 
 const letters = 'abcdefghijkmnpqrstuvwxyz23456789-_/?=&.~%'
 /** An address of exactly this many bytes, with different letters for each `seed`. */
@@ -53,11 +53,14 @@ test('jsqr and zxing both read every length from 10 to 213 bytes, and versions 1
     const picture = draw(joinCode(address, 'QR code'))
     const found = readWithJsqr(picture.data, picture.width, picture.height, { inversionAttempts: 'dontInvert' })
     expect(found?.data, `jsqr, ${length} bytes`).toBe(address)
-    const [other, ...more] = await readBarcodes({ ...picture, colorSpace: 'srgb' } as ImageData, {
-      formats: ['QRCode'],
-      tryInvert: false,
-      tryHarder: false,
-    })
+    const [other, ...more] = await readBarcodes(
+      { ...picture, colorSpace: 'srgb' },
+      {
+        formats: ['QRCode'],
+        tryInvert: false,
+        tryHarder: false,
+      },
+    )
     expect(more).toHaveLength(0)
     expect(other?.text, `zxing, ${length} bytes`).toBe(address)
     expect(other!.ecLevel).toBe('M')
@@ -174,7 +177,7 @@ test('each example with a picture shows the address and the code as text', () =>
 // the package itself, and a small stand-in for express, with no network.
 
 type Reply = { status: number; headers: Record<string, string>; body: string }
-type Handler = (request: any, response: any, next: () => void) => unknown
+type Handler = (request: unknown, response: unknown, next: () => void) => unknown
 
 function serve(env: Record<string, string> = {}) {
   const routes: { method?: string; path?: string; run: Handler[] }[] = []

@@ -100,7 +100,7 @@ test('Next says "Note 2 of 4" and the words of the note once, in their language'
       words.textContent = 'Un lien clair.'
     })
   await page.evaluate(() => {
-    const region = document.querySelector('ubc-notes')!.shadowRoot!.querySelector('[role="status"]')!
+    const region = document.querySelector('ubc-notes')!.shadowRoot.querySelector('[role="status"]')!
     new MutationObserver(() => {
       if (region.textContent) console.log(region.textContent.trim())
     }).observe(region, { childList: true, characterData: true, subtree: true })
@@ -172,7 +172,7 @@ for (const [layout, width, height] of [
         ...(await page.evaluate(() => {
           const [now, panel] = [document.activeElement!, document.querySelector('.ubc-notes-panel > div')!]
           return !panel.contains(now) && now.getBoundingClientRect().bottom > panel.getBoundingClientRect().top
-            ? [now.textContent!]
+            ? [now.textContent]
             : []
         })),
       )
@@ -211,7 +211,7 @@ test('with two elements the page keeps room for the panel that is there, and non
   const room = () =>
     page.evaluate(() => [
       parseFloat(getComputedStyle(document.documentElement).paddingBottom),
-      (document.querySelector('.ubc-notes-panel > div') as HTMLElement | null)?.offsetHeight ?? 0,
+      document.querySelector<HTMLElement>('.ubc-notes-panel > div')?.offsetHeight ?? 0,
     ])
   const [has, needs] = await room()
   expect(needs).toBeGreaterThan(0)

@@ -10,15 +10,13 @@ const says = (page: Page, words: string) => expect(page.getByRole('slider')).toH
 const january = 'Jan: Vancouver 4 °C, Halifax -6 °C, Winnipeg -16 °C'
 /** Gives the plot data with these days, each with its own number as the value. */
 const give = async (page: Page, days: number[]) => {
-  await page
-    .locator('ubc-plot')
-    .evaluate(
-      (element, days) =>
-        Object.assign(element, {
-          data: { series: [{ name: 'Air', points: days.map((day) => [`2026-03-0${day}`, day]) }] },
-        }),
-      days,
-    )
+  await page.locator('ubc-plot').evaluate(
+    (element, days) =>
+      Object.assign(element, {
+        data: { series: [{ name: 'Air', points: days.map((day) => [`2026-03-0${day}`, day]) }] },
+      }),
+    days,
+  )
   await settle(page)
 }
 
@@ -187,5 +185,5 @@ test('the marks at the highest value are not cut', async ({ page }) => {
     ]
   })
   expect(marks).toHaveLength(3)
-  for (const top of marks) expect(top).toBeGreaterThanOrEqual(area!)
+  for (const top of marks) expect(top).toBeGreaterThanOrEqual(area)
 })

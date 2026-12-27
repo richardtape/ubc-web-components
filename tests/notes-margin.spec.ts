@@ -132,8 +132,8 @@ const expectPanel = async (page: Page, n: number) => {
       document.querySelector('.ubc-notes-panel > div')!.getBoundingClientRect().top,
     ]
   })
-  expect(top!).toBeGreaterThanOrEqual(0)
-  expect(bottom!).toBeLessThanOrEqual(panel!)
+  expect(top).toBeGreaterThanOrEqual(0)
+  expect(bottom).toBeLessThanOrEqual(panel)
   await expect(item(page, n)).toBeInViewport({ ratio: 0.99 })
 }
 

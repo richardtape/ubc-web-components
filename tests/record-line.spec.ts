@@ -337,9 +337,9 @@ test('a screen reader hears the time only at the start, near the end and at the 
   await start(page, '/short')
   await page.evaluate(() => {
     window.gives = 'silence'
-    const status = document.querySelector('ubc-record')!.shadowRoot!.querySelector('[role=status]')!
+    const status = document.querySelector('ubc-record')!.shadowRoot.querySelector('[role=status]')!
     new MutationObserver(() => {
-      const text = status.textContent!.trim()
+      const text = status.textContent.trim()
       if (text && window.spoken.at(-1) !== text) window.spoken.push(text)
     }).observe(status, { subtree: true, childList: true, characterData: true })
   })

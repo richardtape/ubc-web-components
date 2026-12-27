@@ -211,7 +211,7 @@ test('a keyboard alone opens, acts, asks and closes, and the focus is always in 
     await expect(button(page)).toBeFocused()
     expect(await inSight(page)).toBe(true)
     const [strip, high] = await panel(page).evaluate((el) => [el.getBoundingClientRect().bottom, innerHeight])
-    expect(strip).toBeLessThanOrEqual(high!)
+    expect(strip).toBeLessThanOrEqual(high)
     for (let i = 0; i < 5; i++) {
       await page.keyboard.press('ArrowDown')
       await still(page)
@@ -495,7 +495,7 @@ test('the row makes room, and in a wide table the strip is as wide as the part i
       const box = page.locator('ubc-table .box')
       const look = () =>
         page.evaluate(() => {
-          const box = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.box')!.getBoundingClientRect()
+          const box = document.querySelector('ubc-table')!.shadowRoot.querySelector('.box')!.getBoundingClientRect()
           const lines = [...document.querySelectorAll('#f2 :is(li, .ubc-menu-ask > *)')]
             .filter((each) => each.checkVisibility())
             .map((each) => each.getBoundingClientRect())
@@ -863,8 +863,8 @@ test('the lines between the cells do not go through the strip, and it has the co
         )
         const canvas = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!
         canvas.drawImage(picture, 0, 0)
-        const row = canvas.getImageData((left as number) + 4, (top as number) - 6, 1, 1).data // in the padding of the name
-        const line = canvas.getImageData(left as number, (top as number) + 6, width as number, 1).data // above the words
+        const row = canvas.getImageData(left + 4, top - 6, 1, 1).data // in the padding of the name
+        const line = canvas.getImageData(left, top + 6, width, 1).data // above the words
         return { data: line.reduce((most, each, i) => Math.max(most, Math.abs(each - row[i % 4]!)), 0), wide: height }
       },
       await (async () => {

@@ -419,7 +419,7 @@ test('a result that comes later is said once, or gets the focus', async ({ page 
   await page.evaluate(() => {
     const log: string[] = []
     Object.assign(window, { log })
-    const part = document.querySelector('ubc-question')!.shadowRoot!.querySelector('[role="status"]')!
+    const part = document.querySelector('ubc-question')!.shadowRoot.querySelector('[role="status"]')!
     new MutationObserver(() => {
       if (part.textContent) log.push(part.textContent)
     }).observe(part, { childList: true, characterData: true, subtree: true })
@@ -1366,7 +1366,7 @@ test('a question that the app opens again asks again, and gets its result later 
           if (step === 'close') set.disabled = true
           if (step === 'take away')
             document.querySelectorAll('ubc-question small:not(.ubc-face *)').forEach((each) => each.remove())
-          if (step === 'mark') document.querySelector('#c1')!.insertAdjacentHTML('afterend', small!)
+          if (step === 'mark') document.querySelector('#c1')!.insertAdjacentHTML('afterend', small)
         },
         [step, small] as const,
       )
@@ -1447,7 +1447,7 @@ test('a mark on a field, its label or an option takes no answer and no words awa
   ] as const) {
     await put(page, question('match', match()))
     await answer(page, { c1: '4', c2: '1' })
-    await page.evaluate(([selector, name]) => document.querySelector(selector!)!.setAttribute(name!, 'right'), [
+    await page.evaluate(([selector, name]) => document.querySelector(selector)!.setAttribute(name, 'right'), [
       selector,
       name,
     ] as const)

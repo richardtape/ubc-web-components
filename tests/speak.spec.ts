@@ -488,7 +488,7 @@ test('nobody types while it listens, words say why, and the offer of an earlier 
   const offer = page.locator('.offer')
   await expect(offer).toBeVisible()
   await page.evaluate(() => {
-    const offer = document.querySelector('ubc-writing')!.shadowRoot!.querySelector<HTMLElement>('.offer')!
+    const offer = document.querySelector('ubc-writing')!.shadowRoot.querySelector<HTMLElement>('.offer')!
     new MutationObserver(() => {
       offer.dataset.flashed = ''
     }).observe(offer, { attributeFilter: ['hidden'] })
@@ -800,9 +800,7 @@ test.describe('more than one box', () => {
   const answer = (page: Page, at: number, text?: string) =>
     page.evaluate(
       ([at, text]) => {
-        const one = (window as unknown as { all: { give: (words: unknown) => void; fail: () => void }[] }).all[
-          at as number
-        ]!
+        const one = (window as unknown as { all: { give: (words: unknown) => void; fail: () => void }[] }).all[at]!
         if (text) one.give({ text })
         else one.fail()
       },
@@ -1074,7 +1072,7 @@ test('words come while the person speaks: they do not flicker, and the app and a
       requestAnimationFrame(look)
     }
     look()
-    const status = document.querySelector('ubc-speak')!.shadowRoot!.querySelector('[role="status"]')!
+    const status = document.querySelector('ubc-speak')!.shadowRoot.querySelector('[role="status"]')!
     new MutationObserver(() => {
       if (status.textContent) seen.said.push(status.textContent)
     }).observe(status, { childList: true, characterData: true, subtree: true })
