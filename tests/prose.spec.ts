@@ -205,9 +205,14 @@ test('paragraphs in an item of a list have a space between them, and none at its
           return range.getBoundingClientRect().top
         })
         .sort((a, b) => a - b)
-      return lines.slice(1).map((top, i) => Math.round(top - lines[i]!))
+      return lines.slice(1).map((top, i) => top - lines[i]!)
     }, items)
   const [before, between, after] = await list('<li>One</li><li>Two</li>')
+  /** The same spaces, to 1 px: a line can start at a part of a pixel. */
+  const expectSame = (found: (number | undefined)[]) => {
+    for (const [i, space] of [before, between, after].entries())
+      expect(Math.abs(found[i]! - space!), `space ${i}: ${found[i]} and ${space}`).toBeLessThanOrEqual(1)
+  }
   const oneLine = await page
     .locator('li')
     .first()
@@ -216,11 +221,11 @@ test('paragraphs in an item of a list have a space between them, and none at its
   const [start, first, second, next, , , end] = await list(
     '<li>One<p>More</p><p>Last</p></li><li>Two<p>More</p><p>Last</p></li>',
   )
-  expect([start, next, end]).toEqual([before, between, after])
+  expectSame([start, next, end])
   for (const space of [first!, second!]) expect(Math.abs(space - oneLine - 8)).toBeLessThanOrEqual(1)
   // As other tools write it: paragraphs alone.
   const [start2, first2, next2, , end2] = await list('<li><p>One</p><p>Last</p></li><li><p>Two</p><p>Last</p></li>')
-  expect([start2, next2, end2]).toEqual([before, between, after])
+  expectSame([start2, next2, end2])
   expect(Math.abs(first2! - oneLine - 8)).toBeLessThanOrEqual(1)
 })
 

@@ -448,7 +448,11 @@ test.describe('silence', () => {
   })
 
   test('Stop before the answer starts', async ({ page }) => {
-    const left = await start(page, () => {})
+    let isAsked = false
+    const left = await start(page, () => {
+      isAsked = true
+    })
+    await expect.poll(() => isAsked).toBe(true) // a stop before the server has the request leaves nothing for it to notice
     await pressStop(page)
     expect(await ended(page)).toEqual([['end', { state: 'stopped', say: stopped }]])
     await expect.poll(left).toBe(true)

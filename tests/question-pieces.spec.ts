@@ -790,7 +790,7 @@ test('on a stage the questions fit in 1280 x 720 or scroll inside', async ({ pag
       ).toBe('0px')
       for (const part of [page.locator('.ubc-place').last(), page.locator('.ubc-place, .ubc-piece').last()]) {
         await part.scrollIntoViewIfNeeded()
-        await expect(part, id).toBeInViewport({ ratio: 1 })
+        await expect(part, id).toBeInViewport({ ratio: 0.99 }) // it scrolls by whole pixels
       }
       expect(
         await page

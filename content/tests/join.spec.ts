@@ -176,8 +176,9 @@ for (const from of froms) {
         })
       for (const id of all) {
         const { width, isIn, isApart } = await line(id)
-        expect(width, id).toBeLessThanOrEqual(600.5)
-        if (id.endsWith('3')) expect(width, id).toBeGreaterThan(550)
+        // On Linux a letter is as wide as whole pixels, so the width is less exact. Paper has 100 px more than this.
+        expect(width, id).toBeLessThanOrEqual(606)
+        if (id.endsWith('3')) expect(width, id).toBeGreaterThan(540)
         expect(isApart, id).toBe(true)
         if (id !== 'stage') expect(isIn, id).toBe(true) // the margin and the words of a stage are large, and they are not ours
       }

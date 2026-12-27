@@ -80,10 +80,10 @@ const redOutside = async (page: Page, box: string) => {
     [box, shot],
   )
 }
-/** The picture is read with a data: address, so this page has no policy. */
+/** The picture is read with a data: address, so this page has no policy. Its own words are blue: on Linux, black letters have red edges. */
 const put = async (page: Page, html: string) => {
   await page.setViewportSize({ width: 700, height: 600 })
-  await page.setContent(`<!doctype html><meta charset="utf-8"><style>body{font:17px/1.5 Arial;margin:0;padding:200px 150px;overflow-x:hidden} math{color:red} mspace{background:red}</style><style>${pageStyles('none.woff2')}</style>
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>body{color:blue;font:17px/1.5 Arial;margin:0;padding:200px 150px;overflow-x:hidden} math{color:red} mspace{background:red}</style><style>${pageStyles('none.woff2')}</style>
     <p>Words of somebody else</p><div class="one"><p>The answer ${html} and more</p></div><p>Words below</p>`)
 }
 

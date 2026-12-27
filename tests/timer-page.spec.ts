@@ -99,13 +99,19 @@ async function expectApart(page: Page, what: string) {
     `${what}: cut`,
   ).toEqual([])
   const over = await timer(page).evaluate((el) => {
-    // A paragraph in a sentence has a box for each of its lines. In Firefox it is 1.2 px higher than the line, with no letter there.
+    // A paragraph in a sentence has a box for each of its lines. In some fonts it is higher than the line, with no letter there.
+    // So only the height of the letters counts.
+    const letters = (each: Element, { left, right, top, bottom }: DOMRect) => {
+      const { display, fontSize } = getComputedStyle(each)
+      const spare = display === 'inline' ? Math.max(0, bottom - top - parseFloat(fontSize)) / 2 : 0
+      return { left, right, top: top + spare, bottom: bottom - spare }
+    }
     const all = [
       ...el.shadowRoot!.querySelectorAll('.lead, .figures, .words, button'),
       ...el.querySelectorAll('p, button'),
     ]
       .filter((each) => each.checkVisibility({ visibilityProperty: true }) && each.textContent)
-      .flatMap((each) => [...each.getClientRects()].map((box) => ({ each, box })))
+      .flatMap((each) => [...each.getClientRects()].map((box) => ({ each, box: letters(each, box) })))
     return all.flatMap(({ each: a, box: one }) =>
       all
         .filter(
@@ -675,9 +681,12 @@ test.describe('the sentence on a page', () => {
           await scroll(page, top)
           await set(page, runs(252, 300, top))
           await pass(page, 5 * second)
-          const place = async () =>
-            [(await box(page, '#answers')).top, (await box(page, 'textarea')).top].map(Math.round)
+          const place = async () => [(await box(page, '#answers')).top, (await box(page, 'textarea')).top]
           const before = await place()
+          // The page scrolls by whole pixels, and a line can be 25.5 px high. So a part of a pixel is nothing.
+          const isStill = async (what: string) => {
+            for (const [i, top] of (await place()).entries()) expect(Math.abs(top - before[i]!), what).toBeLessThan(1)
+          }
           for (const time of [
             { ...paused(252, 300), now: at(top + 10) },
             runs(252, 300, top + 20),
@@ -686,10 +695,10 @@ test.describe('the sentence on a page', () => {
           ]) {
             await set(page, time)
             await pass(page, 200)
-            expect(await place(), JSON.stringify(time)).toEqual(before)
+            await isStill(JSON.stringify(time))
           }
           await pass(page, 5 * second)
-          expect(await place()).toEqual(before)
+          await isStill('at the end')
         }
       })
 
@@ -915,7 +924,8 @@ async function expectFits(page: Page, what: string) {
           a !== b &&
           a.left < b.right - 1 &&
           b.left < a.right - 1 &&
-          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.2 * Math.min(a.size, b.size),
+          // Of the letters, and not of their box: some fonts have a box that is higher than the line.
+          (a.size + b.size) / 2 - Math.abs(a.top + a.bottom - b.top - b.bottom) / 2 > 0,
       )
       .map((b) => `${a.text} / ${b.text}`),
   )

@@ -551,11 +551,11 @@ test('a Remove that fails while another file is sent holds the page, until a new
   await button(page, 'Remove a.pdf').click()
   await expect.poll(async () => (await lines(page))[0]![1]).toBe('Stored Not removed. Try again.')
   expect((await lines(page))[1]![1]).toMatch(/^Sending/) // the answer came first
+  lab.slow() // the slow file has no more to show
   await shows(page, ['a.pdf', 'Stored Not removed. Try again.'], ['b.pdf', 'Stored'])
   await page.waitForTimeout(300)
   expect(page.url()).toContain('/lab')
   // The person keeps it, and an old note does not take the focus from a new problem.
-  lab.slow()
   lab.next('words')
   await choose(page, file('c.pdf'))
   await send(page)

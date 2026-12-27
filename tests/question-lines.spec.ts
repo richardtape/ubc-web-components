@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { useOneFont } from './look.ts'
 import { extrasReady, open } from './open.ts'
 import { axe, listen, settle, sideways, tooSmall, words } from './pages.ts'
 
@@ -1073,6 +1074,7 @@ test('number: a long unit goes below when there is no room for a number of 16 le
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 640 })
       await put(page, question('number', body))
+      await useOneFont(page) // the width of 16 letters is not the same in each font
       expect(await room(), `${width}: ${body}`).toBeGreaterThanOrEqual(0)
       expect(await sideways(page)).toBe(0)
       expect(await cut(page, width)).toEqual([])

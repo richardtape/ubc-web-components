@@ -936,7 +936,11 @@ for (const place of places) {
         ]).toEqual(['none', 'visible', 'visible'])
         const [maths, number] = [await at(page, look, '.ubc-line'), await at(page, look, '.ubc-number')]
         expect(maths.width, look).toBeGreaterThan(718)
-        expect(number.right <= maths.left || number.left >= maths.right || number.bottom <= maths.top, look).toBe(true)
+        // Their edges can touch, and in Firefox the two numbers then differ by less than 0.001 px.
+        expect(
+          number.right <= maths.left + 0.01 || number.left >= maths.right - 0.01 || number.bottom <= maths.top + 0.01,
+          look,
+        ).toBe(true)
         expect((await at(page, `${look}2`, '.ubc-problem')).right, `${look}, wrong`).toBeLessThanOrEqual(718)
       }
     })

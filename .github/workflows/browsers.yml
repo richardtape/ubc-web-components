@@ -1,4 +1,5 @@
 # All tests in three browsers. A person starts it, always before a release. It can only read the repository.
+# WebKit runs on macOS: on Linux it cannot record sound, and Safari is only on Apple's systems.
 name: Three browsers
 on:
   workflow_dispatch:
@@ -8,7 +9,7 @@ permissions:
 jobs:
   core:
     name: ${{ matrix.browser }}, part ${{ matrix.part }} of 8
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.browser == 'webkit' && 'macos-15' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -24,6 +25,12 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Give Firefox a sound device, because it plays and records nothing without one
+        if: matrix.browser == 'firefox'
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink norewinds=1 # without norewinds, each sound begins 2 s late
       - run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.part }}/8
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -34,7 +41,7 @@ jobs:
 
   content:
     name: ${{ matrix.browser }}, the second package
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.browser == 'webkit' && 'macos-15' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false

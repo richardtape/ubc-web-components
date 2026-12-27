@@ -37,6 +37,28 @@ export const adjust = (page: Page, css: string) =>
     document.adoptedStyleSheets = [sheet]
   }, css)
 
+/** Gives the page a font of ours, so its words are as wide on each computer. */
+export const useOneFont = async (page: Page) => {
+  const faces = await page.evaluate(async () => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(`@font-face { font-family: "One font"; font-weight: 100 900; src: url("/node_modules/@fontsource/stix-two-math/files/stix-two-math-latin-400-normal.woff2") }
+      :root { --ubc-font: "One font" }`)
+    document.adoptedStyleSheets.push(sheet) // it does not take the place of a sheet of an element
+    return (await document.fonts.load('1em "One font"')).length
+  })
+  expect(faces).toBe(1)
+  await settle(page)
+  await settle(page)
+}
+
+/** Takes the focus away from a field with an error. On Linux, Firefox shows a message of its own below that field while it has the
+ * focus, also in a page with no element of ours. The message covers what is there, and takes the press. */
+export const hideMessage = (page: Page) =>
+  page.evaluate(() => {
+    const field = document.activeElement
+    if (field instanceof HTMLElement) field.blur()
+  })
+
 /** How far the page itself scrolls. */
 export const pageScroll = (page: Page) =>
   page.evaluate(() => {

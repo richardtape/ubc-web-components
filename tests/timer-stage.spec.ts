@@ -617,8 +617,10 @@ test.describe('no button of the app moves', () => {
       'ubc-timer',
     )
   for (const each of looks)
-    test(`${each}: at a change of state, at half of the time, with long news, and at a quiet end`, async ({ page }) => {
-      for (const [width, height] of projectors)
+    for (const [width, height] of projectors)
+      test(`${each}, ${width}: at a change of state, at half of the time, with long news, and at a quiet end`, async ({
+        page,
+      }) => {
         for (const inside of [
           until + controls,
           controls + '<p slot="up" hidden>Back to your seats.</p>',
@@ -663,7 +665,7 @@ test.describe('no button of the app moves', () => {
             await expectStill('a quiet end')
             await expectClear(page, `${each}, ${width}, a quiet end`)
           }
-    })
+      })
 
   test('two buttons are on one line in the strip, and Hide the time is not over them', async ({ page }) => {
     for (const each of looks)
@@ -703,8 +705,8 @@ test('a quiet end with words for the end moves nothing around the timer, and cov
       }
 })
 
-test('long news covers nothing in the line, and moves nothing around it', async ({ page }) => {
-  for (const [width, height] of projectors)
+for (const [width, height] of projectors)
+  test(`long news covers nothing in the line, and moves nothing around it, ${width}`, async ({ page }) => {
     for (const inside of [until, sentence, until + controls])
       for (const left of [290, 160, 140, 80, 20]) {
         await put(page, timerTag('line', 'running', inside).replace(at(252), at(300)), { width, height, inside: pairs })
@@ -722,7 +724,7 @@ test('long news covers nothing in the line, and moves nothing around it', async 
         await expectClear(page, what)
         expect(await boxes(page, 'h1', 'ol', 'ubc-timer'), what).toEqual(before)
       }
-})
+  })
 
 test('the tail of a large "p" touches nothing', async ({ page }) => {
   for (const each of looks)

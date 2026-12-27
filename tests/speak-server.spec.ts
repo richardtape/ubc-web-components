@@ -190,6 +190,6 @@ for (const [path, name] of [
       await page.getByRole('button', { name: 'Stop, and drop what I said' }).click()
     }
     await page.getByRole('button', { name: 'Send' }).click()
-    await expect(page.getByText('There is no AI here.')).toBeVisible()
+    await expect(page.getByRole('paragraph').filter({ hasText: 'There is no AI here.' })).toBeVisible() // a screen reader hears it from another part
     expect(said.filter((each) => !each.includes('execution of microtasks'))).toEqual([]) // Firefox says that about its own order
   })

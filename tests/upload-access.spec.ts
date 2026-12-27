@@ -85,7 +85,7 @@ async function show(
     .setInputFiles([file(photo, state === 'sending' ? 8_000_000 : 100), file(second), file(wrong)])
   await send(page)
   await expect(page.locator(`ubc-upload [data-state="${state}"]`)).toHaveCount(1)
-  // The browser gives about 1 MB to the computer at once. After that, the bar is between its ends for a long time.
+  // The browser gives 1 MB to the computer at once, and that is 12%. After that, the bar is between its ends for a long time.
   if (state === 'sending')
     await expect
       .poll(() =>
@@ -93,7 +93,7 @@ async function show(
           .locator('ubc-upload')
           .evaluate((el) => el.shadowRoot!.querySelector<HTMLProgressElement>('li progress:not([hidden])')?.value ?? 0),
       )
-      .toBeGreaterThan(12)
+      .toBeGreaterThanOrEqual(12)
 }
 /** The layout "line" with its list open. */
 async function openList(page: Page) {

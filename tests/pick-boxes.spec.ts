@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { startClass } from './class-server.ts'
+import { hideMessage } from './look.ts'
 import { extrasReady, open } from './open.ts'
 import { checkExamples, listen, settle, tooSmall, visit } from './pages.ts'
 
@@ -140,6 +141,7 @@ test('radio buttons mean one', async ({ page }) => {
   )
   await save(page)
   await expect(error(page)).toHaveText('Choose one.')
+  await hideMessage(page)
   for (const name of ['Ice', 'Carbon']) await page.getByRole('radio', { name }).check()
   await same(page, ['Carbon'])
   await save(page)
@@ -183,6 +185,7 @@ test('a box that the app adds, ticks, closes or removes later shows', async ({ p
 test('the element comes to rest, also at the most and with an error', async ({ page }) => {
   const server = await start(page, pick('max="1" required'))
   await save(page)
+  await hideMessage(page)
   await box(page, 'Ice').check()
   await expect(page.getByRole('status')).toContainText('the most')
   await settle(page)

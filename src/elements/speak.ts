@@ -194,7 +194,7 @@ function listenTo(mic: Microphone, signal: AbortSignal, begun: () => void): Read
           else if (!isOver) to.enqueue(data)
         }
         context.createMediaStreamSource(mic.stream).connect(worklet)
-        begun()
+        void context.resume().then(begun, begun) // the device of a computer can take a second to wake, and until then no piece comes
         await mic.ended
         if (isOver) return
         worklet.port.postMessage('end') // it still has the last moment of the sound
