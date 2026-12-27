@@ -79,6 +79,13 @@ These have a script of their own. `ubc.js` loads it only on a page that has the 
 | [ubc-prose](docs/ubc-prose.html), [ubc-sources](docs/ubc-sources.html), [ubc-cite](docs/ubc-cite.html) | Text of an AI or a student, shown safely, with its sources |
 | [ubc-upload](docs/ubc-upload.html) | Files that people hand in, also over a bad connection |
 | [ubc-timer](docs/ubc-timer.html) | A fair clock for an activity or a quiz |
+| [ubc-question](docs/ubc-question.html) | A question to put in order, match, fill in, or answer with a number |
+| [ubc-record](docs/ubc-record.html) | A spoken answer that a student records and sends |
+| [ubc-speak](docs/ubc-speak.html) | A microphone in `ubc-writing`: a person speaks, and the words come into the box |
+| [ubc-notes](docs/ubc-notes.html) | Notes on exact words of a text |
+| [ubc-plot](docs/ubc-plot.html) | A line, scatter, histogram or box plot, with its numbers as a table |
+| [ubc-pick](docs/ubc-pick.html) | A search in a long list, to choose one or several |
+| [ubc-menu](docs/ubc-menu.html) | A button that opens the actions of one thing, such as a file |
 
 [Times to book](docs/times.html), [a join code](docs/join.html) and [steps](docs/steps.html) need only a setting or ordinary HTML.
 
