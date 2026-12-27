@@ -1,19 +1,16 @@
-import { UbcElement, arrange, childrenFor, drawEach, setText, type Setting } from '../base.ts'
-import { makeVoice, type Voice } from '../announce.ts'
+import { UbcElement, type Setting } from '../base.ts'
 import { cleanPhoto } from '../clean-photo.ts'
-import { plain, setWords, type Theirs, type Words } from '../language.ts'
 import { isOurs, makeId, removeFile, sendFile } from '../send-file.ts'
 import { changePost, pressOf, runAll, submitAgain, type Press } from '../upload/post.ts'
-import { chosenIn, droppedIn, fileInput, makePage, wordsOf } from '../upload/places.ts'
+import { chosenIn, droppedIn, fileInput, makePage } from '../upload/places.ts'
+import { makeDrawing } from '../upload/draw.ts'
+import { makeVoices } from '../upload/voice.ts'
 import { everyLook, line, list, places, sheets } from '../upload/looks.ts'
 import {
   canLeave,
   isSame,
-  endOf,
   isAllStored,
-  isInSight,
   isKept,
-  isReplaced,
   isWrong,
   limitRows,
   megabyte,
@@ -22,94 +19,13 @@ import {
   sizeOf,
   storedOf,
   takes,
-  totalOf,
   waits,
   type Answer,
   type Chosen,
   type Place,
   type Row,
 } from '../upload/rows.ts'
-import { makeSentences, readWords, shortName, type UploadWords } from '../upload/words.ts'
-
-type Parts = {
-  all: HTMLElement
-  slot: HTMLSlotElement
-  choose: HTMLButtonElement
-  words: HTMLElement
-  what: HTMLElement
-  error: HTMLElement
-  list: HTMLUListElement
-  /** What the layout puts in order: the button, the files, and the parts below. */
-  box: HTMLElement
-  /** `sheets` and `places`, with no file yet. */
-  none: HTMLElement
-  /** `line`: how many are stored, and what is sent now. Then a bar for each file, the files with a problem, and all others. */
-  summary: HTMLElement
-  count: HTMLElement
-  now: HTMLElement
-  bars: HTMLElement
-  trouble: HTMLUListElement
-  more: HTMLDetailsElement
-  files: HTMLElement
-  /** The person opened or closed the list, so it stays as it is. */
-  isTheirs: boolean
-}
-type Line = HTMLLIElement & {
-  parts: {
-    name: HTMLElement
-    state: HTMLElement
-    why: HTMLElement
-    note: HTMLElement
-    size: HTMLElement
-    again: Named
-    remove: Named
-    bar: HTMLProgressElement
-    end: HTMLElement
-    fill: HTMLElement
-  }
-}
-type Named = { button: HTMLButtonElement; words: HTMLElement; file: HTMLElement }
-
-function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', part = ''): HTMLElementTagNameMap[K] {
-  const made = document.createElement(tag)
-  if (className) made.className = className
-  if (part) made.setAttribute('part', part)
-  return made
-}
-
-/** One press is one press. A key that is held down would press the next button too, because the focus moves on after *Remove*. */
-const makeButton = (className: string, press: (event: Event) => void, part = ''): HTMLButtonElement => {
-  const button = make('button', className, part)
-  button.type = 'button'
-  button.addEventListener('click', press)
-  button.addEventListener('keydown', (event) => {
-    if (event.repeat && /^(Enter| )$/.test(event.key)) event.preventDefault()
-  })
-  return button
-}
-
-/** A button that says more to a screen reader: which file. */
-function makeNamed(className: string, press: (event: Event) => void): Named {
-  const button = makeButton(className, press)
-  const [words, file] = [make('span'), make('span', 'voice')]
-  button.append(words, ' ', file)
-  return { button, words, file }
-}
-
-/** The focus stays on a button that can do nothing now. With `disabled` it would be nowhere. */
-function allow(button: HTMLButtonElement, isOn: boolean): void {
-  if (isOn) button.removeAttribute('aria-disabled')
-  else button.setAttribute('aria-disabled', 'true')
-}
-
-/** Parts in a closed `<details>` have a place too, but nobody sees them, and they cannot have the focus. */
-const isSeen = (part: Element | null | undefined): part is HTMLElement =>
-  Boolean(part?.getClientRects().length) && !part!.matches('details:not([open]) > ul, details:not([open]) > ul *')
-
-/** A person drops files with a mouse. With a finger, there is nothing to drop. */
-const canDrop = matchMedia('(hover: hover) and (pointer: fine)')
-
-let lines = 0
+import { makeSentences, readWords, type UploadWords } from '../upload/words.ts'
 
 /**
  * Takes files from people, and sends them over a bad connection. A person always knows which files the server has.
@@ -218,24 +134,17 @@ export class UbcUpload extends UbcElement {
   /** The connection came back while a request still hung. */
   #isBack = false
 
-  #all = make('div')
-  /** What the app wrote outside its places. */
-  #rest = make('slot')
-  #parts = new Map<Place, Parts>()
-  #summary = make('p', 'summary')
-  /** At most one line in 10 s while files are sent, what is new, and what is wrong. */
-  #progress = makeVoice('status', 10_000)
-  #news = makeVoice('status')
-  #alert = makeVoice('alert')
-  /** What is wrong, and was not said yet. Two failures can come at almost the same time. */
-  #unsaid: (string | Theirs)[] = []
-  /** The time from which progress is spoken. The first line, "Sending 3 files.", comes before. */
-  #progressFrom = 0
+  #voice = makeVoices({
+    sentences: this.#sentences,
+    rows: () => this.#rows,
+    isConnected: () => this.isConnected,
+  })
+  #drawing = makeDrawing(this, this.shadowRoot, this.#forDrawing())
   #root: Node | undefined
 
   constructor() {
     super()
-    this.shadowRoot.append(this.#all, this.#summary, this.#progress.region, this.#news.region, this.#alert.region)
+    this.shadowRoot.append(...this.#drawing.parts, ...this.#voice.regions)
     this.addEventListener(
       'change',
       (event) => {
@@ -253,21 +162,21 @@ export class UbcUpload extends UbcElement {
     }
     this.addEventListener('dragover', (event) => {
       if (!holdsFiles(event)) return
-      const place = this.#placeAt(event)
-      this.#showOver(place && !this.#isFull(place) ? place : undefined)
+      const place = this.#drawing.placeAt(event)
+      this.#drawing.showOver(place && !this.#isFull(place) ? place : undefined)
     })
     this.addEventListener('dragleave', ({ relatedTarget }) => {
-      if (!this.contains(relatedTarget as Node | null)) this.#showOver()
+      if (!this.contains(relatedTarget as Node | null)) this.#drawing.showOver()
     })
     this.addEventListener('drop', (event) => {
       if (!holdsFiles(event)) return
-      this.#showOver()
-      const place = this.#placeAt(event)
+      this.#drawing.showOver()
+      const place = this.#drawing.placeAt(event)
       if (!place) {
         if (!this.#page.open.length) return
         this.#isMissed = true
-        this.#sayWrong([this.#sentences.word('missed'), ' '])
-        return this.#drawSummary()
+        this.#voice.missed()
+        return this.#drawing.drawSummary()
       }
       this.#add(place, droppedIn(event))
     })
@@ -333,8 +242,7 @@ export class UbcUpload extends UbcElement {
     }
     if (this.#mine?.owner === this) this.#mine.isOn = false // it is out of its form now, and the form must not go by itself later
     this.#press.isOn = this.#mayTryAlone = this.#isHeld = this.#isBack = false
-    this.#unsaid = []
-    for (const voice of [this.#progress, this.#news, this.#alert]) voice.stop()
+    this.#voice.stop()
   }
 
   /** The files that are chosen and not stored. A refused file is not in it. */
@@ -448,31 +356,12 @@ export class UbcUpload extends UbcElement {
     const fresh = this.#take(place, chosen)
     this.#refresh()
     if (!fresh.length) return
-    this.#keepInSight()
+    this.#drawing.keepInSight()
     // The person goes on with the list, so the page waits for a new press.
     if (!this.#isSending) this.#press.isOn = false
-    const say = (rows: Row[]): Words =>
-      rows.flatMap((row) => [
-        shortName(row),
-        ', ',
-        ...[this.#sentences.state(row), this.#sentences.why(row)].flatMap((words) =>
-          words.length ? [...words, ' '] : [],
-        ),
-      ])
-    const [bad, good] = [
-      fresh.filter(({ state }) => state === 'refused'),
-      fresh.filter(({ state }) => state === 'ready'),
-    ]
-    if (bad.length) this.#sayWrong(say(bad))
-    if (good.length) this.#say(this.#news, () => say(good))
+    this.#voice.added(fresh)
     this.#tell()
-    if (good[0]?.asked) this.#start()
-  }
-
-  /** Lines that come or change can push the part with the focus out of the window. Safari takes a scroll back when it comes in the same frame as they do. */
-  #keepInSight(): void {
-    const part = this.shadowRoot.activeElement
-    if (part) requestAnimationFrame(() => part.scrollIntoView({ block: 'nearest' }))
+    if (fresh.find(({ state }) => state === 'ready')?.asked) this.#start()
   }
 
   /** Whether files are sent, here or for a press of the form. A new file goes with them. */
@@ -580,7 +469,7 @@ export class UbcUpload extends UbcElement {
       this.#drop(row)
     } else {
       row.note = row.state === 'stored' ? 'notRemoved' : 'mayStay'
-      this.#sayWrong([shortName(row), '. ', this.#sentences.word(row.note), ' '])
+      this.#voice.kept(row)
     }
     this.#refresh()
     if (isRemoved) this.#goOnWithout()
@@ -594,18 +483,6 @@ export class UbcUpload extends UbcElement {
 
   #postRemove({ id, from }: Row): Promise<boolean> {
     return removeFile({ to: from ?? this.#address, fields: this.#fields(), id, signal: new AbortController().signal })
-  }
-
-  /** A voice says nothing when its words are there already, as after a second failure like the first. So it is emptied before. */
-  #say(voice: Voice, words: () => Words): void {
-    voice.region.textContent = ''
-    voice.say(words)
-  }
-
-  #sayWrong(words: Words): void {
-    if (!this.isConnected) return
-    this.#unsaid.push(...words)
-    this.#say(this.#alert, () => this.#unsaid.splice(0))
   }
 
   /** Tells the app that the list is another one. */
@@ -637,7 +514,7 @@ export class UbcUpload extends UbcElement {
       if (isKept(row)) row.note = ''
       if (waits(row, this.#rows)) this.#ask(row)
     }
-    this.#draw() // while another file is on its way, nothing else draws, and the press would seem to do nothing
+    this.#drawing.draw() // while another file is on its way, nothing else draws, and the press would seem to do nothing
     return this.#goThrough()
   }
 
@@ -668,7 +545,7 @@ export class UbcUpload extends UbcElement {
     this.#isBack = false
     const pause = () => {
       removeEventListener('beforeunload', this.#askFirst)
-      this.#progress.stop()
+      this.#voice.rest()
     }
     try {
       while (this.isConnected) {
@@ -694,15 +571,13 @@ export class UbcUpload extends UbcElement {
     this.#refresh()
     const rows = this.#counted
     const isDone = isAllStored(rows)
-    if (didSend && isDone && rows.length)
-      this.#say(this.#news, () => [this.#sentences.word('allStored', { count: rows.length }, rows.length === 1), '.'])
+    if (didSend && isDone && rows.length) this.#voice.allStored(rows.length)
     return isDone
   }
 
   #sayStart(): void {
     const count = this.#rows.filter((row) => row.state === 'ready' && row.asked && waits(row, this.#rows)).length
-    this.#say(this.#news, () => [this.#sentences.word('start', { count }, count === 1)])
-    this.#progressFrom = Date.now() + 10_000
+    this.#voice.started(count)
   }
 
   /** Sends one file. It is false when the others must wait: there is no connection, or the server does not say what is wrong with this file. */
@@ -718,10 +593,10 @@ export class UbcUpload extends UbcElement {
     }
     const wasTried = row.tried
     Object.assign(row, { state: 'sending', percent: 0 })
-    this.#draw()
+    this.#drawing.draw()
     const sent = await this.#post(row, row.file!, stop.signal).finally(() => {
       this.#now = undefined
-      this.#draw() // when the person removed the file, nothing else draws until the server answers
+      this.#drawing.draw() // when the person removed the file, nothing else draws until the server answers
       end()
     })
     if (!this.isConnected) return false
@@ -730,8 +605,7 @@ export class UbcUpload extends UbcElement {
     const isStored = sent.ok || row.state === 'stored'
     if (!isStored && row.state !== 'sending') return true // it was stopped, and its state says why
     const goesOn = settle(row, isStored ? { ok: true } : sent, wasTried)
-    if (!isStored && !row.leaving)
-      this.#sayWrong([shortName(row), '. ', ...this.#sentences.state(row), ' ', ...this.#sentences.why(row), ' '])
+    if (!isStored && !row.leaving) this.#voice.failed(row)
     this.#refresh()
     if (isStored) this.#tell()
     return goesOn || Boolean(row.leaving) // nobody hears about a file that leaves, so the next one finds out
@@ -760,7 +634,7 @@ export class UbcUpload extends UbcElement {
       if (isOver()) return { ok: false, why: 'lost' }
       file = photo.file
       row.note = photo.cleaned ? '' : 'detailsKept'
-      this.#draw()
+      this.#drawing.draw()
     }
     if (file.size > this.#page.limit('max-mb') * megabyte) return { ok: false, why: 'tooLarge' } // a photo that is saved again can be larger
     const to = this.#address
@@ -775,8 +649,8 @@ export class UbcUpload extends UbcElement {
       onProgress: (percent) => {
         if (row.state !== 'sending') return
         row.percent = percent
-        this.#draw()
-        if (Date.now() >= this.#progressFrom) this.#progress.say(() => this.#sentences.progress(row, this.#rows))
+        this.#drawing.draw()
+        this.#voice.progress(row)
       },
     })
   }
@@ -909,14 +783,14 @@ export class UbcUpload extends UbcElement {
     for (const each of this.#group) {
       each.#missing = new Set(missing.filter((place) => each.#page.places.includes(place)))
       each.#refresh() // one that is new in the page has not read its places yet
-      choose ??= each.#parts.get(missing[0]!)?.choose
+      choose ??= each.#drawing.chooseOf(missing[0]!)
     }
     if (!missing.length) return false
     this.#press.isOn = false
     const hadFocus = this.#focused === choose
     if (movesFocus) choose!.focus()
     // A button that has the focus already is not read again. One that is hidden, because there is no room, cannot have it.
-    if (hadFocus || this.#focused !== choose) this.#sayWrong([this.#sentences.word('missing'), ' '])
+    if (hadFocus || this.#focused !== choose) this.#voice.missing()
     return true
   }
 
@@ -949,11 +823,11 @@ export class UbcUpload extends UbcElement {
     if (row.state !== 'failed' || !waits(row, this.#counted) || !this.#counted.includes(row)) return
     this.#mayTryAlone = row.retried = true
     this.#ask(row)
-    this.#draw() // as in #sendAll
+    this.#drawing.draw() // as in #sendAll
     this.#sayStart() // it can wait for a long time
     this.#press.from = this.#focused
     void this.#goOn()
-    this.#keepInSight() // the line is not as high while its file is sent
+    this.#drawing.keepInSight() // the line is not as high while its file is sent
   }
 
   /** Sends what is asked for, and what comes after that. After a press, it is for all uploads of the form. */
@@ -1016,16 +890,7 @@ export class UbcUpload extends UbcElement {
     )
     const row = rows.find((each) => isWrong(each.state) || isKept(each)) ?? rows.find((each) => each.state !== 'stored')
     if (!row) return
-    const each = this.#group.find((one) => one.#rows.includes(row))!
-    const line = each.#lines.get(row.id)!
-    if (line.closest('details:not([open])')) {
-      // the focus cannot go into a closed list
-      const parts = each.#parts.get(row.place)!
-      parts.more.open = parts.isTheirs = true
-    }
-    const { again, remove } = line.parts
-    ;(isSeen(again.button) ? again : remove).button.focus()
-    each.#keepInSight()
+    this.#group.find((one) => one.#rows.includes(row))!.#drawing.focusOn(row)
   }
 
   // ---- Drawing ----
@@ -1034,237 +899,11 @@ export class UbcUpload extends UbcElement {
     return this.#page.layout === 'places'
   }
 
-  /** The place that takes what is dropped here. */
-  #placeAt(event: DragEvent): Place | undefined {
-    const path = event.composedPath()
-    return this.#page.open.find((each) => each.holder === this || path.includes(this.#parts.get(each)!.all))
-  }
-
-  #showOver(over?: Place): void {
-    for (const [place, { box }] of this.#parts) box.classList.toggle('over', place === over)
-  }
-
-  #lines = new Map<string, Line>()
-
   /** Reads the page, then draws. It does so at once, because the focus must have a place to go. */
   #refresh(): void {
     this.#read()
     this.#page.fill(this.#rows)
-    this.#draw()
-  }
-
-  #draw(): void {
-    const from = this.shadowRoot.activeElement
-    const line = from?.closest('li')
-    const own = from?.closest('[part="place"]')
-    const after: Element[] = []
-    for (let each = line; each; each = each.nextElementSibling as HTMLLIElement | null) after.push(each)
-
-    this.#all.className = this.#page.layout === 'sheets' ? 'sheets' : `rows ${this.#page.layout}`
-    for (const place of this.#parts.keys()) {
-      if (this.#page.places.includes(place)) continue
-      this.#parts.get(place)!.all.remove()
-      this.#parts.delete(place)
-    }
-    for (const place of this.#page.places) this.#drawPlace(place)
-    const all: HTMLElement[] = this.#page.places.map((place) => this.#parts.get(place)!.all)
-    if (this.#page.places[0]!.holder === this) this.#rest.remove()
-    else all.unshift(this.#rest)
-    arrange(this.#all, all)
-    for (const child of this.children) {
-      const place = this.#page.places.find(({ holder }) => holder === child)
-      const name = place ? this.#parts.get(place)!.slot.name : ''
-      if (child.slot !== name) child.slot = name
-    }
-    for (const id of this.#lines.keys()) if (!this.#rows.some((row) => row.id === id)) this.#lines.delete(id)
-    this.#drawSummary()
-
-    // A part that moves loses the focus. That is so when the layout changes, or the list of "line" opens or closes.
-    if (isSeen(from) && this.shadowRoot.activeElement !== from) from.focus({ preventScroll: true })
-    // The button with the focus is gone. The line itself comes next: *Remove* there would take away a file that the person wants.
-    // In a closed list, it is the button that opens it.
-    // When the line is gone too, it is the next Remove, then the button that chooses files. The same place comes first.
-    if (!from || isSeen(from)) return
-    const next = [
-      line,
-      line?.closest('details')?.firstElementChild,
-      ...after.map((each) => each.querySelector('.remove')),
-      own?.querySelector('[part="choose"]'),
-      own?.querySelector('.remove'),
-      ...this.shadowRoot.querySelectorAll('[part="choose"], .remove, summary'),
-    ].find(isSeen)
-    if (this.#press.from === from) this.#press.from = next
-    next?.focus()
-  }
-
-  #makePlace(place: Place): Parts {
-    const parts: Parts = {
-      all: make('div', '', 'place'),
-      slot: make('slot'),
-      choose: makeButton('', () => place.input.click(), 'choose'),
-      words: make('span'),
-      what: make('span', 'voice'),
-      error: make('p', 'error'),
-      list: make('ul', '', 'list'),
-      box: make('div', '', 'drop'),
-      none: make('p', 'none'),
-      summary: make('p', '', 'summary'),
-      count: make('b'),
-      now: make('span'),
-      bars: make('div', 'bars'),
-      trouble: make('ul', 'trouble', 'list'),
-      more: make('details'),
-      files: make('summary'),
-      isTheirs: false,
-    }
-    const { all, slot, choose, words, what, error, list, box, summary, count, now, bars, trouble, more, files } = parts
-    choose.append(words, ' ', what)
-    error.id = `error-${++lines}`
-    choose.setAttribute('aria-describedby', error.id)
-    list.role = trouble.role = 'list' // Safari takes the role away from a list with no marks
-    bars.ariaHidden = 'true' // the words beside it say the same
-    summary.append(count, now)
-    more.append(files)
-    more.addEventListener('toggle', () => this.#draw())
-    files.addEventListener('click', () => {
-      parts.isTheirs = true
-    })
-    all.append(slot, box)
-    return parts
-  }
-
-  #drawPlace(place: Place): void {
-    let parts = this.#parts.get(place)
-    const isNew = !parts
-    if (!parts) this.#parts.set(place, (parts = this.#makePlace(place)))
-    const { all, slot, choose, words, what, error, list, box, none, trouble, more } = parts
-    if (!all.isConnected) this.#all.append(all) // words look at the page for their language
-    all.hidden = place.holder !== this && place.holder.hidden // the app hides a place with its <div>
-    const rows = this.#rows.filter((row) => row.place === place)
-    const isOne = place.max === 1
-    const layout = this.#page.layout
-    const isLine = layout === 'line'
-    const isPlaces = this.#isPlaces
-    const isFull = this.#isFull(place)
-    const isStored = rows.length > 0 && storedOf(rows) === rows.length
-    slot.name = place.holder === this ? '' : error.id // any name that no other place has
-    // The list of "line" is open at the start, so that a person can check what is stored. It closes when they choose more.
-    if (isNew) more.open = isStored && (!isFull || !place.input.isConnected)
-    else if (!isStored && !parts.isTheirs) more.open = false
-    // The same parts, in the order of the layout. A line of a file is never made again.
-    if (isLine && list.parentElement !== more) {
-      if (list.contains(this.shadowRoot.activeElement)) more.open = parts.isTheirs = true
-      more.append(list)
-    }
-    const order = isLine
-      ? [parts.summary, choose, error, parts.bars, trouble, more]
-      : layout === 'list'
-        ? [choose, error, list]
-        : [none, list, choose, error]
-    arrange(box, order)
-    // In "places", a place for one file has no button when its file is stored, as in the drawing. A dropped file still replaces it.
-    choose.hidden = !place.input.isConnected || isFull || (isPlaces && isOne && storedOf(rows) > 0)
-    choose.disabled = place.input.matches(':disabled')
-    const isForDrop = canDrop.matches && !choose.disabled
-    const theirs = place.input.getAttribute(rows.length ? 'data-more' : 'data-choose')
-    setWords(words, [
-      theirs
-        ? { theirs }
-        : this.#sentences.word(
-            rows.length
-              ? isLine && !isOne
-                ? 'add'
-                : 'more'
-              : layout === 'sheets' && isForDrop
-                ? 'orChoose'
-                : 'choose',
-            {},
-            isOne,
-          ),
-    ])
-    none.hidden = rows.length > 0
-    setWords(none, [
-      this.#sentences.word(
-        isPlaces
-          ? 'nothing'
-          : isForDrop
-            ? 'drop'
-            : takes(place.input.accept, { name: 'a.jpg', type: 'image/jpeg' })
-              ? 'photos'
-              : 'none',
-        {},
-        isOne,
-      ),
-    ])
-    box.hidden = !rows.length && !place.input.isConnected && !isPlaces
-    box.classList.toggle('empty', !rows.length)
-    box.classList.toggle('still', !place.input.isConnected)
-    setWords(what, [{ theirs: wordsOf(place.label, 'small, input, ul') }])
-    error.hidden = !this.#missing.has(place) || rows.length > 0
-    setWords(error, error.hidden ? [] : [this.#sentences.word('missing')])
-    list.hidden = !rows.length
-    const lines = childrenFor(
-      list,
-      rows,
-      ({ id }) => id,
-      (key) => this.#makeLine(list, key),
-      (each, row) => this.#drawLine(each, row),
-    )
-    // A closed list hides no problem. The line of that file is outside it then, so there is one line and one Remove for each file.
-    const isOut = (_: Line, at: number) => isLine && !more.open && isInSight(rows[at]!)
-    arrange(trouble, lines.filter(isOut))
-    arrange(
-      list,
-      lines.filter((each, at) => !isOut(each, at)),
-    )
-    trouble.hidden = !lines.some(isOut)
-    if (isLine) this.#drawSentence(parts, rows)
-    for (const child of [...box.children]) if (!order.includes(child as HTMLElement)) child.remove()
-  }
-
-  /** The layout "line": what a person reads while the list is closed. */
-  #drawSentence({ count, now, bars, more, files }: Parts, rows: Row[]): void {
-    const all = rows.length
-    const stored = storedOf(rows)
-    const isDone = stored === all
-    const total = totalOf(rows)
-    const sending = rows.find(({ state }) => state === 'sending')
-    count.className = isDone ? 'done' : ''
-    setWords(
-      count,
-      !all
-        ? []
-        : [
-            isDone
-              ? this.#sentences.word('allStored', { count: all }, all === 1)
-              : this.#sentences.word('progress', { stored, count: all }),
-          ],
-    )
-    setWords(
-      now,
-      !all
-        ? [this.#sentences.word('none')]
-        : isDone
-          ? [total ? `, ${total}` : '']
-          : sending
-            ? [' ', ...this.#sentences.sendingFile(sending)]
-            : rows.some(({ state }) => state === 'failed')
-              ? [' ', this.#sentences.word('stopped')]
-              : [],
-    )
-    bars.hidden = isDone
-    drawEach(
-      bars,
-      rows,
-      ({ id }) => id,
-      () => Object.assign(make('progress'), { max: 100 }),
-      (bar, { state, percent }) => {
-        bar.value = state === 'stored' ? 100 : state === 'sending' ? percent : 0
-        bar.className = isWrong(state) ? 'not' : ''
-      },
-    )
-    more.hidden = !all
-    setWords(files, [this.#sentences.word('files', { count: all }, all === 1)])
+    this.#drawing.draw()
   }
 
   /** The server has as many files as it takes. With a limit of one, a new file replaces the old one. */
@@ -1280,106 +919,42 @@ export class UbcUpload extends UbcElement {
     return storedOf(this.#rows) >= this.#page.limit('max-files')
   }
 
-  #makeLine(list: HTMLUListElement, key: string): Line {
-    const act = (what: (row: Row) => void) => (event: Event) => {
-      ;(event.currentTarget as HTMLElement).focus() // Safari does not do that for a press, and the focus must know where it was
-      const row = this.#rows.find((each) => each.id === key)
-      if (row) what(row)
+  /** What the drawing shows, and what a press does, while the list, the sending and the form are still here. */
+  #forDrawing(): Parameters<typeof makeDrawing>[2] {
+    const self = this
+    return {
+      page: this.#page,
+      sentences: this.#sentences,
+      list: {
+        get rows() {
+          return self.#rows
+        },
+        get counted() {
+          return self.#counted
+        },
+        get isMissed() {
+          return self.#isMissed
+        },
+        get areAllFull() {
+          return self.#areAllFull
+        },
+        isFull: (place) => this.#isFull(place),
+      },
+      sending: {
+        get isPosting() {
+          return Boolean(self.#now)
+        },
+        remove: (row) => this.#remove(row),
+        tryAgain: (row) => this.#tryAgain(row),
+      },
+      form: {
+        get missing() {
+          return self.#missing
+        },
+        focusMoved: (from, to) => {
+          if (this.#press.from === from) this.#press.from = to
+        },
+      },
     }
-    const again = makeNamed(
-      'text again',
-      act((row) => this.#tryAgain(row)),
-    )
-    const remove = makeNamed(
-      'text remove',
-      act((row) => void this.#remove(row)),
-    )
-    const line = make('li', '', 'file') as Line
-    line.tabIndex = -1 // for the focus, when its button is gone
-    const [paper, name, state, size, acts, bar] = [
-      make('div', 'paper'),
-      make('span', 'name'),
-      make('span', 'state'),
-      make('span', 'size'),
-      make('span', 'acts'),
-      make('progress', '', 'bar'),
-    ]
-    const [fill, end] = [make('i'), make('b')]
-    paper.ariaHidden = 'true'
-    paper.append(fill, end)
-    bar.max = 100
-    const [words, why, note, file] = [make('b'), make('span'), make('span', 'note'), make('bdi')]
-    state.id = `state-${++lines}`
-    state.append(words, ' ', why, ' ', note)
-    name.append(file)
-    acts.append(again.button, remove.button)
-    line.append(paper, name, ' ', state, ' ', size, ' ', acts, bar)
-    line.parts = { name: file, state: words, why, note, size, again, remove, bar, end, fill }
-    list.append(line) // words look at the page for their language
-    this.#lines.set(key, line)
-    return line
-  }
-
-  #drawLine(line: Line, row: Row): void {
-    const { name, state, why, note, size, again, remove, bar, end, fill } = line.parts
-    const isBad = isWrong(row.state)
-    line.dataset.state = row.state
-    line.className = isBad ? 'bad' : ''
-    setText(name, row.name)
-    setWords(state, this.#sentences.state(row))
-    setWords(why, this.#sentences.why(row))
-    setWords(note, row.note ? [this.#sentences.word(row.note)] : [])
-    setText(size, isBad ? '' : row.size)
-    // During a new try the button stays, so that a second press does not reach Remove.
-    again.button.hidden =
-      isReplaced(row, this.#rows) || !(row.state === 'failed' || (row.retried && row.state !== 'stored' && !isBad))
-    allow(again.button, row.state === 'failed' && !row.leaving && this.#counted.includes(row))
-    remove.button.hidden = !row.canRemove
-    allow(remove.button, !row.leaving)
-    for (const [{ button, words, file }, what] of [
-      [again, 'again'],
-      [remove, 'remove'],
-    ] as const) {
-      setWords(words, [this.#sentences.word(what)])
-      setText(file, row.name)
-      if (isBad || row.note) button.setAttribute('aria-describedby', state.parentElement!.id)
-      else button.removeAttribute('aria-describedby')
-    }
-    bar.hidden = row.state !== 'sending'
-    bar.value = row.percent
-    bar.ariaLabel = row.name
-    setText(end, endOf(row.name))
-    fill.style.blockSize = `${bar.hidden ? 0 : row.percent}%`
-  }
-
-  /** One line for the whole element. */
-  #drawSummary(): void {
-    const stored = storedOf(this.#rows)
-    const takesFiles = this.#page.places.some(({ input }) => input.isConnected)
-    const [first] = this.#page.places
-    const isFull =
-      (this.#isPlaces ? this.#areAllFull : this.#isFull(first!) && first!.max > 1) &&
-      this.#rows.some(({ canRemove }) => canRemove)
-    const words: (string | Theirs)[] =
-      !takesFiles || (this.#missing.size && !this.#rows.length)
-        ? []
-        : !this.#rows.length
-          ? this.#page.layout === 'list'
-            ? [this.#sentences.word('none')]
-            : []
-          : this.#now
-            ? [this.#sentences.word('keepOpen')]
-            : isFull
-              ? [
-                  this.#sentences.word('full', {
-                    count: stored,
-                    max: this.#isPlaces ? this.#page.limit('max-files') : first!.max,
-                  }),
-                ]
-              : []
-    if (this.#isMissed) words.unshift(this.#sentences.word('missed'), ' ')
-    this.#summary.classList.toggle('full', this.#isMissed || (isFull && !this.#now))
-    this.#summary.hidden = !plain(words)
-    setWords(this.#summary, words)
   }
 }

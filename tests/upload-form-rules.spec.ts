@@ -7,6 +7,8 @@ import { changePost, runAll } from '../src/upload/post.ts'
 import * as formRules from '../src/upload/post.ts'
 import { chosenIn, wordsOf, type Page } from '../src/upload/places.ts'
 import * as rows from '../src/upload/rows.ts'
+import type { Drawing } from '../src/upload/desk.ts'
+import type { Voices } from '../src/upload/voice.ts'
 import * as words from '../src/upload/words.ts'
 
 type Answer = { ok: boolean; why?: string; words?: string }
@@ -17,12 +19,6 @@ type Told = { name: string; detail: { stored: number } }
 const code = stripTypeScriptTypes(readFileSync(new URL('../src/elements/upload.ts', import.meta.url), 'utf8'))
   .replace(/^import [^]*? from .*$/gm, '')
   .replace(/^export (type .*)?/gm, '')
-  .replace(/\n {2}#draw\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #draw() {}\n') // no looks
-  .replace(/\n {2}#showProblem\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #showProblem() { this.problems++ }\n')
-  .replace(
-    / {4}let choose\b[^]*? {4}(if \(!missing\.length\) return false\n[^\n]*)[^]*? {4}return true/,
-    '    $1\n    this.#group.find((each) => each.#page.places.includes(missing[0])).asked++\n    return true',
-  ) // no words and no focus
 
 /** Turns of the event loop, so that all that can go on goes on. */
 const turns = async () => {
@@ -240,6 +236,19 @@ function open(...settings: Record<string, string>[]) {
     removeEventListener() {},
     querySelectorAll: () => form.uploads,
   }
+  const voice: Voices = {
+    regions: [],
+    added() {},
+    started() {},
+    progress() {},
+    failed() {},
+    kept() {},
+    allStored() {},
+    missing() {},
+    missed() {},
+    rest() {},
+    stop() {},
+  }
   /** The page of one upload: its one input, in the one form. When the input is gone, a place stays that takes nothing. */
   const pageOf = (upload: Upload): Page => {
     let places: rows.Place[] = []
@@ -281,6 +290,19 @@ function open(...settings: Record<string, string>[]) {
     droppedIn: () => [],
     fileInput: 'input',
     makePage: pageOf,
+    makeVoices: () => voice,
+    makeDrawing: (host: Upload): Partial<Drawing> => ({
+      parts: [],
+      draw() {},
+      drawSummary() {},
+      keepInSight() {},
+      // The button of a place counts each time that the focus comes to it, and a file each time that the focus goes to its line.
+      chooseOf: (place) =>
+        (place as rows.Place | undefined)?.holder === (host as unknown)
+          ? ({ focus: () => host.asked++ } as unknown as HTMLElement)
+          : undefined,
+      focusOn: () => void host.problems++,
+    }),
     UbcElement: Base,
     document: page,
     window: { addEventListener: (name: string, run: () => void) => listeners.set(name, run), removeEventListener() {} },

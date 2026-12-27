@@ -340,13 +340,10 @@
   },
   "src/elements/upload.ts": {
     "complexity": {
-      "count": 5
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 3
     },
     "no-nested-ternary": {
-      "count": 14
+      "count": 3
     }
   },
   "src/elements/writing.ts": {

@@ -56,7 +56,7 @@ export const limits = {
     reason: 'The clock, the three looks and what keeps the page still are together.',
   },
   'src/elements/upload.ts': {
-    lines: 1133,
+    lines: 757,
     reason: 'The places, the sending, the form, the drawing and all of our words are together.',
   },
   'src/elements/writing.ts': {
