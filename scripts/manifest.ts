@@ -3,7 +3,7 @@
 // It calls the analyser as a function, because the command writes in package.json.
 import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
 
 /** `fieldName` is the property of an attribute, and `attribute` is the attribute of a property. */
@@ -53,28 +53,67 @@ export function namedValues(): Value[] {
   return [...base, ...listed]
 }
 
-const valuesIn = (css: string) => [...css.matchAll(/var\(\s*(--[a-z]+-[\w-]+)/g)].map((match) => match[1]!)
+const parse = (path: string, source: string) => {
+  const ts = load('typescript')
+  return ts.createSourceFile(path, source, ts.ScriptTarget.ES2022, true)
+}
 
-/** The named values that an element uses: in its own styles, in the files that it imports, and in the rules of theme.css for it. */
-function valuesOf(tag: string, source: string, all: Value[]): Entry[] {
-  const imported = [...source.matchAll(/from '\.\.\/([\w-]+\.ts)'/g)].map((match) => read(`src/${match[1]}`))
+/** The relative imports of a file. An import of only types gives the file no styles, so it counts only with `withTypes`. */
+function importsOf(path: string, source: string, withTypes: boolean): string[] {
+  const isOnlyTypes = ({ importClause, exportClause, isTypeOnly }: any) => {
+    const names = (importClause?.namedBindings ?? exportClause)?.elements
+    return isTypeOnly || importClause?.isTypeOnly || (!importClause?.name && names?.length > 0 && names.every((name: any) => name.isTypeOnly))
+  }
+  return parse(path, source).statements
+    .filter((statement: any) => statement.moduleSpecifier?.text.startsWith('.') && (withTypes || !isOnlyTypes(statement)))
+    .map((statement: any) => posix.join(posix.dirname(path), statement.moduleSpecifier.text))
+}
+
+/** A file and all that it imports, to the end. Each file is there once, and the nearest are first. */
+export function filesOf(path: string, { withTypes = false, read: readFile = read } = {}): string[] {
+  const files = new Set([path])
+  // A Set also gives the files that we add while we go through it.
+  for (const file of files) for (const each of importsOf(file, readFile(file), withTypes)) files.add(each)
+  return [...files]
+}
+
+/** The words in quotation marks and backticks in a file, so without its comments. Without `withClasses`, it leaves out what is in a class. */
+function stringsIn(path: string, withClasses: boolean): string[] {
+  const ts = load('typescript')
+  const found: string[] = []
+  const visit = (node: any): void => {
+    if (ts.isClassDeclaration(node) && !withClasses) return
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) found.push(node.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(parse(path, read(path)))
+  return found
+}
+
+const valuesIn = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\(\s*(--[a-z]+-[\w-]+)/g)].map((match) => match[1]!)
+
+/**
+ * The named values that an element uses: in its own styles, in all the files that it imports, and in the rules of theme.css for it.
+ * It can import a function or some styles from the file of another element. The class there is the other element, so its values do not count.
+ */
+function valuesOf(tag: string, path: string, all: Value[]): Entry[] {
+  const code = filesOf(path).flatMap((file) => stringsIn(file, file === path || !file.startsWith('src/elements/')))
   const rules = [...read('src/theme.css').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter(([, selector]) => new RegExp(`${tag}(?![\\w-])`).test(selector!)).map(([, , body]) => body!)
-  const used = new Set([source, ...imported, ...rules].flatMap(valuesIn))
+  const used = new Set([...code, ...rules].flatMap(valuesIn))
   return all.filter(({ name }) => used.has(name) || name.startsWith(`--${tag}-`))
     .map(({ name, default: value, description }) => ({ name, description, default: value }))
 }
 
 /** Puts the shape of an exported type where its name is, because a reader of the manifest does not have the source.
- * The type is in the file of the element or in a file that it imports. It can have more than one line, comments, and another such type in it. */
-function spellOut(type: string, source: string): string {
+ * `files` are the texts of the file of the element and of all that it imports, and the first one that has the type counts. The type can have more than one line, comments, and another such type in it. */
+function spellOut(type: string, files: string[]): string {
   const [, name, list = ''] = /^(\w+)(\[\])?$/.exec(type) ?? []
   if (!name) return type
-  const files = [source, ...[...source.matchAll(/from '\.\.\/([\w-]+\.ts)'/g)].map((match) => read(`src/${match[1]}`))]
   const shape = files.map((file) => new RegExp(`^export type ${name} = (\\{\\n[^]*?^\\}|.+)`, 'm').exec(file)?.[1]).find(Boolean)
   if (!shape?.includes('\n')) return shape ? `${shape}${list}` : type
   const lines = shape.replace(/\/\*[^]*?\*\/|\/\/.*/g, '').split('\n').slice(1, -1).map((line) => line.trim()).filter(Boolean)
-  return `{ ${lines.map((line) => line.replace(/: (\w+(?:\[\])?)$/, (_, inner: string) => `: ${spellOut(inner, files.join('\n'))}`)).join('; ')} }${list}`
+  return `{ ${lines.map((line) => line.replace(/: (\w+(?:\[\])?)$/, (_, inner: string) => `: ${spellOut(inner, files)}`)).join('; ')} }${list}`
 }
 
 /** The members of each class that a page can use. The analyser also gives private parts, and properties of other objects. */
@@ -97,20 +136,20 @@ export async function makeManifest() {
   const { create } = await import(load.resolve('./src/create.js'))
   const ts = load('typescript')
   const paths = globSync('src/elements/*.ts', { cwd: root }).sort()
-  const files = paths.map((path) => ts.createSourceFile(path, read(path), ts.ScriptTarget.ES2022, true))
+  const files = paths.map((path) => parse(path, read(path)))
   const { modules } = create({ modules: files }) as { modules: Module[] }
   const all = namedValues()
 
   const elements = modules.map(({ path, declarations }) => {
-    const source = read(path)
+    const sources = filesOf(path, { withTypes: true }).map(read)
     const isPublic = publicMembers(ts, files[paths.indexOf(path)])
     const found = declarations.find(({ tagName }) => tagName)
     if (!found) throw new Error(`${path} has no element with @element in its comment`)
     const list = (entries: Entry[] | undefined) => (entries ?? []).map(({ name, type, default: value, description = '' }) =>
-      ({ name, ...(type && { type: { text: spellOut(type.text, source) } }), ...(value && { default: value }), description }))
+      ({ name, ...(type && { type: { text: spellOut(type.text, sources) } }), ...(value && { default: value }), description }))
     const members = (found.members ?? []).filter(({ name }) => isPublic.has(name) && !ownUse.has(name))
       .map(({ kind, name, static: isStatic, type, description = '' }) =>
-        ({ kind, name, ...(isStatic && { static: isStatic }), ...(type && { type: { text: spellOut(type.text, source) } }), description }))
+        ({ kind, name, ...(isStatic && { static: isStatic }), ...(type && { type: { text: spellOut(type.text, sources) } }), description }))
     // `define` makes the setting of each attribute. It has the type and the words of its attribute.
     const attributes = list(found.attributes).map((entry) => ({ ...entry, fieldName: entry.name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()) }))
     const settings = attributes.map(({ name, fieldName, type, description }) =>
@@ -120,7 +159,7 @@ export async function makeManifest() {
     const element = {
       kind: 'class', customElement: true, name: found.name!, tagName: found.tagName!, description: found.description ?? '',
       attributes, members: [...settings, ...members.filter((member) => !isSetting(member))], events: list(found.events), slots: list(found.slots), cssParts: list(found.cssParts),
-      cssProperties: valuesOf(found.tagName!, source, all),
+      cssProperties: valuesOf(found.tagName!, path, all),
     }
     return element
   })
