@@ -1294,19 +1294,20 @@ const themes = globSync('examples/themes/*.css', { cwd: new URL('../', import.me
   .filter((path) => !path.endsWith('index.css'))
   .sort()
 test.describe('in each example theme', () => {
+  // One test for each page, look and window: each runs axe up to eight times, and they run side by side.
   for (const path of themes)
     for (const colorScheme of ['light', 'dark'] as const)
-      test(`${path}, ${colorScheme}`, async ({ page }) => {
-        test.setTimeout(90_000)
-        const css = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
-        await page.emulateMedia({ colorScheme })
-        for (const [file, look] of [
-          [quiz, 'clock'],
-          [quiz, 'sentence'],
-          [sentenceStage, 'sentence'],
-        ] as const) {
-          const isStage = file === sentenceStage
-          for (const size of [isStage ? ([1280, 720] as const) : laptop, phone]) {
+      for (const [file, look] of [
+        [quiz, 'clock'],
+        [quiz, 'sentence'],
+        [sentenceStage, 'sentence'],
+      ] as const) {
+        const isStage = file === sentenceStage
+        for (const size of [isStage ? ([1280, 720] as const) : laptop, phone])
+          test(`${path}, ${colorScheme}: ${file}, ${look}, ${size[0]}`, async ({ page }) => {
+            test.setTimeout(90_000) // Firefox gets slower with each run of axe, and one part took 26 s on a busy computer
+            const css = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+            await page.emulateMedia({ colorScheme })
             await visit(page, file, ...size)
             await adjust(page, css)
             await page.evaluate(
@@ -1330,9 +1331,8 @@ test.describe('in each example theme', () => {
                   what,
                 ).toBeGreaterThanOrEqual(4.5)
             }
-          }
-        }
-      })
+          })
+      }
 })
 
 /** Goes through the page with the keyboard, forward and back. Nothing with the focus is under what stays at the top. */
