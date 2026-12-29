@@ -1,14 +1,37 @@
 <h1>Spoken answer <code>ubc-record</code></h1>
 <!-- find voice language audio microphone recording -->
 <p class="lead">A spoken answer: a student records, listens, records again, and sends it with your form. Use it for a language class, an oral answer or a spoken reflection.</p>
+<!-- pair record/smallest.html phone | A question with a spoken answer | <form | </form> -->
 <p>The recording goes into an ordinary file field. So your form posts it as a file that a person chose, and without the script a person can still choose one.</p>
-<h2 id="not">When not to use it</h2>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>When words are enough, use <a href="ubc-writing.html">ubc-writing</a>. Not each person can speak in the place where they are.</li>
-<li>For large files, or a bad connection, use <a href="ubc-upload.html">ubc-upload</a>. Here, the recording goes with the form, so there is no progress bar and no <em>Try again</em> for sending.</li>
-<li>It records no video, and cannot cut a recording.</li>
+<li>A language class asks for a spoken answer.</li>
+<li>A student gives an oral answer, or a spoken reflection.</li>
+<li>People practise, and send the best recording.</li>
+<li>The recording goes with the other answers of your form.</li>
 </ul>
-
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>Words are enough. Use <a href="ubc-writing.html">ubc-writing</a>. Not each person can speak in the place where they are.</li>
+<li>The file is large, or the connection is bad. Use <a href="ubc-upload.html">ubc-upload</a>. Here, the recording goes with the form, so there is no progress bar and no <em>Try again</em> for sending.</li>
+<li>You need video, or a recording that a person can cut. This element has neither.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The form, the label, the file input and the button.</li>
+<li>A page over HTTPS that does not refuse the microphone. <a href="ubc-record-build.html#page">What your page needs</a> says how.</li>
+<li>A server that takes the file, and checks the person, the kind and the size again.</li>
+<li>Words on the page that say who hears the recording, and how long you keep it.</li>
+<li>Another way to answer, for a person who cannot speak, or does not want to be recorded.</li>
+</ul>
+<p><a href="ubc-record-build.html#privacy">A voice names a person</a> says what more you must do. <a href="ubc-record-build.html#example">A server to copy</a> needs only Node.</p>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live record/smallest.html phone | A question with a spoken answer -->
 <ul>
@@ -19,15 +42,14 @@
 <li>Write <code>required</code> when the form needs a recording. An empty form then does not go. The words beside the button say why.</li>
 </ul>
 <p>You can record in the examples on this page when its address begins with https. They have no server, so nothing is sent.</p>
-
-<h2 id="page">What your page needs</h2>
+<h3 id="page">What your page needs</h3>
 <ul>
 <li><strong>HTTPS.</strong> Without it, no browser gives the microphone. On your own computer, <code>http://localhost</code> works too.</li>
 <li><strong>The policy.</strong> If your server sends <code>Permissions-Policy</code>, it must not refuse <code>microphone</code>. Write <code>microphone=(self)</code>.</li>
 <li><strong>A frame</strong>, such as in Canvas, needs <code>allow="microphone"</code>. The page around the frame writes it, and your app cannot. Give people a link that opens your page in its own tab.</li>
 </ul>
 
-<h2 id="layouts">Choose a layout</h2>
+<h2 id="layouts">Layouts</h2>
 <p>Write <code>layout</code> on <code>ubc-record</code>. The HTML inside stays the same, so you can change your mind with one word. Do not change it after a person has recorded, because only the chosen take stays.</p>
 <ul>
 <li><code>layout="line"</code>: one line of a form. This is the default. Use it beside other questions.</li>
@@ -38,8 +60,7 @@
 <!-- live record/takes.html phone | Several takes -->
 <p>With <code>button</code>, your own buttons after the element are in the middle too. An ordinary rule in your stylesheet undoes it, such as <code>form button { display: inline-block; margin: 0 }</code>.</p>
 <p>With <code>takes</code>, the form posts only the take that is chosen. A new take is chosen by itself, unless the person chose one while it recorded. <code>max-takes</code> is the most that a person can keep, and the default is 5. A take that a person removed can come back until the next recording.</p>
-
-<h2 id="states">What a person sees</h2>
+<h3 id="states">What a person sees</h3>
 <ul>
 <li><strong>Before:</strong> the button <em>Record</em>, and the longest time.</li>
 <li><strong>While it records:</strong> the word “Recording”, the time, <em>Stop</em>, and bars that move with the voice. After 4 seconds with no sound, it asks if the microphone is on. It also says when 10 seconds are left.</li>
@@ -48,21 +69,10 @@
 <li><strong>No microphone:</strong> the page says why, and what to do. For example, the person refused it, or another app uses it.</li>
 </ul>
 <p>With no microphone, a wide button <em>Choose a file</em> also shows. So a person can record with another app or a phone. The page then shows the name of the file, with <em>Listen</em> and <em>Remove</em>. <em>Listen</em> is not there for a file of more than 20 MB, or when the browser cannot play it. The next good recording takes the place of the file.</p>
-<h3 id="stops">When a recording stops by itself</h3>
-<p>What is recorded is kept, in each of these cases:</p>
-<ul>
-<li>The time is at <code>max-seconds</code>.</li>
-<li>The microphone goes away, or a phone call takes it.</li>
-<li>On a phone, the person locks it, or the page is hidden. On a laptop, the recording goes on in another tab.</li>
-<li>The person presses the button of your form. The recording stops, and then goes with the form.</li>
-<li>Another <code>ubc-record</code> on the page starts to record or play. Only one does so at a time.</li>
-<li>Your app disables the field, or the <code>&lt;fieldset&gt;</code> around it. A form does not post a disabled field, so enable it again before you send.</li>
-</ul>
-<h3 id="leave">When a person leaves the page</h3>
-<p>The browser asks before the page closes with a recording that is not sent. We think that an iPhone does not ask, and we did not test it.</p>
-<p>A recording is not kept over a reload. A voice on a shared computer is private.</p>
 
-<h2 id="post">What the form posts</h2>
+<h2 id="data">Data and events</h2>
+<p>The recording is a file in the input of your form. One event, <code>ubc-recorded</code>, says that there is a new recording.</p>
+<h3 id="post">What the form posts</h3>
 <ul>
 <li><strong>The file</strong>, under the name of the input. For <code>name="morning"</code>, it is <code>morning.m4a</code>, <code>morning.webm</code> or <code>morning.ogg</code>. The browser decides which.</li>
 <li><strong>Its length in seconds</strong>, in <code>&lt;name&gt;-seconds</code>, such as <code>morning-seconds</code> with <code>47.2</code>. Some browsers write no length in the file.</li>
@@ -86,48 +96,7 @@
 <p>An ordinary form can lose the recording when the connection breaks or your server fails. This script of the example prevents that. It works with the <a href="#example">server below</a>, and the form also works without it.</p>
 <!-- code record/send.js -->
 <p><code>ubc-recorded</code> says that there is a new recording, before it is sent. With <code>takes</code>, the form can have another one. So read the file from the form, and not from the event. For a file that a person chose, listen for <code>change</code> on the input.</p>
-
-<h2 id="server">What your server does</h2>
-<p>The page helps the person. It protects nothing, because anyone can send a post without it. So the server checks again.</p>
-<ul>
-<li><strong>The person</strong> is signed in. Take the person from your sign-in, and never from a field. Refuse a post from another site.</li>
-<li><strong>The kind.</strong> Take <code>audio/mp4</code>, <code>audio/webm</code> and <code>audio/ogg</code>. Look at the first bytes, because the name and the type are only words. Take WAV and MP3 too, for files from other apps.</li>
-<li><strong>The size.</strong> Stop at a limit while the file arrives. One minute is about 1 MB.</li>
-<li><strong>The length</strong> is only a number that the page sends. Show it, and never use it for a mark.</li>
-<li><strong>Who hears it.</strong> Give the file only to its person and the staff of this class. For all others, answer 404, as for a file that does not exist.</li>
-<li><strong>Range requests.</strong> Safari asks for parts of a sound, and plays nothing without them. Answer 206 with that part.</li>
-<li>Send <code>X-Content-Type-Options: nosniff</code> with the file, and the type that you found.</li>
-</ul>
-<p>An ordinary form can lose the recording: when the connection breaks, or when your server refuses it or fails. The person must then record again. <a href="#script">The script of the example</a> keeps it. Also say your limits before they record.</p>
-<h3 id="example">A server to copy</h3>
-<p>This one needs only Node. It has a page for each layout, and gives the recording back. Change three things before you use it:</p>
-<ul>
-<li><strong>The sign-in.</strong> The example believes any name in a cookie. Put your own sign-in there, and let in the staff of the class.</li>
-<li><strong>The memory.</strong> The recordings are gone when the server stops. Use your database.</li>
-<li><strong>The words.</strong> <code>transcribe</code> always gives the same sample. Put your own service there, or take it out.</li>
-</ul>
-<!-- code record/server.js -->
-
-<h2 id="sent">After it is sent</h2>
-<p>Your server writes the page again, with <code>&lt;audio controls&gt;</code> in place of the input:</p>
-<!-- live record/heard.html phone | A recording that is sent, with its words -->
-<ul>
-<li><code>data-heard</code> is for the words of the recording. You can leave it out, or add it later. Write it on a <code>&lt;div&gt;</code> that is a child of the element, with its <code>lang</code>.</li>
-<li>The element adds the heading “What we heard”. It also says that a computer wrote the words, and that they can be wrong.</li>
-<li><code>&lt;mark data-unsure&gt;</code> is for a word that the computer was not sure of. It gets a line of dots.</li>
-<li>Escape the words, as you do for <a href="app.html#escape">the words of people</a>.</li>
-</ul>
-<p>This example has no sound, because it has no server.</p>
-
-<h2 id="privacy">A voice names a person</h2>
-<ul>
-<li>Say on the page who hears the recording, and how long you keep it. Then remove it on that day.</li>
-<li>Ask for agreement when the course needs that.</li>
-<li>Always ask before a voice goes to another service, such as one that writes the words. Do not send the name of the person with it.</li>
-<li>Give another way to answer to a person who cannot speak, or does not want to be recorded.</li>
-</ul>
-
-<h2 id="words">Your own words</h2>
+<h3 id="words">Your own words</h3>
 <p>Set <code>words</code> in a script to change what the element says, also in another language. Write only the ones that you change, such as <code>record.words = { record: 'Enregistrer', stop: 'Arrêter' }</code>.</p>
 <p>These parts are filled in:</p>
 <ul>
@@ -148,7 +117,99 @@
 <li><code>heardTitle</code>, <code>computer</code> and <code>unsure</code> are for the page after it is sent.</li>
 <li><code>refused</code>, <code>noMicrophone</code>, <code>busy</code>, <code>cannot</code>, <code>insecure</code> and <code>frame</code> say why there is no microphone. Each has a second name that says what to do: <code>refusedHelp</code>, <code>noMicrophoneHelp</code>, <code>busyHelp</code>, <code>cannotHelp</code>, <code>insecureHelp</code> and <code>frameHelp</code>. <code>file</code> comes after them.</li>
 </ul>
+<p><a href="ubc-record-reference.html#word-names">The reference</a> has each name with our words.</p>
 
-<h2 id="tested">What we tested, and what not</h2>
-<p>A program tested the three layouts in Chromium, Firefox and WebKit, with a pretend microphone. It used the keyboard, light and dark, large text, and the window of a phone and a laptop. It ran the axe checker on each state.</p>
-<p>One person tried it with a real microphone on a laptop. We did not test a real voice on a phone, the real Safari, or a real screen reader. A locked phone and a phone call were only pretend too. Try your page on a phone before a class depends on it. <a href="accessibility.html">Accessibility</a> says more.</p>
+<h2 id="server">What your server does</h2>
+<p>The page helps the person. It protects nothing, because anyone can send a post without it. So the server checks again.</p>
+<ul>
+<li><strong>The person</strong> is signed in. Take the person from your sign-in, and never from a field. Refuse a post from another site.</li>
+<li><strong>The kind.</strong> Take <code>audio/mp4</code>, <code>audio/webm</code> and <code>audio/ogg</code>. Look at the first bytes, because the name and the type are only words. Take WAV and MP3 too, for files from other apps.</li>
+<li><strong>The size.</strong> Stop at a limit while the file arrives. One minute is about 1 MB.</li>
+<li><strong>The length</strong> is only a number that the page sends. Show it, and never use it for a mark.</li>
+<li><strong>Who hears it.</strong> Give the file only to its person and the staff of this class. For all others, answer 404, as for a file that does not exist.</li>
+<li><strong>Range requests.</strong> Safari asks for parts of a sound, and plays nothing without them. Answer 206 with that part.</li>
+<li>Send <code>X-Content-Type-Options: nosniff</code> with the file, and the type that you found.</li>
+</ul>
+<p>An ordinary form can lose the recording: when the connection breaks, or when your server refuses it or fails. The person must then record again. <a href="#script">The script of the example</a> keeps it. Also say your limits before they record.</p>
+<h3 id="sent">After it is sent</h3>
+<p>Your server writes the page again, with <code>&lt;audio controls&gt;</code> in place of the input:</p>
+<!-- live record/heard.html phone | A recording that is sent, with its words -->
+<ul>
+<li><code>data-heard</code> is for the words of the recording. You can leave it out, or add it later. Write it on a <code>&lt;div&gt;</code> that is a child of the element, with its <code>lang</code>.</li>
+<li>The element adds the heading “What we heard”. It also says that a computer wrote the words, and that they can be wrong.</li>
+<li><code>&lt;mark data-unsure&gt;</code> is for a word that the computer was not sure of. It gets a line of dots.</li>
+<li>Escape the words, as you do for <a href="app.html#escape">the words of people</a>.</li>
+</ul>
+<p>This example has no sound, because it has no server.</p>
+<h3 id="privacy">A voice names a person</h3>
+<ul>
+<li>Say on the page who hears the recording, and how long you keep it. Then remove it on that day.</li>
+<li>Ask for agreement when the course needs that.</li>
+<li>Always ask before a voice goes to another service, such as one that writes the words. Do not send the name of the person with it.</li>
+<li>Give another way to answer to a person who cannot speak, or does not want to be recorded.</li>
+</ul>
+<h3 id="example">A server to copy</h3>
+<p>This one needs only Node. It has a page for each layout, and gives the recording back. Change three things before you use it:</p>
+<ul>
+<li><strong>The sign-in.</strong> The example believes any name in a cookie. Put your own sign-in there, and let in the staff of the class.</li>
+<li><strong>The memory.</strong> The recordings are gone when the server stops. Use your database.</li>
+<li><strong>The words.</strong> <code>transcribe</code> always gives the same sample. Put your own service there, or take it out.</li>
+</ul>
+<!-- code record/server.js -->
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>There is no microphone.</strong> The page says why, and <em>Choose a file</em> shows. <a href="#states">What a person sees</a> says more.</li>
+<li><strong>The recording is too short.</strong> The page says so, and does not keep it. The recording before it stays.</li>
+<li><strong>A required answer is missing.</strong> The form does not go, and the words beside the button say why.</li>
+<li><strong>Sending fails.</strong> An ordinary form can lose the recording. <a href="#failed">When sending fails</a> has a script that keeps it.</li>
+<li><strong>The time of a quiz is up.</strong> <a href="#time">When the time is up</a> says how to send what there is.</li>
+</ul>
+<h3 id="stops">When a recording stops by itself</h3>
+<p>What is recorded is kept, in each of these cases:</p>
+<ul>
+<li>The time is at <code>max-seconds</code>.</li>
+<li>The microphone goes away, or a phone call takes it.</li>
+<li>On a phone, the person locks it, or the page is hidden. On a laptop, the recording goes on in another tab.</li>
+<li>The person presses the button of your form. The recording stops, and then goes with the form.</li>
+<li>Another <code>ubc-record</code> on the page starts to record or play. Only one does so at a time.</li>
+<li>Your app disables the field, or the <code>&lt;fieldset&gt;</code> around it. A form does not post a disabled field, so enable it again before you send.</li>
+</ul>
+<h3 id="leave">When a person leaves the page</h3>
+<p>The browser asks before the page closes with a recording that is not sent. We think that an iPhone does not ask, and we did not test it.</p>
+<p>A recording is not kept over a reload. A voice on a shared computer is private.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<p id="tested">The program tests the three layouts with a pretend microphone. It uses the keyboard, light and dark, large text, and the window of a phone and a laptop. It runs the axe checker on each state.</p>
+<ul>
+<li>A keyboard records, listens and sends, and the focus is on the next thing to press.</li>
+<li>A keyboard is enough in each layout, and the focus is never lost. A key that is held down is one press.</li>
+<li>A screen reader hears the time only at the start, near the end and at the end. Silence is said too.</li>
+<li>A required answer stops an empty form in words, and the focus goes to <em>Record</em>.</li>
+<li>With no microphone, a keyboard is enough to choose a file, and the form posts it.</li>
+<li>At the most takes, words say to remove one.</li>
+<li>In <code>takes</code>, <em>Listen</em>, <em>Pause</em> and <em>Remove</em> name their take for a screen reader.</li>
+<li>Each state fits and is clear at 390 px and at 1280 px, in light and in dark.</li>
+</ul>
+<p>One person tried it with a real microphone on a laptop. We did not test a real voice on a phone, the real Safari, or a real screen reader. A locked phone and a phone call were only pretend too. Try your page on a phone before a class depends on it.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The input is an ordinary file field. So a person can choose a file, and the form posts it.</p>
+<ul>
+<li>Such a file has no length. It can be longer than <code>max-seconds</code>, and of another kind.</li>
+<li>The page does not jump when the script comes.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It records no video, and cannot cut a recording.</li>
+<li>The recording goes with the form. So it has no progress bar, and no <em>Try again</em> for sending.</li>
+<li>A recording has at most <code>max-seconds</code>, and at least 1 second.</li>
+<li><code>takes</code> keeps at most <code>max-takes</code> recordings, and the form posts one.</li>
+<li>Only one <code>ubc-record</code> on a page records or plays at a time.</li>
+<li>A recording is not kept over a reload.</li>
+<li><em>Listen</em> is not there for a chosen file of more than 20 MB.</li>
+<li>The words that the element adds are in English. <a href="#words">Your own words</a> change them.</li>
+</ul>

@@ -1,12 +1,35 @@
 <h1>Choice <code>ubc-choice</code></h1>
 <!-- find poll quiz vote survey radio checkbox rating form select -->
 <p class="lead">A question that a person answers with a choice: one answer, more than one, or a rating. The choices are large, for a thumb on a phone.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair choice/one.html phone | One answer | <form | </form> -->
+<p>It makes the large choices from the inputs inside it. They stay ordinary inputs, so the form posts the answer, with the script and without it.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>For more than about ten choices, use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>. <a href="times.html">Times to book</a> are different.</li>
-<li>For an answer in words, use <a href="ubc-writing.html">ubc-writing</a>.</li>
-<li>Do not use it to change a page immediately. It is an answer in a form.</li>
+<li>A poll, a quiz or a survey asks a question with a few choices.</li>
+<li>A person chooses one answer, more than one, or a number in a rating.</li>
+<li>A person books a time. <a href="times.html">Times to book</a> shows how.</li>
+<li>The server marks the answer, and the page then shows the result.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>There are more than about ten choices. Use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>. <a href="times.html">Times to book</a> are different.</li>
+<li>The answer is in words. Use <a href="ubc-writing.html">ubc-writing</a>.</li>
+<li>A choice must change a page immediately. This element is an answer in a form.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The fieldset with the question, the inputs, the <code>&lt;form&gt;</code> and the button. They are ordinary HTML.</li>
+<li>A server that takes the post of the form, and checks the answer again.</li>
+<li>The right answer, which stays on the server. The server marks the answer, because the element does not.</li>
+<li>Words before the first question that say which questions need an answer. The element does not add such words.</li>
+</ul>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live choice/smallest.html phone | One answer -->
 <p>You write the inputs, the <code>&lt;form&gt;</code> and the button. They are ordinary HTML:</p>
@@ -14,24 +37,36 @@
 <li>The form posts the answer, and <code>FormData</code> reads it. The element has no <code>value</code>.</li>
 <li>Write <code>required</code> on <code>ubc-choice</code> only. The inputs do not need it.</li>
 <li>A script can change the words and <code>disabled</code> of a choice at any time.</li>
+<li>Put the question in the <code>&lt;legend&gt;</code> of a <code>&lt;fieldset&gt;</code>. A screen reader then says the question once, for the group.</li>
 </ul>
-<h2 id="required">Say what is required</h2>
+<h3 id="required">Say what is required</h3>
 <p>Before the first question, say which questions need an answer. Say it in words, such as “Answer all four questions.” The element does not add such words.</p>
-<p>When an answer is missing, the form does not send. The page then shows the first question that needs an answer, with an error in words.</p>
-<h2 id="secret">Never put the right answer in a page that still asks</h2>
-<p>A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.</p>
-<h2 id="kinds">More than one answer, or a rating</h2>
+<!-- live choice/quiz.html phone | A quiz with four questions -->
+
+<h2 id="layouts">Layouts</h2>
+<p><code>kind</code> says what a person can choose. Without it, a person chooses one answer. <code>layout</code> shows choices in groups, such as times by day.</p>
+<h3 id="kinds">More than one answer, or a rating</h3>
 <p>Write <code>kind="many"</code> with checkboxes. Write <code>kind="rating"</code> with radio buttons, for at most ten numbers.</p>
 <p>In a rating, put the words of each end in the label of its number: <code>1 &lt;small&gt;Not sure&lt;/small&gt;</code>. Do not put them in the question.</p>
 <!-- live choice/many.html phone | More than one answer -->
 <!-- live choice/rating.html phone | Two ratings -->
-<h2 id="times">Choices in groups, and choices that are not available</h2>
+<h3 id="times">Choices in groups, and choices that are not available</h3>
 <p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice. For times to book, fold the taken times: <a href="times.html#taken">Taken times</a> shows how.</p>
 <!-- live choice/times.html phone | A time to meet -->
 <p>For many times on several days, write <code>layout="tiles"</code>, <code>"days"</code> or <code>"sheet"</code>. <a href="times.html">Times to book</a> shows each one.</p>
 <p>This <code>layout</code> is for choices in groups. It is not the <code>layout</code> of <a href="ubc-app.html">ubc-app</a>.</p>
 <p>To mark choices that go while the page is open, set <code>unavailable</code>. <a href="times.html#gone">A time that goes</a> shows how.</p>
-<h2 id="max">At most so many choices</h2>
+
+<h2 id="data">Data and events</h2>
+<p>The answer is in the inputs, and the form posts it. The element has no event of its own.</p>
+<ul>
+<li>Give each input the <code>name</code> of the element. If one is different, the element changes it and warns.</li>
+<li>A script that changes an answer must send a <code>change</code> event from the input. Else the error message can be late.</li>
+<li><code>unavailable</code> is a list that you set in a script. <a href="ubc-choice-reference.html#properties">The reference</a> says what it takes.</li>
+</ul>
+<p>In the examples, the form opens this page:</p>
+<!-- live choice/sent.html phone | The page after the answer -->
+<h3 id="max">At most so many choices</h3>
 <p>With <code>kind="many"</code>, write <code>max</code> to limit how many a person can choose. It is for any question, not only for times.</p>
 <ul>
 <li>Say the limit in words before the first choice, such as “Choose one or two.” The element does not add these words.</li>
@@ -41,13 +76,71 @@
 </ul>
 <!-- live times/topics.html phone | At most two topics -->
 <!-- live times/topics-sent.html phone | The page after the topics -->
-<h2 id="marked">After the answer is marked</h2>
+
+<h2 id="server">What your server does</h2>
+<p>The server takes the post of the form, checks the answer, and marks it.</p>
+<ul>
+<li>With <code>max</code>, check the number of choices again.</li>
+<li>Refuse a choice that is gone. The form can still post a choice that is in <code>unavailable</code>, when the person chose it before.</li>
+</ul>
+<h3 id="secret">Never put the right answer in a page that still asks</h3>
+<p>A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.</p>
+<h3 id="marked">After the answer is marked</h3>
 <p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and with the result in the HTML.</p>
 <!-- part choice/marked-one.html | <fieldset disabled | value="carbon-dioxide" -->
 <ul>
 <li>Write <code>data-mark</code> on the result, and on the mark of each choice. Its value is <code>right</code>, <code>partly</code> or <code>wrong</code>.</li>
 <li>Mark the choice of the person, and each right choice.</li>
 <li>Write the words of the result yourself. The element does not mark the answer.</li>
+<li>For an explanation, write <code>&lt;div data-explains="choice"&gt;</code> after a label, or <code>&lt;div data-explains="question"&gt;</code> last.</li>
+<li>Nobody can change a closed question, and a form does not post it again. To let a person try again, link to a page that asks.</li>
+<li>A rating has no marks, because no number is right. It shows the number that the person chose.</li>
 </ul>
 <!-- live choice/marked-one.html phone | One answer, not right -->
 <!-- live choice/marked-many.html phone | Many answers, partly right -->
+<!-- live choice/marked-rating.html phone | A rating that was sent -->
+<!-- live choice/marked-quiz.html phone | A quiz with its results -->
+
+<h2 id="wrong">When things go wrong</h2>
+<p>When an answer is missing, the form does not send. The page then shows the first question that needs an answer, with an error in words.</p>
+<ul>
+<li><strong>One choice too many.</strong> The form does not send, and the page says the limit. <a href="#max">At most so many choices</a> says more.</li>
+<li><strong>A choice goes while the page is open.</strong> Set <code>unavailable</code>, and the choice says why. A choice that the person chose stays chosen, so the server must refuse it.</li>
+<li><strong>The HTML has a mistake.</strong> The console warns about an input of the wrong kind, an input with no value, and a rating of more than ten numbers.</li>
+<li><strong>A <code>layout</code> has no groups.</strong> The console warns.</li>
+<li><strong>A mark is in a question that still asks.</strong> The console warns that a person can read the answer, and the element closes the question.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>The question names the group once, and each input has only its own words.</li>
+<li>The arrow keys move and choose, as for any radio button.</li>
+<li>Each choice is one large target, and a press anywhere on it chooses it.</li>
+<li>The focus shows around the choice, at 3 to 1 against the page.</li>
+<li>The chosen choice has a mark, and not only a colour, also in forced colours.</li>
+<li>A choice that is not available says why at full contrast, and has another shape.</li>
+<li>With no answer, the form stays, says why in words, and puts the focus on the first choice.</li>
+<li>Five numbers and ten are each on one line at 320 px, and large enough.</li>
+<li>Each result has its own shape, and not only a colour, also in forced colours and in print.</li>
+<li>A result that arrives in the page is announced once, and the focus is not lost. A page that opens with its results announces nothing.</li>
+<li>The words of a closed question are at 4.5 to 1, in light and in dark.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The inputs are ordinary HTML. So the form posts the answer when the script does not load.</p>
+<ul>
+<li>The choices already look right, with the same size and colour as with the script.</li>
+<li>The HTML is the same for each <code>layout</code>, and the form works in each one.</li>
+<li>A marked question reads in the same order: question, result, choices, explanation.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It is not for more than about ten choices. A rating has at most ten numbers.</li>
+<li>It does not mark the answer. Your server does.</li>
+<li>It does not add the words that say what is required, or the words of a limit.</li>
+<li><code>layout</code> needs choices in groups, and is not for a rating.</li>
+<li>It does not change a page immediately. It is an answer in a form.</li>
+</ul>

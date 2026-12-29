@@ -1,11 +1,35 @@
 <h1>Writing <code>ubc-writing</code></h1>
 <!-- find reflection essay textarea text form draft -->
 <p class="lead">An answer in the words of the person. It counts the characters, gives more room when needed, and can keep a draft.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair writing/reflection.html phone | A draft that stays | <form | </form> -->
+<p>It adds the count and the draft to the textarea inside it. The textarea stays ordinary, so the form posts the words, with the script and without it.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>For a name, a number or a date, use an <code>&lt;input&gt;</code> in a <code>&lt;label&gt;</code>.</li>
-<li>For bold words, lists or pictures, use something else. This is plain text.</li>
+<li>A person answers in their own words, such as in a reflection.</li>
+<li>The answer has a limit of characters.</li>
+<li>A person must find a draft again after the page closes.</li>
+<li>Your app has tools for the words, such as “Add a file”.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>The answer is a name, a number or a date. Use an <code>&lt;input&gt;</code> in a <code>&lt;label&gt;</code>.</li>
+<li>The words need bold, lists or pictures. This is plain text.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The <code>&lt;textarea&gt;</code>, its <code>&lt;label&gt;</code>, the form and the button.</li>
+<li>A server that checks the length too, and refuses a longer text. Anyone can send words without your page.</li>
+<li>The words that your server has, in the textarea, when the page opens again.</li>
+<li>For a draft: <code>autocomplete="off"</code> on the textarea, and a page after sign-out that removes all drafts.</li>
+</ul>
+<p><a href="ubc-writing-build.html#keep">Keep a draft</a> says how to protect the words on a computer that people share.</p>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live writing/smallest.html phone | An answer with a limit -->
 <p>You write the <code>&lt;textarea&gt;</code>, its <code>&lt;label&gt;</code>, the form and the button. The element has no <code>value</code>: read the words from the form.</p>
@@ -14,7 +38,10 @@
 <li>Write <code>max</code>, and not <code>maxlength</code>. The person can then paste a long text and make it shorter.</li>
 <li>Check the length on the server too, and refuse a longer text. Anyone can send words without your page.</li>
 </ul>
-<h2 id="tools">Put tools in the box</h2>
+
+<h2 id="layouts">Layouts</h2>
+<p><code>layout</code> says where the tools of your app stand. With no tools, it does nothing.</p>
+<h3 id="tools">Put tools in the box</h3>
 <p>An app can have tools for the words, such as “Add a file”. Write each one in the element, after the textarea. Then one frame holds the words and the tools.</p>
 <!-- live writing/toolbar.html phone | A tool of the app, and the count -->
 <ul>
@@ -40,7 +67,18 @@
 <li><code>layout="line"</code> is one row, for short messages. When the words are long, they take the whole row and the tools go below.</li>
 </ul>
 <p>Write the <code>&lt;textarea&gt;</code> after its <code>&lt;label&gt;</code>, not inside it. With no script, the tools are ordinary buttons below the box.</p>
-<h2 id="keep">Keep a draft</h2>
+<p>The count of <code>max</code> stands beside the tools. In <code>line</code>, it shows only near the limit, or when the words are long.</p>
+
+<h2 id="data">Data and events</h2>
+<p>The words are in the textarea, and the form posts them. The element has no event of its own.</p>
+<ul>
+<li>Give the textarea the <code>name</code> of the element. If it is different, the element changes it and warns.</li>
+<li>A script that changes the words must send an <code>input</code> event from the textarea. Else the count and the draft are old.</li>
+<li><code>clear()</code>, <code>take()</code> and <code>clearAll()</code> are for a script. <a href="ubc-writing-reference.html#methods">The reference</a> says what each one does.</li>
+</ul>
+<p>In the examples, the form opens this page:</p>
+<!-- live writing/sent.html phone | The page after the answer -->
+<h3 id="keep">Keep a draft</h3>
 <ol>
 <li>Write <code>keep="week-3"</code>, with another name for each question.</li>
 <li>Write <code>autocomplete="off"</code> on the textarea. Without it, the browser can show the words to the next person.</li>
@@ -50,11 +88,67 @@
 <p>In an app with no sign-in, nothing tells the browser that another person sits there. Leave out <code>keep</code> when people share the computer.</p>
 <!-- live writing/reflection.html phone | A draft that stays -->
 <!-- live writing/signed-out.html phone | The page after sign-out removes every draft -->
-<h2 id="offer">The offer to put words back</h2>
+<h3 id="offer">The offer to put words back</h3>
 <p>A person can see a button with the words “Put back the words you sent”. This is not an error.</p>
 <p>A browser cannot tell if sent words arrived. So the element keeps a copy in this tab for one hour, and offers it.</p>
 <p>The offer has this limit to protect the person. On a shared computer, the next person must not find the words.</p>
 <ul>
 <li>When the page opens again, show the words that your server has. Write them in the textarea, and there is no offer. Escape them first: <a href="app.html#escape">the server of the whole app</a> shows how.</li>
 <li>When a script sends the words, call <code>clear()</code> after the server has them.</li>
+</ul>
+
+<h2 id="server">What your server does</h2>
+<p>The server takes the words from the post of the form, as from any textarea.</p>
+<ul>
+<li>Check the length, and refuse a longer text.</li>
+<li>A form posts a new line as two characters. So change <code>\r\n</code> to <code>\n</code> before you count.</li>
+<li>Count as <code>text.length</code> does. An emoji is then two or more characters, as in the count of the page.</li>
+<li>When the page opens again, write the words that you have in the textarea. Escape them first.</li>
+<li>With <code>keep</code>, load the script on the page after sign-out, and call <code>clearAll()</code> there. <a href="#keep">Keep a draft</a> has that page.</li>
+</ul>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The words are too long.</strong> A long paste keeps every word. The count says how many are too many, and the form says why it stays.</li>
+<li><strong>A required box is empty.</strong> The page says so in words.</li>
+<li><strong>The send fails.</strong> With <code>keep</code>, the page offers the words when it opens again.</li>
+<li><strong>The person leaves without a send.</strong> With <code>keep</code>, the draft is in the box when the page opens again.</li>
+<li><strong>The storage of the browser is blocked, absent or full.</strong> The page does not break.</li>
+<li><strong>The HTML has a mistake.</strong> The console warns about a textarea with another name, an unknown <code>layout</code>, and a textarea inside its label when there are tools.</li>
+<li><strong><code>keep</code> has no <code>autocomplete="off"</code>.</strong> The console warns, and the element sets it.</li>
+</ul>
+<p><a href="#offer">The offer to put words back</a> is not an error.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>The count is visible, and says how many are too many.</li>
+<li>A screen reader hears the count near the limit, and not at each key.</li>
+<li>A required box that is empty says so in words.</li>
+<li>The box grows and shrinks with its words, and the page does not jump. The last line that a person types stays on the screen.</li>
+<li>The offer is said, and is in the description of the box.</li>
+<li>When an offer ends while its button has the focus, the focus goes to the box.</li>
+<li>Three tools fit at 320 px with text of 200%, in each layout.</li>
+<li>A person removes files with the keyboard, and a screen reader hears each new file once.</li>
+<li>A press on the empty part of the toolbar goes to the words.</li>
+<li>In forced colours, each edge of the frame and of a tool shows.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The textarea is ordinary HTML. So the form posts the words when the script does not load.</p>
+<ul>
+<li>The element is not there to count, or to keep a draft. So the server checks the length.</li>
+<li>The tools are ordinary buttons below the box.</li>
+<li>The box keeps its height when the script comes.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It is plain text. It has no bold words, lists or pictures.</li>
+<li>It is not for a name, a number or a date.</li>
+<li>A character is what <code>text.length</code> counts. So an emoji is two or more.</li>
+<li>The draft is in this browser only. The copy of sent words is in this tab, for one hour.</li>
+<li>In an app with no sign-in, <code>keep</code> is not for a computer that people share.</li>
+<li>The element has no <code>value</code>, and no event of its own.</li>
 </ul>
