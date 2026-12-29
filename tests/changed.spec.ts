@@ -30,7 +30,8 @@ const facts: Facts = {
       imports: ['tests/pages.ts', 'tests/open.ts', 'src/extras.ts', 'tests/upload-server.ts'],
       names: ['examples/upload/plain.html', 'examples/themes/*'],
     },
-    'tests/clock.spec.ts': { tags: [], imports: ['src/clock.ts'], names: [] },
+    // It reads each file of tests/, as a spec that checks all titles does.
+    'tests/clock.spec.ts': { tags: [], imports: ['src/clock.ts'], names: ['tests/*'] },
     'tests/docs.spec.ts': {
       tags: [],
       imports: ['tests/pages.ts', 'tests/open.ts', 'src/extras.ts'],
@@ -131,7 +132,9 @@ test.describe('a shared file', () => {
     ['scripts/build.ts', /build/],
     ['package-lock.json', /tools/],
     ['playwright.config.ts', /tools/],
-    ['tests/build.ts', /no spec names it/],
+    ['tests/build.ts', /tools/],
+    ['content/playwright.config.ts', /tools/],
+    ['tests/setup.ts', /no spec names it/],
     ['tests/bands/plain.html', /no spec names it/],
   ] as const)
     test(`${file} runs everything, and says why`, () => {
@@ -162,17 +165,26 @@ test.describe('a shared file', () => {
     expect(everything).toBeUndefined()
   })
 
-  test('a helper runs the specs that import it', () => {
-    expect(chosen('tests/upload-server.ts').tests).toEqual([3, 4])
+  test('a helper runs the specs that import it, and the ones that name it', () => {
+    // 5 reads each file of tests/.
+    expect(chosen('tests/upload-server.ts').tests).toEqual([3, 4, 5])
     // The second package imports this one too.
-    expect(chosen('tests/open.ts').tests).toEqual([1, 2, 3, 4, 6, 7, 8, 9, 10, 12])
+    expect(chosen('tests/open.ts').tests).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12])
+  })
+
+  test('a spec that reads the whole folder of a helper does not know what the helper is for', () => {
+    // Only `tests/*` names these two, so everything runs. Without this, a helper that a page loads would run one spec.
+    expect(chosen('tests/words/allowed.ts').everything).toMatch(/no spec names it/)
+    expect(chosen('tests/setup.ts').tests).toEqual(all)
   })
 })
 
 test.describe('a change of a test, an example or a page', () => {
-  test('a spec runs itself', () => {
+  test('a spec runs itself, and the specs that read it', () => {
     expect(chosen('tests/clock.spec.ts').tests).toEqual([5])
     expect(chosen('content/tests/formula.spec.ts').tests).toEqual([12])
+    // 5 reads each file of tests/, so also this spec.
+    expect(chosen('tests/timer.spec.ts').tests).toEqual([1, 2, 5])
   })
 
   test('an example runs the tests of its folder, the specs that name it, and the docs', () => {
@@ -222,7 +234,7 @@ test.describe('what it says', () => {
     expect(reasons).toEqual([
       { file: 'src/base.ts', why: 'each element uses it, so everything runs' },
       { file: 'src/send-file.ts', why: 'a file of ubc-record and ubc-upload' },
-      { file: 'tests/clock.spec.ts', why: 'a spec runs itself' },
+      { file: 'tests/clock.spec.ts', why: 'a spec runs itself, and the specs that read it' },
     ])
   })
 
@@ -363,6 +375,17 @@ test.describe('with the real repository', () => {
     const built = globSync('*.js', { cwd: new URL('../dist/', import.meta.url) }).map((file) => file.slice(0, -3))
     expect(built.length).toBeGreaterThan(10)
     expect(built.sort()).toEqual(scripts.map((file) => (file === 'src/index.ts' ? 'ubc' : file.slice(4, -3))).sort())
+  })
+
+  test('a spec has the files that a helper imports, also when a page loads the helper by its path', () => {
+    // tests/markdown.spec.ts gives tests/markdown/page.ts to the page with addScriptTag, and imports only a type from it.
+    const { imports, names } = real.specs['tests/markdown.spec.ts']!
+    expect(names).toContain('tests/markdown/page.ts')
+    expect(imports).toEqual(expect.arrayContaining(['tests/markdown/page.ts', 'tests/markdown/allowed.ts']))
+  })
+
+  test('the file that builds before each run runs everything, though this spec writes its name', () => {
+    expect(choose(['tests/build.ts'], real, []).everything).toMatch(/tools/)
   })
 
   test('a helper that serves a whole folder names no file for the specs that import it', () => {

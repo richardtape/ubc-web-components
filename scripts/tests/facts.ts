@@ -124,6 +124,10 @@ function readPages(known: Set<string>, withMade: (tags: string[]) => string[]): 
 
 const isFile = (path: string) => statSync(join(root, path), { throwIfNoEntry: false })?.isFile() ?? false
 
+/** The text of a file of ours, and nothing for a built file or one that is not there: such an import leads no further. */
+const readSource = (file: string) =>
+  file.endsWith('.ts') && !/(^|\/)dist\//.test(file) && isFile(file) ? read(file) : ''
+
 /** A helper that serves a whole folder to each spec, as `tests/class-server.ts` does, names no file of it. */
 const isWholeFolder = (name: string) => /^\w+\/[*/]*(\.\w+)?$/.test(name)
 
@@ -141,11 +145,12 @@ function readSpecs(known: Set<string>, withMade: (tags: string[]) => string[]): 
       : written
     // A path that is no file is the start of a path: a folder with no `/` at its end, or the first of two pieces.
     const names = fromRoot.map((name) => (name.includes('*') || isFile(name) ? name : `${name}*`))
-    // A spec loads some files of src/ in a page, with no import that the compiler sees.
-    const loaded = names.filter((name) => /^src\/[\w/.-]+\.ts$/.test(name) && existsSync(join(root, name)))
+    // A spec loads some files of src/ and some helpers in a page, by their paths, with no import that the compiler sees.
+    const ours = /^(content\/)?(src|tests|scripts|examples)\/[\w/.-]+(?<!\.spec|\.d)\.ts$/
+    const loaded = names.filter((name) => ours.test(name) && !/(^|\/)dist\//.test(name) && isFile(name))
     const imports = [
       ...direct,
-      ...loaded.flatMap((file) => filesOf(file)),
+      ...loaded.flatMap((file) => filesOf(file, { read: readSource })),
       ...(path.startsWith('content/') ? second : []),
     ]
     return [

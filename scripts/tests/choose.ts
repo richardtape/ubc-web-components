@@ -12,7 +12,9 @@ export type Choice = { tests: Test[]; elements: string[]; reasons: Reason[]; eve
 /** What one changed file means. */
 type Change = { file: string; why: string; tags: string[]; isEverything: boolean }
 
-const settings = /^(package(-lock)?\.json|playwright\.config\.ts|tsconfig[\w.]*\.json)$/
+/** The settings of the tests, and the file that builds before each run. */
+const settings =
+  /^(package(-lock)?\.json|(content\/)?playwright\.config\.ts|tsconfig[\w.]*\.json|(content\/)?tests\/build\.ts)$/
 /** `npm run docs` makes these from src/, pages/, examples/ and content/. */
 const made = /^(docs\/|custom-elements\.json$|GUIDE\.md$|EXTRAS\.md$)/
 const sources = /^(src|pages|examples|content|docs)\//
@@ -69,7 +71,14 @@ function makeReader(facts: Facts) {
     }
     return tags.get(file)!
   }
-  return { names, tagsOf }
+  /** The spec names this file itself, or a folder below `tests/` or `scripts/` that has it. A spec that reads all of `tests/`
+   * knows nothing about one helper. */
+  const namesClosely = (file: string, changed: string) =>
+    facts.specs[file]!.names.some((name) => {
+      const start = name.split('*')[0]!
+      return name === changed || (start.split('/').length > 2 && names(file, changed) && changed.startsWith(start))
+    })
+  return { names, namesClosely, tagsOf }
 }
 type Reader = ReturnType<typeof makeReader>
 
@@ -92,20 +101,21 @@ function sourceChange(file: string, facts: Facts): Omit<Change, 'file'> {
 }
 
 /** What one changed file means, before we look at the tests. */
-function changeOf(file: string, facts: Facts, { names }: Reader): Change {
+function changeOf(file: string, facts: Facts, { names, namesClosely }: Reader): Change {
   const some = (why: string): Change => ({ file, why, tags: [], isEverything: false })
   const every = (why: string): Change => ({ file, why: `${why}, so everything runs`, tags: [], isEverything: true })
   if (settings.test(file)) return every('it sets the tools of the tests')
   if (file.startsWith('scripts/') && !file.startsWith('scripts/tests/'))
     return every('the scripts build what the tests load')
-  if (facts.specs[file] || file.endsWith('.spec.ts')) return some('a spec runs itself')
+  if (facts.specs[file] || file.endsWith('.spec.ts')) return some('a spec runs itself, and the specs that read it')
   if (file.startsWith('src/')) return { file, ...sourceChange(file, facts) }
   if (isSecond(file)) return some('a file of the second package: all its tests, and the docs')
   if (file.startsWith('examples/'))
     return some('an example: the tests of its folder, the specs that name it, and the docs')
   if (/^(pages|docs)\//.test(file)) return some('the docs')
   const specs = Object.entries(facts.specs).filter(([path, spec]) => spec.imports.includes(file) || names(path, file))
-  if (/^(tests|scripts)\//.test(file) && !specs.length) return every('no spec names it')
+  const knows = specs.some(([path, spec]) => spec.imports.includes(file) || namesClosely(path, file))
+  if (/^(tests|scripts)\//.test(file) && !knows) return every('no spec names it')
   return some(specs.length ? `${specs.length} spec files import or name it` : 'no test reads it')
 }
 
@@ -141,9 +151,10 @@ function touches(change: Change, test: Test, facts: Facts, reader: Reader): bool
   // A spec that we do not know is new, or its list is old. It runs.
   if (!spec || change.isEverything) return true
   if (change.file === test.file || spec.imports.includes(change.file)) return true
-  if (change.file.endsWith('.spec.ts')) return false
-  if (isSecond(change.file) && isSecond(test.file)) return true
   const page = pageOf(test, facts)
+  // Another spec is touched only when it reads this one, as a spec that checks all titles does.
+  if (change.file.endsWith('.spec.ts')) return !page && reader.names(test.file, change.file)
+  if (isSecond(change.file) && isSecond(test.file)) return true
   if (page) return touchesPage(change, page, test.file, facts, reader)
   return touchesSpec(change, test.file, spec, reader)
 }
