@@ -1,12 +1,12 @@
 # UBC Web Components
 
-> These elements make a class app look finished, and work for everyone.
+> Web components that make a class app look finished, and work for everyone.
 
 Each page of this documentation has a copy as Markdown, with the same words and the same code. This file names each copy.
 The package also has `SKILL.md`. An agent that builds an app with the elements reads that file first.
 
 ## Start
-- [Start here](index.md): These elements make a class app look finished, and work for everyone.
+- [Start here](index.md): Web components that make a class app look finished, and work for everyone.
 - [Accessibility](accessibility.md): This page shows what was checked for each element, and in which version.
 
 ## Guides

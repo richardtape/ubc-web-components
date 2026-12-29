@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Web components for class apps</title>
+  <title>Start here, UBC Web Components</title>
   <link rel="alternate" type="text/markdown" href="index.md">
   <link rel="stylesheet" href="../dist/theme.css">
   <link rel="stylesheet" href="docs.css">
@@ -80,91 +80,82 @@
 </header>
 <main id="content">
 <article>
-<h1>Web components for class apps</h1>
+<h1>Start here</h1>
 
-<p class="lead">These elements make a class app look finished, and work for everyone. An app needs one stylesheet, one script and ordinary HTML.</p>
-<section class="example">
-<h3>A projector page</h3>
-<div class="live stage"><iframe src="examples/stage/light.html" title="Example: A projector page" loading="lazy"></iframe></div>
-<p class="alone"><a href="examples/stage/light.html">Open this example alone</a></p>
-<details>
-<summary>Show the code</summary>
-<figure class="code">
-<figcaption><span>light.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy light.html" hidden>Copy</button></figcaption>
-<pre><code id="code-1">&lt;!doctype html&gt;
-&lt;html lang=&quot;en&quot;&gt;
-&lt;head&gt;
-  &lt;meta charset=&quot;utf-8&quot;&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-  &lt;title&gt;Live poll, projector&lt;/title&gt;
-  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
-  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  &lt;ubc-stage&gt;
-    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
-    &lt;p slot=&quot;title&quot;&gt;10 answers so far&lt;/p&gt;
-
-    &lt;ubc-chart&gt;
-      &lt;table&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
-      &lt;/table&gt;
-    &lt;/ubc-chart&gt;
-
-    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
-    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
-  &lt;/ubc-stage&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre>
-</figure>
-</details>
-</section>
-
-
-<h2 id="serve">Install and serve</h2>
-<ol>
-<li>Install the package: <code>npm install ubc-web-components</code>.</li>
-<li>Serve its files at <code>/ui</code>. This is for an Express server.</li>
-</ol>
+<p class="lead">Web components that make a class app look finished, and work for everyone. Three steps give a page that works on a phone, a laptop and a projector.</p>
+<div class="steps">
+<div>
+<h2 id="install">1. Install</h2>
+<p>Install the package: <code>npm install ubc-web-components</code>.</p>
+</div>
+<div>
+<h2 id="serve">2. Serve</h2>
+<p>Serve its files at <code>/ui</code>. This is for an Express server.</p>
 <pre><code>import { assetsDir } from 'ubc-web-components'
 
 app.use('/ui', express.static(assetsDir))</code></pre>
-<ol start="3">
-<li>Put these two lines in the <code>head</code> of each page.</li>
-</ol>
+</div>
+<div>
+<h2 id="load">3. Load</h2>
+<p>Put these two lines in the <code>head</code> of each page.</p>
 <pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
 &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;</code></pre>
+</div>
+</div>
 <p>Keep <code>type="module"</code>. Without it, the browser stops the script, and no element works.</p>
 <p>Now ordinary headings, buttons, forms and tables have the look, and the elements work. <a href="app.html">A whole app</a> has every file of a small class poll.</p>
+<div class="pair">
+<div class="live wide"><iframe src="examples/chart/smallest.html" title="Example: A bar chart" loading="lazy"></iframe></div>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;ubc-chart&gt;
+  &lt;table&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+  &lt;/table&gt;
+&lt;/ubc-chart&gt;</code></pre>
+</figure>
+</div>
+<p class="alone"><a href="examples/chart/smallest.html">Open this example alone</a></p>
+
+<div class="two">
+<div>
+<h2 id="agent">For an agent</h2>
+<p>Give it <code>SKILL.md</code> from the package. It has the rules, and names the other guides.</p>
+<p>Each page here has a copy as Markdown, for an agent that reads text. <a href="llms.txt">llms.txt</a> names each copy.</p>
+</div>
+<div>
+<h2 id="changes">What is new, and what is checked</h2>
+<p><a href="changes.html">Changes</a> says what each release changed, and what a version number means.</p>
+<p><a href="accessibility.html">Accessibility</a> says what was checked for each element, and in which version.</p>
+</div>
+</div>
 
 <h2 id="elements">Which element</h2>
 <dl class="elements">
-<div><dt><a href="ubc-app.html">ubc-app</a></dt><dd>The frame around your pages.</dd></div>
-<div><dt><a href="ubc-stage.html">ubc-stage</a></dt><dd>A page for a projector.</dd></div>
-<div><dt><a href="ubc-chart.html">ubc-chart</a></dt><dd>Bars that compare how many people gave each answer.</dd></div>
-<div><dt><a href="ubc-cards.html">ubc-cards</a></dt><dd>What people wrote, as a list of cards.</dd></div>
-<div><dt><a href="ubc-table.html">ubc-table</a></dt><dd>A table that people can sort, search and read on a phone.</dd></div>
-<div><dt><a href="ubc-message.html">ubc-message</a></dt><dd>What the page says to a person: it is saved, it failed, or there is nothing here yet.</dd></div>
-<div><dt><a href="ubc-choice.html">ubc-choice</a></dt><dd>A question that a person answers with a choice: one answer, more than one, or a rating.</dd></div>
-<div><dt><a href="ubc-writing.html">ubc-writing</a></dt><dd>An answer in the words of the person.</dd></div>
-<div><dt><a href="ubc-chat.html">ubc-chat</a></dt><dd>A conversation with an AI, between people, or both.</dd></div>
-<div><dt><a href="ubc-cite.html">ubc-cite</a></dt><dd>The number after a sentence that has a source.</dd></div>
-<div><dt><a href="ubc-menu.html">ubc-menu</a></dt><dd>A button that opens a short list of actions about one thing, such as a file, a post or a booking.</dd></div>
-<div><dt><a href="ubc-notes.html">ubc-notes</a></dt><dd>Notes that belong to exact words of a text, such as the comments of a reader on an essay.</dd></div>
-<div><dt><a href="ubc-pick.html">ubc-pick</a></dt><dd>A person chooses one or several from a long list, such as people, courses or learning objectives.</dd></div>
-<div><dt><a href="ubc-plot.html">ubc-plot</a></dt><dd>Draws numbers as a line, a scatter, a histogram or a box plot.</dd></div>
-<div><dt><a href="ubc-prose.html">ubc-prose</a></dt><dd>Long text that an AI or a person wrote in Markdown, made safe to show.</dd></div>
-<div><dt><a href="ubc-question.html">ubc-question</a></dt><dd>More than a choice: put in order, match, fill the blank, or write a number with its unit.</dd></div>
-<div><dt><a href="ubc-record.html">ubc-record</a></dt><dd>A spoken answer: a student records, listens, records again, and sends it with your form.</dd></div>
-<div><dt><a href="ubc-sources.html">ubc-sources</a></dt><dd>What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.</dd></div>
-<div><dt><a href="ubc-speak.html">ubc-speak</a></dt><dd>A button in the box of ubc-writing: a person speaks, and your app writes the words down.</dd></div>
-<div><dt><a href="ubc-timer.html">ubc-timer</a></dt><dd>A clock for a class activity or a quiz, with the same rules for everyone.</dd></div>
-<div><dt><a href="ubc-turn.html">ubc-turn</a></dt><dd>One message of a conversation, with the name of its writer.</dd></div>
-<div><dt><a href="ubc-upload.html">ubc-upload</a></dt><dd>Takes files from people, also from a phone with a bad connection.</dd></div>
+<div><dt><a href="ubc-app.html">App frame</a> <code>ubc-app</code></dt><dd>The frame around your pages.</dd></div>
+<div><dt><a href="ubc-stage.html">Projector page</a> <code>ubc-stage</code></dt><dd>A page for a projector.</dd></div>
+<div><dt><a href="ubc-chart.html">Bar chart</a> <code>ubc-chart</code></dt><dd>Bars that compare how many people gave each answer.</dd></div>
+<div><dt><a href="ubc-cards.html">Cards</a> <code>ubc-cards</code></dt><dd>What people wrote, as a list of cards.</dd></div>
+<div><dt><a href="ubc-table.html">Table</a> <code>ubc-table</code></dt><dd>A table that people can sort, search and read on a phone.</dd></div>
+<div><dt><a href="ubc-message.html">Message</a> <code>ubc-message</code></dt><dd>What the page says to a person: it is saved, it failed, or there is nothing here yet.</dd></div>
+<div><dt><a href="ubc-choice.html">Choice</a> <code>ubc-choice</code></dt><dd>A question that a person answers with a choice: one answer, more than one, or a rating.</dd></div>
+<div><dt><a href="ubc-writing.html">Writing</a> <code>ubc-writing</code></dt><dd>An answer in the words of the person.</dd></div>
+<div><dt><a href="ubc-chat.html">Conversation</a> <code>ubc-chat</code></dt><dd>A conversation with an AI, between people, or both.</dd></div>
+<div><dt><a href="ubc-cite.html">Citation</a> <code>ubc-cite</code></dt><dd>The number after a sentence that has a source.</dd></div>
+<div><dt><a href="ubc-menu.html">Actions menu</a> <code>ubc-menu</code></dt><dd>A button that opens a short list of actions about one thing, such as a file, a post or a booking.</dd></div>
+<div><dt><a href="ubc-notes.html">Notes on a text</a> <code>ubc-notes</code></dt><dd>Notes that belong to exact words of a text, such as the comments of a reader on an essay.</dd></div>
+<div><dt><a href="ubc-pick.html">Long list</a> <code>ubc-pick</code></dt><dd>A person chooses one or several from a long list, such as people, courses or learning objectives.</dd></div>
+<div><dt><a href="ubc-plot.html">Plot</a> <code>ubc-plot</code></dt><dd>Draws numbers as a line, a scatter, a histogram or a box plot.</dd></div>
+<div><dt><a href="ubc-prose.html">AI text</a> <code>ubc-prose</code></dt><dd>Long text that an AI or a person wrote in Markdown, made safe to show.</dd></div>
+<div><dt><a href="ubc-question.html">Question</a> <code>ubc-question</code></dt><dd>More than a choice: put in order, match, fill the blank, or write a number with its unit.</dd></div>
+<div><dt><a href="ubc-record.html">Spoken answer</a> <code>ubc-record</code></dt><dd>A spoken answer: a student records, listens, records again, and sends it with your form.</dd></div>
+<div><dt><a href="ubc-sources.html">Sources</a> <code>ubc-sources</code></dt><dd>What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.</dd></div>
+<div><dt><a href="ubc-speak.html">Dictation</a> <code>ubc-speak</code></dt><dd>A button in the box of ubc-writing: a person speaks, and your app writes the words down.</dd></div>
+<div><dt><a href="ubc-timer.html">Timer</a> <code>ubc-timer</code></dt><dd>A clock for a class activity or a quiz, with the same rules for everyone.</dd></div>
+<div><dt><a href="ubc-turn.html">Chat message</a> <code>ubc-turn</code></dt><dd>One message of a conversation, with the name of its writer.</dd></div>
+<div><dt><a href="ubc-upload.html">File upload</a> <code>ubc-upload</code></dt><dd>Takes files from people, also from a phone with a bad connection.</dd></div>
 </dl>
 <p><a href="chat.html">Conversations</a> has every file of a chat with an AI. <a href="safe-text.html">Safe text</a> says how to show what an AI or a student wrote.</p>
 <h3 id="parts">Parts of a class app</h3>
@@ -182,19 +173,6 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 
 <h2 id="extras">Elements that few pages need</h2>
 <p>An extra is an element with a script of its own. Write its tag, and <code>ubc.js</code> loads that script. The guide for AI agents, <code>EXTRAS.md</code>, lists the extras of this version.</p>
-<ul>
-<li><a href="ubc-chat.html">ubc-chat</a>: a conversation with an AI, between people, or both.</li>
-<li><a href="ubc-prose.html">ubc-prose</a>: the text of an AI or a student, shown safely, with its sources.</li>
-<li><a href="ubc-upload.html">ubc-upload</a>: people hand in files, also over a bad connection.</li>
-<li><a href="ubc-timer.html">ubc-timer</a>: a fair clock for an activity or a quiz.</li>
-<li><a href="ubc-question.html">ubc-question</a>: put in order, match, fill the blank, or a number with its unit.</li>
-<li><a href="ubc-record.html">ubc-record</a>: a student records an answer, listens to it, and sends it with a form.</li>
-<li><a href="ubc-menu.html">ubc-menu</a>: a button that opens the actions of one thing, such as a file. It asks before Delete.</li>
-<li><a href="ubc-notes.html">ubc-notes</a>: notes on exact words of a text, such as the comments of a reader on an essay.</li>
-<li><a href="ubc-pick.html">ubc-pick</a>: people choose one or several from a long list, such as courses or people.</li>
-<li><a href="ubc-plot.html">ubc-plot</a>: a line, scatter, histogram or box plot of your numbers, with the numbers as a table.</li>
-<li><a href="ubc-speak.html">ubc-speak</a>: a person speaks, and the words come into the box of <code>ubc-writing</code>.</li>
-</ul>
 <ul>
 <li>Serve the whole folder, because each script is in it.</li>
 <li>Set its data and add listeners at any time. The element keeps them until its script is there.</li>
@@ -241,10 +219,6 @@ document.querySelector('ubc-cards').items = [
 <li>The words and the forms work when the script does not load.</li>
 <li>Nothing comes from another site. The strict policy <code>default-src 'self'</code> allows all of it.</li>
 </ul>
-
-<h2 id="changes">Changes, and a copy for agents</h2>
-<p><a href="changes.html">Changes</a> says what each release changed, and what a version number means.</p>
-<p>Each page has a copy as Markdown, for an agent that reads text. <a href="llms.txt">llms.txt</a> names each copy.</p>
 
 <h2 id="limits">Limits of this version</h2>
 <ul>

@@ -554,7 +554,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
             return `<dl class="elements">\n${elements
               .map(
                 ({ tagName }) =>
-                  `<div><dt><a href="${tagName}.html">${tagName}</a></dt><dd>${leadOf(tagName)}</dd></div>`,
+                  `<div><dt><a href="${tagName}.html">${names.get(tagName)}</a> <code>${tagName}</code></dt><dd>${leadOf(tagName)}</dd></div>`,
               )
               .join('\n')}\n</dl>`
           throw new Error(`${source}: there is no <!-- ${what} -->`)

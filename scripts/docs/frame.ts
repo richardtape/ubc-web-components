@@ -71,7 +71,7 @@ export const frame = (page: Page): string => `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${page.title}${page.file === 'index.html' ? '' : ', UBC Web Components'}</title>
+  <title>${page.title}, UBC Web Components</title>
   <link rel="alternate" type="text/markdown" href="${page.file.replace(/\.html$/, '.md')}">
   <link rel="stylesheet" href="../dist/theme.css">
   <link rel="stylesheet" href="docs.css">
