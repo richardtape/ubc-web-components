@@ -1,51 +1,85 @@
 <h1>Long list <code>ubc-pick</code></h1>
 <!-- find search courses dropdown select autocomplete combobox people -->
 <p class="lead">A person chooses one or several from a long list, such as people, courses or learning objectives.</p>
-<h2 id="not">When to take it, and when not</h2>
+<!-- pair pick/smallest.html wide | Learning objectives, in groups by week | <ubc-pick | </fieldset> -->
+<p>It shows what is chosen, and a search finds the other choices. The choices stay ordinary boxes in your form.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Take it for a long list, up to about 300 choices.</li>
-<li>For more than about 300 choices, such as all the students of a faculty, <a href="#server">let your server search</a>.</li>
-<li>For up to about 10 choices, use <a href="ubc-choice.html">ubc-choice</a>. A person sees them all at once there.</li>
+<li>A person chooses one or several from a long list, up to about 300 choices.</li>
+<li>The list has groups, such as learning objectives by week.</li>
+<li>The list has more than about 300 choices, such as all the students of a faculty. Then <a href="ubc-pick-build.html#server">let your server search</a>.</li>
+<li>The form must post the choices with the script and without it.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>There are up to about 10 choices. Use <a href="ubc-choice.html">ubc-choice</a>. A person sees them all at once there.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>A fieldset with the name of the list in its legend, and a checkbox or a radio button in a label for each choice.</li>
+<li>The <code>&lt;form&gt;</code> and its button. They are ordinary HTML.</li>
+<li>A server that checks the limit again, because a person can send a form without the script.</li>
+<li>A server that adds each <a href="ubc-pick-build.html#locked">locked choice</a> at each save.</li>
+<li>For a list that is too long for a page: a search on your server, which looks first at who is signed in.</li>
+</ul>
+<p><a href="ubc-pick-build.html#rules">What your server must do</a> has a server to copy.</p>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live pick/smallest.html wide | Learning objectives, in groups by week -->
-<h2 id="layouts">Which layout</h2>
+<ul>
+<li>Put a fieldset inside, with the name of the list in its legend.</li>
+<li>For groups, put a fieldset with its own legend around each group, inside the first one.</li>
+<li>Radio buttons mean one, and checkboxes mean several.</li>
+<li>Give each input the <code>name</code> of the element. If one is different, the element changes it and warns.</li>
+<li>With <code>required</code>, the form needs at least one choice.</li>
+</ul>
+<h3 id="boxes">The boxes stay yours</h3>
+<ul>
+<li>The choices are ordinary checkboxes or radio buttons in your form. The form posts them, with the script and without it.</li>
+<li>Your app can add, remove, tick or close a box at any time. The element shows it.</li>
+<li>When two choices have the same words, write <code>&lt;small&gt;</code> in each label, such as an email address. The list of what is chosen shows it too.</li>
+</ul>
+
+<h2 id="layouts">Layouts</h2>
 <p>Each layout uses the same HTML, so you can change it with one word: <code>layout="list"</code>.</p>
 <ul>
 <li><code>sheet</code> shows what is chosen, and a button that opens the whole list. Take it for most pages, and for phones. It is the default.</li>
 <li><code>list</code> shows the list at all times, with what is chosen. Take it when this choice is the main task of the page.</li>
 <li><code>field</code> is one field, with a list below it. Take it in a form with other fields, for people who know the name.</li>
 </ul>
-<h2 id="list">The list always in the page</h2>
+<p><a href="#smallest">The smallest example</a> has the layout <code>sheet</code>.</p>
+<h3 id="list">The list always in the page</h3>
 <p>Write <code>layout="list"</code>. What is chosen is beside the list. In a narrow place it is above the list.</p>
 <!-- live pick/list.html wide | Courses, with the list always in the page -->
-<h2 id="boxes">The boxes stay yours</h2>
-<ul>
-<li>The choices are ordinary checkboxes or radio buttons in your form. The form posts them, with the script and without it.</li>
-<li>Your app can add, remove, tick or close a box at any time. The element shows it.</li>
-<li>When two choices have the same words, write <code>&lt;small&gt;</code> in each label, such as an email address. The list of what is chosen shows it too.</li>
-</ul>
-<h2 id="field">In one field</h2>
+<h3 id="field">In one field</h3>
 <p>Write <code>layout="field"</code>. A person types in a field, and chooses from a list below it. What is chosen shows in the field.</p>
 <!-- live pick/field.html wide | Readings for a talk, chosen in one field -->
 <p>A sentence of your app inside the fieldset does not show in this layout, so write it beside the element.</p>
 <p>A part of your app with <code>overflow: hidden</code>, and that is no dialog, cuts off the list. Do not put the element in one.</p>
-<h2 id="search">The search</h2>
+
+<h2 id="data">Data and events</h2>
+<p>What is chosen is in the boxes, and the form posts it. The element has one event, <code>ubc-pick-find</code>, for <a href="#find">a search on your server</a>.</p>
+<p>A script can read and change the choices with <code>choices()</code>, <code>chosen()</code> and <code>set()</code>. <a href="ubc-pick-reference.html#methods">The reference</a> says what each one does.</p>
+<h3 id="search">The search</h3>
 <ul>
 <li>A person types words in any order. Each word must be in the label, in the legend of its group, or in the <code>&lt;small&gt;</code>.</li>
 <li>Capitals and accents do not matter: “resume” finds “Résumé”.</li>
 <li>What is chosen stays chosen, and the form posts it, also when the search does not show it.</li>
 <li>Write <code>unit="objectives"</code>, in the plural. The search then says “Search 29 objectives”.</li>
 </ul>
-<h2 id="most">At most so many</h2>
+<h3 id="most">At most so many</h3>
 <p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
 <p>Your server checks the limit too, because a person can send a form without the script.</p>
-<h2 id="locked">A choice that nobody can take away</h2>
+<h3 id="locked">A choice that nobody can take away</h3>
 <p>Write <code>checked disabled</code> on the box. What is chosen shows it, with no button to remove it. It does not count for <code>max</code> or <code>required</code>.</p>
 <p>A browser does not post a box with <code>disabled</code>. So your server adds this choice at each save. Without that, the save drops it.</p>
-<h2 id="server">A list that is too long for a page</h2>
-<p>Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.</p>
-<!-- live pick/people.html wide | A search of 2,000 made-up people -->
+<h3 id="find">A search on your server</h3>
 <p>The element sends <code>ubc-pick-find</code> when a person stops typing for a quarter of a second. Your script asks the server, and gives the promise to <code>detail.answer</code>:</p>
 <!-- code pick/find.js -->
 <ul>
@@ -60,10 +94,13 @@
 <li>After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.</li>
 <li>Each <code>ubc-pick</code> in the page sends this event. So look at <code>target.name</code> first, or another list gets people too.</li>
 </ul>
-<h3 id="no-script">With no script</h3>
-<p>Write an ordinary search inside the element, in one part with <code>slot="find"</code>. Your server then answers with the page, and with the boxes that it found.</p>
-<!-- part pick/people.html | <div slot="find"> | </div> -->
-<p>When the script runs, this part does not show, and the form does not post it. It also tells the element that a server searches. Then the search says “Search people”, with no number.</p>
+
+<h2 id="server">What your server does</h2>
+<p>The server takes the post of the form, and checks it again. It checks <a href="#most">the limit</a>, and adds each <a href="#locked">locked choice</a>.</p>
+<h3 id="long">A list that is too long for a page</h3>
+<p>Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.</p>
+<!-- live pick/people.html wide | A search of 2,000 made-up people -->
+<p><a href="#find">A search on your server</a> has the script of the page. <a href="#plain">A search with no script</a> has the part for a page where the script does not run.</p>
 <h3 id="rules">What your server must do</h3>
 <ol>
 <li>Look first at who is signed in. Nobody else gets a name.</li>
@@ -78,5 +115,55 @@
 <!-- code pick/server.js -->
 <p>Your database takes the place of this file:</p>
 <!-- code pick/people.js -->
-<h2 id="moves">The page moves once</h2>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>Nothing is chosen, and the list is <code>required</code>.</strong> The form stops, says why in the page, and moves the focus there.</li>
+<li><strong>A person presses another box at the limit.</strong> The press does nothing, and words say why. <a href="#most">At most so many</a> says more.</li>
+<li><strong>A script chooses more than the limit.</strong> The form stops, and words say why.</li>
+<li><strong>The search finds nothing.</strong> Words say so, and a button clears the search.</li>
+<li><strong>The search on your server fails, or is slow.</strong> The element says so, with a button to try again. <a href="#find">A search on your server</a> says when.</li>
+<li><strong>An answer to an old search comes late.</strong> The element drops it.</li>
+<li><strong>The person goes back, or loads the page again.</strong> <a href="#find">A search on your server</a> says what the page then has.</li>
+<li><strong>The HTML has a mistake.</strong> An unknown <code>layout</code> warns, and gives the default.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>In <code>sheet</code>, the focus goes to the search, stays inside the dialog, and comes back. <em>Done</em> and Escape keep the ticks.</li>
+<li>In <code>list</code>, the list scrolls in its own place by keyboard. A box with the focus is in sight there.</li>
+<li>In <code>list</code>, the Tab key goes the same way as the parts show. Enter in the search does not send the form.</li>
+<li>In <code>field</code>, Enter changes only what the person pointed at with words or keys.</li>
+<li>In <code>field</code>, Escape closes the list, and not the dialog around it. The next Escape closes the dialog.</li>
+<li>In <code>field</code>, a key of an input method for Japanese or Chinese chooses nothing and removes nothing.</li>
+<li>After <em>Remove</em> by keyboard, the focus goes to the next one, then to the last, then to the element.</li>
+<li>At the limit, the other boxes have <code>aria-disabled</code>, and never <code>disabled</code>. So a person can still reach them.</li>
+<li>In <code>sheet</code>, the dialog says the limit in sight, and to a screen reader.</li>
+<li>When two people have one name, the <code>&lt;small&gt;</code> tells them apart, also in what is chosen.</li>
+<li>A slow search on a server, one that fails, and one that finds nothing each say so in words.</li>
+<li>When <code>sheet</code> or <code>field</code> is open, each control has 44 px, wide and at 320 px, in light and in dark.</li>
+<li>In <code>list</code>, at 320 px with text of 200%, the search, a box and <em>Remove</em> are in reach.</li>
+<li>In each layout, at 320 px with text of 200%, no word of what is chosen is broken.</li>
+<li>In <code>sheet</code>, the keyboard of a phone does not cover <em>Done</em>.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The boxes are ordinary HTML in your form. So the form posts the same with the script and without it.</p>
+<h3 id="moves">The page moves once</h3>
 <p>Before the script comes, the page shows the whole list. Then the element shows what is chosen first, so the page below can move.</p>
+<h3 id="plain">A search with no script</h3>
+<p>Write an ordinary search inside the element, in one part with <code>slot="find"</code>. Your server then answers with the page, and with the boxes that it found.</p>
+<!-- part pick/people.html | <div slot="find"> | </div> -->
+<p>When the script runs, this part does not show, and the form does not post it. It also tells the element that a server searches. Then the search says “Search people”, with no number.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A page can have up to about 300 choices. For more, <a href="#long">your server searches</a>.</li>
+<li><code>max</code> is for checkboxes. <a href="#most">Your server checks the limit too</a>.</li>
+<li>At the limit, the element closes the other boxes. This is not as in <a href="ubc-choice.html">ubc-choice</a>, which closes nothing.</li>
+<li>A browser does not post <a href="#locked">a locked choice</a>. Your server adds it.</li>
+<li><code>layout="field"</code> does not show a sentence of your app inside the fieldset. A part with <code>overflow: hidden</code> <a href="#field">cuts off its list</a>.</li>
+<li>The page can <a href="#moves">move once</a>, when the script comes.</li>
+</ul>
