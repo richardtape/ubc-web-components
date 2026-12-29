@@ -1,15 +1,39 @@
 <h1>Notes on a text <code>ubc-notes</code></h1>
 <!-- find feedback comments essay annotate highlight -->
 <p class="lead">Notes that belong to exact words of a text, such as the comments of a reader on an essay. When the text changes, a note finds its words again, or says that they are gone.</p>
-<p>Take it for comments on an essay, for peer review, for close reading, and for notes on an interview.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair notes/smallest.html phone | One note | <ubc-notes> | </ubc-notes> -->
+<p>It marks the words of each note in the text, and puts a button with a number after them. A press on a number opens its note.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>For one comment on a whole piece of work, use ordinary paragraphs.</li>
-<li>For a conversation, use <a href="ubc-chat.html">ubc-chat</a>. Nobody can answer a note.</li>
-<li>For the source of a sentence, use <a href="ubc-cite.html">ubc-cite</a>.</li>
-<li>For notes on a picture, it does not work. It knows only words.</li>
+<li>A reader comments on an essay, and each comment belongs to exact words.</li>
+<li>Students do a peer review or a close reading.</li>
+<li>A person makes notes on an interview.</li>
+<li>The writer can change the text after somebody wrote a note.</li>
 </ul>
-
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>There is one comment on a whole piece of work. Use ordinary paragraphs.</li>
+<li>It is a conversation. Use <a href="ubc-chat.html">ubc-chat</a>. Nobody can answer a note.</li>
+<li>It is the source of a sentence. Use <a href="ubc-cite.html">ubc-cite</a>.</li>
+<li>The notes are on a picture. The element knows only words.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The text in an <code>&lt;article&gt;</code>, and after it a list with one item for each note.</li>
+<li>A place to store four things with each note: its words, the characters before and after them, and their place.</li>
+<li>A server that decides who sees which note, and leaves out the others. The element shows every note that it gets.</li>
+<li>A form in the element, if people add notes. Without a form, nobody can add a note.</li>
+<li>A server that checks each new note, and takes its writer from your sign-in.</li>
+<li>The new notes of other people. The element does not show them by itself.</li>
+</ul>
+<p><a href="ubc-notes-build.html#example">A server to copy</a> needs only Node.</p>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live notes/smallest.html phone | One note -->
 <ul>
@@ -22,7 +46,7 @@
 </ul>
 <p>The element marks the words, and puts a button with a number after them. The numbers follow the text, so your list can have any order. Where a note has its place, its quotation is hidden, because the text shows the words.</p>
 
-<h2 id="layouts">Choose a layout</h2>
+<h2 id="layouts">Layouts</h2>
 <p>Write <code>layout</code> on <code>ubc-notes</code>. All other HTML stays the same, so you can change your mind with one word.</p>
 <ul>
 <li><code>layout="margin"</code> is the default. All notes stand beside the text, so a person reads both. In a narrow place, such as a phone, the open note is in a panel at the bottom. Use it for most texts, with a few notes in each paragraph.</li>
@@ -34,8 +58,12 @@
 <!-- live notes/between.html wide | Between -->
 <!-- live notes/one.html wide | One -->
 <p>The width of the element decides about <code>margin</code>, and not the width of the window. With ordinary text size, it needs about 820 px to show the notes beside the text.</p>
+<p>On paper, all notes print: below the text, or below their paragraphs with <code>between</code>.</p>
 
-<h2 id="keep">How a note keeps its words</h2>
+<h2 id="data">Data and events</h2>
+<p>The notes are in the HTML that your server writes, or a script sets them in <code>notes</code>. Each note has four things that say where its words are.</p>
+<p>The element has one event, <code>ubc-note-open</code>. It says <a href="#open">which note a person opens</a>.</p>
+<h3 id="keep">How a note keeps its words</h3>
 <p>A person can change the text after somebody wrote a note. So your app stores these four things with each note:</p>
 <ubc-table><table aria-labelledby="keep">
 <thead><tr><th scope="col">In the HTML</th><th scope="col">In <code>notes</code> and in the form</th><th scope="col">What it is</th></tr></thead>
@@ -48,17 +76,8 @@
 </table></ubc-table>
 <p>When a person <a href="#add">adds a note</a>, the element fills all four. You only store them, and give them back. For a note that your own program makes, <code>quote</code> alone is enough when those words stand once in the text.</p>
 <p>In all of them, a new line or several spaces count as one space. Between two paragraphs there is one space too.</p>
-<h3 id="find">How the words are found again</h3>
-<ul>
-<li>When the quotation has the same words before and after it as in the note, it is there. If there are several such places, <code>at</code> decides.</li>
-<li>When the words beside it changed, the quotation must stand only once in the text. Also, some words beside it must still be the same. The element counts them outward from the quotation, and needs three on the two sides together.</li>
-<li>When the quotation itself changed, also by one letter, the note is lost.</li>
-</ul>
-<p><strong>When the element is not sure, the note is lost.</strong> It then stands at the end, under “Words that are gone”, with its quotation. The person can still read it. When the words come back, the note goes back to them.</p>
-<!-- live notes/gone.html phone | The writer changed the text -->
-<p>In rare cases, a note stands on the same words in another place. This happens mostly when the writer removed the sentence of the note, and the same words stand somewhere else.</p>
-
-<h2 id="add">Let people add a note</h2>
+<p><a href="#find">How the words are found again</a> says what the element does after a change.</p>
+<h3 id="add">Let people add a note</h3>
 <p>Put a form with <code>slot="write"</code> in the element, after the list. Without a form, nobody can add a note.</p>
 <!-- part notes/write.html | <form | </form> -->
 <!-- live notes/write.html wide | With a form -->
@@ -78,8 +97,40 @@
 </ul>
 <p>After “Add a note”, a press on a sentence takes it too. Half a word at the end of a selection becomes a whole one. In the form, “Start one word later” and “End one word earlier” make the words shorter.</p>
 <p>When a person opens another note, the form closes and keeps its words. “Go on with your note” opens it again. A press on “Add a note to these words” opens it again too. The note keeps its first words, and the form says that it is not finished. Escape on a button of the form closes it in the same way. When your app changes the text at that moment, the form keeps its words too.</p>
+<h3 id="script">With a script</h3>
+<p>Set <code>notes</code> to show notes from a script. It is the whole list each time:</p>
+<ul>
+<li><code>id</code>, <code>quote</code> and <code>text</code> must be there. A new line in <code>text</code> starts a new paragraph.</li>
+<li><code>before</code>, <code>after</code> and <code>at</code> keep the place.</li>
+<li><code>by</code> is who wrote it, and <code>kind</code> is a word such as “Question”. <code>lang</code> is the language of <code>text</code>.</li>
+</ul>
+<p>All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console says so, and the last notes stay.</p>
+<p>In the <code>&lt;li&gt;</code> of a note that is there already, <code>notes</code> writes only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its direct children. Your other parts stay, such as a form or a menu. So do not put a <code>&lt;p&gt;</code> of your own there. Put it in a <code>&lt;div&gt;</code>.</p>
+<p>For a part of your own in a new note, such as a menu, make its <code>&lt;li&gt;</code> first. Give it <code>data-note</code> with the id, put your part in it, and append it to the <code>&lt;ol&gt;</code>. Then set <code>notes</code>.</p>
+<p><strong>Do not draw the <code>&lt;li&gt;</code> with a framework, such as React.</strong> A layout moves an <code>&lt;li&gt;</code> out of the <code>&lt;ol&gt;</code>, and then the framework cannot remove it. Set <code>notes</code>.</p>
+<p>After a script deletes a note, move the focus, for example to a message that says so. If you do not, a person with a keyboard loses their place.</p>
+<h3 id="send">Send a new note with a script</h3>
+<p>Listen for <code>submit</code>, as for any form. Do these things in order:</p>
+<ol>
+<li>Keep what the form holds now. Say that you are saving, and take no second press on <em>Save</em>.</li>
+<li>When your server saved the note, compare the form with what you sent. A person can write more while they wait.</li>
+<li>Set <code>notes</code> to the new list.</li>
+<li><strong>If the form still holds what you sent, call <code>form.reset()</code>.</strong> The form then closes and is empty. If it holds something else, do not call it, or those words are gone. Say that they are not saved yet.</li>
+<li>When it failed, do not call it. Say so, and the words stay.</li>
+</ol>
+<!-- live notes/send.html wide | Sent with a script -->
+<p>This example acts as if a server had saved the note. Its script needs a server that answers 201, with the list of notes as JSON. <a href="#example">The server to copy</a> answers only with pages.</p>
+<h3 id="open">Know which note a person opens</h3>
+<p>The event <code>ubc-note-open</code> says that a person opened a note, for example to mark it as read. Its <code>event.detail.id</code> is the id as text, also when you gave a number. “Open all notes” sends no event.</p>
+<h3 id="change">When your script changes the text</h3>
+<p>Change the text in the <code>&lt;article&gt;</code> at any time. The element then looks for the words again. Write whole paragraphs again, and not a part of one. <a href="#limits">Limits</a> says why.</p>
+<h3 id="words">Change the words</h3>
+<p>The words of the element are in English. Give your own with <code>words</code>, such as <code>element.words = { add: 'Ajouter une note' }</code>. A name that you leave out keeps its English words.</p>
+<p>The count of characters in the form comes from <a href="ubc-writing.html">ubc-writing</a>, and it is in English.</p>
+<p>The element fills in a name in <code>{}</code>. Your own <code>count</code> is the same for one note and for many, so write words that fit both.</p>
+<p><a href="ubc-notes-reference.html#word-names">The reference</a> has each name with our words.</p>
 
-<h2 id="server">What your server must do</h2>
+<h2 id="server">What your server does</h2>
 <p><strong>Your app decides who sees which note. The element shows every note that it gets.</strong> A note that you hide with a style or a script is still in the page. So leave it out on the server.</p>
 <p>This is the rule of the example server. Change it for your class:</p>
 <!-- part notes/server.js | function maySee | return person -->
@@ -104,76 +155,49 @@
 </ul>
 <!-- code notes/server.js -->
 
-<h2 id="script">With a script</h2>
-<p>Set <code>notes</code> to show notes from a script. It is the whole list each time:</p>
+<h2 id="wrong">When things go wrong</h2>
 <ul>
-<li><code>id</code>, <code>quote</code> and <code>text</code> must be there. A new line in <code>text</code> starts a new paragraph.</li>
-<li><code>before</code>, <code>after</code> and <code>at</code> keep the place.</li>
-<li><code>by</code> is who wrote it, and <code>kind</code> is a word such as “Question”. <code>lang</code> is the language of <code>text</code>.</li>
+<li><strong>The text changes.</strong> A note finds its words again, or it stands under “Words that are gone”. <a href="#find">How the words are found again</a> has the rules.</li>
+<li><strong>Your server refuses a note.</strong> <a href="#refused">When you refuse a note</a> says what to send.</li>
+<li><strong>A script cannot save a note.</strong> <a href="#send">Send a new note with a script</a> says how the words of the person stay.</li>
+<li><strong>The list in <code>notes</code> is wrong.</strong> The console says so, and the last notes stay.</li>
+<li><strong>The HTML has a mistake.</strong> An unknown <code>layout</code> warns, and gives <code>margin</code>. A note with no <code>data-note</code> warns, and still has its place.</li>
+<li><strong>A name in <code>words</code> is wrong.</strong> The console warns.</li>
+<li><strong>The script does not load.</strong> <a href="#no-script">Without the script</a> says what a person sees, and what your server gets.</li>
 </ul>
-<p>All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console says so, and the last notes stay.</p>
-<p>In the <code>&lt;li&gt;</code> of a note that is there already, <code>notes</code> writes only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its direct children. Your other parts stay, such as a form or a menu. So do not put a <code>&lt;p&gt;</code> of your own there. Put it in a <code>&lt;div&gt;</code>.</p>
-<p>For a part of your own in a new note, such as a menu, make its <code>&lt;li&gt;</code> first. Give it <code>data-note</code> with the id, put your part in it, and append it to the <code>&lt;ol&gt;</code>. Then set <code>notes</code>.</p>
-<p><strong>Do not draw the <code>&lt;li&gt;</code> with a framework, such as React.</strong> A layout moves an <code>&lt;li&gt;</code> out of the <code>&lt;ol&gt;</code>, and then the framework cannot remove it. Set <code>notes</code>.</p>
-<p>After a script deletes a note, move the focus, for example to a message that says so. If you do not, a person with a keyboard loses their place.</p>
-<h3 id="send">Send a new note with a script</h3>
-<p>Listen for <code>submit</code>, as for any form. Do these things in order:</p>
-<ol>
-<li>Keep what the form holds now. Say that you are saving, and take no second press on <em>Save</em>.</li>
-<li>When your server saved the note, compare the form with what you sent. A person can write more while they wait.</li>
-<li>Set <code>notes</code> to the new list.</li>
-<li><strong>If the form still holds what you sent, call <code>form.reset()</code>.</strong> The form then closes and is empty. If it holds something else, do not call it, or those words are gone. Say that they are not saved yet.</li>
-<li>When it failed, do not call it. Say so, and the words stay.</li>
-</ol>
-<!-- live notes/send.html wide | Sent with a script -->
-<p>This example acts as if a server had saved the note. Its script needs a server that answers 201, with the list of notes as JSON. The server above answers only with pages.</p>
-<h3 id="open">Know which note a person opens</h3>
-<p>The event <code>ubc-note-open</code> says that a person opened a note, for example to mark it as read. Its <code>event.detail.id</code> is the id as text, also when you gave a number. “Open all notes” sends no event.</p>
-<h3 id="change">When your script changes the text</h3>
-<p>Change the text in the <code>&lt;article&gt;</code> at any time. The element then looks for the words again. Write whole paragraphs again, and not a part of one. <a href="#limits">Limits</a> says why.</p>
+<h3 id="find">How the words are found again</h3>
+<ul>
+<li>When the quotation has the same words before and after it as in the note, it is there. If there are several such places, <code>at</code> decides.</li>
+<li>When the words beside it changed, the quotation must stand only once in the text. Also, some words beside it must still be the same. The element counts them outward from the quotation, and needs three on the two sides together.</li>
+<li>When the quotation itself changed, also by one letter, the note is lost.</li>
+</ul>
+<p><strong>When the element is not sure, the note is lost.</strong> It then stands at the end, under “Words that are gone”, with its quotation. The person can still read it. When the words come back, the note goes back to them.</p>
+<!-- live notes/gone.html phone | The writer changed the text -->
+<p>In rare cases, a note stands on the same words in another place. This happens mostly when the writer removed the sentence of the note, and the same words stand somewhere else.</p>
 
-<h2 id="words">Change the words</h2>
-<p>The words of the element are in English. Give your own with <code>words</code>, such as <code>element.words = { add: 'Ajouter une note' }</code>. A name that you leave out keeps its English words.</p>
-<p>The count of characters in the form comes from <a href="ubc-writing.html">ubc-writing</a>, and it is in English.</p>
-<ubc-table><table aria-labelledby="words">
-<thead><tr><th scope="col">Name</th><th scope="col">Without a change</th></tr></thead>
-<tbody>
-<tr><th scope="row"><code>add</code></th><td>Add a note</td></tr>
-<tr><th scope="row"><code>goOn</code></th><td>Go on with your note</td></tr>
-<tr><th scope="row"><code>openAll</code></th><td>Open all notes</td></tr>
-<tr><th scope="row"><code>closeAll</code></th><td>Close all notes</td></tr>
-<tr><th scope="row"><code>count</code></th><td>{count} notes, or 1 note</td></tr>
-<tr><th scope="row"><code>none</code></th><td>No notes yet</td></tr>
-<tr><th scope="row"><code>number</code></th><td>Note {number}, on: {quote}</td></tr>
-<tr><th scope="row"><code>from</code></th><td>from {by}, or From {by}</td></tr>
-<tr><th scope="row"><code>close</code></th><td>Close</td></tr>
-<tr><th scope="row"><code>gone</code></th><td>Words that are gone</td></tr>
-<tr><th scope="row"><code>whyGone</code></th><td>The text changed. These notes stay, but they have no place now.</td></tr>
-<tr><th scope="row"><code>step</code></th><td>Note {number} of {count}</td></tr>
-<tr><th scope="row"><code>before</code></th><td>Before</td></tr>
-<tr><th scope="row"><code>next</code></th><td>Next note</td></tr>
-<tr><th scope="row"><code>finish</code></th><td>Finish</td></tr>
-<tr><th scope="row"><code>addHere</code></th><td>Add a note to these words</td></tr>
-<tr><th scope="row"><code>choose</code></th><td>Choose the sentence that your note is about. You can make it shorter next.</td></tr>
-<tr><th scope="row"><code>sentenceBefore</code></th><td>Sentence before</td></tr>
-<tr><th scope="row"><code>nextSentence</code></th><td>Next sentence</td></tr>
-<tr><th scope="row"><code>chooseThis</code></th><td>Choose this sentence</td></tr>
-<tr><th scope="row"><code>stop</code></th><td>Stop</td></tr>
-<tr><th scope="row"><code>about</code></th><td>Your note on</td></tr>
-<tr><th scope="row"><code>unfinished</code></th><td>This note is not finished.</td></tr>
-<tr><th scope="row"><code>startLater</code></th><td>Start one word later</td></tr>
-<tr><th scope="row"><code>endEarlier</code></th><td>End one word earlier</td></tr>
-<tr><th scope="row"><code>cancel</code></th><td>Do not add it</td></tr>
-<tr><th scope="row"><code>notThere</code></th><td>These words are not in the text now. Choose them again.</td></tr>
-<tr><th scope="row"><code>chooseAgain</code></th><td>Choose the words again</td></tr>
-</tbody>
-</table></ubc-table>
-<p>The element fills in a name in <code>{}</code>. Your own <code>count</code> is the same for one note and for many, so write words that fit both.</p>
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul id="access">
+<li>Each number is a button with a name, such as “Note 3, on: reflect only a small part”.</li>
+<li>A press on it opens the note, and the focus goes there. Escape or <em>Close</em> closes it, and the focus goes back to the number.</li>
+<li>In <code>one</code>, the focus stays on “Next note”, and a screen reader gets the words of the note.</li>
+<li>In a field with words, Escape closes nothing, also in a field of your own in a note. So nobody loses sight of their work by habit.</li>
+<li>In a browser that cannot mark the words, the numbers alone show the places.</li>
+<li>With the keyboard alone, a person chooses a sentence, makes it shorter and posts it, in each layout.</li>
+<li>Escape and “Stop” end choosing, and the focus goes back.</li>
+<li>A person can reach the button of a selection with the keyboard.</li>
+<li>“Open all notes” opens each one, and then closes each one, by keyboard.</li>
+<li>In forced colours, the words have an underline, and the open number differs from the others.</li>
+<li>With text of 200% at 320 px, nothing goes off the side.</li>
+</ul>
+<h3 id="tested">What we tested, and what not</h3>
+<p>The tests cover the keyboard, the mouse, large text, light and dark, forced colours and paper. They cover the width of a phone and of a laptop, and run the axe checker. In the tests of a phone, a script selects the words, and only in Chromium and WebKit.</p>
+<p>One person tried it on a real phone. We also did not test it on a projector, with React, or with a page that reads from right to left. Try your page there before a class depends on it.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
 
-<h2 id="no-script">With no script</h2>
+<h2 id="no-script">Without the script</h2>
 <p>A person sees the text, and then all the notes with their quotations. There are no numbers and no marks in the text. The form shows below the notes, with a field for the words. The person copies the words into it, and the form posts.</p>
 <p>Then your server gets no place. If those words stand more than once in the text, the note is later under “Words that are gone”.</p>
-<p>On paper, all notes print: below the text, or below their paragraphs with <code>between</code>.</p>
 
 <h2 id="limits">Limits</h2>
 <ul>
@@ -187,15 +211,3 @@
 <li>There are no answers to a note, and no notes on a picture.</li>
 <li>It does not show the new notes of other people by itself. Your app sets <code>notes</code> again.</li>
 </ul>
-
-<h2 id="access">Keyboard and screen reader</h2>
-<ul>
-<li>Each number is a button with a name, such as “Note 3, on: reflect only a small part”.</li>
-<li>A press on it opens the note, and the focus goes there. Escape or <em>Close</em> closes it, and the focus goes back to the number.</li>
-<li>In <code>one</code>, the focus stays on “Next note”, and a screen reader gets the words of the note.</li>
-<li>In a field with words, Escape closes nothing, also in a field of your own in a note. So nobody loses sight of their work by habit.</li>
-<li>In a browser that cannot mark the words, the numbers alone show the places.</li>
-</ul>
-<h3 id="tested">What we tested, and what not</h3>
-<p>Our tests use Chromium, Firefox and WebKit. They cover the keyboard, the mouse, large text, light and dark, forced colours and paper. They cover the width of a phone and of a laptop, and run the axe checker. In the tests of a phone, a script selects the words, and only in Chromium and WebKit.</p>
-<p>One person tried it on a real phone. Nobody has tried it with a real screen reader. We also did not test it on a projector, with React, or with a page that reads from right to left. Try your page there before a class depends on it.</p>
