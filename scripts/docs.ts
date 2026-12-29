@@ -364,6 +364,7 @@ const guides: Group[] = [
       { file: 'question-server.html', name: 'A quiz and its server' },
       { file: 'look.html', name: 'The look' },
       { file: 'themes.html', name: 'Your own colours' },
+      { file: 'accessibility-app.html', name: 'Accessibility in your app' },
       { file: 'changes.html', name: 'Changes' },
     ],
   },

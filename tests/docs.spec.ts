@@ -249,8 +249,15 @@ test.describe('the files', () => {
     expect(page).toContain('We do not claim that the elements conform to WCAG.')
     for (const what of ['real screen reader', 'real phone', 'real Safari', 'Windows contrast theme'])
       expect(page.split('What we did not test')[1]!.split('What we know')[0]).toContain(what)
+    // What an app must do itself is a guide of its own, and the page of the checks leads to it.
+    expect(read('docs/accessibility.html')).toContain('<a href="accessibility-app.html">Accessibility in your app</a>')
+    const guide = plain(
+      read('docs/accessibility-app.html')
+        .split('<article>')[1]!
+        .replace(/<[^>]+>/g, ''),
+    )
     for (const what of ['language of the page', '<title>', 'required', 'Pause', 'before they send'])
-      expect(page.split('What your app must do')[1]).toContain(what)
+      expect(guide.split('The elements cannot do these things for you')[1]).toContain(what)
     for (const path of ['docs/index.html', 'README.md']) expect(read(path)).toMatch(/accessibility\.html/)
     // Nothing that we write says that it conforms, or that a person tested it with a screen reader.
     for (const path of [...pages, ...words])

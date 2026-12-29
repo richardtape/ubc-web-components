@@ -53,7 +53,7 @@ Each page here has a copy as Markdown, for an agent that reads text. [llms.txt](
 
 [Changes](changes.md) says what each release changed, and what a version number means.
 
-[Accessibility](accessibility.md) says what was checked for each element, and in which version.
+[Accessibility](accessibility.md) says what was checked for each element, and in which version. [Accessibility in your app](accessibility-app.md) lists what your app must do itself.
 
 ## Which element
 

@@ -323,7 +323,8 @@ test.describe('with the real repository', () => {
 
   test('a page of the docs has the elements of the examples that it shows', () => {
     expect(real.pages['examples/timer/smallest.html']).toContain('ubc-timer')
-    expect(real.pages['docs/ubc-timer.html']).toEqual(expect.arrayContaining(['ubc-timer', 'ubc-stage']))
+    // The overview of an element shows one example. Its other examples are on “Build with it”.
+    expect(real.pages['docs/ubc-timer-build.html']).toEqual(expect.arrayContaining(['ubc-timer', 'ubc-stage']))
   })
 
   test('a spec has the helpers that it imports, and the paths that it names', () => {
