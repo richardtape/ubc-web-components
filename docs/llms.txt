@@ -16,6 +16,7 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [A quiz and its server](question-server.md): A whole server for a quiz or an exam with ubc-question.
 - [The look](look.md): Named values give the look to every element and to ordinary HTML.
 - [Your own colours](themes.md): One value gives an app the colours of a department.
+- [Changes](changes.md): What each release changed, newest first, and what a version number means.
 
 ## Core
 - [App frame, ubc-app](ubc-app.md): The frame around your pages.

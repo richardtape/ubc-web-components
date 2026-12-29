@@ -46,6 +46,7 @@ The branch `next` holds the work for the next release, and `main` holds the last
 | `npx playwright test tests/chart.spec.ts --project=chromium` | Runs one file of tests in one browser |
 | `npm run test:changed` | Runs the tests that your changes since `next` can touch, in Chromium |
 | `npm run test:slow` | Prints the slowest tests of the last run |
+| `npm run accessibility` | Lists each accessibility check, and what to check again. With `add`, it adds a result |
 | `npm test` | Runs all tests of the core in three browsers. It takes a long time |
 | `npx playwright test -c content --project=chromium` | Runs the tests of the second package, in `content/`, in one browser |
 

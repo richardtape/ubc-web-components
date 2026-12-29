@@ -1,6 +1,6 @@
 # Changes
 
-This file says what each release of `ubc-web-components` changed, newest first. The page of a release on GitHub has its full notes. Each date is the day of that release, in UTC.
+This is what each release of `ubc-web-components` changed, newest first. The page of a release on GitHub has its full notes. Each date is the day of that release, in UTC.
 
 From 0.1.0 on, the page of each release has the package file. It is the same file as on npm. No release page is an official UBC site or product page.
 

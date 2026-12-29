@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Changes, UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="changes.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find">Find</label>
+<input id="find" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="found" role="status"></p>
+</div>
+<nav aria-label="Pages">
+<ul class="first">
+<li><a href="index.html">Start here</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="question-server.html">A quiz and its server</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new" aria-current="page">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking">Times to book</a></li>
+<li><a href="steps.html">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<h2>On this page</h2>
+<ul>
+<li><a href="#what-a-version-number-means">What a version number means</a>
+<ul>
+<li><a href="#a-change-that-breaks-an-app">A change that breaks an app</a></li>
+<li><a href="#what-we-promise">What we promise</a></li>
+</ul>
+</li>
+<li><a href="#v0-5-0">0.5.0</a></li>
+<li><a href="#v0-4-0">0.4.0</a></li>
+<li><a href="#v0-3-1">0.3.1</a></li>
+<li><a href="#v0-3-0">0.3.0</a></li>
+<li><a href="#v0-2-0">0.2.0</a></li>
+<li><a href="#v0-1-0">0.1.0</a></li>
+<li><a href="#v0-1-0-rc-1">0.1.0-rc.1</a></li>
+</ul>
+</nav>
+<article>
+<h1>Changes</h1>
+
+
+<p class="lead">What each release changed, newest first, and what a version number means.</p>
+<p>This is what each release of <code>ubc-web-components</code> changed, newest first. The page of a release on GitHub has its full notes. Each date is the day of that release, in UTC.</p>
+<p>From 0.1.0 on, the page of each release has the package file. It is the same file as on npm. No release page is an official UBC site or product page.</p>
+<h2 id="what-a-version-number-means">What a version number means</h2>
+<p>This part is a draft. It can change before version 1.0.</p>
+<p>A version has three numbers, such as 0.5.0. The first number is 0 until version 1.0.</p>
+<ul>
+<li><strong>The middle number</strong> goes up when a release adds something: an element, a layout or a setting.</li>
+<li><strong>The last number</strong> goes up when a release only mends faults.</li>
+</ul>
+<p>Each release so far followed this.</p>
+<h3 id="a-change-that-breaks-an-app">A change that breaks an app</h3>
+<p>A change breaks an app when a page that worked needs an edit after the update. These changes count:</p>
+<ul>
+<li>A tag, an attribute, a property, a method, an event, a slot or a part goes away, or gets another name.</li>
+<li>One of them keeps its name, and gets another meaning or another default.</li>
+<li>A named value, such as <code>--ubc-radius</code>, goes away or gets another name.</li>
+<li>A function for a server, such as <code>joinCode</code>, goes away, or takes or gives other data.</li>
+<li>A file that an app serves, such as <code>ubc.js</code> or <code>theme.css</code>, gets another name.</li>
+<li>The package needs a newer Node, or leaves a browser that <code>README.md</code> names.</li>
+</ul>
+<p>These changes do not count:</p>
+<ul>
+<li>A change inside an element. The reference in <code>custom-elements.json</code> names what an app can use, and the rest can change.</li>
+<li>A small change of the look, such as a space or a weight.</li>
+<li>A new warning in the console, or other words in an old one.</li>
+</ul>
+<h3 id="what-we-promise">What we promise</h3>
+<ul>
+<li>A release with a new last number breaks no app.</li>
+<li>Below 1.0, a release with a new middle number can break an app. Then the first lines of its notes say so, and say what to change.</li>
+<li>Where we can, the old way stays for one more release with a new middle number. Until then, the element warns in the console.</li>
+</ul>
+<p>From 0.2.0 on, the notes of each release say that no page needs a change.</p>
+<p>npm helps here. When <code>package.json</code> asks for <code>^0.5.0</code>, the command <code>npm update</code> takes 0.5.1, and never 0.6.0. So you choose the day for a new middle number.</p>
+<p>The second package, <code>ubc-web-components-content</code>, has a version of its own. The same rules hold for it.</p>
+<h2 id="v0-5-0">0.5.0</h2>
+<p>Released on 2026-12-27. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.0">The notes on GitHub</a>.</p>
+<p>Six new pieces. No page needs a change for this version.</p>
+<p><strong>New</strong></p>
+<ul>
+<li>**A toolbar in <code>ubc-writing</code>.** The buttons of your app and the files that a person added stand in one frame with the words. It has two layouts: <code>toolbar</code>, the default, and <code>line</code>. A page with no tools looks as before.</li>
+<li><strong>Dictation:</strong> <code>ubc-speak</code>, a microphone in that toolbar. Your app turns the sound into words, after the person stops or while they speak. We connect no service.</li>
+<li><strong>Spoken answer:</strong> <code>ubc-record</code>. A person records, listens, records again, and sends it with an ordinary form. Three layouts: <code>line</code>, <code>button</code>, <code>takes</code>.</li>
+<li><strong>Notes:</strong> <code>ubc-notes</code>, notes on exact words of a text. They find their words again after an edit, or say that the words are gone. Three layouts: <code>margin</code>, <code>between</code>, <code>one</code>.</li>
+<li><strong>Plots:</strong> <code>ubc-plot</code>, line, scatter, histogram and box plots from an ordinary table. Three layouts: <code>plain</code>, <code>reader</code>, <code>panels</code>.</li>
+<li><strong>Long lists:</strong> <code>ubc-pick</code>. A person searches, and chooses one or several. Three layouts: <code>sheet</code>, <code>field</code>, <code>list</code>. It can search on your server.</li>
+<li><code>ubc.js</code> loads each script by itself, only on a page that has the tag.</li>
+</ul>
+<p><strong>What your server must do</strong></p>
+<ul>
+<li><code>ubc-speak</code>, <code>ubc-record</code>: say who gets the voice, and how long you keep it. Serve HTTPS. Give a recording only to its person and staff.</li>
+<li><code>ubc-notes</code>: send only the notes that this person may see.</li>
+<li><code>ubc-pick</code>: one rule says who may be found, for the search and for each posted value.</li>
+</ul>
+<p><strong>Good to know</strong></p>
+<ul>
+<li>Quartiles are as in Excel (QUARTILE.INC), R and NumPy.</li>
+<li>Whole numbers with less than 20 from the lowest to the highest get one bar each.</li>
+<li>When a person signs out, <code>clearAll()</code> of <code>ubc-writing</code> also stops <code>ubc-speak</code>, and forgets its sound.</li>
+<li>Sizes, compressed: <code>ubc.js</code> 36 KB (35 before), <code>theme.css</code> 27 KB (25 before).</li>
+<li>Only a page with the tag loads these: plots 18 KB, long lists 16, notes 16, spoken answer 13, dictation 11.</li>
+<li>In <code>CREATING.md</code>, the example is <code>arts-raffle</code> now.</li>
+</ul>
+<p><strong>Known limits</strong></p>
+<ul>
+<li>In rare edits of a text, a note can stand on the same words in another place.</li>
+<li>A letter grade in a histogram is read as a value. For groups with words, use <code>ubc-chart</code>.</li>
+<li>A part of an app with <code>overflow: hidden</code> cuts off the list of <code>ubc-pick</code> in the layout <code>field</code>.</li>
+<li><code>ubc-speak</code> and <code>ubc-record</code> on one page do not stop each other.</li>
+</ul>
+<p><strong>Tested</strong></p>
+<ul>
+<li>All tests, in Chromium, Firefox and WebKit.</li>
+<li>One person tried the toolbar, the notes, the plots and the long lists on a real phone.</li>
+<li>That person tried both voice pieces with a real microphone on a laptop.</li>
+</ul>
+<p><strong>Not tested</strong></p>
+<ul>
+<li>A real screen reader, a real voice on a phone, a real projector, and a real transcription service.</li>
+<li>We make no claim of accessibility conformance.</li>
+</ul>
+<p><code>ubc-web-components-content</code> stays at 0.1.0.</p>
+<h2 id="v0-4-0">0.4.0</h2>
+<p>Released on 2026-12-26. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.4.0">The notes on GitHub</a>.</p>
+<p>Four more kinds of question, and a menu for short lists of actions. No page needs a change for this version.</p>
+<p><strong>New</strong></p>
+<ul>
+<li><strong>Questions:</strong> <code>ubc-question</code>, for quizzes, polls and exams. Its kinds: put in order, match, fill the blank, and a number with its unit. Three layouts: <code>turns</code>, the default, <code>lines</code> and <code>pieces</code>. They are ordinary form fields, and work with no script.</li>
+<li><strong>Menu:</strong> <code>ubc-menu</code>, a button that opens a short list of actions about one thing, such as Rename, Copy and Delete. Three layouts: <code>sheet</code>, the default, <code>card</code> and <code>strip</code>. It asks before a dangerous action.</li>
+<li><strong>For a server:</strong> <code>readNumber(typed)</code> reads a number that a person typed, such as &quot;3.5&quot; or &quot;12,500&quot;. It says when the number is not clear. <code>docs/question-server.html</code> has a server to copy.</li>
+<li><code>ubc.js</code> loads each of the two scripts by itself, only on a page that has the tag.</li>
+</ul>
+<p><strong>Mended</strong></p>
+<ul>
+<li>In a page from right to left, such as Arabic, the arrow of a <code>select</code> stood on its words. So did the arrow of &quot;Sort by&quot; in <code>ubc-table</code>. All versions before have this fault.</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li><code>ubc-table</code> leaves the words of a <code>ubc-menu</code> out of the search, the order and the download. A column of only menus has no sort button.</li>
+<li><code>EXTRAS.md</code> can be longer now: up to 20,000 characters. It still has one section for each extra.</li>
+</ul>
+<p><strong>What your server must do</strong></p>
+<ul>
+<li>For a menu: check each time who the person is and what they may do. <code>asked=yes</code> is no proof.</li>
+<li>For a question: shuffle on the server, and take only values that you offered. Send marks and right answers only after the answer.</li>
+</ul>
+<p><strong>Known limits</strong></p>
+<ul>
+<li>On a page with one of the new questions, what is below it moves once when the script comes. In most cases this is less than 40 px.</li>
+<li>With text of 200% on a very narrow phone, or with 15 actions, the <code>sheet</code> of a menu covers nearly the whole page.</li>
+<li>The example server for questions refuses an exam that is only half answered when the time is up. An app must save answers along the way.</li>
+</ul>
+<p><strong>Sizes, compressed</strong></p>
+<ul>
+<li><code>ubc.js</code> is 35 KB, as before. <code>theme.css</code> is 25 KB (23 KB in 0.3.1).</li>
+<li>A page with a menu loads 13 KB more. A page with one of the new questions loads 26 KB more.</li>
+</ul>
+<p><strong>Tested</strong></p>
+<ul>
+<li>All tests, in Chromium, Firefox and WebKit, with the new pieces.</li>
+</ul>
+<p><strong>Not tested</strong></p>
+<ul>
+<li>The menu and the questions on a real phone, with a real screen reader, in a real classroom or in a real Canvas page.</li>
+<li>We make no claim of accessibility conformance.</li>
+</ul>
+<p><code>ubc-web-components-content</code> stays at 0.1.0.</p>
+<h2 id="v0-3-1">0.3.1</h2>
+<p>Released on 2026-12-25. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.3.1">The notes on GitHub</a>.</p>
+<p>One fault mended. No page needs a change.</p>
+<p><strong>Mended</strong></p>
+<ul>
+<li><strong>Maths in the title of a projector page.</strong> This fault was in Chrome and Edge. A formula in the title of <code>ubc-stage</code> made all words of the page as small as they can be. Now they keep their size. Titles without maths are the same as before.</li>
+</ul>
+<p><strong>Tested</strong></p>
+<ul>
+<li>The parts that use a projector page, in Chromium, Firefox and WebKit.</li>
+</ul>
+<p><strong>Not tested</strong></p>
+<ul>
+<li>The same as in 0.3.0.</li>
+</ul>
+<p><code>ubc-web-components-content</code> stays at 0.1.0.</p>
+<h2 id="v0-3-0">0.3.0</h2>
+<p>Released on 2026-12-25. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.3.0">The notes on GitHub</a>.</p>
+<p>Chat, upload, a timer, time slots, a join code and steps. And a new second package for maths, molecules and diagrams. No page needs a change: pages made with 0.2.0 look the same.</p>
+<p><strong>New</strong></p>
+<ul>
+<li><strong>Time slots:</strong> a person books office hours or a field trip with <code>ubc-choice</code>, in three layouts.</li>
+<li><strong>Join code:</strong> a QR code with the address in words, for the wall and for the side of a stage.</li>
+<li><strong>Chat:</strong> <code>ubc-chat</code> and <code>ubc-turn</code>, a conversation with an AI, between people, or both, in four layouts.</li>
+<li><strong>Text of an AI or a student, shown safely:</strong> <code>ubc-prose</code>, <code>ubc-sources</code>, and <code>ubc-cite</code>, a number that opens its source.</li>
+<li><strong>Upload:</strong> <code>ubc-upload</code> takes files, also over a bad connection, in four layouts.</li>
+<li><strong>Timer:</strong> <code>ubc-timer</code>, a fair clock for an activity or a quiz, in three looks.</li>
+<li><strong>Steps:</strong> where a person is in a long form. It needs only HTML and <code>theme.css</code>.</li>
+<li><strong>For creators:</strong> <code>CREATING.md</code> says how a faculty makes an element of its own.</li>
+<li><code>ubc.js</code> loads the scripts of chat, text, upload and timer by itself, only on a page that has them.</li>
+<li><code>EXTRAS.md</code>, beside <code>SKILL.md</code> and <code>GUIDE.md</code>, tells a coding agent about all of these.</li>
+</ul>
+<p><strong>Good to know</strong></p>
+<ul>
+<li>The class <code>ubc-error</code> is public now: words below a wrong ordinary field.</li>
+<li><code>docs/ubc-upload.html</code> says what a server must do for an upload. <code>docs/chat.html</code> and <code>docs/safe-text.html</code> say it for a chat, and <code>docs/ubc-timer.html</code> for a timer.</li>
+<li>Sizes, compressed: <code>ubc.js</code> is 35 KB (33 KB in 0.2.0). <code>theme.css</code> is 23 KB (15 KB), for the looks of the new parts.</li>
+<li>In the built <code>theme.css</code>, only the comments for apps stay, with the list of named values at its top.</li>
+<li>The package is larger to install, because the docs show maths, molecules and diagrams: about 800 KB, and 0.2.0 has 190 KB.</li>
+</ul>
+<p><strong>Known limits</strong></p>
+<ul>
+<li>In Safari, a radio button shows no ring after an arrow key. The answer that is chosen still moves. All pages have this, not only ours.</li>
+<li>A person can write a text of rare signs that makes a page slow for some seconds. Nothing leaks.</li>
+<li><code>quoteIsIn</code> says no when it is not sure. It can say yes wrongly in two cases. One is a page number between two halves of a split word. The other is &quot;5&quot; in &quot;5 bn&quot;.</li>
+<li>In Firefox, a file that grows on the disk while it is sent can arrive without its end. The server must refuse it, as the docs say.</li>
+<li>On a phone at 200% text, a long app name shows only its first letters. The menu has all of it.</li>
+<li>All words of ours are in English.</li>
+</ul>
+<p>**The second package, <code>ubc-web-components-content</code> 0.1.0 (new, optional)**</p>
+<ul>
+<li><code>ubc-formula</code> (LaTeX), <code>ubc-molecule</code> (SMILES) and <code>ubc-diagram</code> (Mermaid), each with a version in words.</li>
+<li><code>[S@]</code> and <code>[P@]</code> as the first atom are refused, because we could not prove which way they turn.</li>
+<li>When an app gives a diagram no name, <code>accTitle</code> in the source is its name. So give each diagram of a student or an AI a name.</li>
+<li><code>THIRD_PARTY_NOTICES.txt</code> goes with the files that an app serves.</li>
+</ul>
+<p><strong>Not tested, both packages</strong></p>
+<ul>
+<li>Tried on a real phone: the chat, with made-up answers, the upload and the timer. Not the other new parts.</li>
+<li>A real screen reader, the real Safari on a Mac, Windows with a contrast theme, paper, a projector.</li>
+<li>The join code from the back of a real hall. An upload on a bad connection.</li>
+<li>A real AI behind the chat, or behind UBC's gateway.</li>
+<li>We make no claim of accessibility conformance.</li>
+</ul>
+<h2 id="v0-2-0">0.2.0</h2>
+<p>Released on 2026-12-25. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.2.0">The notes on GitHub</a>.</p>
+<p>A looser frame for your app. No page needs a change.</p>
+<p>**New in <code>ubc-app</code>**</p>
+<ul>
+<li>The bar has a place for one short thing of your own, such as a join code: <code>slot=&quot;bar&quot;</code>. <code>bar-place</code> and <code>bar-look</code> set where it is and its shape.</li>
+<li>On a phone, the bar is one line. The links, the person and &quot;Sign out&quot; are in the menu. Short links no longer stay along the top.</li>
+<li>The phone's menu opens over the page, pushes it down, or fills the screen: <code>menu=&quot;over&quot;</code>, <code>&quot;push&quot;</code> or <code>&quot;full&quot;</code>.</li>
+<li>A part of a page can run from edge to edge: <code>data-ubc-band</code>, or <code>data-ubc-band=&quot;wide&quot;</code>.</li>
+</ul>
+<p><strong>Good to know</strong></p>
+<ul>
+<li>On a phone, links in the header keep its colour, whatever the page says about links. <code>--ubc-header-text</code> changes it. Set it also on a link that has its own background.</li>
+<li>With text at 200%, more pages get the phone's bar.</li>
+<li>The server must check the length of an answer too. In Chrome and Edge, a very long text of some rare signs is slow to show. For a card, 500 characters is enough.</li>
+<li>The docs show a page without <code>ubc-app</code>. They say how to style our elements: never the inside of one, but its <code>--ubc-</code> values.</li>
+</ul>
+<p><strong>Known limits</strong></p>
+<ul>
+<li>From 768 px, a full bar with your own thing and many links can take two lines.</li>
+<li>In a long full-screen menu, Close scrolls away with the name.</li>
+<li>With <code>html, body { height: 100% }</code> and <code>body { overflow-x: hidden }</code>, the full-screen menu sends the page to the top when it opens.</li>
+</ul>
+<p><strong>Tested</strong></p>
+<ul>
+<li>Automatic tests in Chromium, Firefox and WebKit.</li>
+<li>We also looked at the pages on a real projector and a real phone.</li>
+</ul>
+<p><strong>Not tested</strong></p>
+<ul>
+<li>A real screen reader, the real Safari, and a Windows contrast theme.</li>
+<li>We do not claim that the elements conform to WCAG. See <code>docs/accessibility.html</code>.</li>
+</ul>
+<h2 id="v0-1-0">0.1.0</h2>
+<p>Released on 2026-12-23. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.1.0">The notes on GitHub</a>.</p>
+<p>The first release. The elements are the same as in 0.1.0-rc.1.</p>
+<ul>
+<li>Eight elements: <code>ubc-app</code>, <code>ubc-stage</code>, <code>ubc-chart</code>, <code>ubc-cards</code>, <code>ubc-table</code>, <code>ubc-message</code>, <code>ubc-choice</code> and <code>ubc-writing</code>.</li>
+<li>An AI agent starts with <code>SKILL.md</code>. <code>GUIDE.md</code> has a section on each element. The documentation for people is in <code>docs/</code>.</li>
+</ul>
+<p><strong>Tested</strong></p>
+<ul>
+<li>Automatic tests in Chromium, Firefox and WebKit.</li>
+<li>We also looked at the pages on a real projector and a real phone.</li>
+</ul>
+<p><strong>Not tested</strong></p>
+<ul>
+<li>A real screen reader, the real Safari, and a Windows contrast theme.</li>
+<li>We do not claim that the elements conform to WCAG. See <code>docs/accessibility.html</code>.</li>
+</ul>
+<h2 id="v0-1-0-rc-1">0.1.0-rc.1</h2>
+<p>Released on 2026-12-23, as a pre-release. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.1.0-rc.1">The notes on GitHub</a>.</p>
+<p>A first look at 0.1.0, before it went to npm. It was not on npm: people installed it from the page of the release. Names and settings could still change before 0.1.0.</p>
+<ul>
+<li>Eight elements: <code>ubc-app</code>, <code>ubc-stage</code>, <code>ubc-chart</code>, <code>ubc-cards</code>, <code>ubc-table</code>, <code>ubc-message</code>, <code>ubc-choice</code> and <code>ubc-writing</code>.</li>
+<li>An AI agent starts with <code>SKILL.md</code>. <code>GUIDE.md</code> has a section on each element. The documentation for people is in <code>docs/</code>.</li>
+</ul>
+<p><strong>Tested</strong></p>
+<ul>
+<li>3,369 automatic tests passed in Chromium, Firefox and WebKit.</li>
+<li>We also looked at the pages on a real projector and a real phone.</li>
+</ul>
+<p><strong>Not tested</strong></p>
+<ul>
+<li>A real screen reader, the real Safari, and a Windows contrast theme.</li>
+<li>We do not claim that the elements conform to WCAG. See <code>docs/accessibility.html</code>.</li>
+</ul>
+</article>
+</main>
+</div>
+</body>
+</html>

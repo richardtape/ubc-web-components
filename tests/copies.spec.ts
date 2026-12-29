@@ -133,6 +133,30 @@ if (a && b) go()
     }
   })
 
+  test('the page “Changes” is CHANGELOG.md: each release, each line and each link', () => {
+    const source = read('CHANGELOG.md')
+    const page = read('docs/changes.html')
+    const article = articleOf(page)
+    const releases = [...source.matchAll(/^## (\d+\.\d+\.\d+(?:-[\w.]+)?)$/gm)].map(([, version]) => version!)
+    expect(releases.length).toBeGreaterThan(5)
+    expect(releases[0]).toBe((JSON.parse(read('package.json')) as { version: string }).version)
+    for (const version of releases)
+      expect(article).toContain(`<h2 id="v${version.replace(/\W/g, '-')}">${version}</h2>`)
+    expect(article).toContain(
+      '<li><strong>The middle number</strong> goes up when a release adds something: an element, a layout or a setting.</li>',
+    )
+    expect(article).toContain(
+      '<a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.0">The notes on GitHub</a>',
+    )
+    expect(article).toContain('<code>--ubc-radius</code>')
+    // The words of the page are the words of the file: nothing is written two times.
+    expect(
+      wordsOf(plain(article.replace(/<h1>.*?<\/h1>|<p class="lead">.*?<\/p>/g, '').replace(/<[^>]+>/g, ' '))),
+    ).toEqual(wordsOf(source.replace(/^# .*$/m, '').replace(/\]\([^)]*\)/g, ']')))
+    expect(page).toContain('<nav class="contents" aria-label="On this page">')
+    expect(read('docs/index.html').split('<article>')[1]).toContain('href="changes.html"')
+  })
+
   test('llms.txt names each copy one time, with one line that says what the page is', () => {
     const text = read('docs/llms.txt')
     expect(text).toMatch(/^# UBC Web Components\n\n> .+\n/)

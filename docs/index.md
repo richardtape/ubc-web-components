@@ -169,6 +169,12 @@ For TypeScript, import a type by its name from the package, such as `import type
 - The words and the forms work when the script does not load.
 - Nothing comes from another site. The strict policy `default-src 'self'` allows all of it.
 
+## Changes, and a copy for agents
+
+[Changes](changes.md) says what each release changed, and what a version number means.
+
+Each page has a copy as Markdown, for an agent that reads text. [llms.txt](llms.txt) names each copy.
+
 ## Limits of this version
 
 - The words that an element adds are in English, such as “Sign out” and “No answers yet”. They say so with `lang="en"`. Your own words can be in any language.

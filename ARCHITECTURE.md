@@ -85,13 +85,25 @@ It has its own build, `content/scripts/build.ts`, and its own tests, in `content
 The build works in a folder of its own. Then it moves each file into `dist/`, and removes the old ones. So a test or a server that reads `dist/` always finds each file.
 
 ## The docs build
-`npm run docs` runs the build, then `scripts/docs.ts`. Three things go in:
+`npm run docs` runs the build, then `scripts/docs.ts`. Five things go in:
 
 - `pages/`: the words of each page, and the sources of the two guides.
 - The doc comments in `src/`. `scripts/manifest.ts` reads them, and the list of named values.
 - `examples/`: whole pages that use the elements.
+- `accessibility/results.json`: each accessibility check of an element, with the version that was checked.
+- `CHANGELOG.md`: the page “Changes” is this file.
 
 Four things come out: `docs/`, `GUIDE.md`, `EXTRAS.md` and `custom-elements.json`. Nobody edits them by hand, and each commit has them. So the reference cannot say something else than the code.
+
+The files in `scripts/docs/` each do one job:
+
+- `frame.ts` puts each page in the same frame: the list of all pages and the search at the side.
+- `parts.ts` knows the three pages of an element: the overview, “Build with it” and the reference. A page in `pages/` gets them with the line `<!-- build -->`.
+- `markdown.ts` makes a copy of each page as Markdown, for an agent. `docs/llms.txt` names the copies.
+- `results.ts` reads the accessibility results. It makes a fingerprint of the code of each element, with no spaces and no comments.
+- `checks.ts` shows the results on the pages.
+
+A result keeps the fingerprint of the version that was checked. When a line of the element changes, the page shows that result as old. `npm run accessibility` adds a result, and lists what to check again.
 
 ## The tests
 The tests are in `tests/`. Playwright runs them in three browsers: Chromium, Firefox and WebKit. `playwright.config.ts` has the settings.

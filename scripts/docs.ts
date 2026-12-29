@@ -10,6 +10,8 @@
 //   <!-- elements -->                                          the list of the elements
 //   <!-- pair upload/stored.html wide | Stored files | <form | </form> -->  an example that runs, beside its lines from one text to another
 //   <!-- find files homework -->                               more words that the search at the side finds this page by
+//   <!-- markdown CHANGELOG.md -->                             one of our own Markdown files, as HTML, without its title
+//   <!-- contents -->                                          gives the page the list “On this page”, of its headings with an id
 //   <!-- checks -->                                            the accessibility checks of each element, from accessibility/results.json
 //   <!-- results -->                                           each result of that file, with who made it and how
 //   <!-- build -->                                             in the page of an element: the overview ends here, and “Build with it” starts.
@@ -23,6 +25,7 @@ import { dirname, join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
 import { listOf, marksOf, statesOf, tableOf } from './docs/checks.ts'
 import { frame, type Entry, type Group, type Menu, type Page } from './docs/frame.ts'
+import { htmlOf } from './docs/from-markdown.ts'
 import { markdownOf } from './docs/markdown.ts'
 import { buildHeadings, buildMark, faultOfBuild, headingsOf, idsOf, partsOf as threePagesOf } from './docs/parts.ts'
 import {
@@ -361,6 +364,7 @@ const guides: Group[] = [
       { file: 'question-server.html', name: 'A quiz and its server' },
       { file: 'look.html', name: 'The look' },
       { file: 'themes.html', name: 'Your own colours' },
+      { file: 'changes.html', name: 'Changes' },
     ],
   },
   {
@@ -525,7 +529,9 @@ export async function build(): Promise<Map<string, string | Buffer>> {
         text.replace(/^<!-- (\w+) ?(.*?) -->$/gm, (_, what: string, rest: string) => {
           const [where = '', title = '', from = '', to = ''] = rest.split(' | ')
           const [path = '', shape = 'wide'] = where.split(' ')
-          if (what === 'find') return ''
+          if (what === 'find' || what === 'contents') return ''
+          // The file without its title, because the page has one.
+          if (what === 'markdown') return htmlOf(read(path).replace(/^# .*\n/, ''))
           if (what === 'checks') return tableOf(states, names, menu.version)
           if (what === 'results') return listOf(names, escape)
           if (what === 'live' || what === 'pair') seen.push(path)
@@ -599,7 +605,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
         content += `\n<h2>More examples</h2>\n${others.map((path) => live(path, isStage(path) ? 'stage' : 'wide', titleOf(path), false)).join('')}`
       content += `\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values, elements)}`
     }
-    put({ file, title, content, menu })
+    put({ file, title, content, menu, ...(/^<!-- contents -->$/m.test(words) && { contents: headingsOf(content) }) })
   }
   files.set('docs/llms.txt', llmsOf(menu, inThree))
   for (const { tagName } of elements)
