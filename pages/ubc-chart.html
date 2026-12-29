@@ -1,26 +1,62 @@
 <h1>Bar chart <code>ubc-chart</code></h1>
 <!-- find poll results votes bars count -->
 <p class="lead">Bars that compare how many people gave each answer. Each bar shows its label and its number.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair chart/phone.html wide | What the class chose | <ubc-chart> | </ubc-chart> -->
+<p>Put a table in it, or give it <code>rows</code> in a script. On a <a href="ubc-stage.html">ubc-stage</a>, the chart fills the space.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not use it for a change over time, or for two numbers in a row: use <a href="ubc-plot.html">ubc-plot</a>. A chart has one number for each label.</li>
-<li>Do not use it for numbers below zero.</li>
-<li>For what people wrote, use <a href="ubc-cards.html">ubc-cards</a>. For many columns, use <a href="ubc-table.html">ubc-table</a>.</li>
+<li>You compare how many people gave each answer.</li>
+<li>Each label has one number, of zero or more.</li>
+<li>New answers arrive while people look. A bar moves when its count is new.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>The numbers change over time, or a row has two numbers. Use <a href="ubc-plot.html">ubc-plot</a>. A chart has one number for each label.</li>
+<li>A number is below zero. The chart does not take it.</li>
+<li>People wrote words. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
+<li>The data has many columns. Use <a href="ubc-table.html">ubc-table</a>.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The label and the number of each row, in a table or in <code>rows</code>.</li>
+<li>The words of people, escaped, in the HTML that your server writes.</li>
+<li><code>total</code>, when a full bar is not all of the answers together.</li>
+<li>A Pause button, when the bars change by themselves.</li>
+</ul>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live chart/smallest.html wide | Three answers -->
-<h2 id="rows">Two ways to give the data</h2>
+<p>Write a table inside the chart, with a label and a number in each row. A caption of the table stays above the bars.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout. These examples show it on a phone, on the page of a presenter, and on a projector.</p>
+<!-- live chart/phone.html phone | On a phone -->
+<!-- live chart/presenter.html wide | On the page of the presenter -->
+<p>On a <a href="ubc-stage.html">ubc-stage</a>, the chart fills the space, and its words are as large as the space allows. Rows that cannot fit scroll alone, and words say how many there are.</p>
+<!-- live chart/none-yet.html stage | On a projector, before the first answer -->
+<h3 id="line">Another look</h3>
+<p>Named values alone put a thin line below the words. <a href="ubc-chart-reference.html#own-values">The reference</a> lists them, and <a href="look.html">The look</a> shows how to set them.</p>
+<!-- live chart/line-below.html stage | A thin line below the words -->
+
+<h2 id="data">Data and events</h2>
+<p>Give the chart its rows, and say what a full bar is. The chart has one event, <code>ubc-refit</code>, and <code>ubc-stage</code> uses it.</p>
+<h3 id="rows">Two ways to give the data</h3>
 <ul>
 <li>The server writes a table inside the chart. The table shows when the script does not load.</li>
 <li>A script sets <code>rows</code>, a list of <code>{ label, count }</code>. After that, the chart does not read the table.</li>
 </ul>
-<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>Each <code>count</code> is a number of zero or more, or text with only digits, such as <code>"3"</code>. A <code>label</code> is text. It can also be a number, or <code>null</code>, which shows as “(no label)”.</p>
 <p>A row can also have <code>lang</code>, the language of its label, such as <code>lang: 'ar'</code>. A screen reader then reads it with the right voice. In a table, write <code>lang</code> on the heading of the row.</p>
-<p>When a row is wrong, the chart keeps its last good rows. The console names the first wrong row.</p>
+<p>Give all of the rows each time. When no row has a count above zero, the chart says that there are no answers yet.</p>
 <p>A page whose bars change by themselves needs a Pause button. The example below has one. People can then read at their own speed.</p>
 <!-- live chart/live.html stage | New answers arrive -->
-<h2 id="total">What a full bar is</h2>
+<h3 id="total">What a full bar is</h3>
 <p>With no <code>total</code>, a full bar is all of the answers together. This is right when each person gives one answer.</p>
 <p>Set <code>total</code> in these cases, or the bars mislead:</p>
 <ul>
@@ -28,7 +64,45 @@
 <li>A person can choose more than one answer: <code>total</code> is the number of people.</li>
 </ul>
 <p>All of the bars have the same <code>total</code>. When rows have different numbers of places, use a <a href="ubc-table.html">table</a>.</p>
+<p><code>unit</code> says what is counted, in the plural, such as <code>unit="people"</code>. Without it, the chart says “answers”.</p>
 <!-- live chart/places.html wide | Places: a full bar is 24 people -->
 <!-- live chart/long-answers.html wide | People chose one or more -->
-<h2 id="line">Another look</h2>
-<!-- live chart/line-below.html stage | A thin line below the words -->
+
+<h2 id="server">What your server does</h2>
+<p>The chart sends nothing. Your server gives the numbers, in one of the <a href="#rows">two ways</a>.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>A row is wrong.</strong> The chart keeps its last good rows. The console names the first wrong row.</li>
+<li><strong>The chart cannot read its table.</strong> The console says so. When the chart has no good rows yet, the table itself shows.</li>
+<li><strong>A count is above the <code>total</code>.</strong> The chart draws a full bar, and the console says so once.</li>
+<li><strong>The <code>total</code> is not a number, or is below zero.</strong> The console says so, and a full bar is all of the answers together.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>A screen reader gets a list, with each label and its number. With a <code>total</code>, it gets each count as “5 of 24”.</li>
+<li>The chart says nothing when the page loads. After that, it says the latest numbers, at most every 5 seconds.</li>
+<li>It says who is first, when there is a tie, and when the answers are gone. It uses your <code>unit</code>.</li>
+<li>In a tab that nobody sees, it waits. It says the latest numbers when a person sees the tab again.</li>
+<li>A new count moves its bar in 200 ms. Nothing moves for a person who asks for less motion.</li>
+<li>In forced colours, a bar still shows, and is not behind its words.</li>
+<li>A person who sets larger text gets a larger chart.</li>
+<li>Twelve rows with labels of 80 characters are readable at 320 px, also with more space in the text.</li>
+<li>Words from right to left start beside the bar.</li>
+<li>On paper, the bars stay, also when the browser leaves out backgrounds.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The table inside the chart is ordinary HTML. So a person can read each label and its number when the script does not load.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A chart has one number for each label. It is not for a change over time.</li>
+<li>It is not for numbers below zero.</li>
+<li>All of the bars have the same <code>total</code>.</li>
+<li>The chart has no Pause button. A page whose bars change by themselves needs one.</li>
+</ul>

@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cards: build with it (ubc-cards), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-cards-build.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board" class="here">Cards <code>ubc-cards</code></a>
+<ul class="parts">
+<li><a href="ubc-cards.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-cards-build.html" aria-current="page" data-ids="smallest layouts projector data hide none server wrong keyboard no-script limits">Build with it</a></li>
+<li><a href="ubc-cards-reference.html" data-ids="how reference attributes properties events slots look own-values shared-values base-values given-values parts">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#smallest">The smallest example</a></li>
+<li><a href="#layouts">Layouts</a>
+<ul>
+<li><a href="#projector">On a projector</a></li>
+</ul>
+</li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#hide">Hide a card</a></li>
+<li><a href="#none">When there are no cards</a></li>
+</ul>
+</li>
+<li><a href="#server">What your server does</a></li>
+<li><a href="#wrong">When things go wrong</a></li>
+<li><a href="#keyboard">Keyboard and screen reader</a></li>
+<li><a href="#no-script">Without the script</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+<article>
+<h1>Cards: build with it <code>ubc-cards</code></h1>
+
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>Two answers</h3>
+<div class="live wide"><iframe src="examples/cards/smallest.html" title="Example: Two answers" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/cards/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;What people wrote, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;smallest.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;h1&gt;Why are cities hotter than the land around them?&lt;/h1&gt;
+    &lt;ubc-cards&gt;&lt;/ubc-cards&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>smallest.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy smallest.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">// In your app, this list comes from your server.
+document.querySelector('ubc-cards').items = [
+  { id: 'a1', text: 'Dark roads and roofs hold the heat.', by: 'Priya' },
+  { id: 'a2', text: 'There are fewer trees.' },
+]</code></pre>
+</figure>
+</section>
+
+<p>An <code>id</code> is a string or a number. Give each card its own, and keep it the same each time. <code>1</code> and <code>"1"</code> are the same id.</p>
+<p>When you know the language of the words, write it in <code>lang</code>, such as <code>lang: 'ar'</code>. A screen reader then reads them with the right voice.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout: a list of cards. It is the same list on a phone, on a page and on a projector.</p>
+<section class="example">
+<h3>On a phone</h3>
+<div class="live phone"><iframe src="examples/cards/phone.html" title="Example: On a phone" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/cards/phone.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>phone.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy phone.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;What the class wrote, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;phone.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Sam Okafor&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;What the class wrote&lt;/h1&gt;
+    &lt;p&gt;You wrote about clouds. Read what other people found hard, then choose one to discuss on Friday.&lt;/p&gt;
+
+    &lt;ubc-cards&gt;
+      &lt;ul&gt;
+        &lt;li&gt;Why clouds can cool and warm at the same time &lt;small&gt;Priya&lt;/small&gt;&lt;/li&gt;
+        &lt;li&gt;The units on the forcing graph&lt;/li&gt;
+        &lt;li&gt;I can say what positive feedback is, but not why it does not run away for ever. &lt;small&gt;Mei-Ling&lt;/small&gt;&lt;/li&gt;
+        &lt;li lang=&quot;ar&quot; dir=&quot;auto&quot;&gt;لماذا يستغرق المحيط كل هذا الوقت ليسخن؟ &lt;small&gt;ليلى&lt;/small&gt;&lt;/li&gt;
+        &lt;li&gt;Which feedbacks are fast and which are slow &lt;small&gt;Sam&lt;/small&gt;&lt;/li&gt;
+        &lt;li&gt;Nothing yet 🎉 &lt;small&gt;Tomás&lt;/small&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/ubc-cards&gt;
+
+    &lt;p&gt;&lt;a href=&quot;#discuss&quot;&gt;Choose one to discuss&lt;/a&gt;&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>phone.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy phone.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">document.querySelector('ubc-cards').items = [
+  { id: 'a1', text: 'Why clouds can cool and warm at the same time', by: 'Priya' },
+  { id: 'a2', text: 'The units on the forcing graph' },
+  { id: 'a3', text: 'I can say what positive feedback is, but not why it does not run away for ever.', by: 'Mei-Ling' },
+  { id: 'a4', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى', lang: 'ar' },
+  { id: 'a5', text: 'Which feedbacks are fast and which are slow', by: 'Sam' },
+  { id: 'a6', text: 'Nothing yet 🎉', by: 'Tomás' },
+]</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="projector">On a projector</h3>
+<p>On a <a href="ubc-stage.html">ubc-stage</a>, the list fills the space.</p>
+<ul>
+<li>Leave out <code>by</code>, unless the class expects to see names.</li>
+<li>Send about six to eight short cards, with the newest first. More cards do not fit, and nobody can scroll a projector from a seat.</li>
+<li>Say in the aside how many answers there are, so that people know that theirs arrived.</li>
+<li><a href="#server">Your server</a> keeps hidden cards and very long answers away from this page.</li>
+</ul>
+<p>A page whose cards change by themselves needs a Pause button. The live example below has one. People can then read at their own speed.</p>
+<section class="example">
+<h3>The page for the room</h3>
+<div class="live stage"><iframe src="examples/cards/projector.html" title="Example: The page for the room" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/cards/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;What did you find hard this week? Projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;projector.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;What did you find hard this week?&lt;/h1&gt;
+
+    &lt;ubc-cards&gt;
+      &lt;!-- Your server can write the answers here too. It must escape the words of people. They show until the script sets `items`. --&gt;
+      &lt;ul&gt;
+        &lt;li&gt;Why clouds can cool and warm at the same time &lt;small&gt;Priya&lt;/small&gt;&lt;/li&gt;
+        &lt;li&gt;The units on the forcing graph&lt;/li&gt;
+        &lt;li&gt;I can say what positive feedback is, but not why it does not run away for ever. &lt;small&gt;Mei-Ling&lt;/small&gt;&lt;/li&gt;
+        &lt;li lang=&quot;ar&quot; dir=&quot;auto&quot;&gt;لماذا يستغرق المحيط كل هذا الوقت ليسخن؟ &lt;small&gt;ليلى&lt;/small&gt;&lt;/li&gt;
+        &lt;li&gt;Which feedbacks are fast and which are slow &lt;small&gt;Sam&lt;/small&gt;&lt;/li&gt;
+        &lt;li&gt;Nothing yet 🎉 &lt;small&gt;Tomás&lt;/small&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/ubc-cards&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;6 answers&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>projector.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy projector.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">// Send this page only the answers that the class may see. A hidden answer must stay on the server.
+document.querySelector('ubc-cards').items = [
+  { id: 'a1', text: 'Why clouds can cool and warm at the same time', by: 'Priya' },
+  { id: 'a2', text: 'The units on the forcing graph' },
+  { id: 'a3', text: 'I can say what positive feedback is, but not why it does not run away for ever.', by: 'Mei-Ling' },
+  { id: 'a4', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى', lang: 'ar' },
+  { id: 'a5', text: 'Which feedbacks are fast and which are slow', by: 'Sam' },
+  { id: 'a6', text: 'Nothing yet 🎉', by: 'Tomás' },
+]</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The first answers arrive</h3>
+<div class="live stage"><iframe src="examples/cards/live.html" title="Example: The first answers arrive" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/cards/live.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>live.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy live.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;What would you ask a climate scientist? Projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;live.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;What would you ask a climate scientist?&lt;/h1&gt;
+
+    &lt;ubc-cards unit=&quot;questions&quot;&gt;
+      &lt;ubc-message slot=&quot;empty&quot; kind=&quot;empty&quot;&gt;
+        &lt;p&gt;Yours can be first&lt;/p&gt;
+        &lt;p&gt;Take out your phone and write one question. It shows here for everyone.&lt;/p&gt;
+      &lt;/ubc-message&gt;
+    &lt;/ubc-cards&gt;
+
+    &lt;p slot=&quot;aside&quot; id=&quot;count&quot;&gt;No questions yet&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;&lt;button class=&quot;quiet&quot; id=&quot;pause&quot;&gt;Pause&lt;/button&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy live.js" hidden>Copy</button></figcaption>
+<pre><code id="code-9">const cards = document.querySelector('ubc-cards')
+const count = document.querySelector('#count')
+const pause = document.querySelector('#pause')
+let answers = []
+
+// Set `items` when your server has answered, and not before. The first list that has something in it is not
+// announced to a screen reader. Each card after that is. Until then, the words in slot=&quot;empty&quot; show.
+
+// Your app gets each answer from its server. This page has no server, so one arrives every two seconds.
+const written = [
+  ['How sure are you?', 'Priya'],
+  ['What would change your mind?', 'Mei-Ling'],
+  ['Which number do you look at first in the morning?'],
+  ['Is it too late to plant trees?', 'Tomás'],
+  ['What do we still get wrong about clouds?', 'Sam'],
+  ['How do you talk to people who do not believe you?', 'Noor'],
+  ['Do you still fly?', 'Jordan'],
+  ['What should I study next?'],
+]
+let next = 0
+const timer = setInterval(() =&gt; {
+  if (pause.textContent === 'Continue') return
+  const [text, by] = written[next]
+  next += 1
+  // The newest is first. Eight short cards fit on a projector, so an app with more sends only the newest eight.
+  answers = [{ id: `q${next}`, text, by }, ...answers].slice(0, 8)
+  cards.items = answers
+  count.textContent = next === 1 ? '1 question' : `${next} questions`
+  if (next === written.length) clearInterval(timer)
+}, 2000)
+
+// People can stop anything that moves by itself.
+pause.addEventListener('click', () =&gt; {
+  pause.textContent = pause.textContent === 'Pause' ? 'Continue' : 'Pause'
+})</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="data">Data and events</h2>
+<p>Set <code>items</code> to the cards, in the order to show them. Each one has <code>id</code> and <code>text</code>, and can have <code>by</code>, <code>lang</code> and <code>hidden</code>.</p>
+<p><code>ubc-moderate</code> comes when a person pressed Hide or Show. <code>ubc-refit</code> is for <code>ubc-stage</code>.</p>
+<h3 id="hide">Hide a card</h3>
+<p>Write <code>moderate</code> only on the page of the presenter. Each card then has a Hide or a Show button.</p>
+<ol>
+<li>Listen for <code>ubc-moderate</code>. Its <code>event.detail</code> has the <code>id</code> of the card, as you gave it, and <code>hidden</code>.</li>
+<li>Send the change to your server.</li>
+<li>Set <code>items</code> to the new list from your server. The card changes only then.</li>
+</ol>
+<p>Keep a hidden card in the list of the presenter, with <code>hidden: true</code>. If you remove it, the presenter cannot show it again.</p>
+<ul>
+<li>A card shows when <code>hidden</code> is <code>false</code>, <code>0</code>, <code>null</code> or not there. Any other value hides it, also the text <code>"false"</code>.</li>
+<li>When items have the same id and one of them is hidden, all of them are hidden.</li>
+</ul>
+<section class="example">
+<h3>The page of the presenter</h3>
+<div class="live wide"><iframe src="examples/cards/presenter.html" title="Example: The page of the presenter" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/cards/presenter.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Reading the answers, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;presenter.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;#sets&quot;&gt;Question sets&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;#reports&quot;&gt;Reports&lt;/a&gt;
+
+    &lt;h1&gt;What did you find hard this week?&lt;/h1&gt;
+    &lt;p&gt;7 of 24 people have answered. The class sees every answer here that is not hidden.&lt;/p&gt;
+    &lt;p&gt;&lt;button&gt;Close the question&lt;/button&gt; &lt;button class=&quot;quiet&quot;&gt;Next question&lt;/button&gt;&lt;/p&gt;
+
+    &lt;h2&gt;Answers&lt;/h2&gt;
+    &lt;ubc-cards moderate&gt;
+      &lt;p&gt;We could not show the answers. Load the page again.&lt;/p&gt;
+    &lt;/ubc-cards&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>presenter.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy presenter.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">const cards = document.querySelector('ubc-cards')
+
+let answers = [
+  { id: 'a1', text: 'The ice melts, so less light is reflected, so it gets warmer, so more ice melts. I follow each step but I lose track of what started it.', by: 'Sam Okafor' },
+  { id: 'a2', text: 'Why clouds can cool and warm at the same time', by: 'Priya Raman' },
+  { id: 'a3', text: 'The units on the forcing graph' },
+  { id: 'a4', text: 'This class is a waste of time', by: 'Jordan Ellis', hidden: true },
+  { id: 'a5', text: 'I can say what positive feedback is, but not why it does not run away for ever.', by: 'Mei-Ling Chen' },
+  { id: 'a6', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى حداد', lang: 'ar' },
+  { id: 'a7', text: 'Nothing yet 🎉', by: 'Tomás García' },
+]
+cards.items = answers
+
+// Pressing Hide or Show changes nothing by itself. Tell your server, then set `items` to what it answers.
+// This page has no server, so it makes the change here.
+cards.addEventListener('ubc-moderate', ({ detail }) =&gt; {
+  answers = answers.map((answer) =&gt; (answer.id === detail.id ? { ...answer, hidden: detail.hidden } : answer))
+  cards.items = answers
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="none">When there are no cards</h3>
+<p>The element then says “No answers yet.” <code>unit</code> changes the word “answers”, such as <code>unit="questions"</code>. For your own words, write them in <code>slot="empty"</code>.</p>
+<p><a href="#projector">The live example</a> has both.</p>
+
+<h2 id="server">What your server does</h2>
+<p>The element sends nothing. Your server gives the list of the cards, and takes each change that your script sends.</p>
+<ul>
+<li>Never send a hidden card to the projector page. Remove it on the server, because people can read the data of a page.</li>
+<li>Refuse very long answers on the server. For a card, 500 characters is enough. A very long text of strange signs can stop the page of everyone who sees it.</li>
+<li>Your server can also write the cards in the HTML, inside the element. It must escape the words of people.</li>
+</ul>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>An item is not right.</strong> The element leaves it out, and draws the others. The console says so.</li>
+<li><strong><code>items</code> is not a list.</strong> The element draws no cards, and the console says so.</li>
+<li><strong>A hidden card comes to a page without <code>moderate</code>.</strong> The element does not draw it, and the console tells the developer.</li>
+<li><strong>Your server is slow to answer a Hide.</strong> The card does not change until <code>items</code> says so. A second tap then sends the same event again.</li>
+<li><strong>A person presses two times by mistake.</strong> A double-click on one card, or a held key, sends one event.</li>
+<li><strong>A card has no words.</strong> The card says so.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>The cards are a list, in the order of <code>items</code>, with each name after its words.</li>
+<li>Each Hide and Show button works by keyboard, and is 44 px high. Its name begins with its word, and says which card.</li>
+<li>With <code>moderate</code>, a hidden card says so in words.</li>
+<li>The focus stays on the button of the same card after a press, and when new cards come in front.</li>
+<li>When a card goes, the focus goes to the next card, or else to the one before.</li>
+<li>The element says nothing when the page loads. After that, it says a count of what arrives, at most every 5 seconds.</li>
+<li>It says what a press did, when <code>items</code> says so.</li>
+<li>In a tab in the background, it waits until a person sees the tab.</li>
+<li>A person who reads keeps their place, and their selected words, while cards arrive.</li>
+<li>Words in a language from the right go from the right, with their name.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The content of the element shows until <code>items</code> is set, and when the script does not load. Put a <code>&lt;ul&gt;</code> there, with each name in <code>&lt;small&gt;</code>.</p>
+<p>The list from the server looks the same as the cards. The Hide and Show buttons need the script.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A card has only words and the name of the person. The words are always shown as words, never as HTML.</li>
+<li>A projector has room for about six to eight short cards.</li>
+<li>The element does not hide a card by itself. The card changes only when <code>items</code> says so.</li>
+<li>The element does not keep a hidden card secret. Your server does that.</li>
+</ul>
+</article>
+</main>
+</div>
+</body>
+</html>

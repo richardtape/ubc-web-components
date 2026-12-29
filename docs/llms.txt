@@ -20,11 +20,23 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 
 ## Core
 - [App frame, ubc-app](ubc-app.md): The frame around your pages.
+- [App frame: build with it](ubc-app-build.md): Examples and rules for `ubc-app`, from the smallest example to the limits.
+- [App frame: reference](ubc-app-reference.md): Each setting, event, slot, part and named value of `ubc-app`.
 - [Projector page, ubc-stage](ubc-stage.md): A page for a projector.
+- [Projector page: build with it](ubc-stage-build.md): Examples and rules for `ubc-stage`, from the smallest example to the limits.
+- [Projector page: reference](ubc-stage-reference.md): Each setting, event, slot, part and named value of `ubc-stage`.
 - [Bar chart, ubc-chart](ubc-chart.md): Bars that compare how many people gave each answer.
+- [Bar chart: build with it](ubc-chart-build.md): Examples and rules for `ubc-chart`, from the smallest example to the limits.
+- [Bar chart: reference](ubc-chart-reference.md): Each setting, event, slot, part and named value of `ubc-chart`.
 - [Cards, ubc-cards](ubc-cards.md): What people wrote, as a list of cards.
+- [Cards: build with it](ubc-cards-build.md): Examples and rules for `ubc-cards`, from the smallest example to the limits.
+- [Cards: reference](ubc-cards-reference.md): Each setting, event, slot, part and named value of `ubc-cards`.
 - [Table, ubc-table](ubc-table.md): A table that people can sort, search and read on a phone.
+- [Table: build with it](ubc-table-build.md): Examples and rules for `ubc-table`, from the smallest example to the limits.
+- [Table: reference](ubc-table-reference.md): Each setting, event, slot, part and named value of `ubc-table`.
 - [Message, ubc-message](ubc-message.md): What the page says to a person: it is saved, it failed, or there is nothing here yet.
+- [Message: build with it](ubc-message-build.md): Examples and rules for `ubc-message`, from the smallest example to the limits.
+- [Message: reference](ubc-message-reference.md): Each setting, event, slot, part and named value of `ubc-message`.
 - [Choice, ubc-choice](ubc-choice.md): A question that a person answers with a choice: one answer, more than one, or a rating.
 - [Choice: build with it](ubc-choice-build.md): Examples and rules for `ubc-choice`, from the smallest example to the limits.
 - [Choice: reference](ubc-choice-reference.md): Each setting, event, slot, part and named value of `ubc-choice`.

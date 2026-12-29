@@ -1,17 +1,59 @@
 <h1>Cards <code>ubc-cards</code></h1>
 <!-- find poll answers ideas wall board -->
 <p class="lead">What people wrote, as a list of cards. Use it for questions, comments and short answers, on a projector or on a page.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair cards/phone.html wide | What the class wrote | <ubc-cards> | </ubc-cards> -->
+<p>A script sets <code>items</code>, the list of the cards. The list inside the element shows until then, and when the script does not load.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not use it for boxes with a title and a link. A card has only words and the name of the person.</li>
-<li>For the number of people that chose each answer, use <a href="ubc-chart.html">ubc-chart</a>.</li>
-<li>For records with columns, use <a href="ubc-table.html">ubc-table</a>.</li>
+<li>People wrote questions, comments or short answers, in any language.</li>
+<li>A class reads them on a projector or on a page.</li>
+<li>A presenter must be able to hide a card.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>You need boxes with a title and a link. A card has only words and the name of the person.</li>
+<li>You show the number of people that chose each answer. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>You show records with columns. Use <a href="ubc-table.html">ubc-table</a>.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The list of the cards, from your server. Each card has its own <code>id</code>.</li>
+<li>A server that never sends a hidden card to a page that the class sees.</li>
+<li>A server that refuses very long answers.</li>
+<li>A listener for <code>ubc-moderate</code> on the page of the presenter. It sends each change to your server.</li>
+<li>A Pause button, when the cards change by themselves.</li>
+</ul>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live cards/smallest.html wide | Two answers -->
 <p>An <code>id</code> is a string or a number. Give each card its own, and keep it the same each time. <code>1</code> and <code>"1"</code> are the same id.</p>
 <p>When you know the language of the words, write it in <code>lang</code>, such as <code>lang: 'ar'</code>. A screen reader then reads them with the right voice.</p>
-<h2 id="hide">Hide a card</h2>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout: a list of cards. It is the same list on a phone, on a page and on a projector.</p>
+<!-- live cards/phone.html phone | On a phone -->
+<h3 id="projector">On a projector</h3>
+<p>On a <a href="ubc-stage.html">ubc-stage</a>, the list fills the space.</p>
+<ul>
+<li>Leave out <code>by</code>, unless the class expects to see names.</li>
+<li>Send about six to eight short cards, with the newest first. More cards do not fit, and nobody can scroll a projector from a seat.</li>
+<li>Say in the aside how many answers there are, so that people know that theirs arrived.</li>
+<li><a href="#server">Your server</a> keeps hidden cards and very long answers away from this page.</li>
+</ul>
+<p>A page whose cards change by themselves needs a Pause button. The live example below has one. People can then read at their own speed.</p>
+<!-- live cards/projector.html stage | The page for the room -->
+<!-- live cards/live.html stage | The first answers arrive -->
+
+<h2 id="data">Data and events</h2>
+<p>Set <code>items</code> to the cards, in the order to show them. Each one has <code>id</code> and <code>text</code>, and can have <code>by</code>, <code>lang</code> and <code>hidden</code>.</p>
+<p><code>ubc-moderate</code> comes when a person pressed Hide or Show. <code>ubc-refit</code> is for <code>ubc-stage</code>.</p>
+<h3 id="hide">Hide a card</h3>
 <p>Write <code>moderate</code> only on the page of the presenter. Each card then has a Hide or a Show button.</p>
 <ol>
 <li>Listen for <code>ubc-moderate</code>. Its <code>event.detail</code> has the <code>id</code> of the card, as you gave it, and <code>hidden</code>.</li>
@@ -24,14 +66,52 @@
 <li>When items have the same id and one of them is hidden, all of them are hidden.</li>
 </ul>
 <!-- live cards/presenter.html wide | The page of the presenter -->
-<h2 id="projector">On a projector</h2>
+<h3 id="none">When there are no cards</h3>
+<p>The element then says “No answers yet.” <code>unit</code> changes the word “answers”, such as <code>unit="questions"</code>. For your own words, write them in <code>slot="empty"</code>.</p>
+<p><a href="#projector">The live example</a> has both.</p>
+
+<h2 id="server">What your server does</h2>
+<p>The element sends nothing. Your server gives the list of the cards, and takes each change that your script sends.</p>
 <ul>
 <li>Never send a hidden card to the projector page. Remove it on the server, because people can read the data of a page.</li>
-<li>Leave out <code>by</code>, unless the class expects to see names.</li>
 <li>Refuse very long answers on the server. For a card, 500 characters is enough. A very long text of strange signs can stop the page of everyone who sees it.</li>
-<li>Send about six to eight short cards, with the newest first. More cards do not fit, and nobody can scroll a projector from a seat.</li>
-<li>Say in the aside how many answers there are, so that people know that theirs arrived.</li>
+<li>Your server can also write the cards in the HTML, inside the element. It must escape the words of people.</li>
 </ul>
-<p>A page whose cards change by themselves needs a Pause button. The live example below has one. People can then read at their own speed.</p>
-<!-- live cards/projector.html stage | The page for the room -->
-<!-- live cards/live.html stage | The first answers arrive -->
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>An item is not right.</strong> The element leaves it out, and draws the others. The console says so.</li>
+<li><strong><code>items</code> is not a list.</strong> The element draws no cards, and the console says so.</li>
+<li><strong>A hidden card comes to a page without <code>moderate</code>.</strong> The element does not draw it, and the console tells the developer.</li>
+<li><strong>Your server is slow to answer a Hide.</strong> The card does not change until <code>items</code> says so. A second tap then sends the same event again.</li>
+<li><strong>A person presses two times by mistake.</strong> A double-click on one card, or a held key, sends one event.</li>
+<li><strong>A card has no words.</strong> The card says so.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>The cards are a list, in the order of <code>items</code>, with each name after its words.</li>
+<li>Each Hide and Show button works by keyboard, and is 44 px high. Its name begins with its word, and says which card.</li>
+<li>With <code>moderate</code>, a hidden card says so in words.</li>
+<li>The focus stays on the button of the same card after a press, and when new cards come in front.</li>
+<li>When a card goes, the focus goes to the next card, or else to the one before.</li>
+<li>The element says nothing when the page loads. After that, it says a count of what arrives, at most every 5 seconds.</li>
+<li>It says what a press did, when <code>items</code> says so.</li>
+<li>In a tab in the background, it waits until a person sees the tab.</li>
+<li>A person who reads keeps their place, and their selected words, while cards arrive.</li>
+<li>Words in a language from the right go from the right, with their name.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The content of the element shows until <code>items</code> is set, and when the script does not load. Put a <code>&lt;ul&gt;</code> there, with each name in <code>&lt;small&gt;</code>.</p>
+<p>The list from the server looks the same as the cards. The Hide and Show buttons need the script.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A card has only words and the name of the person. The words are always shown as words, never as HTML.</li>
+<li>A projector has room for about six to eight short cards.</li>
+<li>The element does not hide a card by itself. The card changes only when <code>items</code> says so.</li>
+<li>The element does not keep a hidden card secret. Your server does that.</li>
+</ul>

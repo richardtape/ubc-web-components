@@ -266,7 +266,7 @@ The script asks for new results every two seconds, and sets `rows` each time. Th
 
 Replace `poll.example.ca` with the public address of your app.
 
-A page whose data changes by itself needs a Pause button. This page has none, because it is a short example. [The live chart](ubc-chart.md#rows) has one to copy.
+A page whose data changes by itself needs a Pause button. This page has none, because it is a short example. [The live chart](ubc-chart-build.md#rows) has one to copy.
 
 ## The laptop
 

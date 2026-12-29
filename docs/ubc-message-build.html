@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Message: build with it (ubc-message), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-message-build.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice" class="here">Message <code>ubc-message</code></a>
+<ul class="parts">
+<li><a href="ubc-message.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-message-build.html" aria-current="page" data-ids="smallest layouts kinds data show server wrong keyboard no-script limits">Build with it</a></li>
+<li><a href="ubc-message-reference.html" data-ids="how reference attributes properties slots look own-values shared-values base-values parts">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#smallest">The smallest example</a></li>
+<li><a href="#layouts">Layouts</a>
+<ul>
+<li><a href="#kinds">The four kinds</a></li>
+</ul>
+</li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#show">Show a message from a script</a></li>
+</ul>
+</li>
+<li><a href="#server">What your server does</a></li>
+<li><a href="#wrong">When things go wrong</a></li>
+<li><a href="#keyboard">Keyboard and screen reader</a></li>
+<li><a href="#no-script">Without the script</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+<article>
+<h1>Message: build with it <code>ubc-message</code></h1>
+
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>It failed</h3>
+<div class="live wide"><iframe src="examples/message/smallest.html" title="Example: It failed" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Not sent, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;h1&gt;Your answer&lt;/h1&gt;
+    &lt;ubc-message kind=&quot;failed&quot;&gt;We could not send your answer. Send it again.&lt;/ubc-message&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<p>The words inside the element are the message. With no words, the message does not show.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout. Each of its four kinds has a look of its own.</p>
+<h3 id="kinds">The four kinds</h3>
+<ul>
+<li><code>failed</code>: say what happened, and what to do now. It stays.</li>
+<li><code>saved</code>: say what is saved. It stays for 6 seconds, and then until the person presses a key or the pointer. With a link or a button in it, it stays.</li>
+<li><code>empty</code>: say what will be here, and give the button that starts it. It stays.</li>
+<li><code>info</code>: say something that the person must know. It stays. This is the default.</li>
+</ul>
+<p>In <code>empty</code>, put a heading first, then one sentence, then the button that starts.</p>
+<section class="example">
+<h3>It failed, and the answer is still here</h3>
+<div class="live wide"><iframe src="examples/message/failed.html" title="Example: It failed, and the answer is still here" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/failed.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>failed.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy failed.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your answer, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Sam Okafor&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;What did you find hard this week?&lt;/h1&gt;
+
+    &lt;ubc-message kind=&quot;failed&quot;&gt;
+      &lt;p&gt;We could not send your answer. It is still here, so check your connection and send it again.&lt;/p&gt;
+    &lt;/ubc-message&gt;
+
+    &lt;form action=&quot;failed.html&quot;&gt;
+      &lt;label&gt;Your answer &lt;textarea name=&quot;answer&quot;&gt;Why clouds can cool and warm at the same time&lt;/textarea&gt;&lt;/label&gt;
+      &lt;button&gt;Send again&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Nothing here yet</h3>
+<div class="live wide"><iframe src="examples/message/empty.html" title="Example: Nothing here yet" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/empty.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>empty.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy empty.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Question sets, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;empty.html&quot;&gt;Question sets&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;#reports&quot;&gt;Reports&lt;/a&gt;
+
+    &lt;h1&gt;Question sets&lt;/h1&gt;
+
+    &lt;ubc-message kind=&quot;empty&quot;&gt;
+      &lt;h2&gt;Write your first question&lt;/h2&gt;
+      &lt;p&gt;A set holds the questions for one class. You can change it until the class starts.&lt;/p&gt;
+      &lt;p&gt;&lt;button&gt;New question set&lt;/button&gt;&lt;/p&gt;
+    &lt;/ubc-message&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Something that the person must know</h3>
+<div class="live wide"><iframe src="examples/message/info.html" title="Example: Something that the person must know" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/info.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>info.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy info.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Week 4, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Sam Okafor&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;Week 4: Oceans&lt;/h1&gt;
+
+    &lt;ubc-message kind=&quot;info&quot;&gt;
+      This quiz closes on Friday at 5 pm. &lt;a href=&quot;#late&quot;&gt;Ask for more time&lt;/a&gt;
+    &lt;/ubc-message&gt;
+
+    &lt;p&gt;Six questions about how the ocean stores heat. You can stop and come back.&lt;/p&gt;
+    &lt;p&gt;&lt;button&gt;Start the quiz&lt;/button&gt;&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="data">Data and events</h2>
+<p>This element has no data and no event. Your script changes its words, its <code>kind</code> or its <code>hidden</code>.</p>
+<h3 id="show">Show a message from a script</h3>
+<ol>
+<li>Write the message in the page, with its words inside it and with <code>hidden</code>.</li>
+<li>If it has something new to say, change its text.</li>
+<li>Remove <code>hidden</code>: <code>message.hidden = false</code>. The message shows, and a screen reader says it.</li>
+</ol>
+<p>A <code>saved</code> message sets its own <code>hidden</code> when it goes. So set <code>message.hidden = false</code> each time something is saved.</p>
+<p>When that message still shows, it gets 6 more seconds, and a screen reader does not say it again.</p>
+<p>A <code>failed</code> message stays. Set <code>message.hidden = true</code> before each new try. Then <code>message.hidden = false</code> says it again, also when the try fails at once. <a href="app.html#fails">A whole app</a> has an example for a send that fails.</p>
+<p>New words show a message again too, also when they are the same words. The example below does that.</p>
+<section class="example">
+<h3>It is saved, and a script says it again</h3>
+<div class="live wide"><iframe src="examples/message/saved.html" title="Example: It is saved, and a script says it again" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/saved.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>saved.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy saved.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Question settings, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;saved.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;#sets&quot;&gt;Question sets&lt;/a&gt;
+
+    &lt;h1&gt;Change this question&lt;/h1&gt;
+    &lt;ubc-message kind=&quot;saved&quot;&gt;We saved your question.&lt;/ubc-message&gt;
+
+    &lt;form action=&quot;saved.html&quot;&gt;
+      &lt;label&gt;Question &lt;input name=&quot;question&quot; value=&quot;What did you find hard this week?&quot;&gt;&lt;/label&gt;
+      &lt;label&gt;Minutes to answer &lt;input name=&quot;minutes&quot; type=&quot;number&quot; value=&quot;5&quot; min=&quot;1&quot; max=&quot;60&quot;&gt;&lt;/label&gt;
+      &lt;button&gt;Save&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>saved.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy saved.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">// Setting the words again shows the message again, also when they are the same words.
+document.querySelector('form').addEventListener('submit', (event) =&gt; {
+  event.preventDefault()
+  document.querySelector('ubc-message').textContent = 'We saved your question.'
+})</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing, so it needs no server.</p>
+<p>Your server can write a message in the page that it makes. A screen reader then says a <code>failed</code> or a <code>saved</code> message when the page opens.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The <code>kind</code> is a word that the element does not know.</strong> The console says so, and the message shows as <code>info</code>.</li>
+<li><strong>The message has no words.</strong> It does not show. It shows when words come.</li>
+<li><strong>Your app hid the message.</strong> New words do not show it. Set <code>message.hidden = false</code>.</li>
+<li><strong>A try fails again.</strong> A <code>failed</code> message that still shows is not said again. So hide it before each new try, as <a href="#show">above</a>.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>When a page opens with it, a screen reader gets <code>failed</code> at once, and <code>saved</code> politely.</li>
+<li><code>info</code> and <code>empty</code> are part of a page that opens, so they are not said then.</li>
+<li>A message is said when it is added later, and when it gets new words or a new kind.</li>
+<li>A message that was hidden is said when it shows.</li>
+<li>A message is said once. A page that changes its width does not say it again.</li>
+<li>The 6 seconds of <code>saved</code> stop while the pointer or the focus is on it. They do not run in a tab in the background.</li>
+<li>A <code>saved</code> message never goes when it holds a link, a button or another control.</li>
+<li>Each kind has a shape of its own, or no box, as well as its colour. The shapes stay in forced colours.</li>
+<li>A problem is named for a person who cannot see the shape.</li>
+<li>It holds 2,000 characters with no space at 320 px, also in a language from the right.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The words are ordinary HTML inside the element. So a person can read them when the script does not load.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It does not ask a question. Use a <code>&lt;dialog&gt;</code>.</li>
+<li>It is not for an answer that is missing or too long. The form says that beside the answer.</li>
+<li>It is not for the result of a quiz, and not for ordinary text.</li>
+<li>A <code>saved</code> message stays for 6 seconds, and then until the next press. The element has no setting for that time.</li>
+</ul>
+</article>
+</main>
+</div>
+</body>
+</html>

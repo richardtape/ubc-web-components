@@ -85,7 +85,7 @@ test.describe('the frame, in the files', () => {
       ).toEqual([])
     }
     // The page of ubc-table has a part with the id "find", and the search box does not take it.
-    expect(read('docs/ubc-table.html')).toContain('<h2 id="find">')
+    expect(read('docs/ubc-table-build.html')).toContain('<h3 id="find">')
   })
 
   test('an element with the mark has three pages, and the list at the side shows them only there', () => {

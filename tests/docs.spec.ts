@@ -777,7 +777,7 @@ test.describe('each page of the docs', () => {
         },
       })
     })
-    await visit(page, 'docs/ubc-chart.html')
+    await visit(page, 'docs/ubc-chart-build.html') // the whole page to copy is in “Build with it”
     await page.getByRole('button', { name: 'Copy smallest.html' }).click()
     await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible()
     expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(
@@ -789,7 +789,7 @@ test.describe('each page of the docs', () => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } })
     })
-    await visit(page, 'docs/ubc-chart.html')
+    await visit(page, 'docs/ubc-chart-build.html') // the whole page to copy is in “Build with it”
     await page.getByRole('button', { name: 'Copy smallest.html' }).click()
     await expect(page.getByText('The code is selected.')).toBeVisible()
     expect(await page.evaluate(() => String(getSelection()))).toContain('<ubc-chart>')

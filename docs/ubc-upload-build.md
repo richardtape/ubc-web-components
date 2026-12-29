@@ -237,7 +237,7 @@ Write one `<div>` for each place, with its own label, input and list.
 
 Three named values change only this element. `--ubc-upload-width` is its width, `--ubc-upload-line` is the colour of the lines, and `--ubc-upload-name-weight` is the weight of the names. [The reference](ubc-upload-reference.md#own-values) lists them, and [The look](look.md) shows how to set them. `layout="sheets"` always takes all the width.
 
-In a [band](ubc-app.md#bands), the element has the colour of the page behind it, so its words stay easy to read. The button of your form is outside the element. Look at it on the colour of your band.
+In a [band](ubc-app-build.md#bands), the element has the colour of the page behind it, so its words stay easy to read. The button of your form is outside the element. Look at it on the colour of your band.
 
 ## Data and events
 

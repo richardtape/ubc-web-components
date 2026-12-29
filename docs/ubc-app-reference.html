@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App frame: reference (ubc-app), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-app-reference.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer" class="here">App frame <code>ubc-app</code></a>
+<ul class="parts">
+<li><a href="ubc-app.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-app-build.html" data-ids="smallest layouts layout bar menu phone bands aside footer without data links server person wrong keyboard no-script limits">Build with it</a></li>
+<li><a href="ubc-app-reference.html" aria-current="page" data-ids="how reference attributes slots look own-values shared-values base-values given-values parts">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#how">How it works</a></li>
+<li><a href="#reference">Reference</a>
+<ul>
+<li><a href="#attributes">Settings</a></li>
+<li><a href="#slots">Slots</a></li>
+</ul>
+</li>
+<li><a href="#look">Change its look</a>
+<ul>
+<li><a href="#own-values">Values of ubc-app</a></li>
+<li><a href="#shared-values">Shared values that it uses</a></li>
+<li><a href="#base-values">Base values that it uses</a></li>
+<li><a href="#given-values">Values to read, and not to set</a></li>
+<li><a href="#parts">Parts</a></li>
+</ul>
+</li>
+</ul>
+</nav>
+<article>
+<h1>App frame: reference <code>ubc-app</code></h1>
+<h2 id="how">How it works</h2>
+<p>The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page. When the links do not fit, they go behind a button with the word &quot;Menu&quot;. On a phone, the header is one line: the name, the app's own thing and Menu. The links and the person are in the menu.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.name = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name of the app.</td></tr>
+<tr><th scope="row"><code>person</code></th><td><code>string</code></td><td>The name of the person who is signed in. Leave it out, or empty, when nobody is.</td></tr>
+<tr><th scope="row"><code>sign-in</code>, in a script <code>signIn</code></th><td><code>string</code></td><td>The address of the page to sign in. The link shows when there is no <code>person</code>.</td></tr>
+<tr><th scope="row"><code>sign-out</code>, in a script <code>signOut</code></th><td><code>string</code></td><td>The address to sign out. The link shows when there is a <code>person</code>.</td></tr>
+<tr><th scope="row"><code>layout</code></th><td><code>&quot;top&quot; | &quot;side&quot;</code></td><td>Where the links are. &quot;side&quot; puts them in a column on the left. The default is &quot;top&quot;.</td></tr>
+<tr><th scope="row"><code>bar-place</code>, in a script <code>barPlace</code></th><td><code>&quot;name&quot; | &quot;person&quot; | &quot;end&quot;</code></td><td>Where the app's own thing is: beside the name, before the person, or last. On a phone it is always between the name and Menu. The default is &quot;name&quot;.</td></tr>
+<tr><th scope="row"><code>bar-look</code>, in a script <code>barLook</code></th><td><code>&quot;plain&quot; | &quot;filled&quot; | &quot;block&quot;</code></td><td>How the app's own thing looks: words after a thin line, a rounded shape, or a block as high as the bar. The default is &quot;plain&quot;.</td></tr>
+<tr><th scope="row"><code>menu</code></th><td><code>&quot;over&quot; | &quot;push&quot; | &quot;full&quot;</code></td><td>How the menu opens on a phone. &quot;over&quot; opens it over the page, with the person last. &quot;push&quot; moves the page down, with the person first and the links in two columns. &quot;full&quot; fills the screen. The default is &quot;over&quot;.</td></tr>
+<tr><th scope="row"><code>aside-name</code>, in a script <code>asideName</code></th><td><code>string</code></td><td>The name of the aside, for a person who uses a screen reader. The default is &quot;Details&quot;.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The content of the page.</td></tr>
+<tr><th scope="row"><code>nav</code></th><td>Links to the main pages: <code>&lt;a slot=&quot;nav&quot; href=&quot;…&quot;&gt;</code>. A group of links is one element that holds a heading and links: <code>&lt;div slot=&quot;nav&quot;&gt;&lt;h2&gt;…&lt;/h2&gt;&lt;ul&gt;…&lt;/ul&gt;&lt;/div&gt;</code>. The link to this page gets <code>aria-current=&quot;page&quot;</code>, unless the app sets <code>aria-current</code> on a link itself. A link with a hash, such as <code>/#grades</code>, never gets it: the app sets it.</td></tr>
+<tr><th scope="row"><code>bar</code></th><td>One short thing of the app in the header: words, a link or a button, such as <code>&lt;span slot=&quot;bar&quot;&gt;87DDD381&lt;/span&gt;</code>.</td></tr>
+<tr><th scope="row"><code>aside</code></th><td>Things beside the content. They go below the content when there is little room. <code>class=&quot;join-code&quot;</code> on a paragraph or on a <code>&lt;code&gt;</code> makes a large code to join with.</td></tr>
+<tr><th scope="row"><code>footer</code></th><td>The footer. Nothing shows when the slot is empty.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-app</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-header-background</code></th><td>The header of ubc-app.</td><td><code>light-dark(var(--ubc-color-text), var(--ubc-color-surface))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu &quot;full&quot;.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-height</code></th><td>The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.</td><td><code>4rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-background</code></th><td>The app's own thing in the header, with bar-look=&quot;filled&quot; or &quot;block&quot;.</td><td><code>var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-text</code></th><td>The words and the focus ring of that thing.</td><td><code>var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))</code></td></tr>
+<tr><th scope="row"><code>--ubc-side-width</code></th><td>The width of the column of ubc-app layout=&quot;side&quot;.</td><td><code>16rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-side-background</code></th><td>The background of the column.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-side-text</code></th><td>The words, links and focus ring in the column.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-side-edge</code></th><td>The thin line between the column and the content.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-side-current-background</code></th><td>The link to this page, in the column and in a list of links in the aside.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-side-current-text</code></th><td>The words of that link.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-side-current-edge</code></th><td>The thick line at the start of that link.</td><td><code>var(--ubc-side-current-background, var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-aside-width</code></th><td>The width of the aside of ubc-app.</td><td><code>18rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-footer-background</code></th><td>The footer of ubc-app.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-footer-text</code></th><td>The words, links and focus ring in the footer.</td><td><code>var(--ubc-color-muted)</code></td></tr>
+<tr><th scope="row"><code>--ubc-footer-edge</code></th><td>The thin line above the footer.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-background</code></th><td>The background of a band: a part of the content with data-ubc-band. Set the words with it.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-text</code></th><td>The words, headings, links, quiet buttons and focus ring in a band.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-padding</code></th><td>The space above and below the content of a band.</td><td><code>2.5rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-inset</code></th><td>The space at the two sides of data-ubc-band=&quot;wide&quot;. With 0px, a picture touches both edges. Write the unit.</td><td><code>1.25rem</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-page-width</code></th><td>The widest that the content of a plain page becomes.</td><td><code>64rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 to h6.</td><td><code>-0.01em</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-text-s</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-space-6</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-focus</code></p>
+<h3 id="given-values">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<ubc-table><table aria-labelledby="given-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-band-room</code></th><td>Read only. The width of the page of ubc-app, from edge to edge. A band uses it.</td><td><code>100%</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-line</code></th><td>Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.</td><td><code>1</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="parts">Parts</h3>
+<p>Use a part only when no named value does what you need. Write <code>ubc-app::part(header)</code> in your stylesheet.</p>
+<ubc-table><table aria-labelledby="parts">
+<thead><tr><th scope="col">Part</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>header</code></th><td>The header.</td></tr>
+<tr><th scope="row"><code>content</code></th><td>The area around the content.</td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -1,18 +1,53 @@
 <h1>Table <code>ubc-table</code></h1>
 <!-- find grades list sort filter csv rows -->
 <p class="lead">A table that people can sort, search and read on a phone. On a phone, each row shows as a block.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair table/smallest.html wide | A table to sort | <ubc-table | </ubc-table> -->
+<p>Write an ordinary table inside it, or give it <code>columns</code> and <code>rows</code> in a script. The table inside it shows without the script too.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>For a short table that nobody sorts, an ordinary <code>&lt;table&gt;</code> is enough. It already has <a href="look.html#html">the look</a>.</li>
-<li>For one number for each answer, use <a href="ubc-chart.html">ubc-chart</a>.</li>
-<li>Do not use a table to put things beside each other.</li>
+<li>People sort the rows, or search them.</li>
+<li>People read the table on a phone.</li>
+<li>People compare many columns.</li>
+<li>The rows change while people look, and a person must keep their place.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>The table is short, and nobody sorts it. An ordinary <code>&lt;table&gt;</code> is enough. It already has <a href="look.html#html">the look</a>.</li>
+<li>You show one number for each answer. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>You want to put things beside each other. Do not use a table for that.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>A table with a heading for each column, and a cell that names each row. Or <code>columns</code> and <code>rows</code> from a script.</li>
+<li>The order of each column whose order is not certain, in <code>data-sort</code>.</li>
+<li>The words of people, escaped, in the HTML that your server writes.</li>
+<li>The file at the address of <code>download</code>. Your server makes it.</li>
+</ul>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live table/smallest.html wide | A table to sort -->
 <p>Write <code>&lt;th scope="col"&gt;</code> for the heading of a column. Write <code>&lt;th scope="row"&gt;</code> for the cell that names its row.</p>
-<h2 id="data">Data from a script</h2>
+<p>With <code>sortable</code>, each heading sorts its column. A third press gives the first order again.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout, and it follows its space. When the table has little space, each row shows as a block. Each cell then shows the name of its column.</p>
+<h3 id="wide">Many columns</h3>
+<p>Write <code>wide</code> when people compare many columns. The table then scrolls sideways, and the names stay in place.</p>
+<!-- live table/compare.html wide | Eight weeks beside each other -->
+<h3 id="stage">On a projector</h3>
+<p>On a <a href="ubc-stage.html">ubc-stage</a>, it shows the table alone, because nobody can press a control on a projector.</p>
+<!-- live table/stage.html stage | A table for the room -->
+
+<h2 id="data">Data and events</h2>
+<p>The server writes the table, or a script gives <code>columns</code> and <code>rows</code>. The table has one event, <code>ubc-refit</code>, and <code>ubc-stage</code> uses it.</p>
 <p>When a cell needs a link or a button, let the server write the table. A script cannot give HTML.</p>
-<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<!-- live table/bookings.html wide | A button in each row, from the server -->
 <p>For words in another language, let the server write the table too. Write <code>lang</code> on the table, the row or the cell, such as <code>&lt;td lang="fr"&gt;</code>. A script cannot say the language of a value.</p>
 <p>Set <code>columns</code> one time. Set <code>rows</code> again each time the data changes.</p>
 <ul>
@@ -21,15 +56,17 @@
 <li><code>1</code> and <code>0</code> show as 1 and 0. SQLite gives them for true and false, so change them to <code>true</code> and <code>false</code> first.</li>
 <li>A <code>Date</code> shows as <code>2026-01-09T18:15:00.000Z</code>. For people, write the date as text, and give the <code>Date</code> to <code>sort</code>.</li>
 <li>When a value is something else, such as a list, its cell is empty, and the column has no sort button. The console names it.</li>
+<li>Give each row its own <code>id</code>, so a person keeps their place when the rows change.</li>
 </ul>
+<p>To give that table a name, put a table with only a <code>&lt;caption&gt;</code> inside the element.</p>
 <!-- live table/data.html wide | Columns and rows from a script -->
-<h2 id="find">Find a row, and download the table</h2>
+<h3 id="find">Find a row, and download the table</h3>
 <ul>
 <li>Write <code>filter</code> when the table has many rows. It adds a search box. The table then shows only the rows that have those words.</li>
 <li>Write <code>download="/grades.csv"</code> to add a link to a file. Your server makes the file at that address.</li>
 </ul>
 <!-- live table/grades.html wide | Grades to sort, to search and to download -->
-<h2 id="order">A column with no sort button</h2>
+<h3 id="order">A column with no sort button</h3>
 <p>The table sorts a column only when its order is certain. A wrong order is worse than no order. The console names each column that does not sort.</p>
 <p>Words sort by letter, and numbers sort by size. Dates from a database, such as <code>2026-01-09 18:15:00</code>, sort by time when the whole column has them in one form.</p>
 <p>For other values, write the order in <code>data-sort</code> on each cell of the column:</p>
@@ -44,12 +81,58 @@
 <p>A column of days gets a sort button, but it sorts by letter. So does a column of dates such as “January 9”. Give each cell a <code>data-sort</code>.</p>
 <p>Marks such as “8/10” do not need <code>data-sort</code>, when each mark in the column is out of the same number.</p>
 <p>For <code>rows</code> from a script, write <code>sort: "measuredDate"</code> in the column. Give each row a <code>measuredDate</code>.</p>
-<h2 id="groups">Groups and totals</h2>
+<p>In the HTML, two columns with the same heading do not sort. Give each heading its own words.</p>
+<h3 id="groups">Groups and totals</h3>
 <ul>
 <li>Put each group in its own <code>&lt;tbody&gt;</code>. Start it with <code>&lt;tr&gt;&lt;th scope="rowgroup" colspan="5"&gt;</code>. Each group sorts by itself.</li>
 <li>Put totals in a <code>&lt;tfoot&gt;</code>. A total in a <code>&lt;tbody&gt;</code> sorts with the other rows.</li>
 </ul>
 <!-- live table/orders.html wide | Dates, grades, inputs, groups and a total -->
-<h2 id="wide">Many columns</h2>
-<p>Write <code>wide</code> when people compare many columns. The table then scrolls sideways, and the names stay in place.</p>
-<!-- live table/compare.html wide | Eight weeks beside each other -->
+
+<h2 id="server">What your server does</h2>
+<p>The table sends nothing. Your server writes the table in the HTML, or gives the rows to your script.</p>
+<ul>
+<li>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</li>
+<li>Make the file at the address of <code>download</code>. The table only adds the link.</li>
+</ul>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The data has the wrong shape.</strong> The console says so once, and the last good table stays.</li>
+<li><strong>The table cannot show a value.</strong> Its cell is empty, and the console names it. The other rows and columns are as before.</li>
+<li><strong>Rows come with no columns.</strong> The console says so once.</li>
+<li><strong>The order of a column is not certain.</strong> The column has no sort button, and the console names it. <a href="#order">A column with no sort button</a> says what to write.</li>
+<li><strong>A row has a cell with <code>rowspan</code>.</strong> Such a table does not sort, filter or show blocks. It scrolls sideways, and the console says why.</li>
+<li><strong>There are no rows.</strong> The table says so, and the headings stay.</li>
+<li><strong>A search finds nothing.</strong> The table says so, and one button brings all rows back.</li>
+<li><strong>The address in <code>download</code> runs a script.</strong> The table does not make a link of it.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>Sorting works by keyboard. The order is in <code>aria-sort</code>, and the table says it. Each state has its own shape.</li>
+<li>The search says its result once, after the person stops typing.</li>
+<li>A screen reader gets the table, its name, its rows and its cells, also when each row is a block.</li>
+<li>In a block, the name of the row is first. Each cell is beside the name of its column.</li>
+<li>With <code>wide</code>, the box scrolls by keyboard, and has a name. What gets the focus is never behind the names.</li>
+<li>New data keeps the focus, the scroll position and the selected words.</li>
+<li>Each thing to press is at least 44 px high, and its focus ring is whole.</li>
+<li>Text of 200% still fits. With more space in the text, nothing is cut off, also at 320 px.</li>
+<li>In forced colours, each row has a line, because the stripes are gone.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The table inside the element is ordinary HTML, so it shows without the script too. It already has <a href="look.html#html">the look</a>.</p>
+<p>A table from <code>columns</code> and <code>rows</code> needs the script.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A script cannot give HTML, and cannot say the language of a value. For those, the server writes the table.</li>
+<li>The table sorts a column only when its order is certain.</li>
+<li>Do not use <code>rowspan</code> in the rows.</li>
+<li>On a <code>ubc-stage</code>, it has no controls.</li>
+<li>The table does not make the file of <code>download</code>.</li>
+<li>A program tests that 500 rows sort and filter quickly.</li>
+</ul>

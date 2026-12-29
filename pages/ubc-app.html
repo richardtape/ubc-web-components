@@ -1,26 +1,42 @@
 <h1>App frame <code>ubc-app</code></h1>
 <!-- find header navigation menu login sign in layout footer -->
 <p class="lead">The frame around your pages. It gives each page the name of the app, the main links, and the sign-in or the sign-out link.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair app/signed-in.html wide | A page with two links, and a person who is signed in | <ubc-app | </ubc-app> -->
+<p>Write it around the content of each page. When the links do not fit, the frame puts them behind a Menu button.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not use it on a projector page. Use <a href="ubc-stage.html">ubc-stage</a>, alone in the page.</li>
-<li>Do not write a <code>&lt;header&gt;</code> or a skip link of your own. The frame has them.</li>
-<li>A page can do without the frame. <a href="#without">A page without ubc-app</a> shows what it then needs.</li>
+<li>Each page of your app needs the name of the app, the main links, and the sign-in or the sign-out link.</li>
+<li>People open the app on a phone and on a laptop.</li>
+<li>A course site has many pages, or links in groups. The links can be in a column.</li>
+<li>A page asks a student one question. The frame can have no links.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>The page is for a projector. Use <a href="ubc-stage.html">ubc-stage</a>, alone in the page.</li>
+<li>You want a header of your own. A page can do without the frame. <a href="ubc-app-build.html#without">A page without ubc-app</a> shows what it then needs.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The name of the app, in <code>name</code>.</li>
+<li>Each link to a main page, as <code>&lt;a slot="nav" href="…"&gt;</code>.</li>
+<li>The name of the person, in <code>person</code>. Your server writes it, and escapes it.</li>
+<li>The addresses in <code>sign-in</code> and <code>sign-out</code>. Your server does the sign-in, and it decides what each person can see.</li>
+</ul>
+<p>Do not write a <code>&lt;header&gt;</code> or a skip link of your own. The frame has them.</p>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live app/smallest.html wide | A page with a name -->
-<h2 id="person">Who is signed in</h2>
-<p>Your server writes the name of the person in <code>person</code>. With no <code>person</code>, the frame shows the link to sign in, when the page has <code>sign-in</code>.</p>
-<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
-<p>An app with no sign-in leaves out <code>person</code>, <code>sign-in</code> and <code>sign-out</code>.</p>
-<p>The frame only shows links. Your server does the sign-in, and it decides what each person can see.</p>
-<!-- live app/signed-in.html wide | A person is signed in -->
-<!-- live app/signed-out.html wide | Nobody is signed in -->
-<h2 id="links">Links to the main pages</h2>
-<p>Write each link as <code>&lt;a slot="nav" href="…"&gt;</code>, as a child of <code>ubc-app</code>. The frame marks the link to the page that is open.</p>
-<p>When the links do not fit, the frame puts them behind a Menu button. It does this by itself, so do not write a menu of your own.</p>
-<!-- live app/many-links.html wide | Eight links, with a menu when there is little room -->
-<h2 id="layout">Links at the top or at the side</h2>
+<p>Write <code>ubc-app</code> around the content of the page, and give it the <code>name</code> of the app.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p><code>layout</code> says where the links are. The parts below are the other things that a frame can have, and a page with no frame.</p>
+<h3 id="layout">Links at the top or at the side</h3>
 <ul>
 <li>Leave out <code>layout</code> for an app with a few pages. The links are in the header.</li>
 <li>Write <code>layout="side"</code> for a course site with many pages, or with links in groups. The links are in a column.</li>
@@ -29,7 +45,7 @@
 <p>On a phone, both layouts put the links behind the Menu button. <a href="#phone">On a phone</a> says more.</p>
 <p>A group is one element with a heading and its links: <code>&lt;div slot="nav"&gt;&lt;h2&gt;…&lt;/h2&gt;&lt;ul&gt;…&lt;/ul&gt;&lt;/div&gt;</code>.</p>
 <!-- live app/course.html laptop | A course site with links at the side and a footer -->
-<h2 id="bar">Something of your app in the bar</h2>
+<h3 id="bar">Something of your app in the bar</h3>
 <p>Put <code>slot="bar"</code> on one short thing of your app: words, a link or a button. A join code, a count or a state is a good one.</p>
 <ul>
 <li>Put one thing there, and keep it short.</li>
@@ -50,7 +66,7 @@
 </ul>
 <p>A filled shape or a block has the two colours of the header, the other way round. To change them, set <code>--ubc-bar-background</code> and <code>--ubc-bar-text</code> together.</p>
 <!-- live app/bar.html wide | A count in a filled shape, before the person -->
-<h2 id="menu">The menu on a phone</h2>
+<h3 id="menu">The menu on a phone</h3>
 <p>Write <code>menu</code> to choose how the menu of a phone opens. All three close with Escape, and after a person follows a link.</p>
 <ul>
 <li><code>over</code>, the default: it opens over the page, with the person last. Use it for most apps.</li>
@@ -60,7 +76,7 @@
 <p>The button of <code>push</code> says how many links there are. A link with a long word has a line of its own.</p>
 <p><code>menu</code> changes only the menu of a phone. On a laptop, many links open a list from the Menu button.</p>
 <!-- live app/menus.html phone | Twelve links in a menu that moves the page down -->
-<h2 id="phone">On a phone</h2>
+<h3 id="phone">On a phone</h3>
 <p>The bar of a phone is one line: the name, your thing and Menu. The links, the person, and “Sign in” or “Sign out” are in the menu.</p>
 <ul>
 <li>A window under 30rem, which is 480 px at the usual text size, always has this bar.</li>
@@ -74,7 +90,7 @@
 <p>The bar scrolls away with the page. Its least height is <code>--ubc-header-height</code>: 4rem, and 3.5rem for the bar of a phone.</p>
 <p>On a phone, your links in the header take its colour, whatever your stylesheet says about links. Set <code>--ubc-header-text</code> to change it. If one link has its own background, set this value on that link, and not only <code>color</code>. Else its words can be white on white on a phone. The menu <code>full</code> has the colours of the page.</p>
 <p>To change your own thing on a phone only, write <code>ubc-app:state(phone) > [slot="bar"]</code> in your stylesheet.</p>
-<h2 id="bands">Parts that run from edge to edge</h2>
+<h3 id="bands">Parts that run from edge to edge</h3>
 <p>A band is a part of your content whose colour reaches both edges. There are two kinds, and a page can have both.</p>
 <ul>
 <li><code>data-ubc-band</code>: the words stay in the column. Use it for a title, or to set one part of a page apart.</li>
@@ -96,16 +112,7 @@
 </ul>
 <!-- live app/bands.html laptop | A home page with two bands and no links -->
 <!-- live app/run.html laptop | A presenter page with a block in the bar, a wide band and a full-screen menu -->
-<h2 id="without">A page without ubc-app</h2>
-<p>A page can use <code>theme.css</code> and our elements with no frame. Then the page does what the frame did:</p>
-<ol>
-<li>Write a skip link as the first thing in <code>body</code>.</li>
-<li>Put the content in <code>&lt;main id="content"&gt;</code>.</li>
-<li>Hide the skip link until it has the focus, as <code>no-frame.css</code> does.</li>
-<li>Load <code>ubc.js</code> when the page has one of our elements.</li>
-</ol>
-<!-- live app/no-frame.html wide | A page with its own header, skip link and main part -->
-<h2 id="aside">Things beside the content</h2>
+<h3 id="aside">Things beside the content</h3>
 <p>Put <code>slot="aside"</code> on what helps with the page, but is not the main thing. When there is little room, it goes below the content.</p>
 <ul>
 <li>Do not put the main button in the aside. On a phone, the person sees it last.</li>
@@ -114,6 +121,78 @@
 <li>Write <code>aside-name</code> to give the aside a better name than “Details” for a screen reader.</li>
 </ul>
 <!-- live app/presenter.html laptop | A presenter with a join code and a list of questions -->
-<h2 id="footer">A footer</h2>
+<h3 id="footer">A footer</h3>
 <p>Put <code>slot="footer"</code> on each paragraph or link of the footer. With none, there is no footer.</p>
 <!-- live app/everything.html laptop | All of the parts on one page -->
+<h3 id="without">A page without ubc-app</h3>
+<p>A page can use <code>theme.css</code> and our elements with no frame. Then the page does what the frame did:</p>
+<ol>
+<li>Write a skip link as the first thing in <code>body</code>.</li>
+<li>Put the content in <code>&lt;main id="content"&gt;</code>.</li>
+<li>Hide the skip link until it has the focus, as <code>no-frame.css</code> does.</li>
+<li>Load <code>ubc.js</code> when the page has one of our elements.</li>
+</ol>
+<!-- live app/no-frame.html wide | A page with its own header, skip link and main part -->
+
+<h2 id="data">Data and events</h2>
+<p>This element has no event, and no data that only a script can give. Its settings and its links are in the HTML.</p>
+<p>A script can change a setting, the links and your thing in the bar while the page is open. The frame follows.</p>
+<h3 id="links">Links to the main pages</h3>
+<p>Write each link as <code>&lt;a slot="nav" href="…"&gt;</code>, as a child of <code>ubc-app</code>. The frame marks the link to the page that is open.</p>
+<!-- live app/grades.html wide | The second page of an app, with its link marked -->
+<p>The mark is <code>aria-current="page"</code>. An app that sets it on a link itself keeps its own mark. <a href="ubc-app-reference.html#slots">The reference</a> says more about it.</p>
+<p>When the links do not fit, the frame puts them behind a Menu button. It does this by itself, so do not write a menu of your own.</p>
+<!-- live app/many-links.html wide | Eight links, with a menu when there is little room -->
+
+<h2 id="server">What your server does</h2>
+<p>The frame sends nothing. Your server writes the settings of the frame in each page, and it does the sign-in.</p>
+<h3 id="person">Who is signed in</h3>
+<p>Your server writes the name of the person in <code>person</code>. With no <code>person</code>, the frame shows the link to sign in, when the page has <code>sign-in</code>.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<p>An app with no sign-in leaves out <code>person</code>, <code>sign-in</code> and <code>sign-out</code>.</p>
+<p>The frame only shows links. Your server does the sign-in, and it decides what each person can see.</p>
+<!-- live app/signed-in.html wide | A person is signed in -->
+<!-- live app/signed-out.html wide | Nobody is signed in -->
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The links do not fit.</strong> The frame puts them behind a Menu button.</li>
+<li><strong>There is too much in the bar.</strong> On a phone, your thing goes to a second line. The console warns you once, on a laptop too.</li>
+<li><strong>A setting has a value that the frame does not know, or an empty one.</strong> The console says so, and the default applies. These are <code>layout</code>, <code>menu</code>, <code>bar-place</code> and <code>bar-look</code>.</li>
+<li><strong>Something in <code>slot="nav"</code> holds no link.</strong> The console says so.</li>
+<li><strong>A person is signed in, and the page has no <code>sign-out</code>.</strong> The frame shows the name, and no link that goes nowhere.</li>
+<li><strong>A band is inside a form or a grid.</strong> It is a plain box. <a href="#bands">Parts that run from edge to edge</a> says where to put it.</li>
+<li><strong>A <a href="ubc-stage.html">ubc-stage</a> is inside the frame.</strong> It does not work there, and the console says so.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>The keyboard goes to the skip link first, then through the header, then the content.</li>
+<li>With <code>layout="side"</code>, it goes through the header, the column, the content, the aside and the footer.</li>
+<li>The skip link shows when it has the focus, and moves the focus into the content.</li>
+<li>The focus is never hidden. Its ring is 3 to 1 on the header, the column, the menu and the footer.</li>
+<li>The link to the open page is marked in more ways than colour.</li>
+<li>The page has one main landmark, also when your page has a <code>main</code> of its own.</li>
+<li>The Menu button says whether the menu is open, and names what it controls.</li>
+<li>In the menu, Tab follows what a person sees. Escape closes it, and gives the focus back to the button.</li>
+<li>The menu closes when the focus leaves it. In <code>full</code>, the focus stays in the menu, and the page behind is not read.</li>
+<li>Each thing to press in the frame is at least 44 px high.</li>
+<li>Nothing scrolls sideways or is cut, with text of 200%, and with more space in the text.</li>
+<li>In forced colours, the button, its lines and the mark of the open page still show.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The links, your thing in the bar, the content, the aside and the footer are ordinary HTML. Without the script, they are readable, in the order of the page.</p>
+<p>A band is then readable too, and reaches both edges.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It is not for a projector page.</li>
+<li>The frame only shows links. It does no sign-in, and it hides nothing from a person.</li>
+<li>The bar has room for one short thing of your app.</li>
+<li><code>menu</code> changes only the menu of a phone.</li>
+<li>You cannot make a band narrower or centre it.</li>
+<li>The frame has its own header, skip link and Menu button. Do not write your own.</li>
+</ul>
