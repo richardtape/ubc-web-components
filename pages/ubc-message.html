@@ -1,16 +1,56 @@
 <h1>Message <code>ubc-message</code></h1>
 <!-- find error alert success saved empty notice -->
 <p class="lead">What the page says to a person: it is saved, it failed, or there is nothing here yet. A screen reader says it too.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair message/failed.html wide | It failed, and the answer is still here | <ubc-message | </ubc-message> -->
+<p>You write the words inside the element. <code>kind</code> says which of the four kinds it is.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not use it for an answer that is missing or too long. The form already says that beside the answer.</li>
-<li>Do not use it for the result of a quiz. <a href="ubc-choice.html#marked">ubc-choice</a> shows if an answer is right.</li>
-<li>Do not use it for ordinary text. Write a paragraph.</li>
-<li>Do not use it to ask a question. Use a <code>&lt;dialog&gt;</code>.</li>
+<li>Something is saved, and the person must know it.</li>
+<li>Something failed. The message says what happened, and what to do now.</li>
+<li>A place has nothing in it yet. The message says what will be there.</li>
+<li>The person must know something, such as when a quiz closes.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>An answer is missing or too long. The form already says that beside the answer.</li>
+<li>You show the result of a quiz. <a href="ubc-choice.html#marked">ubc-choice</a> shows if an answer is right.</li>
+<li>The words are ordinary text. Write a paragraph.</li>
+<li>You ask a question. Use a <code>&lt;dialog&gt;</code>.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The words. For a failure, they say what happened, and what to do now.</li>
+<li>The <code>kind</code>: <code>failed</code>, <code>saved</code>, <code>empty</code> or <code>info</code>.</li>
+<li>A script that shows the message, when something happens after the page opens.</li>
+</ul>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live message/smallest.html wide | It failed -->
-<h2 id="show">Show a message from a script</h2>
+<p>The words inside the element are the message. With no words, the message does not show.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout. Each of its four kinds has a look of its own.</p>
+<h3 id="kinds">The four kinds</h3>
+<ul>
+<li><code>failed</code>: say what happened, and what to do now. It stays.</li>
+<li><code>saved</code>: say what is saved. It stays for 6 seconds, and then until the person presses a key or the pointer. With a link or a button in it, it stays.</li>
+<li><code>empty</code>: say what will be here, and give the button that starts it. It stays.</li>
+<li><code>info</code>: say something that the person must know. It stays. This is the default.</li>
+</ul>
+<p>In <code>empty</code>, put a heading first, then one sentence, then the button that starts.</p>
+<!-- live message/failed.html wide | It failed, and the answer is still here -->
+<!-- live message/empty.html wide | Nothing here yet -->
+<!-- live message/info.html wide | Something that the person must know -->
+
+<h2 id="data">Data and events</h2>
+<p>This element has no data and no event. Your script changes its words, its <code>kind</code> or its <code>hidden</code>.</p>
+<h3 id="show">Show a message from a script</h3>
 <ol>
 <li>Write the message in the page, with its words inside it and with <code>hidden</code>.</li>
 <li>If it has something new to say, change its text.</li>
@@ -19,12 +59,44 @@
 <p>A <code>saved</code> message sets its own <code>hidden</code> when it goes. So set <code>message.hidden = false</code> each time something is saved.</p>
 <p>When that message still shows, it gets 6 more seconds, and a screen reader does not say it again.</p>
 <p>A <code>failed</code> message stays. Set <code>message.hidden = true</code> before each new try. Then <code>message.hidden = false</code> says it again, also when the try fails at once. <a href="app.html#fails">A whole app</a> has an example for a send that fails.</p>
-<h2 id="kinds">The four kinds</h2>
-<ul>
-<li><code>failed</code>: say what happened, and what to do now. It stays.</li>
-<li><code>saved</code>: say what is saved. It stays for 6 seconds, and then until the person presses a key or the pointer. With a link or a button in it, it stays.</li>
-<li><code>empty</code>: say what will be here, and give the button that starts it. It stays.</li>
-<li><code>info</code>: say something that the person must know. It stays. This is the default.</li>
-</ul>
-<!-- live message/empty.html wide | Nothing here yet -->
+<p>New words show a message again too, also when they are the same words. The example below does that.</p>
 <!-- live message/saved.html wide | It is saved, and a script says it again -->
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing, so it needs no server.</p>
+<p>Your server can write a message in the page that it makes. A screen reader then says a <code>failed</code> or a <code>saved</code> message when the page opens.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The <code>kind</code> is a word that the element does not know.</strong> The console says so, and the message shows as <code>info</code>.</li>
+<li><strong>The message has no words.</strong> It does not show. It shows when words come.</li>
+<li><strong>Your app hid the message.</strong> New words do not show it. Set <code>message.hidden = false</code>.</li>
+<li><strong>A try fails again.</strong> A <code>failed</code> message that still shows is not said again. So hide it before each new try, as <a href="#show">above</a>.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>When a page opens with it, a screen reader gets <code>failed</code> at once, and <code>saved</code> politely.</li>
+<li><code>info</code> and <code>empty</code> are part of a page that opens, so they are not said then.</li>
+<li>A message is said when it is added later, and when it gets new words or a new kind.</li>
+<li>A message that was hidden is said when it shows.</li>
+<li>A message is said once. A page that changes its width does not say it again.</li>
+<li>The 6 seconds of <code>saved</code> stop while the pointer or the focus is on it. They do not run in a tab in the background.</li>
+<li>A <code>saved</code> message never goes when it holds a link, a button or another control.</li>
+<li>Each kind has a shape of its own, or no box, as well as its colour. The shapes stay in forced colours.</li>
+<li>A problem is named for a person who cannot see the shape.</li>
+<li>It holds 2,000 characters with no space at 320 px, also in a language from the right.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The words are ordinary HTML inside the element. So a person can read them when the script does not load.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It does not ask a question. Use a <code>&lt;dialog&gt;</code>.</li>
+<li>It is not for an answer that is missing or too long. The form says that beside the answer.</li>
+<li>It is not for the result of a quiz, and not for ordinary text.</li>
+<li>A <code>saved</code> message stays for 6 seconds, and then until the next press. The element has no setting for that time.</li>
+</ul>
