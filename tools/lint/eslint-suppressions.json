@@ -338,17 +338,6 @@
       "count": 5
     }
   },
-  "src/elements/upload.ts": {
-    "complexity": {
-      "count": 7
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 16
-    }
-  },
   "src/elements/writing.ts": {
     "complexity": {
       "count": 2
@@ -646,11 +635,6 @@
     }
   },
   "src/turns.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/upload-rows.ts": {
     "no-nested-ternary": {
       "count": 1
     }

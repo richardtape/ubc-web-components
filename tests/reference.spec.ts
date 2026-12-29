@@ -101,7 +101,7 @@ test.describe('the reference', () => {
         ['whyGone', 'The text changed. These notes stay, but they have no place now.'],
       ],
       ['ubc-record', 'src/record/words.ts', ['silent', 'We hear nothing. Is the microphone on?']],
-      ['ubc-upload', 'src/elements/upload.ts', ['sendingFile', 'Sending {name}, {percent}%']],
+      ['ubc-upload', 'src/upload/words.ts', ['sendingFile', 'Sending {name}, {percent}%']],
     ] as const) {
       const part = plain(/<h3 id="word-names">[^]*?<\/table>/.exec(read(referenceOf(tag)))?.[0] ?? '')
       // A second opinion on the names: the lines of the object, and not the parser of scripts/manifest.ts.

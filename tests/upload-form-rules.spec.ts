@@ -1,26 +1,21 @@
-// The form code of ubc-upload, in Node. The element is the real one, in a page of stand-ins with no looks: a form, an input and a
-// server that the test answers for. It proves the order of things. What a browser does with a form is in upload-form.spec.ts.
-import { readFileSync } from 'node:fs'
-import { stripTypeScriptTypes } from 'node:module'
+// The form code of ubc-upload, in Node. The list, the sending and the form are the real parts of the element, wired as the element
+// wires them, in a page of stand-ins with no looks: a form, an input and a server that the test answers for. It proves the order
+// of things. What a browser does with a form is in upload-form.spec.ts.
 import { expect, test } from '@playwright/test'
-import { changePost, runAll } from '../src/upload-form.ts'
-import * as formRules from '../src/upload-form.ts'
-import * as rows from '../src/upload-rows.ts'
+import type { Desk, Drawing, Host, Server } from '../src/upload/desk.ts'
+import { makeForm, runAll } from '../src/upload/form.ts'
+import { makeList } from '../src/upload/list.ts'
+import type { Page } from '../src/upload/places.ts'
+import { changePost } from '../src/upload/post.ts'
+import { waits, type Place } from '../src/upload/rows.ts'
+import { makeSending } from '../src/upload/sending.ts'
+import type { Voices } from '../src/upload/voice.ts'
+import { makeSentences } from '../src/upload/words.ts'
 
 type Answer = { ok: boolean; why?: string; words?: string }
 type Ask = { id: string; name: string; to: string; fields: [string, string][]; answer(answer: Answer): void }
 type Removal = { id: string; answer(isRemoved: boolean): void }
-type Told = { name: string; detail: { stored: number } }
-
-const code = stripTypeScriptTypes(readFileSync(new URL('../src/elements/upload.ts', import.meta.url), 'utf8'))
-  .replace(/^import [^]*? from .*$/gm, '')
-  .replace(/^export (type .*)?/gm, '')
-  .replace(/\n {2}#draw\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #draw() {}\n') // no looks
-  .replace(/\n {2}#showProblem\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #showProblem() { this.problems++ }\n')
-  .replace(
-    / {4}let choose\b[^]*? {4}(if \(!missing\.length\) return false\n[^\n]*)[^]*? {4}return true/,
-    '    $1\n    this.#group.find((each) => each.#places.includes(missing[0])).asked++\n    return true',
-  ) // no words and no focus
+type Told = { name: string; detail: object }
 
 /** Turns of the event loop, so that all that can go on goes on. */
 const turns = async () => {
@@ -126,7 +121,7 @@ class Form {
     this.heard++
     if (isPrevented || button?.formMethod === 'dialog') return
     const formData = new FormData()
-    for (const { input } of this.uploads) for (const file of input.files) formData.append(input.name, file)
+    for (const { input } of this.uploads) for (const file of input?.files ?? []) formData.append(input!.name, file)
     for (const each of this.uploads) each.hear('formdata', { target: this, formData })
     this.posts.push({
       button,
@@ -139,26 +134,82 @@ class Form {
   }
 }
 
-interface Upload {
-  input: Input
-  files: File[]
-  events: Told[]
-  warnings: string[]
-  problems: number
-  asked: number
-  isConnected: boolean
-  preventsUploaded: boolean
-  hear(name: string, event: object): void
-  choose(...names: string[]): void
+/** One upload of the page: what a test does with it, and what it sees of it. */
+class Upload {
+  input: Input | undefined
+  attributes = new Map<string, string>()
+  events: Told[] = []
+  warnings: string[] = []
+  /** How often the focus went to a file that stops the last step, and to the button of a place that needs a file. */
+  problems = 0
+  asked = 0
+  isConnected = true
+  preventsUploaded = false
+  /** The parts, as in the element. */
+  desk!: Desk
+  /** An event of the element. It is false when the app stops what comes next. */
+  send(name: string, detail: object) {
+    this.events.push({ name, detail })
+    return !(name === 'ubc-uploaded' && this.preventsUploaded)
+  }
+  /** An event of the form comes to the element. */
+  hear(name: 'submit' | 'formdata' | 'reset', event: object) {
+    const { form } = this.desk
+    if (name === 'submit') form.onSubmit(event as SubmitEvent)
+    else if (name === 'formdata') form.onFormData(event as FormDataEvent)
+    else form.onReset(event as Event)
+  }
+  choose(...names: string[]) {
+    const { list, page } = this.desk
+    list.add(
+      page.places[0]!,
+      names.map((name) => ({ name, file: new File(name.startsWith('empty') ? [] : [`words of ${name}`], name) })),
+    )
+  }
+  #row(name: string) {
+    return this.desk.list.rows.find((row) => row.name === name)!
+  }
   /** Presses *Try again* or *Remove* of a file. */
-  again(name: string): void
-  remove(name: string): void
-  state(): string[]
-  attributes: Map<string, string>
-  /** One drawing. */
-  begin(): void
-  connectedCallback(): void
-  disconnectedCallback(): void
+  again(name: string) {
+    this.desk.sending.tryAgain(this.#row(name))
+  }
+  remove(name: string) {
+    void this.desk.sending.remove(this.#row(name))
+  }
+  state() {
+    return this.desk.list.rows.map((row) => `${row.name} ${row.state}`)
+  }
+  /** One drawing, as `render` of the element does it. */
+  begin() {
+    const { host, form, sending } = this.desk
+    host.refresh()
+    form.checkSettings()
+    sending.resume()
+  }
+  /** As in the element: it leaves when nobody puts it back at once. */
+  disconnectedCallback() {
+    queueMicrotask(() => {
+      if (this.isConnected) return
+      const { sending, form, voice } = this.desk
+      sending.leave()
+      form.leave()
+      voice.stop()
+    })
+  }
+}
+
+const voice: Voices = {
+  regions: [],
+  added() {},
+  started() {},
+  progress() {},
+  failed() {},
+  kept() {},
+  allStored() {},
+  missing() {},
+  missed() {},
+  stopProgress() {},
+  stop() {},
 }
 
 /** A page with one form, and as many uploads as there are lists of settings. */
@@ -166,173 +217,117 @@ function open(...settings: Record<string, string>[]) {
   const asks: Ask[] = []
   const removals: Removal[] = []
   const moves: string[] = []
-  const listeners = new Map<string, (event?: object) => void>()
   const form = new Form()
-  const page = {
-    URL: 'http://class.test/lab',
-    baseURI: 'http://class.test/lab',
-    activeElement: null as unknown,
-    body: {},
-    createElement: () => part(),
-  }
-  const part = (): object => ({ append() {}, setAttribute() {}, classList: { toggle() {} } })
-  class Base {
-    attributes = new Map<string, string>()
-    isConnected = true
-    shadowRoot = { append() {}, activeElement: null }
-    listeners = new Map<string, (event: object) => void>()
-    events: Told[] = []
-    warnings: string[] = []
-    problems = 0
-    asked = 0
-    preventsUploaded = false
-    input!: Input
-    attachInternals() {
-      return {}
-    }
-    connectedCallback() {}
-    changed() {}
-    addEventListener(name: string, listener: (event: object) => void) {
-      this.listeners.set(name, listener)
-    }
-    getRootNode() {
-      return root
-    }
-    getAttribute(name: string) {
-      return this.attributes.get(name) ?? null
-    }
-    hasAttribute(name: string) {
-      return this.attributes.has(name)
-    }
-    isOn(name: string) {
-      return this.attributes.has(name)
-    }
-    children = []
-    closest() {
-      return form
-    }
-    querySelector() {
-      return null
-    }
-    querySelectorAll(what: string) {
-      return what.startsWith('input') && this.input ? [this.input] : []
-    }
-    contains() {
-      return true
-    }
-    warn(text: string) {
-      this.warnings.push(text)
-    }
-    send(name: string, detail: Told['detail']) {
-      this.events.push({ name, detail })
-      return !(name === 'ubc-uploaded' && this.preventsUploaded)
-    }
-  }
-  const heard = new Map<object, Map<string, (event: object) => void>>()
-  let current: object
-  const root = {
-    addEventListener: (name: string, listener: (event: object) => void) => {
-      if (!heard.has(current)) heard.set(current, new Map())
-      heard.get(current)!.set(name, listener)
-    },
-    removeEventListener() {},
-    querySelectorAll: () => form.uploads,
-  }
-  const own = {
-    ...formRules,
-    ...rows,
-    UbcElement: Base,
-    document: page,
-    window: { addEventListener: (name: string, run: () => void) => listeners.set(name, run), removeEventListener() {} },
-    Element: {
-      prototype: {
-        removeAttribute(this: Input, name: string) {
-          this.attributes.delete(name)
-        },
-      },
-    },
-    MutationObserver: class {
-      observe() {}
-    },
-    DataTransfer: class {
-      files: File[] = []
-      items = { add: (file: File) => this.files.push(file) }
-    },
-    FormData: class extends FormData {
-      constructor() {
-        super()
-      }
-    }, // the fields of a form need a browser
-    HTMLInputElement: class {},
-    matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
-    addEventListener() {},
-    removeEventListener() {},
-    location: { assign: (to: URL) => moves.push(to.pathname), replace: (to: string) => moves.push(to) },
-    makeVoice: () => ({ region: {}, say() {}, stop() {} }),
-    makeId: () => `id${++ids}`,
-    isOurs: () => true,
-    everyLook: '',
-    list: '',
-    line: '',
-    places: '',
-    sheets: '',
-    plain: () => '',
-    setWords() {},
-    setText() {},
-    arrange() {},
-    drawEach() {},
-    cleanPhoto: async (file: File) => ({ file, cleaned: true }),
-    sendFile: ({
-      id,
-      file,
-      to,
-      fields,
-      signal,
-      onProgress,
-    }: {
-      id: string
-      file: File
-      to: string
-      fields: [string, string][]
-      signal: AbortSignal
-      onProgress(percent: number): void
-    }) =>
+  const address = 'http://class.test/lab'
+  let ids = 0
+  const server: Server = {
+    send: ({ id, file, to, fields, signal, onProgress }) =>
       new Promise<Answer>((done) => {
         signal.addEventListener('abort', () => done({ ok: false, why: 'lost' }))
         asks.push({
           id,
           name: file.name,
           to,
-          fields,
+          fields: fields as [string, string][],
           answer: (answer) => {
             if (answer.ok) onProgress(100)
             done(answer)
           },
         })
-      }),
-    removeFile: ({ id }: { id: string }) => new Promise<boolean>((done) => removals.push({ id, answer: done })),
+      }) as ReturnType<Server['send']>,
+    remove: ({ id }) => new Promise<boolean>((done) => removals.push({ id, answer: done })),
+    clean: async (file) => ({ file, cleaned: true }),
+    isOurs: () => true,
+    newId: () => `id${++ids}`,
+    fields: () => [], // the fields of a form need a browser
   }
-  let ids = 0
-  const inside = `
-    hear(name, event) { heardBy(this).get(name)?.(event) }
-    choose(...names) { this.#add(this.#places[0], names.map((name) => ({ name, file: new File(name.startsWith('empty') ? [] : ['words of ' + name], name) }))) }
-    again(name) { this.#tryAgain(this.#rows.find((row) => row.name === name)) }
-    remove(name) { void this.#remove(this.#rows.find((row) => row.name === name)) }
-    state() { return this.#rows.map((row) => row.name + ' ' + row.state) }
-    begin() { this.render() }
-  }`
-  const all = { ...own, heardBy: (one: object) => heard.get(one) ?? new Map() }
-  const make = new Function(...Object.keys(all), `${code.trimEnd().replace(/}$/, inside)}\nreturn UbcUpload`)(
-    ...Object.values(all),
-  ) as new () => Upload
+  /** The page of one upload: its one input, in the one form. When the input is gone, a place stays that takes nothing. */
+  const pageOf = (upload: Upload): Page => {
+    let places: Place[] = []
+    /** `max-files` of the upload, as the limit of its one place too. */
+    const most = () => Number(upload.attributes.get('max-files') ?? Infinity)
+    const gone = { isConnected: false, files: [], matches: () => false } as unknown as HTMLInputElement
+    return {
+      get places() {
+        return places
+      },
+      layout: 'list',
+      get open() {
+        return places.filter(({ input }) => input.isConnected && !input.matches(':disabled'))
+      },
+      form: form as unknown as HTMLFormElement,
+      get hasInput() {
+        return Boolean(upload.input)
+      },
+      limit: (name) => (name === 'max-files' ? most() : Infinity),
+      isRequired: ({ input }) => (input as unknown as Input).attributes.has('required'),
+      read() {
+        const input = upload.input as unknown as HTMLInputElement | undefined
+        const old = places.find((place) => (input ? place.input === input : !place.max))
+        const holder = upload as unknown as HTMLElement
+        places = [old ?? { input: input ?? gone, label: holder, list: null, holder, max: input ? most() : 0 }]
+      },
+      stored: () => [],
+      fill(all) {
+        for (const { input } of places)
+          if (input.isConnected)
+            (input as unknown as Input).files = all.flatMap((row) =>
+              row.place.input === input && waits(row, all) ? [row.file!] : [],
+            )
+      },
+      keepFromEnter() {},
+    }
+  }
+  /** No looks. The button of a place counts each time that the focus comes to it, and a file each time that the focus goes to its line. */
+  const drawingOf = (upload: Upload): Drawing => ({
+    parts: [],
+    draw() {},
+    drawSummary() {},
+    showOver() {},
+    placeAt: () => undefined,
+    keepInSight() {},
+    chooseOf: (place) =>
+      place.holder === (upload as unknown) ? ({ focus: () => upload.asked++ } as unknown as HTMLElement) : undefined,
+    focusOn: () => void upload.problems++,
+  })
+  const hostOf = (upload: Upload, refresh: () => void): Host => ({
+    get isConnected() {
+      return upload.isConnected
+    },
+    isDisabled: false,
+    address,
+    setting: (name) => upload.attributes.get(name) ?? null,
+    isOn: (name) => upload.attributes.has(name),
+    warn: (text) => void upload.warnings.push(text),
+    changed() {},
+    refresh,
+    tellFiles: () => void upload.send('ubc-files', {}),
+    tellStored: (stored) => upload.send('ubc-uploaded', { stored }),
+    all: () => form.uploads.map((each) => each.desk),
+    focused: () => null,
+    askBeforeLeaving() {},
+    open: (next) => void moves.push(next ?? address),
+  })
   const uploads = settings.map((each) => {
-    const upload = new make()
+    const upload = new Upload()
     upload.attributes = new Map(Object.entries(each).filter(([name]) => name !== 'required'))
     upload.input = new Input(form)
     if ('required' in each) upload.input.attributes.add('required')
+    const page = pageOf(upload)
+    // As `#refresh` and `#makeDesk` of the element.
+    const refresh = () => {
+      page.read()
+      desk.list.read()
+      page.fill(desk.list.rows)
+      desk.draw.draw()
+    }
+    const sentences = makeSentences({ own: () => ({}), maxMb: () => Infinity, isPlaces: () => false })
+    const desk = { host: hostOf(upload, refresh), server, page, sentences, voice, draw: drawingOf(upload) } as Desk
+    desk.list = makeList(desk)
+    desk.sending = makeSending(desk)
+    desk.form = makeForm(desk)
+    upload.desk = desk
     form.uploads.push(upload)
-    current = upload
-    upload.connectedCallback()
     return upload
   })
   for (const each of uploads) each.begin()
@@ -346,7 +341,7 @@ function open(...settings: Record<string, string>[]) {
     await turns()
   }
   const uploaded = (each: Upload) =>
-    each.events.filter(({ name }) => name === 'ubc-uploaded').map(({ detail }) => detail.stored)
+    each.events.flatMap(({ name, detail }) => (name === 'ubc-uploaded' ? [(detail as { stored: number }).stored] : []))
   return {
     form,
     asks,
@@ -358,8 +353,8 @@ function open(...settings: Record<string, string>[]) {
     send,
     answer,
     uploaded,
-    online: () => listeners.get('online')!(),
-    back: () => listeners.get('pageshow')!({ persisted: true }),
+    online: () => form.uploads.forEach((each) => each.desk.sending.online()),
+    back: () => form.uploads.forEach((each) => each.desk.form.onReturn({ persisted: true } as PageTransitionEvent)),
   }
 }
 const to = { to: '/files' }
@@ -603,7 +598,7 @@ test('in a form of its own, an input that goes with its only file moves nothing'
   const { form, one, send, moves } = open({ next: '/next' })
   one.choose('1')
   form.press(send)
-  one.input = undefined as unknown as Input
+  one.input = undefined
   one.begin()
   await turns()
   expect([one.state(), moves]).toEqual([[], []])
@@ -701,6 +696,109 @@ test('reset takes away what is chosen and keeps what is stored; it stops a press
   removals[0]!.answer(true)
   await turns()
   expect([one.state(), form.heard]).toEqual([['1 stored'], 0])
+})
+
+test('a file that is removed while it is on its way is not sent again, when the server does not confirm the Remove', async () => {
+  const { form, one, send, asks, answer, removals } = open(to)
+  one.choose('1', '2')
+  form.press(send)
+  await turns()
+  one.remove('1')
+  await answer('2')
+  removals[0]!.answer(false)
+  await turns()
+  // The one post of the file is the one that Remove stopped.
+  expect([one.state(), asks.map(({ name }) => name), form.posts]).toEqual([['1 ready', '2 stored'], ['1'], []])
+})
+
+test('a file that is removed before its post begins never goes, and the next one goes on', async () => {
+  const { form, one, send, asks, answer } = open(to)
+  one.choose('1', '2')
+  form.press(send)
+  one.remove('1')
+  await answer('2')
+  expect([asks, form.posts.map(({ ids }) => ids)]).toEqual([[], [['id2']]])
+})
+
+test('with a limit of one, a file that the page refuses does not take the place of a good one', async () => {
+  const { form, one, send, answer } = open({ ...to, 'max-files': '1' })
+  one.choose('1')
+  one.choose('empty')
+  expect(one.state()).toEqual(['1 ready', 'empty refused'])
+  form.press(send)
+  await answer('1')
+  expect(one.state()).toEqual(['1 stored', 'empty refused'])
+})
+
+test('in a form of its own, a required place that loses its file while the others are sent holds the page', async () => {
+  const { form, one, two, send, answer, moves } = open({ required: '' }, {})
+  one.choose('1')
+  two.choose('2')
+  form.press(send)
+  one.remove('1')
+  await answer('2')
+  expect([moves, one.asked]).toEqual([[], 1])
+})
+
+test('one of two uploads leaves the page after its file is stored: the form waits for a new press', async () => {
+  const { form, one, two, send, answer } = open(to, to)
+  one.choose('1')
+  two.choose('2')
+  form.press(send)
+  await answer('2')
+  two.isConnected = false
+  form.uploads.pop()
+  two.disconnectedCallback()
+  await answer('1')
+  expect(form.posts).toEqual([])
+  form.press(send)
+  await turns()
+  expect(form.posts.map(({ ids }) => ids)).toEqual([['id1']])
+})
+
+test('a draft that a script saves with no submit, then a reset: the stored file stays', async () => {
+  const { form, one, answer } = open({ ...to, 'at-once': '' })
+  one.choose('1')
+  await answer('1')
+  one.hear('formdata', { target: form, formData: new FormData() })
+  form.reset()
+  await turns()
+  expect(one.state()).toEqual(['1 stored'])
+})
+
+test('at-once says once that all is stored: also after a second file that came meanwhile, and after a new drawing', async () => {
+  const { one, answer, uploaded } = open({ 'at-once': '' })
+  one.choose('1')
+  await turns()
+  one.choose('2')
+  await answer('1')
+  await answer('2')
+  expect(uploaded(one)).toEqual([2])
+  one.begin()
+  one.begin()
+  await turns()
+  expect(uploaded(one)).toEqual([2])
+})
+
+test('Back after a submit that the app stopped and posted itself: the stored file stays', async () => {
+  const { form, one, send, answer, back } = open(to)
+  form.prevents = true
+  one.choose('1')
+  form.press(send)
+  await answer('1')
+  one.hear('formdata', { target: form, formData: new FormData() })
+  back()
+  expect([form.heard, one.state()]).toEqual([1, ['1 stored']])
+})
+
+test('online again: a file that the server refused with no words is not sent by itself', async () => {
+  const { form, one, send, asks, answer, online } = open(to)
+  one.choose('1')
+  form.press(send)
+  await answer('1', { ok: false, why: 'server' })
+  online()
+  await turns()
+  expect([asks, one.state()]).toEqual([[], ['1 failed']])
 })
 
 test('the post loses only the files of the upload, and gets the ids', () => {

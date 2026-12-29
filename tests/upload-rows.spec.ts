@@ -1,4 +1,4 @@
-// The rules of src/upload-rows.ts, in Node: what is sent next, what an answer means, and what may leave the list. No browser.
+// The rules of src/upload/rows.ts, in Node: what is sent next, what an answer means, and what may leave the list. No browser.
 import { expect, test } from '@playwright/test'
 import {
   canLeave,
@@ -16,7 +16,7 @@ import {
   type Answer,
   type Place,
   type Row,
-} from '../src/upload-rows.ts'
+} from '../src/upload/rows.ts'
 
 const place = (max: number) => ({ max }) as unknown as Place
 let ids = 0

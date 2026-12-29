@@ -50,7 +50,7 @@ export type { RecordWords } from './record/words.ts'
 export type { Heard, Speak } from './elements/speak.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { TimerTime } from './elements/timer.ts'
-export type { UploadWords } from './elements/upload.ts'
+export type { UploadWords } from './upload/words.ts'
 export type {
   UbcApp,
   UbcCards,
