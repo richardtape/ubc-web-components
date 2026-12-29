@@ -1,6 +1,6 @@
 # Plot: reference `ubc-plot`
 
-## How it works
+## How it works {#how}
 
 A line, scatter, histogram or box plot. It always has its numbers as a table, under "The numbers".
 
@@ -10,9 +10,9 @@ Before there is data, it keeps the room of the picture and of "The numbers". The
 
 A quartile is between two values, by linear interpolation, as in `QUARTILE.INC` of Excel. A bin has its lower edge and not its upper one, and the last bin has both. A bar for one whole number has that number only.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.kind = '…'`. The value `null` removes it.
 
@@ -28,7 +28,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `bins` | `number` | How many bins a histogram has, from 1 to 100. Without it, whole numbers with less than 20 from the lowest to the highest have a bar for each number. For all else, the default follows the number of values. |
 | `whiskers` | `"all" \| "1.5"` | Where the whiskers of a box end. "all" is the default: at the lowest and the highest value. With "1.5" they end within 1.5 times the length of the box, and each value beyond is a point. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -36,7 +36,7 @@ Set these in a script. They are not attributes.
 |---|---|---|
 | `data` | `PlotData \| undefined` | The data, as `{ series: [{ name, points }] }` for a line and a scatter, and `{ series: [{ name, values }] }` for a histogram and a box. Give all of it each time. A point is `[x, y]`. The x is a number, an ISO date such as "2026-03-02", or a word. A y of `null` breaks the line. A series can also have `lang`, the language of its name, such as "ar". When a value is wrong, the plot keeps the last good data of this kind. The console names the first wrong value. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -44,17 +44,17 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-refit` | `CustomEvent<null>` | The plot needs more or less space than before. `<ubc-stage>` uses this. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | A table with a row for each place, and a column for each series. It shows when the script does not load. The plot follows each change in it. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-plot
+### Values of ubc-plot {#own-values}
 
 Each one changes only this element.
 
@@ -69,7 +69,7 @@ Each one changes only this element.
 | `--ubc-plot-line-width` | The thickness of a line. It follows the size of the words. | `calc(1.5px + 0.07em)` |
 | `--ubc-plot-point-size` | The width of a point. It follows the size of the words. | `0.6em` |
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -82,13 +82,13 @@ Each one also changes other parts of the page.
 | `--ubc-button-weight` | The weight of the words on a button. | `700` |
 | `--ubc-button-quiet-text` | The words on a quiet button. | `var(--ubc-color-text)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-text-s`, `--ubc-text-m`, `--ubc-space-2`, `--ubc-space-4`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-control`, `--ubc-color-action`, `--ubc-color-focus`
 
-### Values to read, and not to set
+### Values to read, and not to set {#given-values}
 
 An element sets these for the elements inside it.
 
@@ -96,7 +96,7 @@ An element sets these for the elements inside it.
 |---|---|---|
 | `--ubc-stage-size` | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies. | `var(--ubc-text-m)` |
 
-### Parts
+### Parts {#parts}
 
 Use a part only when no named value does what you need. Write `ubc-plot::part(caption)` in your stylesheet.
 

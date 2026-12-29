@@ -1,6 +1,6 @@
 # Notes on a text: build with it `ubc-notes`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### One note
 
@@ -47,7 +47,7 @@ smallest.html:
 
 The element marks the words, and puts a button with a number after them. The numbers follow the text, so your list can have any order. Where a note has its place, its quotation is hidden, because the text shows the words.
 
-## Layouts
+## Layouts {#layouts}
 
 Write `layout` on `ubc-notes`. All other HTML stays the same, so you can change your mind with one word.
 
@@ -220,13 +220,13 @@ The width of the element decides about `margin`, and not the width of the window
 
 On paper, all notes print: below the text, or below their paragraphs with `between`.
 
-## Data and events
+## Data and events {#data}
 
 The notes are in the HTML that your server writes, or a script sets them in `notes`. Each note has four things that say where its words are.
 
 The element has one event, `ubc-note-open`. It says [which note a person opens](#open).
 
-### How a note keeps its words
+### How a note keeps its words {#keep}
 
 A person can change the text after somebody wrote a note. So your app stores these four things with each note:
 
@@ -243,7 +243,7 @@ In all of them, a new line or several spaces count as one space. Between two par
 
 [How the words are found again](#find) says what the element does after a change.
 
-### Let people add a note
+### Let people add a note {#add}
 
 Put a form with `slot="write"` in the element, after the list. Without a form, nobody can add a note.
 
@@ -321,7 +321,7 @@ This example has no server, so *Save the note* sends nothing.
 - The form is hidden until a person chose words. The element also adds “Do not add it” to it.
 - The form posts as any form. Your server stores the note, and sends the page again.
 
-### What a person does
+### What a person does {#person}
 
 - **With a mouse:** select words, then press “Add a note to these words”. Selecting alone opens nothing, because people also select to copy.
 - **On a phone:** the same, with a finger. The button stands at the bottom of the window, or at the top when the words are at the bottom.
@@ -331,7 +331,7 @@ After “Add a note”, a press on a sentence takes it too. Half a word at the e
 
 When a person opens another note, the form closes and keeps its words. “Go on with your note” opens it again. A press on “Add a note to these words” opens it again too. The note keeps its first words, and the form says that it is not finished. Escape on a button of the form closes it in the same way. When your app changes the text at that moment, the form keeps its words too.
 
-### With a script
+### With a script {#script}
 
 Set `notes` to show notes from a script. It is the whole list each time:
 
@@ -349,7 +349,7 @@ For a part of your own in a new note, such as a menu, make its `<li>` first. Giv
 
 After a script deletes a note, move the focus, for example to a message that says so. If you do not, a person with a keyboard loses their place.
 
-### Send a new note with a script
+### Send a new note with a script {#send}
 
 Listen for `submit`, as for any form. Do these things in order:
 
@@ -467,15 +467,15 @@ form.addEventListener('submit', async (event) => {
 
 This example acts as if a server had saved the note. Its script needs a server that answers 201, with the list of notes as JSON. [The server to copy](#example) answers only with pages.
 
-### Know which note a person opens
+### Know which note a person opens {#open}
 
 The event `ubc-note-open` says that a person opened a note, for example to mark it as read. Its `event.detail.id` is the id as text, also when you gave a number. “Open all notes” sends no event.
 
-### When your script changes the text
+### When your script changes the text {#change}
 
 Change the text in the `<article>` at any time. The element then looks for the words again. Write whole paragraphs again, and not a part of one. [Limits](#limits) says why.
 
-### Change the words
+### Change the words {#words}
 
 The words of the element are in English. Give your own with `words`, such as `element.words = { add: 'Ajouter une note' }`. A name that you leave out keeps its English words.
 
@@ -485,7 +485,7 @@ The element fills in a name in `{}`. Your own `count` is the same for one note a
 
 [The reference](ubc-notes-reference.md#word-names) has each name with our words.
 
-## What your server does
+## What your server does {#server}
 
 **Your app decides who sees which note. The element shows every note that it gets.** A note that you hide with a style or a script is still in the page. So leave it out on the server.
 
@@ -509,11 +509,11 @@ When step 6 fails, store the note without that part. A person cannot mend a hidd
 
 Store an empty `before` or `after` as an empty text, and not as nothing. Keep the spaces at their ends if you can.
 
-### When you refuse a note
+### When you refuse a note {#refused}
 
 Send the page again, with the words of the person in the fields and the reason beside each one. When `quote` has a value, the element opens the form by itself. If only the note is wrong, write `before`, `after` and `at` as hidden fields too.
 
-### A server to copy
+### A server to copy {#example}
 
 This one needs only Node, and also deletes a note. Change two things before you use it:
 
@@ -806,7 +806,7 @@ function start() {
 if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) start()
 ```
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The text changes.** A note finds its words again, or it stands under “Words that are gone”. [How the words are found again](#find) has the rules.
 - **Your server refuses a note.** [When you refuse a note](#refused) says what to send.
@@ -816,7 +816,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) s
 - **A name in `words` is wrong.** The console warns.
 - **The script does not load.** [Without the script](#no-script) says what a person sees, and what your server gets.
 
-### How the words are found again
+### How the words are found again {#find}
 
 - When the quotation has the same words before and after it as in the note, it is there. If there are several such places, `at` decides.
 - When the words beside it changed, the quotation must stand only once in the text. Also, some words beside it must still be the same. The element counts them outward from the quotation, and needs three on the two sides together.
@@ -868,9 +868,11 @@ gone.html:
 
 In rare cases, a note stands on the same words in another place. This happens mostly when the writer removed the sentence of the note, and the same words stand somewhere else.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
+
+<a id="access"></a>
 
 - Each number is a button with a name, such as “Note 3, on: reflect only a small part”.
 - A press on it opens the note, and the focus goes there. Escape or *Close* closes it, and the focus goes back to the number.
@@ -884,7 +886,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 - In forced colours, the words have an underline, and the open number differs from the others.
 - With text of 200% at 320 px, nothing goes off the side.
 
-### What we tested, and what not
+### What we tested, and what not {#tested}
 
 The tests cover the keyboard, the mouse, large text, light and dark, forced colours and paper. They cover the width of a phone and of a laptop, and run the axe checker. In the tests of a phone, a script selects the words, and only in Chromium and WebKit.
 
@@ -892,13 +894,13 @@ One person tried it on a real phone. We also did not test it on a projector, wit
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 A person sees the text, and then all the notes with their quotations. There are no numbers and no marks in the text. The form shows below the notes, with a field for the words. The person copies the words into it, and the form posts.
 
 Then your server gets no place. If those words stand more than once in the text, the note is later under “Words that are gone”.
 
-## Limits
+## Limits {#limits}
 
 - When a script writes a shorter text into the same text node, the old end can still show after a number. So write the whole paragraph again: `paragraph.replaceWith(newParagraph)`.
 - The numbers are in the `<article>`. If your app saves the HTML of the article, it saves the numbers too. Save your own text.

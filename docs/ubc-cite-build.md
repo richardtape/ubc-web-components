@@ -1,6 +1,6 @@
 # Citation: build with it `ubc-cite`
 
-## The smallest example
+## The smallest example {#smallest}
 
 This is an answer with sources.
 
@@ -35,15 +35,15 @@ notes-answer.html:
 
 You do not write `ubc-cite`. [Sources in ubc-prose](ubc-prose-build.md#sources) says which marks become a number.
 
-## Layouts
+## Layouts {#layouts}
 
 This element has one layout. The number stands in the line, and the card opens beside it.
 
-## Data and events
+## Data and events {#data}
 
 This element has no event. Its data are the sources that you give to `ubc-prose` or to `markdownToHtml`. [The reference of ubc-prose](ubc-prose-reference.md#properties) says what a source has.
 
-### While a reply arrives
+### While a reply arrives {#arrives}
 
 Send the sources first when you can. A mark whose source is not there yet is a plain number, and nothing moves when the source comes. When the reply ends without that source, the card says that it was not found.
 
@@ -110,7 +110,7 @@ ask.addEventListener('click', async () => {
 })
 ```
 
-### The notes of a person
+### The notes of a person {#person}
 
 With `from="person"`, a mark opens the note of that person. The card says nothing about what was checked.
 
@@ -142,13 +142,13 @@ footnotes.html:
 </html>
 ```
 
-## What your server does
+## What your server does {#server}
 
 This element sends nothing. Your server gives the sources, and says what it checked.
 
 Give a `key` when the page must work without the script. Give one too when a page has more than one answer, and a different one to each.
 
-### What the card says
+### What the card says {#trust}
 
 The card has the same words as the list. They come from your app and never from the text, so an AI cannot write them. [See what each sentence means](ubc-sources-build.md#trust).
 
@@ -163,7 +163,7 @@ Before you set `checked`, look for the quotation in the source on your server: `
 - A word that the source splits with a hyphen at the end of a line is not found. This happens in the text of a PDF.
 - A quotation of more than 2,000 characters is never found.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **A source is not there yet.** The mark is a plain number. Nothing moves when the source comes.
 - **The reply ends without the source.** The card says that it was not found.
@@ -171,11 +171,13 @@ Before you set `checked`, look for the quotation in the source on your server: `
 - **Two answers have one `key` by mistake.** No mark opens the source of the other answer.
 - **The source of an open card goes.** The card closes, and the focus stays at the number.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
 This is how the card opens and closes:
+
+<a id="press"></a>
 
 - A press, Enter or Space opens the card. Hover and focus open nothing, so it works the same on a phone.
 - The focus stays on the number. Tab goes into the card.
@@ -199,14 +201,14 @@ The program tests these things too:
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 Without the script, the number is a link to the list. The server must then give a `key`.
 
 - In the list, “Back” returns to the mark.
 - When the script comes, it moves no line and no mark.
 
-## Limits
+## Limits {#limits}
 
 - You do not write this tag yourself.
 - It is not for a help text or a definition.

@@ -1,6 +1,6 @@
 # File upload: build with it `ubc-upload`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### Files to hand in
 
@@ -49,7 +49,7 @@ The other fields of this form go with each file, and also the name and value of 
 
 A button with `formnovalidate` posts this form as usual, and its files have no `upload-id`. So a file whose answer was lost can come twice.
 
-## Layouts
+## Layouts {#layouts}
 
 Write `layout` on `ubc-upload`. For the first three, the HTML stays the same, so you can change your mind with one word.
 
@@ -215,7 +215,7 @@ places.html:
 </html>
 ```
 
-### A place for each file
+### A place for each file {#place}
 
 Write one `<div>` for each place, with its own label, input and list.
 
@@ -233,20 +233,20 @@ Write one `<div>` for each place, with its own label, input and list.
 - If `max-files` is smaller than the number of required places, nobody can fill them all. The console says so.
 - More than one place always gives the layout `places`. If you write another one, the console says so.
 
-### Change how it looks
+### Change how it looks {#change}
 
 Three named values change only this element. `--ubc-upload-width` is its width, `--ubc-upload-line` is the colour of the lines, and `--ubc-upload-name-weight` is the weight of the names. [The reference](ubc-upload-reference.md#own-values) lists them, and [The look](look.md) shows how to set them. `layout="sheets"` always takes all the width.
 
 In a [band](ubc-app-build.md#bands), the element has the colour of the page behind it, so its words stay easy to read. The button of your form is outside the element. Look at it on the colour of your band.
 
-## Data and events
+## Data and events {#data}
 
 Write the files that the server has in the HTML. Two events tell your script what happens.
 
 - `ubc-files` comes when a person changed the list, or a file is stored. Its `files` are the files that are chosen, not refused, and not stored.
 - `ubc-uploaded` comes when all files are stored. `preventDefault()` stops the last step: the move to `next`, or the larger form.
 
-### The files that the server has
+### The files that the server has {#stored}
 
 Write them in a `<ul>` after the label, each time that you make the page.
 
@@ -300,7 +300,7 @@ With `max-files="1"`, a new file replaces the old one. The new file is stored fi
 
 For that moment, your server has two files. Allow one more than the limit, or the change always fails. If the person leaves in that moment, both files stay. Then use the newer one.
 
-### In a larger form
+### In a larger form {#form}
 
 Write `to` with the address that takes the files. It must be on the same site. The form keeps its own `action`.
 
@@ -359,13 +359,13 @@ in-a-form.html:
 - A disabled input or fieldset sends no file, and posts no `upload-id`.
 - Write `formaction` on each *Remove* button, with the same address as `to`.
 
-### When your script posts the form
+### When your script posts the form {#script}
 
 Listen for `submit`, call `preventDefault()`, and send `new FormData(form)`. It has each `upload-id`, and no file.
 
 If the page stays for the next answer, call `form.reset()` after your server has the first one. That takes away the files that went with it. Without it, the next post has their ids too.
 
-### After Back
+### After Back {#back}
 
 A person can send the form, and then go back. The page then shows only the files in your list. A file that the person stored from there before is not in it, when your list does not have it.
 
@@ -373,7 +373,7 @@ So a second post can have fewer `upload-id` than the first one. **Never read tha
 
 Send `Cache-Control: no-store` with the page. Then a browser normally asks for it again, and your list is fresh.
 
-### Send each file at once
+### Send each file at once {#at-once}
 
 Write `at-once`, and each file goes when a person chooses it. The person waits less at the end.
 
@@ -381,7 +381,7 @@ Write `at-once`, and each file goes when a person chooses it. The person waits l
 - Files then come from people who never press the last button. Do not treat such a file as handed in.
 - Remove the files that no form took, such as after one day. Say on the page when you do that.
 
-### Your own words
+### Your own words {#words}
 
 Set `words` in a script to change what the element says, also in another language. Write only the ones that you change.
 
@@ -463,11 +463,11 @@ One of your words replaces ours for one file and for many. So write words that a
 
 [The reference](ubc-upload-reference.md#word-names) has each name with our words.
 
-## What your server does
+## What your server does {#server}
 
 The page helps the person. It protects nothing, because anyone can send a post without it. So the server checks again.
 
-### The answers
+### The answers {#answers}
 
 - **201 means stored.** Send it only after the file is safe in your database.
 - **204 means removed.**
@@ -478,9 +478,9 @@ The page helps the person. It protects nothing, because anyone can send a post w
 
 One address serves both kinds of page. A post from the script has `Accept: application/json`, and a post from the form does not.
 
-### The name of a file
+### The name of a file {#ids}
 
-With each file comes the field `upload-id`, before the file. It is the name of this file for all its tries.
+With each file comes the field `upload-id`, before the file. It is the name of this file for all its tries. The element makes it: 32 letters and digits. [How it works](ubc-upload-reference.md#how) has the order of the fields in a post.
 
 - The same person can send the same id again, because an answer can get lost. Answer 201 again, and store nothing.
 - Always look for the person and the id together. An id from another person must not open their file, replace it, or say that it exists.
@@ -488,7 +488,7 @@ With each file comes the field `upload-id`, before the file. It is the name of t
 - The index does not protect the number of files. Lock the row of the person first, such as with `select … for update`. Then check and write in that transaction, also for *Remove* and for the larger form. We did not test this advice: the example has no database.
 - Without the script, a file has no id. Make one.
 
-### Remove
+### Remove {#remove}
 
 The post has the field `remove`, with the id. Answer 204 when the file is removed.
 
@@ -496,7 +496,7 @@ Answer 204 also when the id is gone, or is a file of another person. In that cas
 
 Remember each id that a person removed, with the time, also when you had no such file. The file can still be on its way when the *Remove* arrives. Do not store a file whose post started before its *Remove*. Else a file comes back after the page said that it is gone.
 
-### The checks
+### The checks {#checks}
 
 - **The person** is signed in, and is in this class. The example does not check the class. Take the person from your sign-in, and never from a field.
 - **The page** is yours. A page on another site can post a form as the person. Look at the header `Sec-Fetch-Site`: it must be `same-origin`.
@@ -509,7 +509,7 @@ Remember each id that a person removed, with the time, also when you had no such
 - **The kind**, from the first bytes of the file. The name and the type that arrive are only words. A CSV has no such bytes, so check that it is text.
 - The first bytes do not prove that a file is harmless. A file can start as a PDF and hold something else.
 
-### Store a file, and give it back
+### Store a file, and give it back {#give}
 
 - Make your own name for the stored file. Never use the name from the person as a path or an address.
 - Give a file only to its person and to the staff of this class. For all others, answer 404, as for a file that does not exist.
@@ -517,7 +517,7 @@ Remember each id that a person removed, with the time, also when you had no such
 - Staff open files from other people. So never show a file inside a page, and never give it back without those two headers.
 - Escape the name of a file in your HTML. It can hold a tag.
 
-### When the sign-in ends
+### When the sign-in ends {#sign-in}
 
 For a post from the script, answer 401 with words. Do not send it to a sign-in page.
 
@@ -529,7 +529,7 @@ The policy of your app can stop it. Send `Content-Security-Policy` with `connect
 
 Add `frame-ancestors 'self'` too. Else a page of another address can show your page in a frame, and trick a person into a press. If your app opens inside Canvas, name the address of Canvas there.
 
-### What files tell about people
+### What files tell about people {#privacy}
 
 - A photo can hold where and when somebody took it, and with which phone. A document can hold the name of its author. Say on the page what you keep, who sees it, and until when.
 - `clean-photos` removes the hidden details from each JPEG before it goes. When it cannot, the page says so beside the photo, and sends it. It is a kindness, and not a rule: a post without the script goes past it. If you must never store these details, remove them on the server.
@@ -537,7 +537,7 @@ Add `frame-ancestors 'self'` too. Else a page of another address can show your p
 - Do not ask for a photo of a person, or of an identity card, when words are enough.
 - On Manifest, keep the files in the database of the app, and not on the disk. Write each file there while it arrives. Use `max-mb="9"`, because a whole post can have at most 10 MB.
 
-### A server to copy
+### A server to copy {#example}
 
 This one needs only Node. `files.js` has the rules, `multipart.js` reads the post, and `server.js` starts it.
 
@@ -899,7 +899,7 @@ setInterval(() => files.clear(new Date(Date.now() - day)), 60 * 60_000).unref()
 server.listen(process.env.PORT ?? 3000, () => console.log(`http://localhost:${server.address().port}/week-3`))
 ```
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **Too large, empty, or the wrong kind.** The page says so beside the file at once, and does not send it.
 - **The connection breaks.** The file stays in the page, with *Try again*. When the browser is online again, the page tries once by itself.
@@ -910,7 +910,7 @@ server.listen(process.env.PORT ?? 3000, () => console.log(`http://localhost:${se
 - **The server does not answer a *Remove*.** For a file that may be stored, the page says so. A second press takes it off the list. The server can still have it, so your server must clear files that no form took.
 - **The person closes the page.** The files that are not stored are gone from the page. The stored ones are in your list the next time.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -926,7 +926,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The form, the label, the input and the list are ordinary HTML. So a person can hand in files when the script does not load.
 
@@ -938,7 +938,7 @@ The form, the label, the input and the list are ordinary HTML. So a person can h
 - A file then has no `upload-id`. Your server makes one.
 - The page does not jump when the script comes. The room for the element is the same before and after.
 
-## Limits
+## Limits {#limits}
 
 - It is not for a file of more than about 100 MB. A try that breaks starts again from the first byte.
 - It has no rule about late work, groups, or who sees a file. Those rules are in your app.

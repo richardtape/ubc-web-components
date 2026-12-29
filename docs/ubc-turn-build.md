@@ -1,6 +1,6 @@
 # Chat message: build with it `ubc-turn`
 
-## The smallest example
+## The smallest example {#smallest}
 
 These are messages that the server wrote. [ubc-chat](ubc-chat.md) is around them, and this element shows each one.
 
@@ -46,13 +46,13 @@ finished.html:
 - The words of a person are in a paragraph. The words of an AI are in a [ubc-prose](ubc-prose.md).
 - The name of an AI always ends with “AI”. No setting removes it.
 
-## Layouts
+## Layouts {#layouts}
 
 This element has no layout of its own. The `layout` of `ubc-chat` says how each message looks. [Layouts of ubc-chat](ubc-chat-build.md#layouts) shows the four.
 
 [Change a part of a layout](ubc-chat-build.md#change) says how to change the background of a message, and how to take away its number.
 
-## Data and events
+## Data and events {#data}
 
 `turnsToHtml` and the `turns` of `ubc-chat` take the same list of messages.
 
@@ -62,11 +62,11 @@ Each message is `{ id, from, by, text, lang, state, sources }`. The text of an A
 
 [The reference](ubc-turn-reference.md) has each setting, the event and the slots.
 
-### A button of your own
+### A button of your own {#actions}
 
 Put a button with `slot="actions"` in a message, such as “Report this answer”. Your script listens for its press.
 
-## What your server does
+## What your server does {#server}
 
 Your server writes each message into the page.
 
@@ -78,7 +78,7 @@ Do not write the tag by hand from the words of people. `turnsToHtml` makes the w
 
 This element sends nothing. [The server of ubc-chat](ubc-chat-build.md#server) takes each new message.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **A reply is not complete.** Its `state` is `stopped`, `cut` or `failed`. The message says so in words, outside the line around the text of the AI.
 - **A person can try again.** The button “Try again” is there only when this person asked, and only when the `ubc-chat` has a box.
@@ -86,7 +86,7 @@ This element sends nothing. [The server of ubc-chat](ubc-chat-build.md#server) t
 
 [The reference](ubc-turn-reference.md#how) has the words of each state. [When a reply goes wrong](ubc-chat-build.md#wrong) shows them.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -102,11 +102,11 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The messages that your server wrote are in the HTML of the page. Without the script, the page still says that a reply is not complete.
 
-## Limits
+## Limits {#limits}
 
 - It is not for a page with no `ubc-chat`.
 - It sends no message. `ubc-chat` does that.

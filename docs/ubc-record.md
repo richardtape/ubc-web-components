@@ -25,20 +25,20 @@ smallest.html:
 
 The recording goes into an ordinary file field. So your form posts it as a file that a person chose, and without the script a person can still choose one.
 
-## Use it when
+## Use it when {#when}
 
 - A language class asks for a spoken answer.
 - A student gives an oral answer, or a spoken reflection.
 - People practise, and send the best recording.
 - The recording goes with the other answers of your form.
 
-## Use something else when
+## Use something else when {#not}
 
 - Words are enough. Use [ubc-writing](ubc-writing.md). Not each person can speak in the place where they are.
 - The file is large, or the connection is bad. Use [ubc-upload](ubc-upload.md). Here, the recording goes with the form, so there is no progress bar and no *Try again* for sending.
 - You need video, or a recording that a person can cut. This element has neither.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The form, the label, the file input and the button.
 - A page over HTTPS that does not refuse the microphone. [What your page needs](ubc-record-build.md#page) says how.
@@ -48,7 +48,7 @@ The recording goes into an ordinary file field. So your form posts it as a file 
 
 [A voice names a person](ubc-record-build.md#privacy) says what more you must do. [A server to copy](ubc-record-build.md#example) needs only Node.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-record-build.md) has these parts:
 

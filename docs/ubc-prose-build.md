@@ -1,6 +1,6 @@
 # AI text: build with it `ubc-prose`
 
-## The smallest example
+## The smallest example {#smallest}
 
 Here, the server writes the text. Use this way for text that is complete. It works when the script does not load.
 
@@ -44,7 +44,7 @@ The `key` makes the ids unique on the page, such as the id of a message. It has 
 
 [The reference](ubc-prose-reference.md#how) says which parts of Markdown it reads.
 
-## Layouts
+## Layouts {#layouts}
 
 This element has one layout. `--ubc-prose-width` sets the widest that a line of text becomes.
 
@@ -300,11 +300,11 @@ page.css:
 }
 ```
 
-## Data and events
+## Data and events {#data}
 
 This element has no event. A script gives it the text and the sources. The setting `links` says where a link can go.
 
-### A script gives the text
+### A script gives the text {#text}
 
 1. Set `text` to the Markdown.
 2. For a text that arrives in pieces, set `writing` first. Call `add(words)` for each piece. Remove `writing` at the end.
@@ -358,7 +358,7 @@ Fresh snow sends back *most* of the light that falls on it. Open water keeps it.
 This address is not in \`links\`, so it is words: [a report](https://example.com/report).`
 ```
 
-### Links and pictures
+### Links and pictures {#links}
 
 A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.
 
@@ -370,7 +370,7 @@ A person can press a link only when its address starts with one that you list. T
 - Sometimes a link to a page of your own app and the words that touch it read as another address. Then it is not a link.
 - A picture shows as its description. It is never loaded.
 
-### Sources
+### Sources {#sources}
 
 The text can cite a source with a mark: `[^week3]`, or `[^week3:2]` for the second place in it. The mark becomes a number, and a press on it opens the source. See [ubc-cite](ubc-cite.md).
 
@@ -407,7 +407,7 @@ sources.html:
 
 For `from="person"`, the sources are the notes of that person. They stand at the end of the text, under “Notes”, and nothing says what your app checked.
 
-## What your server does
+## What your server does {#server}
 
 This element sends nothing. Your server can write the text, and it sets the rules for the text.
 
@@ -416,7 +416,7 @@ This element sends nothing. Your server can write the text, and it sets the rule
 - Say what your app checked about a source. [What the list says](ubc-sources-build.md#trust) has the rule for `known` and for `checked`.
 - If strangers can write in your app, limit the length of a text on your server. [Limits](#limits) says why.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The text has HTML.** It shows as words.
 - **A link goes to an address that you did not list.** It shows as its words, and then its whole address.
@@ -426,7 +426,7 @@ This element sends nothing. Your server can write the text, and it sets the rule
 - **A script gives wrong data.** The console warns, and nothing changes.
 - **A script calls `add` on a text that the server wrote.** The first call removes that text.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -439,7 +439,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 A text that the server wrote is ordinary HTML inside the element. So a person can read it when the script does not load.
 
@@ -448,13 +448,13 @@ A text that the server wrote is ordinary HTML inside the element. So a person ca
 - The source of maths and of drawings shows in the code font.
 - A text that a script gives does not show.
 
-## Limits
+## Limits {#limits}
 
 - A person can still write a text that stops a page for many seconds: thousands of pairs of characters that no language uses. Nothing leaks, and then the page works again. If strangers can write in your app, limit the length of a text on your server, and let a presenter remove a message.
 - A page in XHTML is not supported. The HTML from `markdownToHtml` is for an ordinary HTML page.
 - Do not use `<base href>` for another site in a page with this text. It sends the links to your own pages, and the source marks, to that site.
 
-### Long texts
+### Long texts {#length}
 
 Both ways show at most 50,000 characters, about 8,000 words of English. The words of the sources count in it. There are also at most 4,000 different characters and 5,000 elements.
 

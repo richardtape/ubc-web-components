@@ -1,6 +1,6 @@
 # Conversation: reference `ubc-chat`
 
-## How it works
+## How it works {#how}
 
 A conversation: with an AI, between people, or both. The messages, the box to write in, and the reply that arrives.
 
@@ -19,9 +19,9 @@ The page works before the script. Your server writes the messages with `turnsToH
 
 **What a screen reader hears.** The reply is in no live region. A person hears that the message is sent, that the reply is still coming, and how it ended. A reply of 40 words or fewer is read out. For a longer one, the person hears its length.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.name = '…'`. The value `null` removes it.
 
@@ -37,7 +37,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `history` | `"all" \| "last"` | With "last", only the last exchange shows, and one button shows the others. The default is "last" in the layout "facing", and "all" in the others. |
 | `start` | `number` | The number of the first message, when a link leads to older ones. The default is 1. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -45,13 +45,13 @@ Set these in a script. They are not attributes.
 |---|---|---|
 | `turns` | `{ id: string; from: 'me' \| 'person' \| 'model'; by?: string; text: string; lang?: string; state?: 'done' \| 'writing' \| 'stopped' \| 'cut' \| 'failed'; sources?: { id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[] }[]` | All messages, in order. Set the whole list again when something changes, such as after a live update. Only what is new is drawn, and the reader keeps the place. A message that is not in the list goes. A message on its way, and a reply that arrives, stay. |
 
-### Methods
+### Methods {#methods}
 
 | Name | What it does |
 |---|---|
 | `stop()` | Stops the reply that arrives, or the message that is on its way. The words that came stay. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -60,7 +60,7 @@ Each event bubbles. Its data is in `event.detail`.
 | `ubc-send` | `CustomEvent<Send>` | A person sends a message. `text` is the message. `again` is true after “Try again”. Give `request` to `fetch`, and give the result to `answer`. |
 | `ubc-stop` | `CustomEvent<{ id: string, text: string }>` | A person stopped a reply. `text` has the words that came. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
@@ -71,11 +71,11 @@ Each event bubbles. Its data is in `event.detail`.
 | `box` | The form to write in. Without it, the conversation is only for reading. |
 | `note` | Your words below the box, such as who can read the conversation. They replace “AI can be wrong. Check what matters.” |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-chat
+### Values of ubc-chat {#own-values}
 
 Each one changes only this element.
 
@@ -85,7 +85,7 @@ Each one changes only this element.
 | `--ubc-chat-height` | The least height of ubc-chat with a box, so that the box is at the bottom of the window. Use 0px when it is one part of a page. Write the unit. | `calc(100dvh - 6.5rem)` |
 | `--ubc-chat-bar-background` | The background of the bar with the box. Words of the page are on it. | `var(--ubc-color-page)` |
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -98,13 +98,13 @@ Each one also changes other parts of the page.
 | `--ubc-button-weight` | The weight of the words on a button. | `700` |
 | `--ubc-button-quiet-text` | The words on a quiet button. | `var(--ubc-color-text)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-space-1`, `--ubc-space-2`, `--ubc-space-3`, `--ubc-space-4`, `--ubc-space-6`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-control`, `--ubc-color-action`, `--ubc-color-focus`
 
-### Parts
+### Parts {#parts}
 
 Use a part only when no named value does what you need. Write `ubc-chat::part(bar)` in your stylesheet.
 

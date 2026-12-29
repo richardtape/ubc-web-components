@@ -4,13 +4,13 @@ The element `ubc-formula` shows maths and chemical equations that are written in
 
 Maths needs a second package, `ubc-web-components-content`. [Install and serve](#serve) says what to do.
 
-## When not to use it
+## When not to use it {#not}
 
 - Do not use it to compare numbers, such as the answers of a class. Use [ubc-chart](ubc-chart.md).
 - Do not use it to show a photo of handwriting. Use a picture, with words in `alt`.
 - Do not use it to let a student write maths. It only shows maths.
 
-## Install and serve
+## Install and serve {#serve}
 
 1. Install both packages: `npm install ubc-web-components ubc-web-components-content`.
 2. Serve the core at `/ui`, and this package at `/ui/content`. This is for an Express server.
@@ -34,7 +34,7 @@ Always load `content.css`. Without it, maths has no styles, and words for a scre
 
 Load `content.js` also when your server draws all of the maths. It lets a keyboard scroll a wide equation. It also keeps the `id` of each number right.
 
-## The smallest example
+## The smallest example {#smallest}
 
 Write LaTeX in the element. In a line of words, write nothing more. For maths on a line of its own, write `block`.
 
@@ -73,7 +73,7 @@ smallest.html:
 </html>
 ```
 
-## Where the maths is drawn
+## Where the maths is drawn {#draw}
 
 Draw on the server when the server has the text. The page then shows the maths without a script.
 
@@ -112,7 +112,7 @@ equation.source = String.raw`E = mc^2 \tag{1}`
 answer.append(equation)
 ```
 
-## The three looks
+## The three looks {#looks}
 
 A look changes where an equation stands, and how large it is. The maths stays the same. The default is `lines`.
 
@@ -230,7 +230,7 @@ projector.html:
 </html>
 ```
 
-## Numbers and links
+## Numbers and links {#numbers}
 
 An equation has a number only when you write one. Write `block` and `number`. The equation then gets an `id`, and a link can go to it.
 
@@ -244,7 +244,7 @@ With `number="2.2"`, the `id` is `equation-2.2`. A `\tag{2.2}` at the end of the
 
 A number has at most 12 letters and digits. After the first one, it can also have `.`, `-` and `′`. Use each number once on a page.
 
-## For people who cannot see it
+## For people who cannot see it {#describe}
 
 A screen reader gets the maths itself. Each screen reader says maths in its own way. With `describe`, you add your own words after the maths. Only a screen reader gets them.
 
@@ -296,7 +296,7 @@ quiz.html:
 
 No person has tried these elements with a real screen reader yet.
 
-### Maths in a name
+### Maths in a name {#names}
 
 Some elements take their name from the words in them. Chrome leaves maths out of such a name. So this package adds words in some of them.
 
@@ -309,7 +309,7 @@ Some elements take their name from the words in them. Chrome leaves maths out of
 
 This needs `content.js`. Without it, a name has only the words of `describe`, and the maths is not hidden.
 
-## Wide equations
+## Wide equations {#wide}
 
 A wide equation scrolls in its own box. The side that hides more fades. In forced colours, a line stands there. A keyboard can reach that box, and its name is its number.
 
@@ -317,7 +317,7 @@ Paper cannot scroll. So on paper, an equation that is wider than about 600 pixel
 
 The fade, the line and the size on paper need `content.js`. Without a script, wide maths goes over the edge of the paper.
 
-## Chemistry
+## Chemistry {#chemistry}
 
 Write a formula or a reaction with `\ce{…}`. Write a unit with `\pu{…}`. In HTML, write `&lt;=&gt;` for `<=>`, and `-&gt;` for `->`.
 
@@ -331,7 +331,7 @@ A formula does not work in `\pu{…}`. Write `\pu{5.0 g} \ce{H2O}`.
 
 [Open a chemistry reading](examples/formula/chemistry.html)
 
-## Wrong LaTeX
+## Wrong LaTeX {#wrong}
 
 The reader sees one sentence, and then what was written. The rest of the page stays as it is. With `block`, the sentence also gives a reason, and a link to the number still works.
 
@@ -366,9 +366,9 @@ wrong.html:
 </html>
 ```
 
-## Reference
+## Reference {#reference}
 
-### Attributes
+### Attributes {#attributes}
 
 | Name | Value | What it does |
 |---|---|---|
@@ -377,11 +377,11 @@ wrong.html:
 | `number` | text, such as `2.2` | The number of the equation. Write `block` too. |
 | `look` | `lines`, `textbook` or `board` | Write `block` too. With no look, it has the one of `data-formulas` around it, or `lines`. |
 
-### Property
+### Property {#properties}
 
 `source` is the LaTeX as text. Set it in a script, and the element draws again. It is empty when the server made the drawing.
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -390,7 +390,7 @@ Each event bubbles. Its data is in `event.detail`.
 | `ubc-drawn` | `{ ok, message }` | The browser drew the maths, or the message for a wrong source. A drawing of the server sends none. |
 | `ubc-refit` | `null` | It needs more or less space than before. [ubc-stage](ubc-stage.md) uses this. |
 
-### Named values
+### Named values {#values}
 
 Set them in your own stylesheet. Each one changes only maths on a line of its own, except the font.
 
@@ -400,7 +400,7 @@ Set them in your own stylesheet. Each one changes only maths on a line of its ow
 | `--ubc-formula-size` | The size of an equation | The size of its look |
 | `--ubc-formula-ground` | The colour behind an equation | The ground of its look |
 
-## Mistakes and limits
+## Mistakes and limits {#limits}
 
 - Without `await`, the page shows `[object Promise]`.
 - When you escape the result, the page shows HTML as text.

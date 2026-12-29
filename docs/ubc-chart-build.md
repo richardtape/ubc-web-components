@@ -1,6 +1,6 @@
 # Bar chart: build with it `ubc-chart`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### Three answers
 
@@ -35,7 +35,7 @@ smallest.html:
 
 Write a table inside the chart, with a label and a number in each row. A caption of the table stays above the bars.
 
-## Layouts
+## Layouts {#layouts}
 
 This element has one layout. These examples show it on a phone, on the page of a presenter, and on a projector.
 
@@ -157,7 +157,7 @@ none-yet.html:
 </html>
 ```
 
-### Another look
+### Another look {#line}
 
 Named values alone put a thin line below the words. [The reference](ubc-chart-reference.md#own-values) lists them, and [The look](look.md) shows how to set them.
 
@@ -222,11 +222,11 @@ line-below.css:
 }
 ```
 
-## Data and events
+## Data and events {#data}
 
 Give the chart its rows, and say what a full bar is. The chart has one event, `ubc-refit`, and `ubc-stage` uses it.
 
-### Two ways to give the data
+### Two ways to give the data {#rows}
 
 - The server writes a table inside the chart. The table shows when the script does not load.
 - A script sets `rows`, a list of `{ label, count }`. After that, the chart does not read the table.
@@ -314,7 +314,7 @@ pause.addEventListener('click', () => {
 })
 ```
 
-### What a full bar is
+### What a full bar is {#total}
 
 With no `total`, a full bar is all of the answers together. This is right when each person gives one answer.
 
@@ -401,20 +401,20 @@ long-answers.html:
 </html>
 ```
 
-## What your server does
+## What your server does {#server}
 
 The chart sends nothing. Your server gives the numbers, in one of the [two ways](#rows).
 
 Escape the words of people in the HTML that your server writes. [The server of the whole app](app.md#escape) shows how.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **A row is wrong.** The chart keeps its last good rows. The console names the first wrong row.
 - **The chart cannot read its table.** The console says so. When the chart has no good rows yet, the table itself shows.
 - **A count is above the `total`.** The chart draws a full bar, and the console says so once.
 - **The `total` is not a number, or is below zero.** The console says so, and a full bar is all of the answers together.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -431,11 +431,11 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The table inside the chart is ordinary HTML. So a person can read each label and its number when the script does not load.
 
-## Limits
+## Limits {#limits}
 
 - A chart has one number for each label. It is not for a change over time.
 - It is not for numbers below zero.

@@ -20,25 +20,25 @@ from-markdown.html:
 
 Write it after the text, and never inside it. A text can copy each of our words. Only the place shows a reader who says them.
 
-## Use it when
+## Use it when {#when}
 
 - A page shows a text from an AI, in [ubc-prose](ubc-prose.md).
 - The text names sources, and a reader must see what your app checked.
 - A text can be too long to show whole.
 
-## Use something else when
+## Use something else when {#not}
 
 - You want this list inside `ubc-prose`. Do not put it there, because a text can copy each of our words.
 - You have a list of links of your own. Write an ordinary list.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A [ubc-prose](ubc-prose.md) with the text, before this element.
 - The sources. Your server says which ones your app found itself, and which quotations it found in the source.
 - On a server, the words of this element, from `notesToHtml`.
 - An [edge around the text](ubc-sources-build.md#edge), in any page with text from an AI.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-sources-build.md) has these parts:
 

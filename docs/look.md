@@ -2,7 +2,7 @@
 
 Named values give the look to every element and to ordinary HTML. Change one value, and everything that uses it changes.
 
-## Change the look
+## Change the look {#change}
 
 1. Write a stylesheet of your own, such as `own.css`.
 2. Set the values in `:root`.
@@ -25,7 +25,7 @@ Do not copy or edit `theme.css`. Your rules always win over it, because all of i
 
 Do not write a colour in your own rules. Write a named value, such as `var(--ubc-color-action)`. Then light and dark both work.
 
-## The inside of an element
+## The inside of an element {#inside}
 
 **Never style the inside of an element. Set its `--ubc-` values.**
 
@@ -37,14 +37,14 @@ This happened: an app wrote `display: flex` on `fieldset label`. The rule reache
 - To lay out your own labels, give them a class, and style the class.
 - When no value does what you need, use a part. The page of the element lists its parts.
 
-## Light and dark
+## Light and dark {#dark}
 
 A page follows the light or dark setting of the computer. A colour can have two parts: `light-dark(the light colour, the dark colour)`.
 
 - Write `color-scheme: light` in `:root` for a page that is always light.
 - Write `<ubc-stage scheme="dark">` for a dark projector page. A stage is light without it.
 
-## Ordinary HTML
+## Ordinary HTML {#html}
 
 These already have the look, with no class and no element of ours: headings, links, buttons, inputs, tables and dialogs. [Long text](#text) has it too.
 
@@ -144,7 +144,7 @@ index.html:
 </html>
 ```
 
-## Long text
+## Long text {#text}
 
 Lists, quotations, code, pictures and small headings also have the look. Write ordinary HTML. The text needs no class around it.
 
@@ -407,7 +407,7 @@ page.css:
 }
 ```
 
-## Tables
+## Tables {#tables}
 
 ### Ordinary tables with their own look
 
@@ -613,11 +613,11 @@ tables.css:
 }
 ```
 
-## Three layers of values
+## Three layers of values {#layers}
 
 An element reads its own value first. When you did not set it, the element reads a shared value, and then a base value. So start with the base values.
 
-### Base values
+### Base values {#base}
 
 A change to one of these changes the whole page.
 
@@ -650,7 +650,7 @@ A change to one of these changes the whole page.
 | `--ubc-color-on-action` | Words on action, and on bad. We make it from `--ubc-color-brand`. | `light-dark(#ffffff, #002145)` |
 | `--ubc-color-focus` | The ring around the thing that has the focus. | `var(--ubc-color-action)` |
 
-### Shared values
+### Shared values {#shared}
 
 A change to one of these changes one kind of part, such as each heading or each control.
 
@@ -704,7 +704,7 @@ A change to one of these changes one kind of part, such as each heading or each 
 | `--ubc-steps-side-width` | The width of the column of steps in the layout "side". | `15rem` |
 | `--ubc-steps-side-gap` | The space between that column and the page. | `var(--ubc-space-6)` |
 
-### Values of one element
+### Values of one element {#element}
 
 A change to one of these changes one kind of element. The page of each element has them too.
 
@@ -802,7 +802,7 @@ A change to one of these changes one kind of element. The page of each element h
 | `--ubc-plot-line-width` | The thickness of a line. It follows the size of the words. | `calc(1.5px + 0.07em)` |
 | `--ubc-plot-point-size` | The width of a point. It follows the size of the words. | `0.6em` |
 
-### Values to read, and not to set
+### Values to read, and not to set {#given}
 
 An element sets these for the elements inside it.
 

@@ -6,14 +6,14 @@ Diagrams need a second package, `ubc-web-components-content`. [Install and serve
 
 It draws five kinds of diagram: flowchart, sequence, state, class and entity relationship.
 
-## When not to use it
+## When not to use it {#not}
 
 - Do not use it to compare numbers. Use [ubc-chart](ubc-chart.md).
 - Do not use it for a short list of steps. Write an ordinary `ol`.
 - Do not use it for boxes that people press. It has no buttons and no links.
 - Do not use it when the exact place of each box matters. Use a picture, with words in `alt`.
 
-## Install and serve
+## Install and serve {#serve}
 
 1. Install both packages: `npm install ubc-web-components ubc-web-components-content`.
 2. Serve the core at `/ui`, and this package at `/ui/content`. This is for an Express server.
@@ -37,7 +37,7 @@ Always load `content.css`. Without it, a drawing of the server has no styles.
 
 Load `content.js` also when your server draws all of the diagrams. It lets a keyboard scroll a wide drawing.
 
-## The smallest example
+## The smallest example {#smallest}
 
 Write Mermaid in the element. Give each diagram a `name` that a person knows.
 
@@ -88,7 +88,7 @@ flowchart TD
 </html>
 ```
 
-## Where the diagram is drawn
+## Where the diagram is drawn {#draw}
 
 Draw on the server when the server has the text. The page then shows the diagram and its words without a script.
 
@@ -118,7 +118,7 @@ Add the element when its text is complete. With half of a text, the reader sees 
 
 A server and a browser make the same drawing from the same text.
 
-## The three looks
+## The three looks {#looks}
 
 A look changes how a diagram is painted. The text and the words stay the same. The default is `figure`.
 
@@ -402,11 +402,11 @@ stateDiagram-v2
 </html>
 ```
 
-## Settings
+## Settings {#settings}
 
 Write a setting on the element, or give it to `diagram()`.
 
-### Name and description
+### Name and description {#name}
 
 `name` is what a person calls the diagram. `describe` says what the drawing means, in your words. Write `describe` for each diagram that matters.
 
@@ -416,23 +416,23 @@ With no `name`, the element makes one, such as “Flowchart, 6 boxes”, and war
 
 When a student or a model wrote the Mermaid text, write `name` and `describe` yourself. Without them, the words of that text show as the name and the description, and look like yours.
 
-### You are here
+### You are here {#current}
 
 `current="B"` marks the box where the reader is. Use the id of the box in the Mermaid text. The box is filled and says “Here”, and the list says “you are here”.
 
 In a script, write `element.current = 'B'`. An id that is not in the diagram gives a warning.
 
-### Direction
+### Direction {#direction}
 
 `direction` is `down`, `up`, `right` or `left`. It changes the way a flowchart runs, whatever the text says. Other kinds give a warning.
 
-### A narrow place
+### A narrow place {#narrow}
 
 With `fit="turn"`, the default, a flowchart that is too wide is drawn downwards, with narrower boxes. With `fit="scroll"`, it keeps its form and scrolls in its own box.
 
 Words are never smaller than the text of the page. A drawing that is still too wide scrolls in its own box.
 
-### The list in words
+### The list in words {#words}
 
 The element writes the diagram as a list, and names it “Read as text”. The list comes from the Mermaid text. No person checks it.
 
@@ -455,7 +455,7 @@ On a projector page, write `brief` and `describe`.
 
 When a drawing there has words smaller than 24 pixels, the element warns that it has too many boxes. Use fewer boxes.
 
-## The three marks
+## The three marks {#marks}
 
 A mark makes one box stand out, or one group. Write it after the box in the Mermaid text. For a group, write `class server warning` on a line of its own, after the group. A group of classes cannot have a mark.
 
@@ -473,9 +473,9 @@ C --> E[(Database)]:::important
 E --> F[Send the page]
 ```
 
-## What to write in Mermaid
+## What to write in Mermaid {#write}
 
-### Flowchart
+### Flowchart {#flowchart}
 
 - Start with `flowchart TD` for down, or `flowchart LR` for right.
 - Write `A[Read the list]` for a step, and `B{Token valid?}` for a question.
@@ -489,7 +489,7 @@ The list says these meanings, as in “Database (a store)”. It also says a com
 
 All other shapes are only looks, such as a circle, a hexagon or a slanted box. The list does not say them. When such a shape means something, write that in the words of the box.
 
-### Sequence
+### Sequence {#sequence}
 
 - Start with `sequenceDiagram`.
 - Name each part with `participant S as Student`.
@@ -498,7 +498,7 @@ All other shapes are only looks, such as a circle, a hexagon or a slanted box. T
 - Write `Note over S,P: The page stays open` for a note.
 - Write `activate P` and `deactivate P` to show when a part works.
 
-### State
+### State {#state}
 
 - Start with `stateDiagram-v2`.
 - Write `[*] --> Ready` for the start, and `Running --> [*]` for the end.
@@ -506,7 +506,7 @@ All other shapes are only looks, such as a circle, a hexagon or a slanted box. T
 - Write `state Busy {`, the states inside it, and then `}`.
 - Write `state Check <<choice>>` for a choice, before the arrows that use it. The list says it, and also `<<fork>>` and `<<join>>`.
 
-### Class
+### Class {#class}
 
 - Start with `classDiagram`.
 - Write `class Dog {`, one member on each line, and then `}`.
@@ -514,7 +514,7 @@ All other shapes are only looks, such as a circle, a hexagon or a slanted box. T
 - Write `Animal <|-- Dog` when a Dog is a kind of Animal.
 - Write `Quiz "1" *-- "1..*" Question : has` for a part of a whole, with its numbers.
 
-### Entity relationship
+### Entity relationship {#er}
 
 - Start with `erDiagram`.
 - Write `CUSTOMER ||--o{ ORDER : places` for one customer and zero or more orders.
@@ -536,7 +536,7 @@ S->>P: Send answer
 P->>D: Save it
 ```
 
-## Your own colours and sizes
+## Your own colours and sizes {#colours}
 
 Set these named values in your own stylesheet. The colours of the Mermaid text do nothing.
 
@@ -553,7 +553,7 @@ Set these named values in your own stylesheet. The colours of the Mermaid text d
 
 With no value, each one has the colour or the size of its look. Keep 4.5 to 1 for words, and 3 to 1 for lines and edges.
 
-## A mistake in the text
+## A mistake in the text {#wrong}
 
 The reader sees one sentence, with the line of the mistake, and then what was written. The rest of the page stays as it is.
 
@@ -561,9 +561,9 @@ The event `ubc-drawn` then has `ok: false` and the reason in `message`.
 
 When a file of the package does not load, the reader sees that, and the Mermaid text. A new `source` tries again. In Safari, only a new load of the page tries again.
 
-## Reference
+## Reference {#reference}
 
-### Attributes
+### Attributes {#attributes}
 
 In a script, each one is also a property. The property of `words-first` is `wordsFirst`.
 
@@ -580,11 +580,11 @@ In a script, each one is also a property. The property of `words-first` is `word
 | `words-first` | on or off | The words come before the drawing. |
 | `caption` | on or off | The name that people see. It is on, except with `brief`. |
 
-### Property
+### Property {#properties}
 
 `source` is the Mermaid text. Set it in a script, and the element draws again. It is empty when the server made the drawing.
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -593,7 +593,7 @@ Each event bubbles. Its data is in `event.detail`.
 | `ubc-drawn` | `{ ok, message }` | The browser drew the diagram, or the message for a wrong source. A drawing of the server sends none. |
 | `ubc-refit` | `null` | It needs more or less space than before. [ubc-stage](ubc-stage.md) uses this. |
 
-## What we do not draw, and limits
+## What we do not draw, and limits {#limits}
 
 - Other kinds, such as a Gantt chart or a pie chart, give a sentence that names our five kinds.
 - `style`, `classDef`, `linkStyle`, `click`, `%%{init}%%` and front matter do nothing. The element warns once for each.
@@ -606,7 +606,7 @@ Each event bubbles. Its data is in `event.detail`.
 - When you escape the result, the page shows HTML as text.
 - Do not draw in the browser what the server has. It costs a large download, and the reader first sees the Mermaid text.
 
-## What is not tested
+## What is not tested {#tested}
 
 - No person has tried this element with a real screen reader yet.
 - Nobody has tried it on a real phone or in a real Safari yet.

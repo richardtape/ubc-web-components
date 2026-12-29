@@ -150,7 +150,7 @@ function llmsOf(menu: Menu, inThree: Set<string>): string {
 > ${words(leadOf('index'))}
 
 Each page of this documentation has a copy as Markdown, with the same words and the same code. This file names each copy.
-The package also has \`SKILL.md\`. An agent that builds an app with the elements reads that file first.
+An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) first. It names [GUIDE.md](../GUIDE.md) and [EXTRAS.md](../EXTRAS.md).
 
 ${groups.map(({ title, entries }) => `## ${title}\n${entries.flatMap(lineOf).join('\n')}`).join('\n\n')}
 `

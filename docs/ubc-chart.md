@@ -27,27 +27,27 @@ phone.html:
 
 Put a table in it, or give it `rows` in a script. On a [ubc-stage](ubc-stage.md), the chart fills the space.
 
-## Use it when
+## Use it when {#when}
 
 - You compare how many people gave each answer.
 - Each label has one number, of zero or more.
 - New answers arrive while people look. A bar moves when its count is new.
 
-## Use something else when
+## Use something else when {#not}
 
 - The numbers change over time, or a row has two numbers. Use [ubc-plot](ubc-plot.md). A chart has one number for each label.
 - A number is below zero. The chart does not take it.
 - People wrote words. Use [ubc-cards](ubc-cards.md).
 - The data has many columns. Use [ubc-table](ubc-table.md).
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The label and the number of each row, in a table or in `rows`.
 - The words of people, escaped, in the HTML that your server writes.
 - `total`, when a full bar is not all of the answers together.
 - A Pause button, when the bars change by themselves.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-chart-build.md) has these parts:
 

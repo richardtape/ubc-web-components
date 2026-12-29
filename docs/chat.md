@@ -53,13 +53,13 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 })
 ```
 
-## 1. The page
+## 1. The page {#page}
 
 1. Copy the example above, or one of the [other layouts](ubc-chat-build.md#layouts).
 2. Keep the name `message` on the box. Your server reads it.
 3. Change the words below the box. Say who can read the conversation.
 
-## 2. The script of the page
+## 2. The script of the page {#script}
 
 Call `answer` at once in the listener. Do not write `await` before it.
 
@@ -74,7 +74,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 When this script does not load, the form posts, and your server answers with the whole page.
 
-## 3. The server
+## 3. The server {#server}
 
 The server saves the message, and then sends the reply piece by piece with `startReply`.
 
@@ -155,7 +155,7 @@ app.listen(process.env.PORT ?? 3000)
 - Limit the length of a message on the server. A browser can send anything.
 - Give each person only their own conversation. An `id` from the browser is not a proof.
 
-## How a reply ends
+## How a reply ends {#ends}
 
 | What happens | What the person reads |
 |---|---|
@@ -168,7 +168,7 @@ app.listen(process.env.PORT ?? 3000)
 
 After each of these stands “Try again”. It posts the message again. When your server has the message already, the form also has `again`, with the `id` of that message. Keep one question, and not two.
 
-## A conversation between people
+## A conversation between people {#people}
 
 When no AI answers, save the message and answer with status 204. Then give the new list to `turns`, on each page that shows the conversation.
 
@@ -192,7 +192,7 @@ load()
 // Call load() again when your server says that there is something new.
 ```
 
-## What we cannot do for you
+## What we cannot do for you {#own}
 
 - We cannot say if a reply is true. Tell people to check what matters.
 - A person who has heavy thoughts can write them to an AI. Decide with your faculty what the app says then.

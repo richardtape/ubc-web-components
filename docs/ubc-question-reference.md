@@ -1,6 +1,6 @@
 # Question: reference `ubc-question`
 
-## How it works
+## How it works {#how}
 
 **The right answer must never be in a page that is still asking.** A student can read the source of a page. So shuffle the lines and the partners, and never put the right order in an `id` or a `value`. This element cannot mark an answer.
 
@@ -19,9 +19,9 @@ Each `<select>` begins with `<option value="">Choose</option>`. A field with no 
 
 **After the answer**, the server sends the question again with `<fieldset disabled>`. With no marks, it shows only what the person sent. The marks are those of `ubc-choice`: `<p data-mark="partly">` after the legend, for the whole question, and `<small data-mark="wrong">` after a field. The right answer is `<small data-answer="4">The answer is Builds proteins.</small>`, after the mark. Its value is the right `value`. A script that does this in the open page first disables the fieldset, and then writes the marks. The other way round, the marks are made empty.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.required = true`. The value `null` removes it. For a `boolean`, write the name alone in the HTML. To turn it off, remove it. The texts `"false"` and `"0"` are off too, and the console says so.
 
@@ -32,7 +32,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `required` | `boolean` | The form needs a whole answer. Without it, only half an order stops the form. |
 | `shared` | `boolean` | In a match, two lines can have the same partner. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -40,17 +40,17 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-refit` | `CustomEvent<null>` | The question needs more or less space than before. `<ubc-stage>` uses this. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | A fieldset with a legend, and the fields. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -75,13 +75,13 @@ Each one also changes other parts of the page.
 | `--ubc-choice-weight` | The weight of the words of a choice. | `600` |
 | `--ubc-choice-chosen-weight` | The weight of the words of the chosen choice. | `var(--ubc-choice-weight, 600)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-color-good`, `--ubc-color-warn`, `--ubc-color-bad`, `--ubc-text-m`, `--ubc-text-l`, `--ubc-space-1`, `--ubc-space-2`, `--ubc-space-3`, `--ubc-space-5`, `--ubc-space-6`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-surface`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-control`, `--ubc-color-action`, `--ubc-color-on-action`, `--ubc-color-focus`
 
-### Values to read, and not to set
+### Values to read, and not to set {#given-values}
 
 An element sets these for the elements inside it.
 

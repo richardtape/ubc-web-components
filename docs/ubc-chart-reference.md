@@ -1,14 +1,14 @@
 # Bar chart: reference `ubc-chart`
 
-## How it works
+## How it works {#how}
 
 Bars that compare how many people gave each answer. Each bar has its label and its number in the open. On a `<ubc-stage>` the chart fills the space, and its words are as large as the space allows.
 
 Give it `rows`, or put a table in it. Do not do both: the chart does not read its table after the app sets `rows`.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.total = 24`. The value `null` removes it.
 
@@ -17,7 +17,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `total` | `number` | The count that makes a full bar, such as the number of people. The default is the sum of the counts. With a total, a screen reader says each count as "5 of 24". |
 | `unit` | `string` | What is counted, in the plural. The default is "answers". |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -25,7 +25,7 @@ Set these in a script. They are not attributes.
 |---|---|---|
 | `rows` | `{ label: string; count: number; lang?: string }[]` | The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new. A row can also have `lang`, the language of its label, such as "ar". A screen reader then reads the label with the right voice. A count is a number of zero or more, or text with only digits, such as "3". The chart gives it back as a number. A label is text. It can also be a number, or `null`, which shows as "(no label)". With any other value, such as the count "1,250", "3.5" or `null`, the chart does not change. The console names the first wrong row. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -33,17 +33,17 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-refit` | `CustomEvent<null>` | The chart needs more or less space than before. `<ubc-stage>` uses this. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | A table with a label and a number in each row, such as `<tr><th scope="row">Ozone</th><td>1</td></tr>`. It shows when the script does not load. The chart follows each change in it. A caption stays above the bars. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-chart
+### Values of ubc-chart {#own-values}
 
 Each one changes only this element.
 
@@ -63,13 +63,13 @@ Each one changes only this element.
 | `--ubc-chart-label-weight` | The weight of a label. | `650` |
 | `--ubc-chart-count-weight` | The weight of a number. | `800` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-text-m`, `--ubc-space-2`, `--ubc-space-4`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-action`, `--ubc-color-focus`
 
-### Values to read, and not to set
+### Values to read, and not to set {#given-values}
 
 An element sets these for the elements inside it.
 
@@ -77,7 +77,7 @@ An element sets these for the elements inside it.
 |---|---|---|
 | `--ubc-stage-size` | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies. | `var(--ubc-text-m)` |
 
-### Parts
+### Parts {#parts}
 
 Use a part only when no named value does what you need. Write `ubc-chart::part(caption)` in your stylesheet.
 

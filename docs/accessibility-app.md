@@ -2,7 +2,7 @@
 
 What your app must do itself for accessibility, because no element can do it. [Accessibility](accessibility.md) says what we checked in the elements.
 
-## What your app must do
+## What your app must do {#you}
 
 The elements cannot do these things for you:
 

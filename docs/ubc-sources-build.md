@@ -1,6 +1,6 @@
 # Sources: build with it `ubc-sources`
 
-## The smallest example
+## The smallest example {#smallest}
 
 Write it after [ubc-prose](ubc-prose.md), in the same parent. It finds that text by itself.
 
@@ -36,25 +36,25 @@ sources.html:
 - When it stands in another part of the page, write `for` with the `id` of the `ubc-prose`.
 - When there is nothing to say, it shows nothing. While a text arrives, there is no list yet.
 
-## Layouts
+## Layouts {#layouts}
 
 This element has one layout: a list after the text.
 
-### Show where the text ends
+### Show where the text ends {#edge}
 
 A page can have a text and nothing after it. Then a text that copies our list stands alone. In a chat, or in any page with text from an AI, draw an edge around the text. Put this element outside that edge.
 
 In a [ubc-chat](ubc-chat.md), [ubc-turn](ubc-turn.md) draws this edge. The text of an AI ends at its line, and the sources stand outside it.
 
-### Its look
+### Its look {#its-look}
 
 With the script, the words are in a shadow root. Your stylesheet does not reach them. Without the script, your rules can change their size and their place, and not their colours.
 
-## Data and events
+## Data and events {#data}
 
 This element has no event, and no data of its own. Its words come from the `sources` of `ubc-prose`, or from `notesToHtml` on your server. [The reference of ubc-prose](ubc-prose-reference.md#properties) says what a source has.
 
-### What the list says
+### What the list says {#trust}
 
 | What your app gave | What the reader sees |
 |---|---|
@@ -68,7 +68,7 @@ Set `known` only for a source that your app found itself, and never from what th
 
 When the address of a source is not a link, it shows only if it is a whole address, such as `https://ubc.ca/notes`. Else it is left out, and the console says so.
 
-### When there is little room
+### When there is little room {#room}
 
 The text and its sources have one limit: 50,000 characters. The text comes first, then the titles, then writers and pages, then the quotations.
 
@@ -78,7 +78,7 @@ The text and its sources have one limit: 50,000 characters. The text comes first
 - The list has at most 200 places. After that, it says that the rest is left out.
 - When you replace the text, replace the list too, in the same task. An old list goes away with its text.
 
-## What your server does
+## What your server does {#server}
 
 This element sends nothing. Your server finds the sources, checks the quotations, and can write the words.
 
@@ -87,7 +87,7 @@ This element sends nothing. Your server finds the sources, checks the quotations
 
 [The server of ubc-prose](ubc-prose-build.md#smallest) has each step.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The AI names a source that you did not give.** The list says “Source not found”, with the name from the AI.
 - **The text is too long.** It ends with “…”. This element says that the text is too long to show whole, also while it arrives.
@@ -96,7 +96,7 @@ This element sends nothing. Your server finds the sources, checks the quotations
 - **The `ubc-prose` goes.** The words about its text go too.
 - **The page has marks and no list.** The marks lead nowhere, and `ubc-prose` warns in the console.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -110,7 +110,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The words that your server wrote with `notesToHtml` are in the HTML. So a person can read the list when the script does not load.
 
@@ -118,7 +118,7 @@ The words that your server wrote with `notesToHtml` are in the HTML. So a person
 - Your rules can change the size and the place of the words, and not their colours.
 - When the script comes, the words move into the shadow root, and the marks still lead to them.
 
-## Limits
+## Limits {#limits}
 
 - The text and its sources have one limit: 50,000 characters. The list has at most 200 places.
 - It does not check a source. Your server does.

@@ -1,6 +1,6 @@
 # Projector page: build with it `ubc-stage`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### A question and its answers
 
@@ -39,7 +39,7 @@ smallest.html:
 - `slot="aside"` is a line at the bottom, such as how to join.
 - Do not put it inside [ubc-app](ubc-app.md). It is a whole page, so put it alone in the `body`.
 
-## Layouts
+## Layouts {#layouts}
 
 A stage has the question above its answers, and a line at the bottom. The parts below change that, and say what fits.
 
@@ -81,7 +81,7 @@ light.html:
 </html>
 ```
 
-### What fits
+### What fits {#fits}
 
 Show one main thing: one question, and one chart, table or list. Each new thing makes all of the words smaller.
 
@@ -187,7 +187,7 @@ long-list.html:
 </html>
 ```
 
-### Light or dark
+### Light or dark {#scheme}
 
 A stage is light, also when the computer uses dark colours. Write `scheme="dark"` for a dark room.
 
@@ -232,7 +232,7 @@ dark.html:
 </html>
 ```
 
-### The question beside its answers
+### The question beside its answers {#beside}
 
 One named value makes two columns.
 
@@ -282,7 +282,7 @@ beside.css:
 :root { --ubc-stage-columns: minmax(0, 5fr) minmax(0, 6fr) }
 ```
 
-### Something beside the question
+### Something beside the question {#side}
 
 Put what late people need, such as the address and the code, in `slot="side"`. It stands in a column at the side.
 
@@ -331,7 +331,7 @@ side.html:
 - When they still do not fit, the stage has the state `side-full`. Then your stylesheet can hide a picture there.
 - When that is not enough, the column scrolls, and it says how much more there is.
 
-### A timer
+### A timer {#timer}
 
 Put one timer in `slot="timer"`. The stage finds the place for it.
 
@@ -341,23 +341,23 @@ Put one timer in `slot="timer"`. The stage finds the place for it.
 
 When the time is up, a clock can grow to the left. What is below it does not move, because people may be scanning it.
 
-## Data and events
+## Data and events {#data}
 
 This element has no data and no event of its own. Its content is the HTML in its slots, and the stage fits again when that content changes.
 
 The stage gives its size to its content as `--ubc-stage-size`. An element of yours with a shadow root reads that value, and asks for a new fit with the event `ubc-refit`. [The reference](ubc-stage-reference.md#how) says how.
 
-## What your server does
+## What your server does {#server}
 
 This element sends nothing. Your server writes one thing for it: the address to join.
 
-### The address to join
+### The address to join {#join}
 
 Write the public address of the app, the one that a phone can open. Do not read it from `location`: the presenter can have another address, such as `localhost`.
 
 [Join code](join.md) adds a QR picture and a page for phones.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The stage is inside `ubc-app`.** It does not work there. The console says so once.
 - **`scheme` is not `light` or `dark`.** The console says so.
@@ -366,7 +366,7 @@ Write the public address of the app, the one that a phone can open. Do not read 
 - **The line at the bottom is too long.** It scrolls in its own part.
 - **The column at the side is too full.** Its words become smaller, and then it scrolls. [Something beside the question](#side) says how.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -382,11 +382,11 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The question, the answers and the line at the bottom are ordinary HTML. Without the script, all of them are readable, in light and dark, also at 320 px.
 
-## Limits
+## Limits {#limits}
 
 - It is a whole page. It does not work inside [ubc-app](ubc-app.md).
 - It is not for a page that people read on a phone or a laptop.

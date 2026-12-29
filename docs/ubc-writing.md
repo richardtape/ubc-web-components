@@ -27,19 +27,19 @@ reflection.html:
 
 It adds the count and the draft to the textarea inside it. The textarea stays ordinary, so the form posts the words, with the script and without it.
 
-## Use it when
+## Use it when {#when}
 
 - A person answers in their own words, such as in a reflection.
 - The answer has a limit of characters.
 - A person must find a draft again after the page closes.
 - Your app has tools for the words, such as “Add a file”.
 
-## Use something else when
+## Use something else when {#not}
 
 - The answer is a name, a number or a date. Use an `<input>` in a `<label>`.
 - The words need bold, lists or pictures. This is plain text.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The `<textarea>`, its `<label>`, the form and the button.
 - A server that checks the length too, and refuses a longer text. Anyone can send words without your page.
@@ -48,7 +48,7 @@ It adds the count and the draft to the textarea inside it. The textarea stays or
 
 [Keep a draft](ubc-writing-build.md#keep) says how to protect the words on a computer that people share.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-writing-build.md) has these parts:
 

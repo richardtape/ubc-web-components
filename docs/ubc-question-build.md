@@ -1,6 +1,6 @@
 # Question: build with it `ubc-question`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### Put in order
 
@@ -51,7 +51,7 @@ Write `kind` on the element. It has no default. Inside, write a `<fieldset>` wit
 - You write the form and the button. With no script, each kind is an ordinary form and posts the same fields.
 - A script can change the HTML inside at any time. The look then changes too, and the person keeps their place.
 
-### The four kinds
+### The four kinds {#kinds}
 
 Each kind has its own HTML after the legend.
 
@@ -170,7 +170,9 @@ number.html:
 </html>
 ```
 
-## Layouts
+## Layouts {#layouts}
+
+<a id="looks"></a>
 
 Write `layout` on the element. The HTML inside stays the same, so you can change your mind with one word.
 
@@ -180,7 +182,7 @@ Write `layout` on the element. The HTML inside stays the same, so you can change
 
 Each look takes all four kinds, so a quiz can have one look for all. Two pairs look the same as another one:
 
-### Which pairs look the same
+### Which pairs look the same {#pairs}
 
 | Kind | `turns` | `lines` | `pieces` |
 |---|---|---|---|
@@ -410,7 +412,7 @@ long.html:
 </html>
 ```
 
-### On a projector
+### On a projector {#projector}
 
 On a [ubc-stage](ubc-stage.md), the question stands in the title. So the fieldset has no legend, and `aria-labelledby` names the title.
 
@@ -454,13 +456,13 @@ projector.html:
 </html>
 ```
 
-## Data and events
+## Data and events {#data}
 
 The answer is in the fields, and the form posts them under their names. [The four kinds](#kinds) says what each kind posts.
 
 The element has one event, `ubc-refit`. It comes when the question needs more or less space than before, and it is for `ubc-stage`.
 
-### What is required
+### What is required {#settings}
 
 Write `required` on the element when the form needs a whole answer. The element does not say this to the person. So say it before the first question, such as “Answer all four questions.”
 
@@ -468,13 +470,13 @@ Write `required` on the element when the form needs a whole answer. The element 
 - Without `required`, half an answer can go. Only half an order stops the form, because it says nothing.
 - In `lines`, the first order on the page is not an answer yet. The person moves a line, or ticks “This order is my answer”.
 
-### A partner for more than one line
+### A partner for more than one line {#shared}
 
 In a match, each partner fits one line, and partners can be left over. The same partner for two lines stops the form.
 
 Write `shared` when two lines can have the same partner. Say in the question that a partner can be used more than once. The match in “Long texts” above has it.
 
-### The unit of a number
+### The unit of a number {#unit}
 
 - **Given:** write it as words after the `<input>`. Put it in the `aria-label` too, such as “Speed, in m/s”.
 - **Chosen:** write a `<select>` with the units, after the number.
@@ -482,7 +484,7 @@ Write `shared` when two lines can have the same partner. Say in the question tha
 
 Write `inputmode="decimal"` on the number, and a phone shows its keys for numbers. These keys have no `e` and no `×`. So leave it out for very large and very small numbers.
 
-### How a number is read
+### How a number is read {#number}
 
 The form posts what the person typed. The page changes nothing in it. For `3e8`, the page also shows how it reads that: 3 × 10⁸.
 
@@ -507,7 +509,7 @@ Your server uses the same function, so both always agree: `import { readNumber }
 
 Read the number again on the server, because a post can come without the script. Your server also decides how near is right. For a fraction or a word, use a `blank`: the page does not read it as a number.
 
-### Formulas and pictures
+### Formulas and pictures {#formulas}
 
 A button, an error and a screen reader need a name in words. So a formula or a picture gets one from you.
 
@@ -609,17 +611,17 @@ formulas.html:
 </html>
 ```
 
-### Answers after a reload
+### Answers after a reload {#keep}
 
 A browser can bring typed answers back after a reload. With `autocomplete="off"` on a field, it forgets them. So write that only where students share a computer.
 
-## What your server does
+## What your server does {#server}
 
 It shuffles the lines and the partners. It checks that the page offered each value. Then it marks the answer, and only then it sends the marks. [A quiz and its server](question-server.md) has a whole one to copy.
 
 The fields are ordinary fields, so two lines can have one place in a post. The server checks that too.
 
-### The right answer is never in a page that asks
+### The right answer is never in a page that asks {#secret}
 
 **A student can read the source of a page.** So the right answer stays on your server until the person can no longer answer.
 
@@ -631,7 +633,7 @@ If a mark, an answer or an explanation comes in an open question, the element cl
 
 That is a help for you, and no protection. Until the script runs, a student can read the answer, and it stays in the source. Only your server can prevent that.
 
-### After the answer: a marked question
+### After the answer: a marked question {#marked}
 
 The server sends the question again, with `<fieldset disabled>`, the answer of the person, and the marks. These are the start of a marked order, and one line of it:
 
@@ -745,7 +747,7 @@ marked.html:
 </html>
 ```
 
-### An exam: sent, with no result yet
+### An exam: sent, with no result yet {#exam}
 
 Write `<fieldset disabled>` with no marks and no answers. The person sees what they sent, and nothing else. Send the marks when the exam is over for everyone.
 
@@ -819,7 +821,7 @@ exam.html:
 </html>
 ```
 
-### When an exam ends in an open page
+### When an exam ends in an open page {#open-page}
 
 Do these things in this order:
 
@@ -829,7 +831,7 @@ Do these things in this order:
 
 If the marks come before `disabled`, the question is still open. Then the element empties them.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **A part of the answer is missing.** With `required`, the form does not go. [What is required](#settings) says what the person sees.
 - **Two lines of a match have the same partner.** The form stops. [A partner for more than one line](#shared) says how to allow it.
@@ -839,9 +841,11 @@ If the marks come before `disabled`, the question is still open. Then the elemen
 - **A line with a picture has no name.** The console warns. [Formulas and pictures](#formulas) says how to name it.
 - **The script does not load.** The form still posts. [Without the script](#no-script) says more.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
+
+<a id="tested"></a>
 
 The program tested the four kinds in the three looks. It used the keyboard, a mouse, and the window of a phone, a laptop and a projector. It ran the axe checker on the examples.
 
@@ -860,7 +864,7 @@ Nobody has tried this element with a real screen reader, on a real phone or in a
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The fieldset and its fields are ordinary HTML. So a person can answer each kind, and the form posts, when the script does not load.
 
@@ -870,11 +874,11 @@ The fieldset and its fields are ordinary HTML. So a person can answer each kind,
 - Nothing is cut at 320 px, or with text of 200%.
 - Where scripts are off, a question leaves no empty room.
 
-### When the script comes
+### When the script comes {#moves}
 
 Before the script comes, the page shows an ordinary form. What stands above the question does not move. What is below it moves once. In most of our examples, that is less than 40 px. With long lines it goes down by up to 75 px on a phone and 155 px on a laptop. Below a question with pictures, it can go up by 250 px. On a projector, the title can move too.
 
-## Limits
+## Limits {#limits}
 
 - It gives no points and marks nothing. Your server does that.
 - For a time limit, add a [ubc-timer](ubc-timer.md). This element has no clock.

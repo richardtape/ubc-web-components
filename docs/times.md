@@ -2,7 +2,7 @@
 
 A person books a time, such as a meeting with an instructor. Use [ubc-choice](ubc-choice.md), with one group for each day.
 
-## Choose a layout
+## Choose a layout {#layout}
 
 Write `layout` on `ubc-choice`. The HTML of the times stays the same, so you can change your mind with one word.
 
@@ -207,7 +207,7 @@ sheet.html:
 </html>
 ```
 
-## Write the times
+## Write the times {#html}
 
 ```html
 <ubc-choice name="slot" layout="tiles" required>
@@ -233,7 +233,7 @@ sheet.html:
 
 With no script, the form works in every layout. Every day is then open.
 
-## Taken times
+## Taken times {#taken}
 
 Do not write a taken time as a choice. Write it as words that a person can open, at the end of its day.
 
@@ -253,7 +253,7 @@ A day with no free time keeps its `<legend>`, such as “Friday 15 January, All 
 
 A choice with `disabled` also works. Use it when a person must see the time in its place, with the reason.
 
-## The time that the person has
+## The time that the person has {#own}
 
 Say it in words, above the times. Do not show it with a colour or a mark only.
 
@@ -374,7 +374,7 @@ sent.html:
 </html>
 ```
 
-## A week with no times
+## A week with no times {#none}
 
 Do not write an empty `ubc-choice`, also when every time is taken. Write [ubc-message](ubc-message.md) with `kind="empty"`, and say when the next free time is.
 
@@ -408,7 +408,7 @@ none.html:
 </html>
 ```
 
-## More than one time
+## More than one time {#two}
 
 Write `kind="many"`, checkboxes and `max`. Say the limit in words before the first choice. [ubc-choice](ubc-choice-build.md#max) says more.
 
@@ -500,7 +500,7 @@ sent-two.html:
 </html>
 ```
 
-## A time that goes while the page is open
+## A time that goes while the page is open {#gone}
 
 Set `unavailable` to the list of times that are gone, each with a `value` and a `why`.
 
@@ -587,7 +587,7 @@ setTimeout(() => {
 }, 3000)
 ```
 
-## What your app does
+## What your app does {#app}
 
 The element shows the times and holds the choice. Your app does everything else:
 
@@ -598,7 +598,7 @@ The element shows the times and holds the choice. Your app does everything else:
 
 The element has no calendar grid, waiting list or clock that holds a place.
 
-## Give the last place to one person
+## Give the last place to one person {#server}
 
 Two people can see the same free time. So the server must decide, when the form arrives. `unavailable` does not replace this check.
 

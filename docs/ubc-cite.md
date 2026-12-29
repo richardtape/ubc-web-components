@@ -20,18 +20,18 @@ sources.html:
 
 [ubc-prose](ubc-prose.md) and `markdownToHtml` write this tag for each mark in a text. The card has the same words as the list in [ubc-sources](ubc-sources.md).
 
-## Use it when
+## Use it when {#when}
 
 - An AI answers, and names its sources.
 - A reader must see what your app checked, at the sentence.
 - A person writes a text with notes of their own.
 
-## Use something else when
+## Use something else when {#not}
 
 - You want to write this tag yourself. Do not. [ubc-prose](ubc-prose.md) and `markdownToHtml` write it for each mark in a text.
 - You have a help text or a definition. Write those in the page.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A text with a mark after each sentence that has a source. [The smallest example](ubc-cite-build.md#smallest) shows the mark.
 - The sources, for `ubc-prose` or for `markdownToHtml`.
@@ -39,7 +39,7 @@ sources.html:
 - A server that looks for each quotation in its source, before it says `checked`.
 - A `key` from the server, for a page with no script, or with more than one answer.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-cite-build.md) has these parts:
 

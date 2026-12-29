@@ -30,20 +30,20 @@ post.html:
 
 Each action is an ordinary link, or an ordinary button of a form. So the list opens and each action works without the script too.
 
-## Use it when
+## Use it when {#when}
 
 - One thing has a short list of actions, such as a file, a post or a booking.
 - Each row of a table, or each item of a list, has actions of its own.
 - One action can do harm, such as *Delete*. The menu asks before it sends that one.
 
-## Use something else when
+## Use something else when {#not}
 
 - You need the menu of the page. Use [ubc-app](ubc-app.md).
 - A person makes a choice with a tick, such as the order of a list. Use an ordinary `<select>`.
 - One or two actions have room. Show the buttons. A menu hides them, and each use needs one more press.
 - You need a menu inside a menu, or actions for several rows at once. It has neither.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The form, the `<details>` and the list of actions, in the HTML. Each thing has a form of its own.
 - The name of the thing, in `about`.
@@ -54,7 +54,7 @@ Each action is an ordinary link, or an ordinary button of a form. So the list op
 
 [A server to copy](ubc-menu-build.md#example) needs only Node.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-menu-build.md) has these parts:
 

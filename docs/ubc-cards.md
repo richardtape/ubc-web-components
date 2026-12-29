@@ -28,19 +28,19 @@ phone.html:
 
 A script sets `items`, the list of the cards. The list inside the element shows until then, and when the script does not load.
 
-## Use it when
+## Use it when {#when}
 
 - People wrote questions, comments or short answers, in any language.
 - A class reads them on a projector or on a page.
 - A presenter must be able to hide a card.
 
-## Use something else when
+## Use something else when {#not}
 
 - You need boxes with a title and a link. A card has only words and the name of the person.
 - You show the number of people that chose each answer. Use [ubc-chart](ubc-chart.md).
 - You show records with columns. Use [ubc-table](ubc-table.md).
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The list of the cards, from your server. Each card has its own `id`.
 - A server that never sends a hidden card to a page that the class sees.
@@ -48,7 +48,7 @@ A script sets `items`, the list of the cards. The list inside the element shows 
 - A listener for `ubc-moderate` on the page of the presenter. It sends each change to your server.
 - A Pause button, when the cards change by themselves.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-cards-build.md) has these parts:
 

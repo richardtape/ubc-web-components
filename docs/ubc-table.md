@@ -30,27 +30,27 @@ smallest.html:
 
 Write an ordinary table inside it, or give it `columns` and `rows` in a script. The table inside it shows without the script too.
 
-## Use it when
+## Use it when {#when}
 
 - People sort the rows, or search them.
 - People read the table on a phone.
 - People compare many columns.
 - The rows change while people look, and a person must keep their place.
 
-## Use something else when
+## Use something else when {#not}
 
 - The table is short, and nobody sorts it. An ordinary `<table>` is enough. It already has [the look](look.md#html).
 - You show one number for each answer. Use [ubc-chart](ubc-chart.md).
 - You want to put things beside each other. Do not use a table for that.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A table with a heading for each column, and a cell that names each row. Or `columns` and `rows` from a script.
 - The order of each column whose order is not certain, in `data-sort`.
 - The words of people, escaped, in the HTML that your server writes.
 - The file at the address of `download`. Your server makes it.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-table-build.md) has these parts:
 

@@ -36,20 +36,20 @@ order.html:
 
 The fields inside stay ordinary fields. The form posts them, with the script and without it.
 
-## Use it when
+## Use it when {#when}
 
 - A person puts lines in order, matches them, fills a blank or writes a number.
 - A quiz or an exam has such questions, and your server marks them.
 - The same question is for a phone, an exam or a projector. Its three looks take the same HTML.
 
-## Use something else when
+## Use something else when {#not}
 
 - A person picks from answers that you wrote. Use [ubc-choice](ubc-choice.md).
 - The answer is in sentences. Use [ubc-writing](ubc-writing.md).
 - The quiz has a time limit. Add a [ubc-timer](ubc-timer.md), because this element has no clock.
 - The page must mark the answer. This element gives no points and marks nothing.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The `<fieldset>` with the question in its `<legend>`, the fields, the form and the button. They are ordinary HTML.
 - A server that shuffles the lines and the partners, checks each value, and marks the answer.
@@ -60,7 +60,7 @@ The fields inside stay ordinary fields. The form posts them, with the script and
 
 [A quiz and its server](question-server.md) has a whole server to copy.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-question-build.md) has these parts:
 

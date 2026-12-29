@@ -1,6 +1,6 @@
 # Table: build with it `ubc-table`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### A table to sort
 
@@ -42,11 +42,11 @@ Write `<th scope="col">` for the heading of a column. Write `<th scope="row">` f
 
 With `sortable`, each heading sorts its column. A third press gives the first order again.
 
-## Layouts
+## Layouts {#layouts}
 
 This element has one layout, and it follows its space. When the table has little space, each row shows as a block. Each cell then shows the name of its column.
 
-### Many columns
+### Many columns {#wide}
 
 Write `wide` when people compare many columns. The table then scrolls sideways, and the names stay in place.
 
@@ -113,7 +113,7 @@ compare.html:
 </html>
 ```
 
-### On a projector
+### On a projector {#stage}
 
 On a [ubc-stage](ubc-stage.md), it shows the table alone, because nobody can press a control on a projector.
 
@@ -159,7 +159,7 @@ stage.html:
 </html>
 ```
 
-## Data and events
+## Data and events {#data}
 
 The server writes the table, or a script gives `columns` and `rows`. The table has one event, `ubc-refit`, and `ubc-stage` uses it.
 
@@ -313,7 +313,7 @@ document.querySelector('#measure').addEventListener('click', () => {
 })
 ```
 
-### Find a row, and download the table
+### Find a row, and download the table {#find}
 
 - Write `filter` when the table has many rows. It adds a search box. The table then shows only the rows that have those words.
 - Write `download="/grades.csv"` to add a link to a file. Your server makes the file at that address.
@@ -378,7 +378,7 @@ grades.html:
 </html>
 ```
 
-### A column with no sort button
+### A column with no sort button {#order}
 
 The table sorts a column only when its order is certain. A wrong order is worse than no order. The console names each column that does not sort.
 
@@ -401,7 +401,7 @@ For `rows` from a script, write `sort: "measuredDate"` in the column. Give each 
 
 In the HTML, two columns with the same heading do not sort. Give each heading its own words.
 
-### Groups and totals
+### Groups and totals {#groups}
 
 - Put each group in its own `<tbody>`. Start it with `<tr><th scope="rowgroup" colspan="5">`. Each group sorts by itself.
 - Put totals in a `<tfoot>`. A total in a `<tbody>` sorts with the other rows.
@@ -487,14 +487,14 @@ document.querySelector('ubc-table').addEventListener('change', ({ target }) => {
 })
 ```
 
-## What your server does
+## What your server does {#server}
 
 The table sends nothing. Your server writes the table in the HTML, or gives the rows to your script.
 
 - Escape the words of people in the HTML that your server writes. [The server of the whole app](app.md#escape) shows how.
 - Make the file at the address of `download`. The table only adds the link.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The data has the wrong shape.** The console says so once, and the last good table stays.
 - **The table cannot show a value.** Its cell is empty, and the console names it. The other rows and columns are as before.
@@ -505,7 +505,7 @@ The table sends nothing. Your server writes the table in the HTML, or gives the 
 - **A search finds nothing.** The table says so, and one button brings all rows back.
 - **The address in `download` runs a script.** The table does not make a link of it.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -521,13 +521,13 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The table inside the element is ordinary HTML, so it shows without the script too. It already has [the look](look.md#html).
 
 A table from `columns` and `rows` needs the script.
 
-## Limits
+## Limits {#limits}
 
 - A script cannot give HTML, and cannot say the language of a value. For those, the server writes the table.
 - The table sorts a column only when its order is certain.

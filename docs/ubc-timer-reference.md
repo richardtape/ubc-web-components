@@ -1,14 +1,14 @@
 # Timer: reference `ubc-timer`
 
-## How it works
+## How it works {#how}
 
 The time that is left, for a class activity or a quiz. The clock of the server decides, so a wrong clock on the computer changes nothing.
 
 At the end it only says so. It sends no form, and locks no field: the app decides what closes. A paragraph inside it, such as "Your time ends at 11:05 am.", shows while the time runs, and before the script loads. A form always shows. Put `data-ubc-more` on the button of the app for more time. The warnings then name it, and it becomes the main button in the last minute.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.ends = '…'`. The value `null` removes it.
 
@@ -22,7 +22,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `finish` | `"large" \| "quiet"` | How large "Time is up" is on a stage. The default is "large". |
 | `exception` | `"live" \| "essential" \| "open"` | Why there is no form for more time. "open": nothing closes at the end. "live" and "essential" are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -30,7 +30,7 @@ Set these in a script. They are not attributes.
 |---|---|---|
 | `time` | `TimerTime \| undefined` | Sets `now`, `ends` or `left`, and `total` together. An end that is later says "1 minute added", when there was still time left, or in a pause. Give a time for something else, such as the next question, another `round`. Then nothing was added. Each answer has the `round` of its time. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -40,7 +40,7 @@ Each event bubbles. Its data is in `event.detail`.
 | `ubc-time-up` | `CustomEvent<{}>` | The time ended while the page was open. |
 | `ubc-refit` | `CustomEvent<null>` | The timer needs more or less space than before. `<ubc-stage>` uses this. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
@@ -48,11 +48,11 @@ Each event bubbles. Its data is in `event.detail`.
 | `words` | Do not use it. The timer puts your paragraphs here itself, and each other part without a link, button or field. |
 | `up` | Words for after the end. Write them with `hidden`: the timer shows them at the end. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-timer
+### Values of ubc-timer {#own-values}
 
 Each one changes only this element.
 
@@ -65,7 +65,7 @@ Each one changes only this element.
 | `--ubc-timer-line` | The line that is as long as the time that is left. | `var(--ubc-color-action)` |
 | `--ubc-timer-line-size` | The thickness of that line. On a stage it follows the window. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit. | `0.5rem` |
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -80,13 +80,13 @@ Each one also changes other parts of the page.
 | `--ubc-button-weight` | The weight of the words on a button. | `700` |
 | `--ubc-button-quiet-text` | The words on a quiet button. | `var(--ubc-color-text)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-text-m`, `--ubc-space-2`, `--ubc-space-3`, `--ubc-space-5`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-surface`, `--ubc-color-text`, `--ubc-color-line`, `--ubc-color-control`, `--ubc-color-action`, `--ubc-color-on-action`, `--ubc-color-focus`
 
-### Values to read, and not to set
+### Values to read, and not to set {#given-values}
 
 An element sets these for the elements inside it.
 

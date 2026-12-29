@@ -2,7 +2,7 @@
 
 One value gives an app the colours of a department. A theme can change the whole look, and no element changes.
 
-## Use your department's colours
+## Use your department's colours {#department}
 
 1. Write a stylesheet, such as `own.css`, with this line.
 
@@ -76,14 +76,14 @@ Most colours are right for one of the two only. The check tells you which shade 
 
 The colours for good news, warnings and bad news stay the same.
 
-### Two colours
+### Two colours {#two}
 
 1. Set `--ubc-color-brand` to the colour for the words and the dark page.
 2. Set `--ubc-color-action` to the colour for links, buttons and charts.
 3. Give that one a shade for light and a shade for dark: `light-dark(#8a3b00, #ffb27a)`.
 4. Run the check. For each colour that fails, it gives the nearest shade that passes.
 
-## One part of a page with its own colour
+## One part of a page with its own colour {#part}
 
 A brand colour works in two places: on `:root`, and on an element with the attribute `data-ubc-brand`. In all other places it changes nothing.
 
@@ -140,7 +140,7 @@ part.css:
 
 The part does not take a colour such as `--ubc-color-action` from `:root`. If you set one there, set it again for the part.
 
-## A bright colour
+## A bright colour {#bright}
 
 A bright colour, such as `#8bc34a`, cannot be words or links on a white page. People cannot read it there.
 
@@ -192,7 +192,7 @@ bright.css:
 }
 ```
 
-## A whole theme
+## A whole theme {#theme}
 
 A theme is one stylesheet that sets named values in `:root`. It has no other rules. These four show one app in different looks.
 
@@ -508,7 +508,7 @@ language-class.css:
 }
 ```
 
-### The files to copy
+### The files to copy {#files}
 
 The files are in `node_modules/ubc-web-components/docs/examples/themes/`. Copy the one that is nearest to what you want, and change it.
 
@@ -520,7 +520,7 @@ The files are in `node_modules/ubc-web-components/docs/examples/themes/`. Copy t
 | [`lab-bench.css`](examples/themes/lab-bench.css) | A lab, with the page beside other windows | `--ubc-text-m`, `--ubc-space-3`, `--ubc-table-first-row-background` |
 | [`language-class.css`](examples/themes/language-class.css) | A class that talks | `--ubc-color-page`, `--ubc-choice-radius`, `--ubc-cards-background` |
 
-### Make your own theme
+### Make your own theme {#make}
 
 1. Write a stylesheet with one rule, `:root { }`.
 2. Load it after `theme.css`, on every page.
@@ -538,7 +538,7 @@ The files are in `node_modules/ubc-web-components/docs/examples/themes/`. Copy t
 - Keep `--ubc-control-height` at `2.75rem` or more. A smaller control is hard to press.
 - Write the unit when the list tells you to: `0px`, not `0`.
 
-## What the check tells you
+## What the check tells you {#check}
 
 The check opens a real browser and measures each pair of colours, in light and in dark. It looks at colours only, so look at the pages for the sizes and the space.
 

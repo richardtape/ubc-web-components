@@ -1,6 +1,6 @@
 # Actions menu: build with it `ubc-menu`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### The actions of one file
 
@@ -47,7 +47,7 @@ smallest.html:
 
 The examples on these pages have no server. In the tables, *Delete* acts as if a server had deleted the file. The other actions lead to no page.
 
-### Ask before Delete
+### Ask before Delete {#delete}
 
 Write `data-asks` on each button that can do harm. Its value is the whole question:
 
@@ -63,7 +63,7 @@ Write `data-asks` on each button that can do harm. Its value is the whole questi
 
 [When something changes under the question](#again) says what a yes does after your app changed the page.
 
-## Layouts
+## Layouts {#layouts}
 
 Write `layout` on `ubc-menu`. All other HTML stays the same, so you can change your mind with one word.
 
@@ -708,7 +708,7 @@ post.html:
 </html>
 ```
 
-### The most used action
+### The most used action {#outside}
 
 An action that people use all the time can stand outside, before the menu. Then it needs one press. Give it a name with the thing in it:
 
@@ -716,7 +716,7 @@ An action that people use all the time can stand outside, before the menu. Then 
 <a href="/files/f1" aria-label="Open Climate feedbacks, chapter 7">Open</a>
 ```
 
-### Three dots
+### Three dots {#dots}
 
 With `button="dots"`, the button shows three dots in place of the word. A screen reader still says the word. People find a word faster, so use dots only when there is little room.
 
@@ -917,7 +917,7 @@ document.addEventListener('submit', async (event) => {
 })
 ```
 
-### In a table
+### In a table {#table}
 
 - Let your server write the HTML of the table. `rows` of [ubc-table](ubc-table.md) takes no buttons.
 - Give the menu a column of its own, with a heading such as “Actions”. In a table with `wide`, the column of names stays in place. A menu in that column has little room.
@@ -926,7 +926,7 @@ document.addEventListener('submit', async (event) => {
 - The search of `ubc-table` does not read the menus. So a search for “delete” does not find every row.
 - When the table sorts, hides the row or changes to blocks, the menu closes.
 
-### In a list
+### In a list {#list}
 
 A menu can also stand in each item of an ordinary list, such as a list of messages. Give each item its own form and its own `about`.
 
@@ -1004,14 +1004,14 @@ list.html:
 </html>
 ```
 
-### In a frame, such as Canvas
+### In a frame, such as Canvas {#frame}
 
 Canvas can show a tool in a tall frame, and a person sees only a part of it. The menu opens in the part that the person sees. You set nothing for this.
 
 - A menu cannot go past the edge of its frame. Near the end of the frame, it opens above its button.
 - The example server lets no other site show its pages in a frame. For a tool in Canvas, add the address of Canvas to `frame-ancestors`, in the header `Content-Security-Policy`.
 
-## Data and events
+## Data and events {#data}
 
 The actions are in the HTML that you write. A link leads to its page. A button sends its form, with the name and the value of the button.
 
@@ -1020,7 +1020,7 @@ Two events tell your script what happens.
 - `submit` comes from the form, as for any form. For an action that asks, it comes only after a yes. [Send it with a script](#script) says what to do then.
 - `ubc-menu-ask` comes before the question. With it, your app can [ask in its own dialog](#dialog).
 
-### An action that is not available
+### An action that is not available {#off}
 
 Write `disabled` on the button, and the reason in `<small>` after it. A person learns why, and does not search for an action that is gone.
 
@@ -1034,7 +1034,7 @@ To make it available again, set the property: `button.disabled = false`. Then re
 
 `button.removeAttribute('disabled')` is not enough, because the element took that attribute away. React does the same when `disabled` becomes false. So set the property yourself there, on the button.
 
-### Send it with a script
+### Send it with a script {#script}
 
 With no script of your own, the browser opens the page that your server answers. To stay on the page, listen for `submit`, as for any form. The event comes only after a yes.
 
@@ -1102,7 +1102,7 @@ document.addEventListener('submit', async (event) => {
 })
 ```
 
-### Ask in your own dialog
+### Ask in your own dialog {#dialog}
 
 Before the question, the element sends `ubc-menu-ask`. Its `event.detail` has `action`, the value of the button, and `about`, the name of the thing. It also has `go`, a function.
 
@@ -1178,7 +1178,7 @@ document.addEventListener('ubc-menu-ask', (event) => {
 dialog.addEventListener('close', () => { if (dialog.returnValue === 'yes') go() })
 ```
 
-### Change the words
+### Change the words {#words}
 
 You can change every word:
 
@@ -1267,7 +1267,7 @@ french.html:
 </html>
 ```
 
-## What your server does
+## What your server does {#server}
 
 **`asked=yes` is no proof: anyone can send it.** It is there for a slip of the finger, and not for safety. The server checks each time who the person is, and what they may do.
 
@@ -1289,7 +1289,7 @@ files.delete(file.id)
 return isScript ? { status: 204 } : { status: 303, location: '/files?done=delete' }
 ```
 
-### The page that asks
+### The page that asks {#ask}
 
 The script of the element can fail to load. Then *Delete* sends the form at once, with no `asked`. So the server deletes nothing, and answers with this page:
 
@@ -1328,7 +1328,7 @@ ask.html:
 
 Only the button of this page sends `asked=yes`, from a hidden field. Never write that field in the form of the menu.
 
-### A server to copy
+### A server to copy {#example}
 
 This one needs only Node. Change two things before you use it:
 
@@ -1561,7 +1561,7 @@ function start() {
 if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) start()
 ```
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The script of the element does not load.** *Delete* then comes with no `asked`. [The page that asks](#ask) says what your server does then.
 - **A person presses two times.** A double press deletes nothing. [Ask before Delete](#delete) says why.
@@ -1569,7 +1569,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) s
 - **The menu has no `about`.** All menus then sound the same, and the console says so.
 - **The `layout` is not one of the three.** The console warns once, and the menu shows as `sheet`.
 
-### When something changes under the question
+### When something changes under the question {#again}
 
 Your app can change the page while a person reads the question. Then a yes could be about another thing. So the menu compares the name, the words, the address and the fields of the form.
 
@@ -1579,11 +1579,15 @@ Your app can change the page while a person reads the question. Then a yes could
 
 A hidden field that changes all the time, such as a clock, makes each yes a new question. Take that field out of the form. Add its value when the form goes: `form.addEventListener('formdata', (event) => event.formData.set('time', Date.now()))`.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
+<a id="tested"></a>
+
 The tests cover the keyboard, light and dark, forced colours and large text. They also cover the width of a phone, and a tall frame from another site.
+
+<a id="access"></a>
 
 - Tab, the arrow keys, Home and End go through the actions. Escape closes the menu.
 - After it closes, the focus goes back to the button. When a person pressed another control, the focus stays there.
@@ -1601,7 +1605,7 @@ We did not test it with a real screen reader, a real phone or a real Canvas page
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The form, the `<details>` and the list are ordinary HTML. So the list opens, and each action posts or leads somewhere, when the script does not load.
 
@@ -1610,7 +1614,7 @@ The form, the `<details>` and the list are ordinary HTML. So the list opens, and
 - Nothing is cut at 320 px, or with text of 200%, also in a table.
 - Nothing moves when the script comes.
 
-## Limits
+## Limits {#limits}
 
 - It has no menu inside a menu, and no actions for several rows at once.
 - It asks only for a button that sends a form. A link and a `type="button"` get no question.

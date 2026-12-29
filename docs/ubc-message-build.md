@@ -1,6 +1,6 @@
 # Message: build with it `ubc-message`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### It failed
 
@@ -29,11 +29,11 @@ smallest.html:
 
 The words inside the element are the message. With no words, the message does not show.
 
-## Layouts
+## Layouts {#layouts}
 
 This element has one layout. Each of its four kinds has a look of its own.
 
-### The four kinds
+### The four kinds {#kinds}
 
 - `failed`: say what happened, and what to do now. It stays.
 - `saved`: say what is saved. It stays for 6 seconds, and then until the person presses a key or the pointer. With a link or a button in it, it stays.
@@ -139,11 +139,11 @@ info.html:
 </html>
 ```
 
-## Data and events
+## Data and events {#data}
 
 This element has no data and no event. Your script changes its words, its `kind` or its `hidden`.
 
-### Show a message from a script
+### Show a message from a script {#show}
 
 1. Write the message in the page, with its words inside it and with `hidden`.
 2. If it has something new to say, change its text.
@@ -201,20 +201,20 @@ document.querySelector('form').addEventListener('submit', (event) => {
 })
 ```
 
-## What your server does
+## What your server does {#server}
 
 This element sends nothing, so it needs no server.
 
 Your server can write a message in the page that it makes. A screen reader then says a `failed` or a `saved` message when the page opens.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The `kind` is a word that the element does not know.** The console says so, and the message shows as `info`.
 - **The message has no words.** It does not show. It shows when words come.
 - **Your app hid the message.** New words do not show it. Set `message.hidden = false`.
 - **A try fails again.** A `failed` message that still shows is not said again. So hide it before each new try, as [above](#show).
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -231,11 +231,11 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The words are ordinary HTML inside the element. So a person can read them when the script does not load.
 
-## Limits
+## Limits {#limits}
 
 - It does not ask a question. Use a `<dialog>`.
 - It is not for an answer that is missing or too long. The form says that beside the answer.

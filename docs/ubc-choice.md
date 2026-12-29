@@ -32,27 +32,27 @@ one.html:
 
 It makes the large choices from the inputs inside it. They stay ordinary inputs, so the form posts the answer, with the script and without it.
 
-## Use it when
+## Use it when {#when}
 
 - A poll, a quiz or a survey asks a question with a few choices.
 - A person chooses one answer, more than one, or a number in a rating.
 - A person books a time. [Times to book](times.md) shows how.
 - The server marks the answer, and the page then shows the result.
 
-## Use something else when
+## Use something else when {#not}
 
 - There are more than about ten choices. Use a `<select>` in a `<label>`. [Times to book](times.md) are different.
 - The answer is in words. Use [ubc-writing](ubc-writing.md).
 - A choice must change a page immediately. This element is an answer in a form.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The fieldset with the question, the inputs, the `<form>` and the button. They are ordinary HTML.
 - A server that takes the post of the form, and checks the answer again.
 - The right answer, which stays on the server. The server marks the answer, because the element does not.
 - Words before the first question that say which questions need an answer. The element does not add such words.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-choice-build.md) has these parts:
 

@@ -60,7 +60,7 @@ if (a &amp;&amp; b) go()</code></pre>
 
 Takes files, also over a **bad** connection. See [ubc-writing](ubc-writing.md#smallest) or [another site](https://example.org/a.html).
 
-## When not to use it
+## When not to use it {#not}
 
 - Use an ordinary \`<input type="file">\`.
 - Two parts:
@@ -98,7 +98,7 @@ if (a && b) go()
           `${'#'.repeat(Number(level))} ${wordsOf(plain(title!.replace(/<[^>]+>/g, ''))).join(' ')}`,
       )
       expect(
-        [...withoutCode(text).matchAll(/^(#{1,4}) (.*)$/gm)].map(
+        [...withoutCode(text).matchAll(/^(#{1,4}) (.*?)(?: \{#[\w-]+\})?$/gm)].map(
           ([, marks, title]) => `${marks} ${wordsOf(title!).join(' ')}`,
         ),
         path,
@@ -127,8 +127,14 @@ if (a && b) go()
         `${path}: these words of the page are not in its copy`,
       ).toEqual([])
       // A link to another page of the docs leads to its copy, and the copy is there.
-      for (const [, to] of withoutCode(text).matchAll(/\]\(([\w-]+\.md)(?:#[\w-]+)?\)/g))
+      for (const [, to, part] of withoutCode(text).matchAll(/\]\(([\w-]+\.md)(?:#([\w-]+))?\)/g)) {
         expect(existsSync(join(root, 'docs', to!)), `${copy} → ${to}`).toBe(true)
+        // A link to a part finds the part: a heading says its id, and another part has a mark before it.
+        if (part)
+          expect(read(`docs/${to}`), `${copy} → ${to}#${part}`).toMatch(
+            new RegExp(`\\{#${part}\\}|<a id="${part}"></a>`),
+          )
+      }
       expect(withoutCode(text), copy).not.toMatch(/\]\((?!examples\/)[\w-]+\.html/)
     }
   })

@@ -1,6 +1,6 @@
 # App frame: build with it `ubc-app`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### A page with a name
 
@@ -29,11 +29,11 @@ smallest.html:
 
 Write `ubc-app` around the content of the page, and give it the `name` of the app.
 
-## Layouts
+## Layouts {#layouts}
 
 `layout` says where the links are. The parts below are the other things that a frame can have, and a page with no frame.
 
-### Links at the top or at the side
+### Links at the top or at the side {#layout}
 
 - Leave out `layout` for an app with a few pages. The links are in the header.
 - Write `layout="side"` for a course site with many pages, or with links in groups. The links are in a column.
@@ -115,7 +115,7 @@ course.html:
 </html>
 ```
 
-### Something of your app in the bar
+### Something of your app in the bar {#bar}
 
 Put `slot="bar"` on one short thing of your app: words, a link or a button. A join code, a count or a state is a good one.
 
@@ -178,7 +178,7 @@ bar.html:
 </html>
 ```
 
-### The menu on a phone
+### The menu on a phone {#menu}
 
 Write `menu` to choose how the menu of a phone opens. All three close with Escape, and after a person follows a link.
 
@@ -235,7 +235,7 @@ menus.html:
 </html>
 ```
 
-### On a phone
+### On a phone {#phone}
 
 The bar of a phone is one line: the name, your thing and Menu. The links, the person, and “Sign in” or “Sign out” are in the menu.
 
@@ -256,7 +256,7 @@ On a phone, your links in the header take its colour, whatever your stylesheet s
 
 To change your own thing on a phone only, write `ubc-app:state(phone) > [slot="bar"]` in your stylesheet.
 
-### Parts that run from edge to edge
+### Parts that run from edge to edge {#bands}
 
 A band is a part of your content whose colour reaches both edges. There are two kinds, and a page can have both.
 
@@ -542,7 +542,7 @@ bands.css:
 }
 ```
 
-### Things beside the content
+### Things beside the content {#aside}
 
 Put `slot="aside"` on what helps with the page, but is not the main thing. When there is little room, it goes below the content.
 
@@ -606,7 +606,7 @@ presenter.html:
 </html>
 ```
 
-### A footer
+### A footer {#footer}
 
 Put `slot="footer"` on each paragraph or link of the footer. With none, there is no footer.
 
@@ -672,7 +672,7 @@ everything.html:
 </html>
 ```
 
-### A page without ubc-app
+### A page without ubc-app {#without}
 
 A page can use `theme.css` and our elements with no frame. Then the page does what the frame did:
 
@@ -738,13 +738,13 @@ nav a[aria-current] { font-weight: 800; text-decoration-thickness: 3px }
 main:focus { outline: none }
 ```
 
-## Data and events
+## Data and events {#data}
 
 This element has no event, and no data that only a script can give. Its settings and its links are in the HTML.
 
 A script can change a setting, the links and your thing in the bar while the page is open. The frame follows.
 
-### Links to the main pages
+### Links to the main pages {#links}
 
 Write each link as `<a slot="nav" href="…">`, as a child of `ubc-app`. The frame marks the link to the page that is open.
 
@@ -846,11 +846,11 @@ many-links.html:
 </html>
 ```
 
-## What your server does
+## What your server does {#server}
 
 The frame sends nothing. Your server writes the settings of the frame in each page, and it does the sign-in.
 
-### Who is signed in
+### Who is signed in {#person}
 
 Your server writes the name of the person in `person`. With no `person`, the frame shows the link to sign in, when the page has `sign-in`.
 
@@ -928,7 +928,7 @@ signed-out.html:
 </html>
 ```
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The links do not fit.** The frame puts them behind a Menu button.
 - **There is too much in the bar.** On a phone, your thing goes to a second line. The console warns you once, on a laptop too.
@@ -938,7 +938,7 @@ signed-out.html:
 - **A band is inside a form or a grid.** It is a plain box. [Parts that run from edge to edge](#bands) says where to put it.
 - **A [ubc-stage](ubc-stage.md) is inside the frame.** It does not work there, and the console says so.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -957,13 +957,13 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The links, your thing in the bar, the content, the aside and the footer are ordinary HTML. Without the script, they are readable, in the order of the page.
 
 A band is then readable too, and reaches both edges.
 
-## Limits
+## Limits {#limits}
 
 - It is not for a projector page.
 - The frame only shows links. It does no sign-in, and it hides nothing from a person.

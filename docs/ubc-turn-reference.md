@@ -1,6 +1,6 @@
 # Chat message: reference `ubc-turn`
 
-## How it works
+## How it works {#how}
 
 One message of a conversation, with the name of its writer. Put it in `ubc-chat`.
 
@@ -17,9 +17,9 @@ The writer is always in words. After the name of an AI stands “AI”, and no s
 
 The last three also have the button “Try again”, when the `ubc-chat` has a box and the person wrote the message before the reply.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.from = '…'`. The value `null` removes it.
 
@@ -30,7 +30,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `state` | `"done" \| "writing" \| "stopped" \| "cut" \| "failed"` | Whether the message is complete. The default is "done". |
 | `heading` | `number` | The level of the heading with the name, from 1 to 5. The default is 2. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -38,7 +38,7 @@ Set these in a script. They are not attributes.
 |---|---|---|
 | `prose` | `UbcProse \| null` | The `ubc-prose` with the words of an AI, or `null`. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -46,7 +46,7 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-again` | `CustomEvent<{ id: string }>` | A person pressed “Try again”. `ubc-chat` listens, and sends the message again. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
@@ -54,11 +54,11 @@ Each event bubbles. Its data is in `event.detail`.
 | `sources` | The `ubc-sources` of the message. The element puts it there by itself. |
 | `actions` | Buttons of your app for this message, such as “Report this answer”. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-turn
+### Values of ubc-turn {#own-values}
 
 Each one changes only this element.
 
@@ -66,7 +66,7 @@ Each one changes only this element.
 |---|---|---|
 | `--ubc-turn-me-background` | The background of the messages of the person who looks at the page. Without it, that is a shade of --ubc-color-action for "round". | `var(--_turn-me, var(--ubc-color-surface))` |
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -79,13 +79,13 @@ Each one also changes other parts of the page.
 | `--ubc-button-weight` | The weight of the words on a button. | `700` |
 | `--ubc-button-quiet-text` | The words on a quiet button. | `var(--ubc-color-text)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-space-1`, `--ubc-space-2`, `--ubc-space-3`, `--ubc-space-4`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-surface`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-control`, `--ubc-color-action`, `--ubc-color-focus`
 
-### Parts
+### Parts {#parts}
 
 Use a part only when no named value does what you need. Write `ubc-turn::part(number)` in your stylesheet.
 

@@ -2,11 +2,11 @@
 
 Web components that make a class app look finished, and work for everyone. Three steps give a page that works on a phone, a laptop and a projector.
 
-## 1. Install
+## 1. Install {#install}
 
 Install the package: `npm install ubc-web-components`.
 
-## 2. Serve
+## 2. Serve {#serve}
 
 Serve its files at `/ui`. This is for an Express server.
 
@@ -16,7 +16,9 @@ import { assetsDir } from 'ubc-web-components'
 app.use('/ui', express.static(assetsDir))
 ```
 
-## 3. Load
+`assetsDir` is the folder of the package that has `theme.css`, `ubc.js` and the script of each extra. [A server to copy](ubc-upload-build.md#example) serves it with Node alone.
+
+## 3. Load {#load}
 
 Put these two lines in the `head` of each page.
 
@@ -43,19 +45,19 @@ smallest.html:
 </ubc-chart>
 ```
 
-## For an agent
+## For an agent {#agent}
 
-Give it `SKILL.md` from the package. It has the rules, and names the other guides.
+Give it [SKILL.md](../SKILL.md) from the package. It has the rules, and names the other guides.
 
 Each page here has a copy as Markdown, for an agent that reads text. [llms.txt](llms.txt) names each copy.
 
-## What is new, and what is checked
+## What is new, and what is checked {#changes}
 
 [Changes](changes.md) says what each release changed, and what a version number means.
 
 [Accessibility](accessibility.md) says what was checked for each element, and in which version. [Accessibility in your app](accessibility-app.md) lists what your app must do itself.
 
-## Which element
+## Which element {#elements}
 
 - **[App frame](ubc-app.md) `ubc-app`**: The frame around your pages.
 - **[Projector page](ubc-stage.md) `ubc-stage`**: A page for a projector.
@@ -82,7 +84,7 @@ Each page here has a copy as Markdown, for an agent that reads text. [llms.txt](
 
 [Conversations](chat.md) has every file of a chat with an AI. [Safe text](safe-text.md) says how to show what an AI or a student wrote.
 
-### Parts of a class app
+### Parts of a class app {#parts}
 
 Some jobs need a setting of an element, and some HTML around it. Each has a page of its own.
 
@@ -96,7 +98,7 @@ Some jobs need a setting of an element, and some HTML around it. Each has a page
 
 For other things, use ordinary HTML. [Buttons, forms, tables and dialogs](look.md#html) already have the look.
 
-## Elements that few pages need
+## Elements that few pages need {#extras}
 
 An extra is an element with a script of its own. Write its tag, and `ubc.js` loads that script. The guide for AI agents, `EXTRAS.md`, lists the extras of this version.
 
@@ -107,11 +109,11 @@ An extra is an element with a script of its own. Write its tag, and `ubc.js` loa
 - After an update, a browser can still have the old `ubc.js`. Then only the words inside a new extra show. Load the page again.
 - To make an update sure, change the address: `ubc.js?v=2`. The scripts of the extras get the same ending.
 
-## Your own colours
+## Your own colours {#colours}
 
 One value gives an app the colours of your department. [Your own colours](themes.md) tells how, and shows four themes to copy.
 
-## Give data to an element
+## Give data to an element {#data}
 
 A setting, such as `unit`, is an attribute in the HTML. In a script, it is also a property: `chart.unit = 'votes'`. The setting `sign-in` is the property `signIn`.
 
@@ -138,11 +140,11 @@ When the data changes, set the whole list again. The element changes only what i
 
 The elements show data as words, never as HTML. HTML that your server writes is different: [your server must escape](app.md#escape) the words of people.
 
-## Types
+## Types {#types}
 
 For TypeScript, import a type by its name from the package, such as `import type { ChartRow } from 'ubc-web-components'`. Then `document.querySelector('ubc-chart')` has the right type too.
 
-## What you get
+## What you get {#promises}
 
 - There is no framework, and nothing to build.
 - Each page works on a phone, on a laptop and on a projector, in light and in dark.
@@ -150,7 +152,7 @@ For TypeScript, import a type by its name from the package, such as `import type
 - The words and the forms work when the script does not load.
 - Nothing comes from another site. The strict policy `default-src 'self'` allows all of it.
 
-## Limits of this version
+## Limits of this version {#limits}
 
 - The words that an element adds are in English, such as “Sign out” and “No answers yet”. They say so with `lang="en"`. Your own words can be in any language.
 - The elements need a current Chrome, Edge, Firefox or Safari. Safari also works in the two versions before it.

@@ -6,7 +6,7 @@ This is what each release of `ubc-web-components` changed, newest first. The pag
 
 From 0.1.0 on, the page of each release has the package file. It is the same file as on npm. No release page is an official UBC site or product page.
 
-## What a version number means
+## What a version number means {#what-a-version-number-means}
 
 This part is a draft. It can change before version 1.0.
 
@@ -17,7 +17,7 @@ A version has three numbers, such as 0.5.0. The first number is 0 until version 
 
 Each release so far followed this.
 
-### A change that breaks an app
+### A change that breaks an app {#a-change-that-breaks-an-app}
 
 A change breaks an app when a page that worked needs an edit after the update. These changes count:
 
@@ -34,7 +34,7 @@ These changes do not count:
 - A small change of the look, such as a space or a weight.
 - A new warning in the console, or other words in an old one.
 
-### What we promise
+### What we promise {#what-we-promise}
 
 - A release with a new last number breaks no app.
 - Below 1.0, a release with a new middle number can break an app. Then the first lines of its notes say so, and say what to change.
@@ -46,7 +46,7 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
-## 0.5.0
+## 0.5.0 {#v0-5-0}
 
 Released on 2026-12-27. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.0).
 
@@ -97,7 +97,7 @@ Six new pieces. No page needs a change for this version.
 
 `ubc-web-components-content` stays at 0.1.0.
 
-## 0.4.0
+## 0.4.0 {#v0-4-0}
 
 Released on 2026-12-26. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.4.0).
 
@@ -146,7 +146,7 @@ Four more kinds of question, and a menu for short lists of actions. No page need
 
 `ubc-web-components-content` stays at 0.1.0.
 
-## 0.3.1
+## 0.3.1 {#v0-3-1}
 
 Released on 2026-12-25. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.3.1).
 
@@ -166,7 +166,7 @@ One fault mended. No page needs a change.
 
 `ubc-web-components-content` stays at 0.1.0.
 
-## 0.3.0
+## 0.3.0 {#v0-3-0}
 
 Released on 2026-12-25. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.3.0).
 
@@ -217,7 +217,7 @@ Chat, upload, a timer, time slots, a join code and steps. And a new second packa
 - A real AI behind the chat, or behind UBC's gateway.
 - We make no claim of accessibility conformance.
 
-## 0.2.0
+## 0.2.0 {#v0-2-0}
 
 Released on 2026-12-25. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.2.0).
 
@@ -253,7 +253,7 @@ A looser frame for your app. No page needs a change.
 - A real screen reader, the real Safari, and a Windows contrast theme.
 - We do not claim that the elements conform to WCAG. See `docs/accessibility.html`.
 
-## 0.1.0
+## 0.1.0 {#v0-1-0}
 
 Released on 2026-12-23. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.1.0).
 
@@ -272,7 +272,7 @@ The first release. The elements are the same as in 0.1.0-rc.1.
 - A real screen reader, the real Safari, and a Windows contrast theme.
 - We do not claim that the elements conform to WCAG. See `docs/accessibility.html`.
 
-## 0.1.0-rc.1
+## 0.1.0-rc.1 {#v0-1-0-rc-1}
 
 Released on 2026-12-23, as a pre-release. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.1.0-rc.1).
 

@@ -31,25 +31,25 @@ The question goes in `slot="title"`, and its answers go below it. A line at the 
 
 The window of this example is small, so the page is an ordinary page that scrolls. [The smallest example](ubc-stage-build.md#smallest) shows it as on a projector.
 
-## Use it when
+## Use it when {#when}
 
 - A projector shows one question, and one chart, table or list.
 - People read it from the back row. On a projector, the words are never smaller than 24 px.
 - The content changes while the class looks. The stage finds the size again.
 
-## Use something else when
+## Use something else when {#not}
 
 - People read the page on a phone or a laptop. Use [ubc-app](ubc-app.md).
 - The presenter needs controls. Put them on a laptop page, and not on the stage.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A page for the stage alone. Put it alone in the `body`, and never inside [ubc-app](ubc-app.md).
 - One main thing: one question, and one chart, table or list.
 - The public address of the app, the one that a phone can open.
 - A laptop page with the controls for the presenter.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-stage-build.md) has these parts:
 

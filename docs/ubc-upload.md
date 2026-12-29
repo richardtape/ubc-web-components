@@ -30,19 +30,19 @@ stored.html:
 
 It sends each file alone, and says what happens to it. When the connection breaks, the file stays in the page, and a person can try again.
 
-## Use it when
+## Use it when {#when}
 
 - Students hand in a report, photos or data.
 - Some of them work from a phone with a bad connection.
 - A person must always see which files the server has.
 
-## Use something else when
+## Use something else when {#not}
 
 - A file stays in the browser. Use an ordinary `<input type="file">`.
 - Words are enough. Use [ubc-writing](ubc-writing.md). A photo of text is hard to read, and a screen reader cannot read it.
 - A file has more than about 100 MB. A try that breaks starts again from the first byte.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A server that stores each file, and answers 201 only when the file is safe.
 - The list of the stored files, in the HTML of the page, each time that you make the page.
@@ -51,7 +51,7 @@ It sends each file alone, and says what happens to it. When the connection break
 
 [A server to copy](ubc-upload-build.md#example) needs only Node.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-upload-build.md) has these parts:
 

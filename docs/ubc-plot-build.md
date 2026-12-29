@@ -1,6 +1,6 @@
 # Plot: build with it `ubc-plot`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### A line for each city
 
@@ -53,7 +53,7 @@ smallest.html:
 
 When the script comes, the table folds under “The numbers”. So the page can become shorter at that moment.
 
-## Layouts
+## Layouts {#layouts}
 
 Write `layout` on `ubc-plot`. The table stays the same.
 
@@ -151,12 +151,12 @@ panels.html:
 
 In panels, a box plot shows each value as a circle. It does so when the table has each value, and no group has more than 40.
 
-### Many lines, many values
+### Many lines, many values {#many}
 
 - There are four looks for a line or a group of points. With more than four, the plot uses `panels` by itself, and the console says so.
 - With more than 2,000 values, the plot can be slow, and the console says so. Give it fewer, such as the mean of each day.
 
-### On a projector
+### On a projector {#projector}
 
 Put the plot in [ubc-stage](ubc-stage.md). It fills the space, and its words become large. The caption goes below the picture.
 
@@ -220,7 +220,7 @@ function more() {
 more()
 ```
 
-### Colours
+### Colours {#colours}
 
 Each of the four series has its own colour, its own shape and, in a line, its own dash. So nobody needs the colours to tell them apart.
 
@@ -232,13 +232,13 @@ Each of the four series has its own colour, its own shape and, in a line, its ow
 
 After a change, run [the check of your colours](themes.md). It measures each plot colour against the page. It does not compare the four colours, so look at them side by side.
 
-## Data and events
+## Data and events {#data}
 
 Write a table inside the plot, or set `data` in [a script](#script). The [kind](#kinds) says how the plot reads the table.
 
 The plot has one event, `ubc-refit`, and `ubc-stage` uses it.
 
-### Choose a kind
+### Choose a kind {#kinds}
 
 Write `kind` on `ubc-plot`. Each kind reads the table in its own way.
 
@@ -249,7 +249,7 @@ For each kind, write one row of headings, with no merged cells. A cell with `row
 - [`histogram`](#histogram) shows how many values are low, in the middle or high.
 - [`box`](#box) compares the middle and the spread of groups.
 
-### Line
+### Line {#line}
 
 The first column is the place on the x axis. Each other column is a line.
 
@@ -267,7 +267,7 @@ The rows for a line
 - The axis of values does not always start at 0. Write `min="0"` when it must.
 - The axis always holds each value. So `min` and `max` can make it longer, and never shorter. The console says when a value is beyond them.
 
-### Scatter
+### Scatter {#scatter}
 
 The columns are x, y and the name of the group. Each row is a point. Without groups, leave out the third column.
 
@@ -362,7 +362,7 @@ scatter.html:
 </html>
 ```
 
-### Histogram
+### Histogram {#histogram}
 
 A histogram puts values into bins, such as marks from 40 to 49. The height of a bar is a count. Its axis always starts at 0, and `min` and `max` do nothing.
 
@@ -383,7 +383,7 @@ The rows for a histogram, with ready bins
 - Counts of words, such as letter grades, go in [ubc-chart](ubc-chart.md). Here the plot would read them as values.
 - Bins of different widths show counts, not density. A wide bin then looks too important, so make all bins the same width.
 
-### A histogram from each value
+### A histogram from each value {#each-value}
 
 Each column is a group, and the element makes the bins.
 
@@ -501,7 +501,7 @@ dice.html:
 </html>
 ```
 
-### Box
+### Box {#box}
 
 A box holds the middle half of a group. The thick line in it is the middle value. The thin lines on its two sides are the whiskers.
 
@@ -565,7 +565,7 @@ box.html:
 </html>
 ```
 
-### Quartiles
+### Quartiles {#quartiles}
 
 The two ends of the box are quartiles. A quarter of the values is below the first one, and a quarter is above the last one.
 
@@ -573,13 +573,13 @@ A quartile can be between two values. For 1, 2, 3 and 4, the quartiles are 1.75 
 
 Some textbooks use another way, and get other numbers. If your course does so, work out the five numbers yourself and write them in the table.
 
-### Whiskers
+### Whiskers {#whiskers}
 
 - Without a setting, the whiskers go to the lowest and the highest value.
 - `whiskers="1.5"` is Tukey’s rule. A whisker ends at the last value within 1.5 times the length of the box. Each value beyond is a point.
 - Tukey’s rule needs each value. With only five numbers it does nothing, and the console says so.
 
-### Data from a script
+### Data from a script {#script}
 
 A script sets `data`. Then the plot does not read the rows of a table, and makes the table under “The numbers” itself.
 
@@ -589,7 +589,7 @@ A script sets `data`. Then the plot does not read the rows of a table, and makes
 - Keep a table with only a `<caption>` in the HTML. The picture takes its name from it.
 - Write `x-label`, `y-label` and `unit` in the HTML too. Then their room is there before the data.
 
-### Live values
+### Live values {#live}
 
 Set all of the data again each time. The marks move to their new places in a fifth of a second. For a person who asks for less motion, they are there at once.
 
@@ -660,24 +660,28 @@ pause.addEventListener('click', () => {
 })
 ```
 
-## What your server does
+## What your server does {#server}
 
 This element sends nothing. Your server gives the numbers, in a table or for [a script](#script).
 
 Escape the words of people in the HTML that your server writes. [The server of the whole app](app.md#escape) shows how.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - A wrong table shows as a table, with no picture. The console says what the fault is, and most times in which row.
 - With wrong `data`, the last good plot stays. The console says where the first wrong value is. It says so only one time for each plot.
 - “1,000” is a thousand. “1,5” is a fault, because it can mean two numbers. Write “1.5”.
 - With nothing to draw, the plot says “No data yet”.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
+<a id="tested"></a>
+
 Our tests use a browser on a computer. They cover the keyboard, light and dark, forced colours and large text. They also cover the width of a phone and the size of a projector.
+
+<a id="access"></a>
 
 - A pointer or a tap on the picture shows the values that are near. Escape hides them.
 - With a keyboard, “The numbers” opens the table. In `reader`, the arrow keys move the slider from place to place.
@@ -688,11 +692,11 @@ One person tried it on a real phone. We did not test it with a real screen reade
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The table inside the plot is ordinary HTML. So a person can read each number when the script does not load.
 
-## Limits
+## Limits {#limits}
 
 - It has no line of best fit, no logarithmic axis, no pie and no zoom.
 - It has no second axis of values, and it will not get one. Two scales in one picture mislead: they can make any two lines look alike.

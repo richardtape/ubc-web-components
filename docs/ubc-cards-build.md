@@ -1,6 +1,6 @@
 # Cards: build with it `ubc-cards`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### Two answers
 
@@ -42,7 +42,7 @@ An `id` is a string or a number. Give each card its own, and keep it the same ea
 
 When you know the language of the words, write it in `lang`, such as `lang: 'ar'`. A screen reader then reads them with the right voice.
 
-## Layouts
+## Layouts {#layouts}
 
 This element has one layout: a list of cards. It is the same list on a phone, on a page and on a projector.
 
@@ -98,7 +98,7 @@ document.querySelector('ubc-cards').items = [
 ]
 ```
 
-### On a projector
+### On a projector {#projector}
 
 On a [ubc-stage](ubc-stage.md), the list fills the space.
 
@@ -241,13 +241,13 @@ pause.addEventListener('click', () => {
 })
 ```
 
-## Data and events
+## Data and events {#data}
 
 Set `items` to the cards, in the order to show them. Each one has `id` and `text`, and can have `by`, `lang` and `hidden`.
 
 `ubc-moderate` comes when a person pressed Hide or Show. `ubc-refit` is for `ubc-stage`.
 
-### Hide a card
+### Hide a card {#hide}
 
 Write `moderate` only on the page of the presenter. Each card then has a Hide or a Show button.
 
@@ -319,13 +319,13 @@ cards.addEventListener('ubc-moderate', ({ detail }) => {
 })
 ```
 
-### When there are no cards
+### When there are no cards {#none}
 
 The element then says “No answers yet.” `unit` changes the word “answers”, such as `unit="questions"`. For your own words, write them in `slot="empty"`.
 
 [The live example](#projector) has both.
 
-## What your server does
+## What your server does {#server}
 
 The element sends nothing. Your server gives the list of the cards, and takes each change that your script sends.
 
@@ -333,7 +333,7 @@ The element sends nothing. Your server gives the list of the cards, and takes ea
 - Refuse very long answers on the server. For a card, 500 characters is enough. A very long text of strange signs can stop the page of everyone who sees it.
 - Your server can also write the cards in the HTML, inside the element. It must escape the words of people.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **An item is not right.** The element leaves it out, and draws the others. The console says so.
 - **`items` is not a list.** The element draws no cards, and the console says so.
@@ -342,7 +342,7 @@ The element sends nothing. Your server gives the list of the cards, and takes ea
 - **A person presses two times by mistake.** A double-click on one card, or a held key, sends one event.
 - **A card has no words.** The card says so.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -359,13 +359,13 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The content of the element shows until `items` is set, and when the script does not load. Put a `<ul>` there, with each name in `<small>`.
 
 The list from the server looks the same as the cards. The Hide and Show buttons need the script.
 
-## Limits
+## Limits {#limits}
 
 - A card has only words and the name of the person. The words are always shown as words, never as HTML.
 - A projector has room for about six to eight short cards.

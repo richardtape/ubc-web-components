@@ -1,6 +1,6 @@
 # Long list: build with it `ubc-pick`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### Learning objectives, in groups by week
 
@@ -87,13 +87,13 @@ smallest.html:
 - Give each input the `name` of the element. If one is different, the element changes it and warns.
 - With `required`, the form needs at least one choice.
 
-### The boxes stay yours
+### The boxes stay yours {#boxes}
 
 - The choices are ordinary checkboxes or radio buttons in your form. The form posts them, with the script and without it.
 - Your app can add, remove, tick or close a box at any time. The element shows it.
 - When two choices have the same words, write `<small>` in each label, such as an email address. The list of what is chosen shows it too.
 
-## Layouts
+## Layouts {#layouts}
 
 Each layout uses the same HTML, so you can change it with one word: `layout="list"`.
 
@@ -103,7 +103,7 @@ Each layout uses the same HTML, so you can change it with one word: `layout="lis
 
 [The smallest example](#smallest) has the layout `sheet`.
 
-### The list always in the page
+### The list always in the page {#list}
 
 Write `layout="list"`. What is chosen is beside the list. In a narrow place it is above the list.
 
@@ -180,7 +180,7 @@ list.html:
 </html>
 ```
 
-### In one field
+### In one field {#field}
 
 Write `layout="field"`. A person types in a field, and chooses from a list below it. What is chosen shows in the field.
 
@@ -251,32 +251,32 @@ A sentence of your app inside the fieldset does not show in this layout, so writ
 
 A part of your app with `overflow: hidden`, and that is no dialog, cuts off the list. Do not put the element in one.
 
-## Data and events
+## Data and events {#data}
 
 What is chosen is in the boxes, and the form posts it. The element has one event, `ubc-pick-find`, for [a search on your server](#find).
 
 A script can read and change the choices with `choices()`, `chosen()` and `set()`. [The reference](ubc-pick-reference.md#methods) says what each one does.
 
-### The search
+### The search {#search}
 
 - A person types words in any order. Each word must be in the label, in the legend of its group, or in the `<small>`.
 - Capitals and accents do not matter: “resume” finds “Résumé”.
 - What is chosen stays chosen, and the form posts it, also when the search does not show it.
 - Write `unit="objectives"`, in the plural. The search then says “Search 29 objectives”.
 
-### At most so many
+### At most so many {#most}
 
 Write `max="3"` on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.
 
 Your server checks the limit too, because a person can send a form without the script.
 
-### A choice that nobody can take away
+### A choice that nobody can take away {#locked}
 
 Write `checked disabled` on the box. What is chosen shows it, with no button to remove it. It does not count for `max` or `required`.
 
 A browser does not post a box with `disabled`. So your server adds this choice at each save. Without that, the save drops it.
 
-### A search on your server
+### A search on your server {#find}
 
 The element sends `ubc-pick-find` when a person stops typing for a quarter of a second. Your script asks the server, and gives the promise to `detail.answer`:
 
@@ -307,11 +307,11 @@ document.addEventListener('ubc-pick-find', ({ target, detail }) => {
 - After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.
 - Each `ubc-pick` in the page sends this event. So look at `target.name` first, or another list gets people too.
 
-## What your server does
+## What your server does {#server}
 
 The server takes the post of the form, and checks it again. It checks [the limit](#most), and adds each [locked choice](#locked).
 
-### A list that is too long for a page
+### A list that is too long for a page {#long}
 
 Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.
 
@@ -374,7 +374,7 @@ document.addEventListener('ubc-pick-find', ({ target, detail }) => {
 
 [A search on your server](#find) has the script of the page. [A search with no script](#plain) has the part for a page where the script does not run.
 
-### What your server must do
+### What your server must do {#rules}
 
 1. Look first at who is signed in. Nobody else gets a name.
 2. Decide whom this person may find, such as the people of their own class.
@@ -615,7 +615,7 @@ export function search(words) {
 }
 ```
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **Nothing is chosen, and the list is `required`.** The form stops, says why in the page, and moves the focus there.
 - **A person presses another box at the limit.** The press does nothing, and words say why. [At most so many](#most) says more.
@@ -626,7 +626,7 @@ export function search(words) {
 - **The person goes back, or loads the page again.** [A search on your server](#find) says what the page then has.
 - **The HTML has a mistake.** An unknown `layout` warns, and gives the default.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -648,15 +648,15 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The boxes are ordinary HTML in your form. So the form posts the same with the script and without it.
 
-### The page moves once
+### The page moves once {#moves}
 
 Before the script comes, the page shows the whole list. Then the element shows what is chosen first, so the page below can move.
 
-### A search with no script
+### A search with no script {#plain}
 
 Write an ordinary search inside the element, in one part with `slot="find"`. Your server then answers with the page, and with the boxes that it found.
 
@@ -670,7 +670,7 @@ Write an ordinary search inside the element, in one part with `slot="find"`. You
 
 When the script runs, this part does not show, and the form does not post it. It also tells the element that a server searches. Then the search says “Search people”, with no number.
 
-## Limits
+## Limits {#limits}
 
 - A page can have up to about 300 choices. For more, [your server searches](#long).
 - `max` is for checkboxes. [Your server checks the limit too](#most).

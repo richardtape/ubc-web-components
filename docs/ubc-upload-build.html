@@ -590,7 +590,7 @@ document.querySelector('ubc-upload').words = {
 </ul>
 <p>One address serves both kinds of page. A post from the script has <code>Accept: application/json</code>, and a post from the form does not.</p>
 <h3 id="ids">The name of a file</h3>
-<p>With each file comes the field <code>upload-id</code>, before the file. It is the name of this file for all its tries.</p>
+<p>With each file comes the field <code>upload-id</code>, before the file. It is the name of this file for all its tries. The element makes it: 32 letters and digits. <a href="ubc-upload-reference.html#how">How it works</a> has the order of the fields in a post.</p>
 <ul>
 <li>The same person can send the same id again, because an answer can get lost. Answer 201 again, and store nothing.</li>
 <li>Always look for the person and the id together. An id from another person must not open their file, replace it, or say that it exists.</li>

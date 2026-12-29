@@ -1,6 +1,6 @@
 # Writing: reference `ubc-writing`
 
-## How it works
+## How it works {#how}
 
 An answer in a person's own words. It adds a count and a draft to the textarea inside it. That stays an ordinary textarea: the form posts it, with the script and without it.
 
@@ -50,9 +50,9 @@ The count of `max` stands beside the tools. In `line`, it shows only near the li
 
 A script that changes the words must send an `input` event from the textarea, or the count and the draft are old.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.name = '…'`. The value `null` removes it.
 
@@ -63,7 +63,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `keep` | `string` | Keeps a draft in this browser until the form is sent. Give each question its own `keep`. |
 | `layout` | `"toolbar" \| "line"` | Where the tools stand. The default is "toolbar". With no tools, it does nothing. |
 
-### Methods
+### Methods {#methods}
 
 | Name | What it does |
 |---|---|
@@ -71,7 +71,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `take()` | Takes the words out of the box, for a script that sends them, such as `ubc-chat`. The person can write the next words at once. It returns a function. Call that when your server has the words. Until then, `keep` keeps them in this tab for one hour, so a person who loads the page again can put them back. This page does not offer them, because your script has them. |
 | `customElements.get('ubc-writing').clearAll()` | Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page. What a person said to a `ubc-speak` on this page goes too, and its microphone goes off. Words stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
@@ -82,11 +82,11 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `tools-end` | Tools at the end of the toolbar, such as Send. |
 | `below` | Words below the frame. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -103,7 +103,7 @@ Each one also changes other parts of the page.
 | `--ubc-button-weight` | The weight of the words on a button. | `700` |
 | `--ubc-button-quiet-text` | The words on a quiet button. | `var(--ubc-color-text)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 

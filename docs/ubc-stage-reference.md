@@ -1,6 +1,6 @@
 # Projector page: reference `ubc-stage`
 
-## How it works
+## How it works {#how}
 
 A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.
 
@@ -10,9 +10,9 @@ It gives its size to its content as `--ubc-stage-size`. An element with parts in
 
 The words in `side` become smaller when they do not fit, to 24 px and no less. Then the stage has the state `side-full`, so a page can hide a picture there: `ubc-stage:state(side-full) .picture { display: none }`. If the rest does not fit then, the column scrolls. Its content can read its room as `100cqh`.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.scheme = '…'`. The value `null` removes it.
 
@@ -20,7 +20,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 |---|---|---|
 | `scheme` | `"light" \| "dark"` | The colours. The default is "light", also when the computer uses dark colours. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
@@ -30,11 +30,11 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `timer` | One `<ubc-timer>`. A clock is in the column at the side, above what is in `side`. A line is at the top, and a sentence is below the question. |
 | `aside` | A line at the bottom, such as how to join. Put a code in `<code>`, or in an element with `class="join-code"`, as in the aside of ubc-app. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-stage
+### Values of ubc-stage {#own-values}
 
 Each one changes only this element.
 
@@ -55,7 +55,7 @@ Each one changes only this element.
 | `--ubc-join-line-background` | The band of join-line, the code at the bottom of a question. It reaches the edges of the window. | `light-dark(var(--ubc-color-text), var(--ubc-color-surface))` |
 | `--ubc-join-line-text` | The words on that band. | `light-dark(var(--ubc-color-page), var(--ubc-color-text))` |
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -66,13 +66,13 @@ Each one also changes other parts of the page.
 | `--ubc-timer-size` | The size of the figures of ubc-timer, and of "Time is up". With the look clock, the large figures on a page are 4.8 times this. A sentence on a page is a little smaller than this. On a stage this does nothing: a clock and a line follow the window, and a sentence follows the size of the words there. | `1.875rem` |
 | `--ubc-timer-line-size` | The thickness of that line. On a stage it follows the window. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit. | `0.5rem` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-text-m`, `--ubc-text-xl`, `--ubc-text-stage`, `--ubc-space-4`, `--ubc-color-page`, `--ubc-color-surface`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-action`, `--ubc-color-focus`
 
-### Values to read, and not to set
+### Values to read, and not to set {#given-values}
 
 An element sets these for the elements inside it.
 
@@ -80,7 +80,7 @@ An element sets these for the elements inside it.
 |---|---|---|
 | `--ubc-stage-size` | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies. | `var(--ubc-text-m)` |
 
-### Parts
+### Parts {#parts}
 
 Use a part only when no named value does what you need. Write `ubc-stage::part(title)` in your stylesheet.
 

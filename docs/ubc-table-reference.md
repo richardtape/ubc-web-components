@@ -1,6 +1,6 @@
 # Table: reference `ubc-table`
 
-## How it works
+## How it works {#how}
 
 A table that people can sort, filter and read on a phone. It improves the table inside it, or draws one from `columns` and `rows`.
 
@@ -24,9 +24,9 @@ Each group of rows sorts by itself. A group is a `<tbody>`, or the rows below a 
 
 On a `<ubc-stage>` it shows the table alone, because nobody can press a control on a projector.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.sortable = true`. The value `null` removes it. For a `boolean`, write the name alone in the HTML. To turn it off, remove it. The texts `"false"` and `"0"` are off too, and the console says so.
 
@@ -37,7 +37,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `download` | `string` | The address of a file with the table, such as "/results.csv". The server makes the file. |
 | `wide` | `boolean` | The table keeps its columns in a small space, and scrolls sideways. The cells with `scope="row"` stay in place. Use it for a table that people compare across many columns. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -46,7 +46,7 @@ Set these in a script. They are not attributes.
 | `columns` | `{ key: string; label: string; number?: boolean; name?: boolean; sort?: string }[]` | The columns, from first to last: a list of `{ key, label }`. `key` is the name of the value in each row, and `label` is the heading. Add `name: true` to the column that names its row, and `number: true` to a column of numbers. Add `sort: "startsAt"` to sort a column by another value of the row, such as a date. Give each row that value, or `null` when it has none. |
 | `rows` | `Record<string, string \| number \| boolean \| Date \| null \| undefined>[]` | The rows, from top to bottom: a list of objects with a value for each column. A value is a string, a number, a boolean, a `Date` or `null`. Give all of them each time. Give each row its own `id`, so a person keeps their place when the rows change. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -54,17 +54,17 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-refit` | `CustomEvent<null>` | The table needs more or less space than before. `<ubc-stage>` uses this. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | A `<table>` with a `<thead>`. Put `<th scope="row">` in the cell that names its row. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -92,13 +92,13 @@ Each one also changes other parts of the page.
 | `--ubc-table-first-column-line-width` | The thickness of a line beside the first column. The line has the colour of the words there. | `0px` |
 | `--ubc-table-scrolled-line` | The line beside the names of the rows, while other columns of ubc-table are under them. | `var(--ubc-color-control)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-space-1`, `--ubc-space-2`, `--ubc-space-3`, `--ubc-space-4`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-control`, `--ubc-color-action`, `--ubc-color-focus`
 
-### Values to read, and not to set
+### Values to read, and not to set {#given-values}
 
 An element sets these for the elements inside it.
 
@@ -107,7 +107,7 @@ An element sets these for the elements inside it.
 | `--ubc-table-name-size` | Read only. The greatest width of the names of the rows in ubc-table with the attribute wide. | `none` |
 | `--ubc-table-box-size` | Read only. The width of the box that a table scrolls in, for its caption. | `100%` |
 
-### Parts
+### Parts {#parts}
 
 Use a part only when no named value does what you need. Write `ubc-table::part(tools)` in your stylesheet.
 

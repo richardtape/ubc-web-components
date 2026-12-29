@@ -43,7 +43,10 @@ test.describe('the site for GitHub Pages', () => {
         .sort(),
     )
     expect(find('**/*.{ts,map}')).toEqual([])
-    expect(find('*').sort()).toEqual(['dist', 'docs', 'index.html'])
+    // The guides for agents are beside docs/, as in the package, so the same link finds them in both places.
+    expect(find('*').sort()).toEqual(['EXTRAS.md', 'GUIDE.md', 'SKILL.md', 'dist', 'docs', 'index.html'])
+    expect(readFileSync(join(site, 'docs/index.html'), 'utf8')).toContain('<a href="../SKILL.md">')
+    expect(readFileSync(join(site, 'docs/llms.txt'), 'utf8')).toContain('](../SKILL.md)')
   })
 
   test('the workflow starts only when a person starts it, and gives that folder to GitHub Pages', () => {

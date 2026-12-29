@@ -99,7 +99,10 @@ test.describe('the frame, in the files', () => {
         for (const each of parts) expect(side, file).toContain(`href="${each.file}"`)
         expect([...articleOf(read(`docs/${file}`)).matchAll(/<h1>/g)], file).toHaveLength(1)
       }
-      expect(read('docs/index.html'), tag).not.toContain(`${tag}-build.html`)
+      // On another page, the list at the side has only the overview of the element.
+      expect(read('docs/index.html').split('<header class="side">')[1]!.split('</header>')[0], tag).not.toContain(
+        `${tag}-build.html`,
+      )
       // Each page has its own title.
       const titles = parts.map(({ file }) => /<title>(.*?)<\/title>/.exec(read(`docs/${file}`))![1])
       expect(new Set(titles).size, tag).toBe(3)

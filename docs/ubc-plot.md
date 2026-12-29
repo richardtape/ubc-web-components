@@ -38,20 +38,20 @@ smallest.html:
 
 You write an ordinary table, and the element draws it. Without the script, the page shows the table.
 
-## Use it when
+## Use it when {#when}
 
 - You show a change, such as a temperature in each month.
 - You show how two numbers go together, such as hours of study and a mark.
 - You show how many values are low, in the middle or high.
 - You compare the middle and the spread of groups.
 
-## Use something else when
+## Use something else when {#not}
 
 - You count words, such as answers or letter grades from A to F. Use [ubc-chart](ubc-chart.md).
 - People need the exact numbers. Use a table, such as [ubc-table](ubc-table.md). A plot shows a shape, a change or a difference.
 - You need a line of best fit, a logarithmic axis, a pie, a zoom or a second axis of values. The plot has none of them.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The numbers, in an ordinary table or in `data` from a script.
 - A heading that says what the plot shows, and a caption that says what the numbers are.
@@ -60,7 +60,7 @@ You write an ordinary table, and the element draws it. Without the script, the p
 - A Pause button, when the plot changes by itself.
 - For a plot on a projector, the same plot on a page of their own for students.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-plot-build.md) has these parts:
 

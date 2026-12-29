@@ -6,14 +6,14 @@ Molecules need a second package, `ubc-web-components-content`. [Install and serv
 
 [Limits, and what is not tested](#limits) says what it cannot draw.
 
-## When not to use it
+## When not to use it {#not}
 
 - Do not use it for a reaction. Write that with `\ce{…}` in [ubc-formula](formula.md#chemistry).
 - Do not use it for a formula in a sentence, such as H2O. Write that in HTML with `<sub>`.
 - Do not use it to let a student draw a molecule, or press an atom. It only shows molecules.
 - Do not use it for a protein or a shape in three dimensions. A molecule has at most 150 atoms.
 
-## Install and serve
+## Install and serve {#serve}
 
 1. Install both packages: `npm install ubc-web-components ubc-web-components-content`.
 2. Serve the core at `/ui`, and this package at `/ui/content`. This is for an Express server.
@@ -37,7 +37,7 @@ Compress the files that you serve. Express does not do it by itself. The package
 
 Always load `content.css`. Without it, a drawing has no styles, and words for a screen reader show on the page.
 
-## The smallest example
+## The smallest example {#smallest}
 
 Write SMILES in the element, and always write `name`. A screen reader says the name in place of the drawing.
 
@@ -76,7 +76,7 @@ Never put it in a `<p>`. The browser ends the paragraph there, and the drawing l
 
 Do not write SMILES from memory, and do not let a model write them alone. Copy them from a database, such as PubChem. A wrong SMILES can draw a real molecule that is not yours.
 
-## Where the molecule is drawn
+## Where the molecule is drawn {#draw}
 
 Draw on the server when the server has the text. The page then shows the molecule without a script.
 
@@ -119,7 +119,7 @@ molecule.source = 'CC(=O)O'
 answer.append(molecule)
 ```
 
-## The three looks
+## The three looks {#looks}
 
 A look changes the lines, the size, and where the words stand. The molecule stays the same. The default is `figure`.
 
@@ -243,7 +243,7 @@ projector.html:
 </html>
 ```
 
-## Molecules in a question
+## Molecules in a question {#choices}
 
 Put a molecule in each `<label>` of a [ubc-choice](ubc-choice.md). You add no class and no styles.
 
@@ -343,7 +343,7 @@ marked.html:
 </html>
 ```
 
-## Keep an answer secret
+## Keep an answer secret {#secret}
 
 The element shows many facts by itself, and each one can be the answer of your question. Before you send the page, look at each of these:
 
@@ -416,7 +416,7 @@ question.html:
 
 Keep the right answer itself on the server. [ubc-choice](ubc-choice-build.md#secret) says why.
 
-## The settings
+## The settings {#settings}
 
 ### Each setting
 
@@ -457,7 +457,7 @@ settings.html:
 </html>
 ```
 
-### Mark a part
+### Mark a part {#mark}
 
 Write `mark` with the numbers of the atoms. `mark="2-4 7"` puts a band around atoms 2, 3, 4 and 7. The list says “marked” beside each of them.
 
@@ -470,7 +470,7 @@ Write `mark` with the numbers of the atoms. `mark="2-4 7"` puts a band around at
 <ubc-molecule name="Aspirin" mark="2-4">CC(=O)Oc1ccccc1C(=O)O</ubc-molecule>
 ```
 
-### (R), (S), (E) and (Z)
+### (R), (S), (E) and (Z) {#stereo}
 
 The drawing always has its wedges and its dashed bonds, and the list names them. Write `stereo` to add the letters too, on the drawing and in the list. They are off, because they can be the answer of a question.
 
@@ -478,17 +478,17 @@ A SMILES can leave out the sides of a double bond, as `CC=CC` does. The drawing 
 
 Write `/` and `\` to give the sides. `C/C=C/C` has its ends on opposite sides, and `C/C=C\C` has them on the same side.
 
-### Colours
+### Colours {#colors}
 
 With `colors`, oxygen, nitrogen and other elements have a colour. The letters stay, so nobody needs the colour.
 
-### Every hydrogen
+### Every hydrogen {#hydrogens}
 
 With `hydrogens`, the drawing has a letter and a line for each hydrogen, when there is room. In a crowded molecule there is none: tert-butanol, `CC(C)(C)O`, keeps its short form. So do neopentane and adamantane. The console then says that `hydrogens` does nothing.
 
 A SMILES such as `CC=N` does not say on which side the hydrogen of the nitrogen is. With `hydrogens`, that double bond has two crossed lines.
 
-### What people see beside it
+### What people see beside it {#caption}
 
 Write any of `name`, `formula` and `describe` in `caption`, with a space between them, or `none`. Without it, all three show. With `brief`, none of them shows.
 
@@ -498,13 +498,13 @@ Write any of `name`, `formula` and `describe` in `caption`, with a space between
 
 A `caption` only changes what people see. A screen reader still gets the `name` and `describe`.
 
-## For people who cannot see it
+## For people who cannot see it {#describe}
 
 - The list names each atom, its hydrogens, its charge and the atoms that it joins. A program makes it from the SMILES, and the page says so.
 - Write `describe` to say what matters in the drawing. Everybody sees it, unless you write `brief` or `caption`.
 - With `brief`, a screen reader gets `describe`. Without `describe`, it gets the whole list, which is long in a choice.
 
-## Wrong SMILES
+## Wrong SMILES {#wrong}
 
 The reader sees one sentence with a reason, and then what was written. The rest of the page stays as it is. The event `ubc-drawn` then has `ok: false`, and the reason in `message`.
 
@@ -542,9 +542,9 @@ wrong.html:
 </html>
 ```
 
-## Reference
+## Reference {#reference}
 
-### Attributes
+### Attributes {#attributes}
 
 For an attribute that is on or off, write the name alone.
 
@@ -561,11 +561,11 @@ For an attribute that is on or off, write the name alone.
 | `caption` | any of `name formula describe`, or `none` | What people see beside the drawing. The default is all three, and `none` with `brief`. |
 | `open` | on, or `open="false"` | The list in words starts open. `open="false"` keeps it closed in `beside`. |
 
-### Property
+### Property {#properties}
 
 `source` is the SMILES as text. Set it in a script, and the element draws again. It is empty when the server made the drawing.
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -574,7 +574,7 @@ Each event bubbles. Its data is in `event.detail`.
 | `ubc-drawn` | `{ ok, message }` | The browser drew the molecule, or the message for a wrong source. A drawing of the server sends none. |
 | `ubc-refit` | `null` | It needs more or less space than before. [ubc-stage](ubc-stage.md) uses this. |
 
-### Named values
+### Named values {#values}
 
 Set them in your own stylesheet, on `:root` or on any element around the molecules. Without a change, each one follows the look and the colours of the page.
 
@@ -592,7 +592,7 @@ In a main button and in a filled answer, the drawing has the colour of the words
 
 When you change a colour, keep the letters at 4.5 to 1 against what is behind them, and the lines at 3 to 1.
 
-## Limits, and what is not tested
+## Limits, and what is not tested {#limits}
 
 - No person has tried them with a real screen reader yet, and nobody has seen them on a real projector.
 - A SMILES has at most 300 characters, and a molecule at most 150 atoms.

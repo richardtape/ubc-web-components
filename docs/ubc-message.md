@@ -21,27 +21,27 @@ failed.html:
 
 You write the words inside the element. `kind` says which of the four kinds it is.
 
-## Use it when
+## Use it when {#when}
 
 - Something is saved, and the person must know it.
 - Something failed. The message says what happened, and what to do now.
 - A place has nothing in it yet. The message says what will be there.
 - The person must know something, such as when a quiz closes.
 
-## Use something else when
+## Use something else when {#not}
 
 - An answer is missing or too long. The form already says that beside the answer.
 - You show the result of a quiz. [ubc-choice](ubc-choice-build.md#marked) shows if an answer is right.
 - The words are ordinary text. Write a paragraph.
 - You ask a question. Use a `<dialog>`.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The words. For a failure, they say what happened, and what to do now.
 - The `kind`: `failed`, `saved`, `empty` or `info`.
 - A script that shows the message, when something happens after the page opens.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-message-build.md) has these parts:
 

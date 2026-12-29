@@ -1,6 +1,6 @@
 # Long list: reference `ubc-pick`
 
-## How it works
+## How it works {#how}
 
 Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary checkboxes or radio buttons in your form, as in `ubc-choice`. Radio buttons mean one, and checkboxes mean several.
 
@@ -14,9 +14,9 @@ Put a fieldset inside, with the name of the list in its legend. For groups, put 
 
 The page can move when the script comes, because the element shows the list in another way.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.required = true`. The value `null` removes it. For a `boolean`, write the name alone in the HTML. To turn it off, remove it. The texts `"false"` and `"0"` are off too, and the console says so.
 
@@ -28,7 +28,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `required` | `boolean` | The form needs at least one choice. |
 | `unit` | `string` | What the choices are, in the plural, such as `objectives`. The default is "choices". |
 
-### Methods
+### Methods {#methods}
 
 | Name | What it does |
 |---|---|
@@ -36,7 +36,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `chosen()` | What is chosen now, in the order in which the person chose. |
 | `set()` | Chooses this input, or takes it away, as a press does: the input sends `click`, `input` and `change`. It returns false when it is closed, or at the most. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -44,18 +44,18 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-pick-find` | `CustomEvent<PickFind>` | A person stopped typing in the search. Give `signal` to `fetch`, and give the promise of the choices to `answer`. When nobody calls `answer`, the element searches the boxes in the page. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | A fieldset with a legend, and one `<label><input> words</label>` for each choice. |
 | `error` | The element puts its own error here, so that it is always in sight. Your app writes nothing here. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -75,7 +75,7 @@ Each one also changes other parts of the page.
 | `--ubc-button-quiet-text` | The words on a quiet button. | `var(--ubc-color-text)` |
 | `--ubc-surface-radius` | The corners of a dialog or a surface. | `var(--ubc-radius)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 

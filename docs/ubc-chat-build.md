@@ -1,6 +1,6 @@
 # Conversation: build with it `ubc-chat`
 
-## The smallest example
+## The smallest example {#smallest}
 
 There is no AI behind the examples on this page. Each reply is the same.
 
@@ -66,7 +66,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 [The reference](ubc-chat-reference.md#slots) has each slot and each setting.
 
-### For your page
+### For your page {#access}
 
 - Say in the slot `note` who can read the conversation. Say too that AI can be wrong. Your words take the place of ours.
 - The word “AI” always stands after the name of an AI. You cannot remove it, also not in a role-play.
@@ -74,7 +74,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 - Write `enter="line"` when people write long messages. Then only the button sends.
 - To open a page at its newest message, make a link to its `id`, such as `/chat#m12`.
 
-## Layouts
+## Layouts {#layouts}
 
 Write `layout` on the element. All other HTML stays the same, so you can try each one with your own messages.
 
@@ -303,7 +303,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 })
 ```
 
-### Change a part of a layout
+### Change a part of a layout {#change}
 
 - `sources="open"` shows the sources of each reply, and `sources="folded"` makes them one line.
 - `history="last"` shows only the last exchange, with a button for the others. `history="all"` shows all messages.
@@ -312,7 +312,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 - `ubc-turn { --ubc-turn-me-background: … }` changes the background of the person's own messages. [Check your colours](themes.md).
 - `ubc-turn::part(number) { display: none }` takes away the numbers of a transcript.
 
-### Tools beside the words
+### Tools beside the words {#tools}
 
 Send and the tools of your app can stand in one frame with the words. Put them in `ubc-writing`, with `slot="tools"` and `slot="tools-end"`. [Put tools in the box](ubc-writing-build.md#tools) says how.
 
@@ -518,7 +518,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 [Files with a message](#files) has the script of the tool that adds a file.
 
-### A conversation to read
+### A conversation to read {#read}
 
 Leave out the form `slot="box"`. Then there is no box and no script of your own.
 
@@ -559,7 +559,7 @@ finished.html:
 </html>
 ```
 
-## Data and events
+## Data and events {#data}
 
 A press on Send gives your app the event `ubc-send`. Call `answer` at once in its listener, as this script does. When nobody calls `answer`, the form posts as usual.
 
@@ -577,7 +577,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 [The reference](ubc-chat-reference.md#events) has the data of each event.
 
-### Give the messages from a script
+### Give the messages from a script {#turns}
 
 Set `turns` to the whole list, also after each change. Messages with the same `id` keep their place. A reply that arrives stays.
 
@@ -605,7 +605,7 @@ Take a message out of the list to remove it from the page. Let a teacher do that
 
 [A message](ubc-turn-build.md#data) says what each one has.
 
-### Files with a message
+### Files with a message {#files}
 
 `ubc-chat` sends only text: the message, and the other fields of the form. It does not send a file. So files go in two steps:
 
@@ -666,7 +666,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 - After “Try again”, the field `again` has the `id` of the question. Your server finds the files with it.
 - When the message never reached your server, there is no `again`. Then this script puts the ids into the request, so no file is lost.
 
-## What your server does
+## What your server does {#server}
 
 [Conversations](chat.md#server) has a server to copy, and says what it must save, limit and check.
 
@@ -676,7 +676,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 - When no AI answers, it answers with status 204. Then no AI writes.
 - Without the script, the form posts as usual. So the server answers such a post with a page.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 A half answer never looks whole. A sentence below the words says what happened, and the button “Try again” sends the message again.
 
@@ -743,7 +743,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 “Try again” is there only when this person asked, and only with a box. [How a reply ends](chat.md#ends) has the words of each case.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -758,7 +758,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 - At 400% zoom, the bar is an ordinary part of the page.
 - In forced colours, a person still sees whose message it is.
 
-### What a screen reader hears
+### What a screen reader hears {#hears}
 
 - No message is in a live region, and no piece of a reply is said before its end.
 - It says that the message is sent, that the reply still comes, and how the reply ended.
@@ -766,7 +766,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 - A person hears that a reply is not complete, and that others wrote.
 - The messages that the page opens with are not said.
 
-### What stays in its place
+### What stays in its place {#stays}
 
 - After Send, the message is at the top, and the first line of the reply does not move.
 - A person who scrolled up stays there, when a reply arrives and when it ends.
@@ -776,7 +776,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 Your server writes the messages with `turnsToHtml`, and each form posts. So a person can read and send when the script does not load.
 
@@ -784,7 +784,7 @@ Your server writes the messages with `turnsToHtml`, and each form posts. So a pe
 - The answer to a post is a whole page, so the reply does not show while it arrives.
 - The page says that a reply is not complete.
 
-## Limits
+## Limits {#limits}
 
 - It sends only text. [Files with a message](#files) says how a file goes.
 - You cannot remove the word “AI” after the name of an AI.

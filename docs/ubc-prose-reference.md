@@ -1,6 +1,6 @@
 # AI text: reference `ubc-prose`
 
-## How it works
+## How it works {#how}
 
 Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.
 
@@ -12,9 +12,9 @@ All in it is the text of the writer. What your app says about the text is in `ub
 
 It shows at most 50,000 characters, about 8,000 words of English, with 4,000 different ones, and 5,000 elements. The sources count in it. A longer text ends with “…”, and `ubc-sources` says so. Put a longer reading in an ordinary page.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.writing = true`. The value `null` removes it. For a `boolean`, write the name alone in the HTML. To turn it off, remove it. The texts `"false"` and `"0"` are off too, and the console says so.
 
@@ -25,7 +25,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `from` | `"model" \| "person"` | Who wrote the text. For "person", the sources are the notes of the writer: they stand at the end of the text, and nothing says what was checked. The default is "model". |
 | `writing` | `boolean` | More words will come. What the element cannot judge yet, such as half of a link, waits. Turn it off at the end of the text. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -34,23 +34,23 @@ Set these in a script. They are not attributes.
 | `text` | `string` | The whole text, as Markdown. When the new text starts with the old one, only the end is new, and a selection stays. |
 | `sources` | `{ id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[]` | The sources that the text can cite with a mark, such as `[^week3]`. Set `known` only for a source that your app found itself. |
 
-### Methods
+### Methods {#methods}
 
 | Name | What it does |
 |---|---|
 | `add()` | Adds words at the end of the text. Call it for each piece of a reply that arrives. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | The text, as the HTML that `markdownToHtml` made. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -58,7 +58,7 @@ Each one also changes other parts of the page.
 |---|---|---|
 | `--ubc-prose-width` | The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code. | `68ch` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 

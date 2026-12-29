@@ -1,6 +1,6 @@
 # Dictation: reference `ubc-speak`
 
-## How it works
+## How it works {#how}
 
 A tool for the box of `ubc-writing`: a person speaks, and your app writes the words down. The person starts it and stops it.
 
@@ -32,9 +32,9 @@ When your app makes the box `readonly` or `disabled` while a person speaks, the 
 
 It does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.look = '…'`. The value `null` removes it.
 
@@ -42,7 +42,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 |---|---|---|
 | `look` | `"icon" \| "word"` | What the button shows: a microphone, or a microphone and the word "Speak". The default is "icon". |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -50,11 +50,11 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-speak` | `CustomEvent<{ recording: Promise<{ file: File, seconds: number }>, pieces: ReadableStream<ArrayBuffer>, signal: AbortSignal, answer: (words: Promise<{ text: string, unsure?: string[] }> \| AsyncIterable<{ text: string, unsure?: string[] }>) => void }>` | A person started to speak. `recording` is a promise of the sound, `{ file, seconds }`. `pieces` is the sound while the person speaks. Give a promise of the words to `answer`, or a list that goes on. Give `signal` to `fetch`. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -65,7 +65,7 @@ Each one also changes other parts of the page.
 | `--ubc-button-background` | The background of a main button. | `var(--ubc-color-action)` |
 | `--ubc-button-text` | The words on a main button. | `var(--ubc-color-on-action)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 

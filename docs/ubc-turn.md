@@ -20,25 +20,25 @@ finished.html:
 
 [ubc-chat](ubc-chat.md) shows each message with this element. Your server writes the tag, or `ubc-chat` makes it from its data. So you seldom write it yourself.
 
-## Use it when
+## Use it when {#when}
 
 - A page has a conversation in [ubc-chat](ubc-chat.md).
 - Your server writes the messages of that conversation into the page.
 - A message needs a button of your app, such as “Report this answer”.
 
-## Use something else when
+## Use something else when {#not}
 
 - A message has no conversation around it. Do not use this element alone. It is a part of [ubc-chat](ubc-chat.md).
 - You have the words of people. Do not write this tag by hand from them. `turnsToHtml` does that on your server, and makes the words safe.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A [ubc-chat](ubc-chat.md) around the messages.
 - The messages: from `turnsToHtml` on your server, or as the `turns` of `ubc-chat` in a script.
 - For each message, who wrote it. Another person needs a name. An AI with no name is called “Assistant”.
 - The script of each button that you put in a message.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-turn-build.md) has these parts:
 

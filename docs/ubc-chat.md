@@ -26,20 +26,20 @@ smallest.html:
 
 It shows the messages, and the box to write in. Without the script, a person can still read and send, because the forms post.
 
-## Use it when
+## Use it when {#when}
 
 - A student asks an AI, such as a tutor, and reads the reply while it arrives.
 - People talk with each other, with an AI as a guide or with none.
 - A student practises a talk in a role-play.
 - A class reads a talk that is finished.
 
-## Use something else when
+## Use something else when {#not}
 
 - Nobody replies to the answers. Use [ubc-cards](ubc-cards.md).
 - You have one text of an AI. Use [ubc-prose](ubc-prose.md).
 - A form has more than one question. Use [ubc-writing](ubc-writing.md).
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A form with `slot="box"`, and in it a box with the name `message`.
 - A server that takes each message, and gives the reply.
@@ -48,7 +48,7 @@ It shows the messages, and the box to write in. Without the script, a person can
 
 [Conversations](chat.md) has the page, the script and the server, step by step.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-chat-build.md) has these parts:
 

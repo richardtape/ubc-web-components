@@ -27,19 +27,19 @@ smallest.html:
 
 The element sends the sound nowhere. Your app gets the sound, sends it to your own server, and gives the words back.
 
-## Use it when
+## Use it when {#when}
 
 - A person wants to speak a longer answer, or a message in a conversation.
 - Your app has a service that writes the words down.
 - The person must check the words in the box before they go.
 
-## Use something else when
+## Use something else when {#not}
 
 - The person hands in the recording. Use [ubc-record](ubc-record.md). This sound is only for the words.
 - A person has a live conversation by voice with an AI. Use a tool of your own. Its button can stand in the same box.
 - You have no service that writes the words down. The element has none.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A [ubc-writing](ubc-writing.md) with its textarea. The button stands in its box.
 - A listener for `ubc-speak`. It sends the sound to your own server, and gives the words back.
@@ -50,7 +50,7 @@ The element sends the sound nowhere. Your app gets the sound, sends it to your o
 
 [The voice of a person is private](ubc-speak-build.md#safe) says what more you must do.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-speak-build.md) has these parts:
 

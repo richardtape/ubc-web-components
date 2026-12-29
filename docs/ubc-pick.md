@@ -29,18 +29,18 @@ smallest.html:
 
 It shows what is chosen, and a search finds the other choices. The choices stay ordinary boxes in your form.
 
-## Use it when
+## Use it when {#when}
 
 - A person chooses one or several from a long list, up to about 300 choices.
 - The list has groups, such as learning objectives by week.
 - The list has more than about 300 choices, such as all the students of a faculty. Then [let your server search](ubc-pick-build.md#server).
 - The form must post the choices with the script and without it.
 
-## Use something else when
+## Use something else when {#not}
 
 - There are up to about 10 choices. Use [ubc-choice](ubc-choice.md). A person sees them all at once there.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - A fieldset with the name of the list in its legend, and a checkbox or a radio button in a label for each choice.
 - The `<form>` and its button. They are ordinary HTML.
@@ -50,7 +50,7 @@ It shows what is chosen, and a search finds the other choices. The choices stay 
 
 [What your server must do](ubc-pick-build.md#rules) has a server to copy.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-pick-build.md) has these parts:
 

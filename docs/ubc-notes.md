@@ -30,21 +30,21 @@ smallest.html:
 
 It marks the words of each note in the text, and puts a button with a number after them. A press on a number opens its note.
 
-## Use it when
+## Use it when {#when}
 
 - A reader comments on an essay, and each comment belongs to exact words.
 - Students do a peer review or a close reading.
 - A person makes notes on an interview.
 - The writer can change the text after somebody wrote a note.
 
-## Use something else when
+## Use something else when {#not}
 
 - There is one comment on a whole piece of work. Use ordinary paragraphs.
 - It is a conversation. Use [ubc-chat](ubc-chat.md). Nobody can answer a note.
 - It is the source of a sentence. Use [ubc-cite](ubc-cite.md).
 - The notes are on a picture. The element knows only words.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The text in an `<article>`, and after it a list with one item for each note.
 - A place to store four things with each note: its words, the characters before and after them, and their place.
@@ -55,7 +55,7 @@ It marks the words of each note in the text, and puts a button with a number aft
 
 [A server to copy](ubc-notes-build.md#example) needs only Node.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-notes-build.md) has these parts:
 

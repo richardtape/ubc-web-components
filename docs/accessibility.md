@@ -4,7 +4,7 @@ This page shows what was checked for each element, and in which version. We buil
 
 We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Our accessibility tester did not check the elements by hand yet. Until then, the tests of a program are most of what we know.
 
-## The checks of each element
+## The checks of each element {#checks}
 
 The current version is **0.5.0**. A number in the table is the version that was checked.
 
@@ -12,43 +12,43 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 
 | Element | Automated | Expert, keyboard | Expert, screen reader | Phone |
 |---|---|---|---|---|
-| [App frame](ubc-app.md) `ubc-app` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Projector page](ubc-stage.md) `ubc-stage` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Bar chart](ubc-chart.md) `ubc-chart` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Cards](ubc-cards.md) `ubc-cards` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Table](ubc-table.md) `ubc-table` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Message](ubc-message.md) `ubc-message` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Choice](ubc-choice.md) `ubc-choice` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Writing](ubc-writing.md) `ubc-writing` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
-| [Conversation](ubc-chat.md) `ubc-chat` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
-| [Citation](ubc-cite.md) `ubc-cite` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Actions menu](ubc-menu.md) `ubc-menu` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Notes on a text](ubc-notes.md) `ubc-notes` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
-| [Long list](ubc-pick.md) `ubc-pick` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
-| [Plot](ubc-plot.md) `ubc-plot` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
-| [AI text](ubc-prose.md) `ubc-prose` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Question](ubc-question.md) `ubc-question` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Spoken answer](ubc-record.md) `ubc-record` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Sources](ubc-sources.md) `ubc-sources` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Dictation](ubc-speak.md) `ubc-speak` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Timer](ubc-timer.md) `ubc-timer` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
-| [Chat message](ubc-turn.md) `ubc-turn` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [File upload](ubc-upload.md) `ubc-upload` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
+| <a id="check-ubc-app"></a>[App frame](ubc-app.md) `ubc-app` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-stage"></a>[Projector page](ubc-stage.md) `ubc-stage` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-chart"></a>[Bar chart](ubc-chart.md) `ubc-chart` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-cards"></a>[Cards](ubc-cards.md) `ubc-cards` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-table"></a>[Table](ubc-table.md) `ubc-table` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-message"></a>[Message](ubc-message.md) `ubc-message` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-choice"></a>[Choice](ubc-choice.md) `ubc-choice` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-writing"></a>[Writing](ubc-writing.md) `ubc-writing` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
+| <a id="check-ubc-chat"></a>[Conversation](ubc-chat.md) `ubc-chat` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
+| <a id="check-ubc-cite"></a>[Citation](ubc-cite.md) `ubc-cite` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-menu"></a>[Actions menu](ubc-menu.md) `ubc-menu` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-notes"></a>[Notes on a text](ubc-notes.md) `ubc-notes` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
+| <a id="check-ubc-pick"></a>[Long list](ubc-pick.md) `ubc-pick` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
+| <a id="check-ubc-plot"></a>[Plot](ubc-plot.md) `ubc-plot` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
+| <a id="check-ubc-prose"></a>[AI text](ubc-prose.md) `ubc-prose` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-question"></a>[Question](ubc-question.md) `ubc-question` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-record"></a>[Spoken answer](ubc-record.md) `ubc-record` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-sources"></a>[Sources](ubc-sources.md) `ubc-sources` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-speak"></a>[Dictation](ubc-speak.md) `ubc-speak` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-timer"></a>[Timer](ubc-timer.md) `ubc-timer` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
+| <a id="check-ubc-turn"></a>[Chat message](ubc-turn.md) `ubc-turn` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-upload"></a>[File upload](ubc-upload.md) `ubc-upload` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 
-## What each state means
+## What each state means {#states}
 
 - **Passed**: the check passed in that version. The code of the element itself did not change since. The code that all elements share can be newer, and a line above the table says so.
 - **Changed since**: the check passed in that version, and the code of the element changed later. The build finds this by itself. Someone must check it again.
 - **Problem**: the check found a problem. [Each result](#results) says what. It stays until someone checks the element again.
 - **Not yet**: nobody did this check.
 
-## Who checks
+## Who checks {#who}
 
 - **Automated**: a program does the tests below, in three browsers. We write this result only after all tests passed for a version.
 - **Expert, keyboard** and **Expert, screen reader**: our accessibility tester uses the element by hand. No element has such a result yet.
 - **Phone**: a person uses the element on a real phone.
 
-## Each result
+## Each result {#results}
 
 The results are in the file `accessibility/results.json` of the repository. `npm run accessibility` adds one, and lists what to check again.
 
@@ -84,7 +84,7 @@ The results are in the file `accessibility/results.json` of the repository. `npm
 | File upload `ubc-upload` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
 | Conversation `ubc-chat` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
 
-## What we tested, and how
+## What we tested, and how {#tested}
 
 A program opens the pages in Chromium, Firefox and WebKit on a computer, and does each test again after a change. It does these things:
 
@@ -100,7 +100,7 @@ A program opens the pages in Chromium, Firefox and WebKit on a computer, and doe
 
 An AI agent also reviewed the elements against each rule of WCAG 2.2 A and AA. We corrected the faults that it found.
 
-## What we did not test
+## What we did not test {#not}
 
 - A real screen reader, such as NVDA, JAWS, VoiceOver or TalkBack.
 - A real tablet, and the zoom and the voice control of a phone. One person tried the frame, the chat, the upload, the timer, the tools of `ubc-writing`, `ubc-notes`, `ubc-pick` and `ubc-plot` on a real phone. Nobody tried the other parts there.
@@ -109,13 +109,13 @@ An AI agent also reviewed the elements against each rule of WCAG 2.2 A and AA. W
 - A Windows contrast theme. We used only the same setting in a test browser.
 - A check by hand of our accessibility tester, with a keyboard and with a real screen reader.
 
-## What we know is not perfect
+## What we know is not perfect {#known}
 
 - The words that the elements add are in English, and most parts say so with `lang="en"`. Some names have our words and your words together. These are the orders in the “Sort by” list, and the names of the Hide and Show buttons. HTML cannot give such a name two languages.
 - The names of the landmarks of `ubc-app`, such as “Main”, have the language of your page. Write `aside-name` in that language.
 - Chromium can tell a screen reader that a required choice is invalid before the person answers.
 - The browser writes some messages itself, in the language of the browser.
 
-## What your app must do
+## What your app must do {#you}
 
 The elements cannot do some things for you, such as the language of the page and a title for each page. [Accessibility in your app](accessibility-app.md) lists them.

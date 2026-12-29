@@ -6,6 +6,9 @@ import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
 
+/** The guides for agents, which the start page and llms.txt link to. */
+export const guides = ['SKILL.md', 'GUIDE.md', 'EXTRAS.md']
+
 /** The first page of the site. It sends the browser to the docs with no script, and has a link for a browser that does not go. */
 const first = `<!doctype html>
 <html lang="en">
@@ -21,7 +24,7 @@ const first = `<!doctype html>
 </html>
 `
 
-/** Writes the site into a folder, which it empties first. It takes `docs/` whole, and from `dist/` only what an app serves to a browser. */
+/** Writes the site into a folder, which it empties first. It takes `docs/` whole, the three guides for agents, and from `dist/` only what an app serves to a browser. */
 export function makeSite(folder: string): void {
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(join(folder, 'dist'), { recursive: true })
@@ -32,6 +35,8 @@ export function makeSite(folder: string): void {
     ...globSync('dist/*.js', { cwd: root }).filter((each) => each !== 'dist/node.js'),
   ])
     cpSync(join(root, path), join(folder, path))
+  // The guides for agents are beside docs/ in the package. So a link from a page to `../SKILL.md` works in both places.
+  for (const guide of guides) cpSync(join(root, guide), join(folder, guide))
   writeFileSync(join(folder, 'index.html'), first)
 }
 

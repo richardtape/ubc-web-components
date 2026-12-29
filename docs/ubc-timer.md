@@ -24,20 +24,20 @@ quiz.html:
 
 The server gives the end and its own time, so a wrong clock on a laptop changes nothing. At the end, the timer only says that the time is up.
 
-## Use it when
+## Use it when {#when}
 
 - A class has some minutes to talk or to work, and a projector shows the time.
 - A quiz has a time limit, and a person can get more time.
 - Each person must see the time of the server, also on a computer with a wrong clock.
 
-## Use something else when
+## Use something else when {#not}
 
 - The activity does not need a limit. Then set none. A limit is hard for many people.
 - The closing date is some days away. Write the date in words.
 - You need a stopwatch. The timer only counts down.
 - You want to close work. The server does that, and the timer only says that the time is up.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The end of the time, and the time of the server at the moment when it makes the page.
 - For a limit that closes something, one of the six cases in [First ask: does anything close?](ubc-timer-build.md#closes)
@@ -48,7 +48,7 @@ The server gives the end and its own time, so a wrong clock on a laptop changes 
 
 [What your server does](ubc-timer-build.md#server) has routes to copy.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-timer-build.md) has these parts:
 

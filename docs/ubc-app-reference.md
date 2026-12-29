@@ -1,12 +1,12 @@
 # App frame: reference `ubc-app`
 
-## How it works
+## How it works {#how}
 
 The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page. When the links do not fit, they go behind a button with the word "Menu". On a phone, the header is one line: the name, the app's own thing and Menu. The links and the person are in the menu.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.name = '…'`. The value `null` removes it.
 
@@ -22,7 +22,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `menu` | `"over" \| "push" \| "full"` | How the menu opens on a phone. "over" opens it over the page, with the person last. "push" moves the page down, with the person first and the links in two columns. "full" fills the screen. The default is "over". |
 | `aside-name`, in a script `asideName` | `string` | The name of the aside, for a person who uses a screen reader. The default is "Details". |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
@@ -32,11 +32,11 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `aside` | Things beside the content. They go below the content when there is little room. `class="join-code"` on a paragraph or on a `<code>` makes a large code to join with. |
 | `footer` | The footer. Nothing shows when the slot is empty. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-app
+### Values of ubc-app {#own-values}
 
 Each one changes only this element.
 
@@ -63,7 +63,7 @@ Each one changes only this element.
 | `--ubc-band-padding` | The space above and below the content of a band. | `2.5rem` |
 | `--ubc-band-inset` | The space at the two sides of data-ubc-band="wide". With 0px, a picture touches both edges. Write the unit. | `1.25rem` |
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -73,13 +73,13 @@ Each one also changes other parts of the page.
 | `--ubc-heading-weight` | The weight of h1. | `800` |
 | `--ubc-subheading-letter-spacing` | The letter spacing of h2 to h6. | `-0.01em` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-text-s`, `--ubc-space-1`, `--ubc-space-2`, `--ubc-space-3`, `--ubc-space-4`, `--ubc-space-5`, `--ubc-space-6`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-surface`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-focus`
 
-### Values to read, and not to set
+### Values to read, and not to set {#given-values}
 
 An element sets these for the elements inside it.
 
@@ -88,7 +88,7 @@ An element sets these for the elements inside it.
 | `--ubc-band-room` | Read only. The width of the page of ubc-app, from edge to edge. A band uses it. | `100%` |
 | `--ubc-bar-line` | Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it. | `1` |
 
-### Parts
+### Parts {#parts}
 
 Use a part only when no named value does what you need. Write `ubc-app::part(header)` in your stylesheet.
 

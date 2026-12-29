@@ -1,6 +1,6 @@
 # Choice: reference `ubc-choice`
 
-## How it works
+## How it works {#how}
 
 **The right answer must never be in a page that is still asking.** A student can read the source of a page. The server marks the answer after the person sends it, and only then sends a page with marks. This element cannot mark an answer itself. It closes a question that has marks, and then the form does not post the answer to that question.
 
@@ -35,9 +35,9 @@ To show the result without a new page, change what is inside the element, and ke
 
 A script that changes an answer must send a `change` event from the input, or the message can be late.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.required = true`. The value `null` removes it. For a `boolean`, write the name alone in the HTML. To turn it off, remove it. The texts `"false"` and `"0"` are off too, and the console says so.
 
@@ -49,7 +49,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `layout` | `"tiles" \| "days" \| "sheet"` | How to show choices in groups, such as times by day. It needs a fieldset with a legend around each group. It is not for a rating. |
 | `max` | `number` | The most choices that a person can make, for `many`. Write the limit in words in the legend too. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -57,17 +57,17 @@ Set these in a script. They are not attributes.
 |---|---|---|
 | `unavailable` | `{ value: string; why: string }[]` | The choices that are gone while the page is open. A choice that nobody chose is disabled and says why. A choice that the person chose stays, says why, and is announced once. Write `why` as a whole sentence that ends with a full stop, because other words can come after it. Give the whole list each time. An empty list makes all of them free again. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | A fieldset with a legend, and one `<label><input> words</label>` for each choice. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-choice
+### Values of ubc-choice {#own-values}
 
 Each one changes only this element.
 
@@ -86,7 +86,7 @@ Each one changes only this element.
 | `--ubc-choice-weight` | The weight of the words of a choice. | `600` |
 | `--ubc-choice-chosen-weight` | The weight of the words of the chosen choice. | `var(--ubc-choice-weight, 600)` |
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -100,7 +100,7 @@ Each one also changes other parts of the page.
 | `--ubc-control-height` | The least height of a button and of an input. Keep it at 44 px or more. | `3rem` |
 | `--ubc-control-radius` | The corners of a button and of an input. | `var(--ubc-radius)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 

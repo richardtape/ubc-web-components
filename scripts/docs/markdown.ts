@@ -115,7 +115,12 @@ function cell(part: Part): string {
 }
 
 function table(part: Part): string[] {
-  const rows = find(part, 'tr').map((row) => partsOf(row).map(cell))
+  // A row with an id is a part that a link can lead to, such as the checks of one element.
+  const rows = find(part, 'tr').map((row) =>
+    partsOf(row).map(
+      (each, at) => `${at === 0 && row.attributes.id ? `<a id="${row.attributes.id}"></a>` : ''}${cell(each)}`,
+    ),
+  )
   const [head = [], ...body] = rows
   const caption = find(part, 'caption').map(line)
   const rowOf = (cells: string[]) => `| ${cells.join(' | ')} |`
@@ -127,7 +132,13 @@ function blocks(part: Part): string[] {
   return part.children.flatMap((each): string[] => {
     if (!isPart(each)) return each.trim() ? [inline(each).trim()] : []
     const { tag } = each
-    if (/^h[1-6]$/.test(tag)) return [`${'#'.repeat(Number(tag[1]))} ${line(each)}`]
+    // A link to a part of a copy must find the part. A heading says its id after its words, and another part has a mark before it.
+    if (/^h[1-6]$/.test(tag))
+      return [`${'#'.repeat(Number(tag[1]))} ${line(each)}${each.attributes.id ? ` {#${each.attributes.id}}` : ''}`]
+    if (each.attributes.id && tag !== 'table' && tag !== 'iframe') {
+      const { id, ...others } = each.attributes
+      return [`<a id="${id}"></a>`, ...blocks({ tag: '', attributes: {}, children: [{ ...each, attributes: others }] })]
+    }
     if (tag === 'p') {
       // The link "Open this example alone" is the link of the example again.
       if (hasClass(each, 'alone')) return []

@@ -1,6 +1,6 @@
 # Choice: build with it `ubc-choice`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### One answer
 
@@ -42,7 +42,7 @@ You write the inputs, the `<form>` and the button. They are ordinary HTML:
 - A script can change the words and `disabled` of a choice at any time.
 - Put the question in the `<legend>` of a `<fieldset>`. A screen reader then says the question once, for the group.
 
-### Say what is required
+### Say what is required {#required}
 
 Before the first question, say which questions need an answer. Say it in words, such as “Answer all four questions.” The element does not add such words.
 
@@ -109,11 +109,11 @@ quiz.html:
 </html>
 ```
 
-## Layouts
+## Layouts {#layouts}
 
 `kind` says what a person can choose. Without it, a person chooses one answer. `layout` shows choices in groups, such as times by day.
 
-### More than one answer, or a rating
+### More than one answer, or a rating {#kinds}
 
 Write `kind="many"` with checkboxes. Write `kind="rating"` with radio buttons, for at most ten numbers.
 
@@ -210,7 +210,7 @@ rating.html:
 </html>
 ```
 
-### Choices in groups, and choices that are not available
+### Choices in groups, and choices that are not available {#times}
 
 Write `disabled` on the input, and the reason in `<small>` in its label. Do not remove the choice. For times to book, fold the taken times: [Taken times](times.md#taken) shows how.
 
@@ -263,7 +263,7 @@ This `layout` is for choices in groups. It is not the `layout` of [ubc-app](ubc-
 
 To mark choices that go while the page is open, set `unavailable`. [A time that goes](times.md#gone) shows how.
 
-## Data and events
+## Data and events {#data}
 
 The answer is in the inputs, and the form posts it. The element has no event of its own.
 
@@ -298,7 +298,7 @@ sent.html:
 </html>
 ```
 
-### At most so many choices
+### At most so many choices {#max}
 
 With `kind="many"`, write `max` to limit how many a person can choose. It is for any question, not only for times.
 
@@ -367,18 +367,18 @@ topics-sent.html:
 </html>
 ```
 
-## What your server does
+## What your server does {#server}
 
 The server takes the post of the form, checks the answer, and marks it.
 
 - With `max`, check the number of choices again.
 - Refuse a choice that is gone. The form can still post a choice that is in `unavailable`, when the person chose it before.
 
-### Never put the right answer in a page that still asks
+### Never put the right answer in a page that still asks {#secret}
 
 A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.
 
-### After the answer is marked
+### After the answer is marked {#marked}
 
 The server sends the question again, with `<fieldset disabled>` and with the result in the HTML.
 
@@ -598,7 +598,7 @@ marked-quiz.html:
 </html>
 ```
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 When an answer is missing, the form does not send. The page then shows the first question that needs an answer, with an error in words.
 
@@ -608,7 +608,7 @@ When an answer is missing, the form does not send. The page then shows the first
 - **A `layout` has no groups.** The console warns.
 - **A mark is in a question that still asks.** The console warns that a person can read the answer, and the element closes the question.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -626,7 +626,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The inputs are ordinary HTML. So the form posts the answer when the script does not load.
 
@@ -634,7 +634,7 @@ The inputs are ordinary HTML. So the form posts the answer when the script does 
 - The HTML is the same for each `layout`, and the form works in each one.
 - A marked question reads in the same order: question, result, choices, explanation.
 
-## Limits
+## Limits {#limits}
 
 - It is not for more than about ten choices. A rating has at most ten numbers.
 - It does not mark the answer. Your server does.

@@ -1,6 +1,6 @@
 # Spoken answer: reference `ubc-record`
 
-## How it works
+## How it works {#how}
 
 A spoken answer. A student records, listens, records again, and sends it with your form.
 
@@ -12,9 +12,9 @@ A script that sends the form itself calls `form.reset()` when its server has the
 
 **After it is sent**, write `<audio controls>` in place of the input. For the words of the recording, add `<div data-heard lang="fr">` as a child of the element. Put a word that the computer was not sure of in `<mark data-unsure>`.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.required = true`. The value `null` removes it. For a `boolean`, write the name alone in the HTML. To turn it off, remove it. The texts `"false"` and `"0"` are off too, and the console says so.
 
@@ -25,7 +25,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `max-takes`, in a script `maxTakes` | `number` | The most recordings that `takes` keeps at one time. The default is 5. |
 | `required` | `boolean` | The form needs a recording. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -33,7 +33,7 @@ Set these in a script. They are not attributes.
 |---|---|---|
 | `words` | `RecordWords` | The app's own words, by name. Without a name, the English words stay. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -41,7 +41,7 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-recorded` | `CustomEvent<{ file: File, seconds: number }>` | There is a new recording. With `takes`, the form can have another one: read the file from the form. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
@@ -51,7 +51,7 @@ Each event bubbles. Its data is in `event.detail`.
 | `wrong` | Do not use it. The element puts the error of the form here itself, when there is a recording. |
 | `heard` | Do not use it. The element puts your `data-heard` here itself. |
 
-### Words
+### Words {#word-names}
 
 Set `words` in a script, with only the names that you change. These are the names, and what we say.
 
@@ -117,11 +117,11 @@ Our words. `{time}` is a length, such as "1 minute", `{number}` is a number, and
 | `frameHelp` | Allow it in the settings of your browser, then press {button}. If it stays off, open this page in its own tab. |
 | `file` | Or record with another app or your phone, and choose the file below. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -137,7 +137,7 @@ Each one also changes other parts of the page.
 | `--ubc-button-weight` | The weight of the words on a button. | `700` |
 | `--ubc-button-quiet-text` | The words on a quiet button. | `var(--ubc-color-text)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 

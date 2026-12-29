@@ -4,7 +4,7 @@ Steps shows where a person is in a task of three or more pages, such as an appli
 
 It is not an element. Your server writes an ordinary list with the class `steps`. It needs `theme.css`, and no script.
 
-## When to use it
+## When to use it {#when}
 
 Use it for pages that a person fills in, one after another. Use it also to follow something already sent, with dates.
 
@@ -16,7 +16,7 @@ Do not use it in these cases:
 - The page is for a projector. No layout is made for [ubc-stage](ubc-stage.md).
 - The list tells a person how to do something. Write an ordinary `ol`: the class `steps` breaks sentences apart.
 
-## Choose a layout
+## Choose a layout {#layout}
 
 Write `data-ubc-layout` on the list. Without it, the layout is `line`.
 
@@ -27,7 +27,7 @@ Write `data-ubc-layout` on the list. Without it, the layout is `line`.
 | `sentence`, one line that opens | A page where the form matters most, and people go in order. | The list is closed. Your app writes the sentence. |
 | `place`, the steps are the page | Three to five steps, when people want to see what they wrote. | Its own HTML, and a short line for each finished step. |
 
-### line
+### line {#line}
 
 The steps go across the top of the page. Each has its name, and its note below.
 
@@ -124,7 +124,7 @@ six.html:
 </html>
 ```
 
-### side
+### side {#side}
 
 The steps make a column beside the page. All the names and notes stay in sight.
 
@@ -182,7 +182,7 @@ side.html:
 
 An app with `layout="side"` on `ubc-app` can show its own links in a column. Then `side` becomes `line`. There are never two columns of links.
 
-### sentence
+### sentence {#sentence}
 
 The page shows one line, such as “Next: Money. See all 6 steps.” A press opens the list.
 
@@ -237,7 +237,7 @@ sentence.html:
 </html>
 ```
 
-### place
+### place {#place}
 
 The page is the list. A finished step shows what was written, and the current step opens with its form.
 
@@ -286,7 +286,7 @@ place.html:
 </html>
 ```
 
-## In a small space
+## In a small space {#small}
 
 Small is the room that the steps have, not the window. So steps in a narrow part of a wide page change too.
 
@@ -496,7 +496,7 @@ place.html:
 </html>
 ```
 
-## Write the HTML
+## Write the HTML {#html}
 
 `line` and `side` use the same HTML. This is the title, the list and the heading of one page.
 
@@ -532,7 +532,7 @@ After the heading comes the form. Then close the two `div` elements.
 - Say each state in words. Colour is never the only sign.
 - Say “Step 2 of 3” and the name of the step in the heading and in the `<title>`.
 
-### The HTML of sentence
+### The HTML of sentence {#html-sentence}
 
 Put the same `nav` in a `<details class="steps-fold">`, below the heading. It needs no wrapper.
 
@@ -557,7 +557,7 @@ Your app writes the `<summary>`: the next step, and “See all 6 steps” in `<u
 
 When another step has a problem, name it in the summary, in `<strong>`. The list is closed, so nothing else shows it.
 
-### The HTML of place
+### The HTML of place {#html-place}
 
 There is no `nav` and no wrapper. Each `li` has an `h2`, and the form is inside the current step.
 
@@ -593,7 +593,7 @@ There is no `nav` and no wrapper. Each `li` has an `h2`, and the form is inside 
 - The current step has `aria-current="step"`, and an `h2` such as “Step 2 of 3: Your files”.
 - Put the form of the current step in a `div`. A step to come has its `h2` only.
 
-## Settings
+## Settings {#settings}
 
 Write these on the list. They are attributes in your HTML.
 
@@ -603,7 +603,7 @@ Write these on the list. They are attributes in your HTML.
 | `data-ubc-names="all"` | All the names always show, also where only figures would show. |
 | `data-ubc-figures="none"` | No figures. In a small space, the names then show. |
 
-## Problems
+## Problems {#problems}
 
 When an answer is wrong, send the same step again, and keep what the person wrote.
 
@@ -666,7 +666,7 @@ problems.html:
 </html>
 ```
 
-## The list of answers
+## The list of answers {#answers}
 
 A list with the class `answers` shows what a person wrote, with a way to change each answer. It works alone, on any page.
 
@@ -811,7 +811,7 @@ booking.html:
 </html>
 ```
 
-## Something already sent
+## Something already sent {#sent}
 
 Steps can show how far an application or a hand-in has come. Put a date or a few words in `<small>`.
 
@@ -921,7 +921,7 @@ sent.html:
 </html>
 ```
 
-## What your app does
+## What your app does {#app}
 
 The list only shows the steps. Your app does everything else:
 
@@ -946,7 +946,7 @@ A browser cannot put a file back into its field. Keep the file on the server, sa
 - Use at most seven steps. When you have more, join some.
 - For `place`, use three to five steps.
 
-## Change the look
+## Change the look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) tells how.
 

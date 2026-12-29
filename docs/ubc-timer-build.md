@@ -1,6 +1,6 @@
 # Timer: build with it `ubc-timer`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### Five minutes to talk
 
@@ -37,7 +37,7 @@ A slow page, a late script or a slow answer gives no time back. The timer counts
 
 Write `total`, the whole time in seconds. Inside the element, write the end in words. People see those words before the script loads.
 
-### First ask: does anything close?
+### First ask: does anything close? {#closes}
 
 A clock for the room that ends in “Time is up”, while the page still takes answers, sets no time limit. Use this first.
 
@@ -56,7 +56,9 @@ When something does close, one of these six must be true. They come from [WCAG 2
 
 Off a stage, a timer with no form, no `data-ubc-more` button and no `exception` warns you in the console. Write `exception="open"` when nothing closes.
 
-## Layouts
+## Layouts {#layouts}
+
+<a id="looks"></a>
 
 The timer has three looks. Choose with `look`. The HTML inside stays the same.
 
@@ -130,7 +132,7 @@ sentence.html:
 </html>
 ```
 
-### Where it goes on a page
+### Where it goes on a page {#page}
 
 - Put the timer directly in `body`, in [ubc-app](ubc-app.md) or in a form there. Do not make it an item of a flex or grid box.
 - Only the first timer of a page stays at the top.
@@ -138,7 +140,7 @@ sentence.html:
 - The page keeps room for the strip with `scroll-padding`. If your page sets its own, add `var(--ubc-timer-room, 0px)` to it.
 - In a page that scrolls inside a box, nothing keeps that room. What gets the focus can be under the strip.
 
-### Where it goes on a stage
+### Where it goes on a stage {#stage}
 
 Write `slot="timer"` on the timer, inside [ubc-stage](ubc-stage.md). The look sets the place.
 
@@ -433,7 +435,7 @@ alone.html:
 </html>
 ```
 
-### Change how it looks
+### Change how it looks {#styling}
 
 Set these named values in your own stylesheet.
 
@@ -445,7 +447,7 @@ On a stage the sizes follow the window, so `--ubc-timer-size`, `--ubc-timer-weig
 
 To change its colours, set `--ubc-color-brand`. Or set `--ubc-color-action` and `--ubc-color-on-action` together. If you set `--ubc-color-text` or `--ubc-color-page`, look at the clock too.
 
-## Data and events
+## Data and events {#data}
 
 The server writes the time in the attributes, or a script sets `time`. The timer has three events.
 
@@ -453,7 +455,7 @@ The server writes the time in the attributes, or a script sets `time`. The timer
 - `ubc-time-up` comes when the time ends while the page is open.
 - `ubc-refit` is for `ubc-stage`.
 
-### Pause, and add a minute
+### Pause, and add a minute {#pause}
 
 The buttons are yours. Each one posts a form, and the server changes the time. The timer cannot pause itself.
 
@@ -610,7 +612,7 @@ timer.addEventListener('submit', (event) => {
 })
 ```
 
-### Pages that are open
+### Pages that are open {#open}
 
 Your app must bring each change to the pages that are open: the projector, and the page of each student. The timer cannot know that you paused the clock or gave more time.
 
@@ -705,7 +707,7 @@ When a person has no limit now, answer `{ "limit": null }`. Then the lines take 
 
 The address must answer with the time that the timer shows. For a quiz, that is the person’s own end, such as `/quiz/3/time`.
 
-### A time limit, and more time
+### A time limit, and more time {#more}
 
 Put the button for more time inside the timer. Write `data-ubc-more` on it. Show it from the start, not only at a warning.
 
@@ -938,7 +940,7 @@ question.html:
 </html>
 ```
 
-## What your server does
+## What your server does {#server}
 
 The timer sends nothing. Your forms post to the server, and the server changes the time and decides what still counts.
 
@@ -1151,7 +1153,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 }
 ```
 
-### What the server checks
+### What the server checks {#checks}
 
 - The end for this person, at each post. It never trusts a time from the page.
 - Answers that arrive up to 15 seconds late are on time. Later ones are kept and marked late.
@@ -1163,7 +1165,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 - Extra time goes only to a student who exists. A clock for the class takes 1 to 600 minutes.
 - Only staff pause, add, end and set extra time.
 
-### Extra time for one person
+### Extra time for one person {#extra}
 
 This is the work of your app. Staff set it on a page that is never on the projector.
 
@@ -1173,7 +1175,7 @@ This is the work of your app. Staff set it on a page that is never on the projec
 - Never write how many people are still working.
 - Show answers at one hour for all, after the last end.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The clock of the computer is wrong.** Nothing changes, because the timer counts from `now`.
 - **The page, the script or an answer is slow.** It gives no time back. Only a new `ends` gives more time.
@@ -1185,12 +1187,12 @@ This is the work of your app. Staff set it on a page that is never on the projec
 - **A limit has no button for more time, no form and no `exception`.** Off a stage, the console warns you. [First ask: does anything close?](#closes) says what to write.
 - **The page opens after the end.** A page that opens after the end can move once, when the script arrives. The page cannot know the end before that.
 
-### When total is missing
+### When total is missing {#total}
 
 - The `line` look shows no line. The figures and the end are still right.
 - A limit counts as the time that was left when the page opened. So a warning can be missing.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -1206,7 +1208,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 Nothing in the timer flashes, and there is no sound.
 
-### Who hears what
+### Who hears what {#hears}
 
 - A screen reader hears the time at 5 minutes, at 1 minute and at the end. It does not hear each second.
 - Only a warning that is shorter than the whole time counts.
@@ -1218,7 +1220,7 @@ Nothing in the timer flashes, and there is no sound.
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The words and the forms inside the timer are ordinary HTML. So a person reads the end in words when the script does not load.
 
@@ -1227,7 +1229,7 @@ The words and the forms inside the timer are ordinary HTML. So a person reads th
 - The server checks the end at each post, as with the script.
 - The page does not jump when the script arrives. A page that opens after the end is different: it can move once.
 
-## Limits
+## Limits {#limits}
 
 - Do not set a limit that the activity does not need. A limit is hard for many people.
 - Do not use it for a closing date some days away. Write the date in words.

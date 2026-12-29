@@ -1,6 +1,6 @@
 # Dictation: build with it `ubc-speak`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### A longer answer, with the word on the button
 
@@ -58,11 +58,11 @@ Write it in [ubc-writing](ubc-writing.md), after the textarea. The examples on t
 - With no `look`, the button is a microphone. `look="word"` also shows the word “Speak”. Use it where people meet the box for the first time.
 - With no script, the element shows nothing, and the box works as before.
 
-## Layouts
+## Layouts {#layouts}
 
 The element is one button, so it has no `layout`. `look` says what the button shows: a microphone, or a microphone and the word “Speak”.
 
-### In a conversation
+### In a conversation {#chat}
 
 ### The microphone in the toolbar of ubc-chat
 
@@ -202,7 +202,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 In the second one, the first answer fails, so that you see “Try again”. In `layout="line"`, the level of the sound takes the place of the box while the person speaks.
 
-### What a person sees
+### What a person sees {#person}
 
 - One button starts and stops. Another button drops the sound. Escape drops nothing.
 - In a `<dialog>`, Escape closes the dialog. While it listens, the sound is then gone.
@@ -211,11 +211,11 @@ In the second one, the first answer fails, so that you see “Try again”. In `
 - A line below asks the person to check the words, and names the ones that are not sure. “Take out what I said” gives back the text from before.
 - The microphone goes off when the person leaves the page, and when your app hides the box or takes it away.
 
-## Data and events
+## Data and events {#data}
 
 The element has one event, `ubc-speak`. It gives the sound to your app, and your app answers with the words.
 
-### What your app does
+### What your app does {#app}
 
 The element sends the sound nowhere. When a person starts, your app gets the event `ubc-speak`. Your app sends the sound to your own server, and gives the words back:
 
@@ -241,13 +241,13 @@ The form waits for the words. A `type="button"` that sends with your own script 
 
 When nobody calls `answer`, the console says so, and the microphone goes off.
 
-### More than one box
+### More than one box {#more}
 
 Listen on the `document`, as the examples do. Then one listener answers each `ubc-speak` of the page. `event.target` says which one it is.
 
 A person speaks in one box at a time. When a person starts in another box, the first recording ends as with Stop, and its words come into the first box.
 
-### Where the words go
+### Where the words go {#words}
 
 - They go in where the caret was, with a space where it is needed. After selected words, they go behind them. Nothing that was typed goes.
 - The textarea sends an `input` event, so the count, the draft and your app know the words.
@@ -255,7 +255,7 @@ A person speaks in one box at a time. When a person starts in another box, the f
 - The element changes no words. It adds no capital letters and no full stops.
 - When your app makes the box `readonly` or `disabled` while a person speaks, it stays closed. Then no words go in, and a sentence says so.
 
-### Words while a person speaks
+### Words while a person speaks {#while}
 
 ### The words come while the person speaks
 
@@ -381,7 +381,7 @@ document.addEventListener('ubc-speak', ({ detail }) => detail.answer(listen(deta
 - A screen reader says “Listening” at the start and “Check the words” at the end. It does not say the words as they come.
 - In `layout="line"`, the newest words take the place of the box.
 
-### The sound in pieces
+### The sound in pieces {#pieces}
 
 - `detail.pieces` is the sound while the person speaks. It is a `ReadableStream` of `ArrayBuffer`.
 - A piece has 100 ms of sound: 16-bit little endian, one channel, 24,000 samples a second. It has no header. The last piece can be shorter.
@@ -390,13 +390,13 @@ document.addEventListener('ubc-speak', ({ detail }) => detail.answer(listen(deta
 
 The browser loads `speak-pieces.js` for this, from the folder of `ubc.js`. So serve the whole folder. An app that does not read `pieces` does not load it.
 
-## What your server does
+## What your server does {#server}
 
 The page connects to your own server, and your server connects to the service. Never put the key of the service in a page. On your server, check who opens the socket, and set a limit for its time.
 
 The element sends nothing. So your app decides the address, and what your server answers. In the examples, the server answers with `text` and `unsure`.
 
-### The voice of a person is private
+### The voice of a person is private {#safe}
 
 Tell the person where the voice goes, before the first press. Write one short sentence near the box, with `slot="below"`:
 
@@ -413,7 +413,7 @@ Also look after the sound:
 - Do not refuse `microphone` in the header `Permissions-Policy`. Write `microphone=(self)`, or leave it out.
 - In a frame of another site, such as a course page, the frame needs `allow="microphone"`.
 
-### A server to copy
+### A server to copy {#example}
 
 This server takes the sound in both ways. It needs only Node and this package. Its words are made up, so you can try your page before you have a service.
 
@@ -677,7 +677,7 @@ export function accept(request, line, { most, all, heard, gone }) {
 }
 ```
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 When something fails, what the person typed stays. [The reference](ubc-speak-reference.md#how) has a table of what happens to the sound and to the microphone.
 
@@ -686,7 +686,7 @@ When something fails, what the person typed stays. [The reference](ubc-speak-ref
 - When nobody calls `answer`, the microphone goes off. [What your app does](#app) says more.
 - When your app closes the box while a person speaks, no words go in. [Where the words go](#words) says more.
 
-### When it fails
+### When it fails {#fails}
 
 When your promise rejects, what the person typed stays. The sound stays too, only in the memory of the page. The person can try again, drop the sound, or type.
 
@@ -697,13 +697,15 @@ When your promise rejects, what the person typed stays. The sound stays too, onl
 - When a person signs out and no page loads, call `clearAll` of [ubc-writing](ubc-writing-build.md#keep). Then the sound and the words on their way go too.
 - So reject the promise when your server fails. Do not answer with a text such as “Error”: it goes into the box.
 
-### When the connection goes
+### When the connection goes {#connection}
 
 When the connection goes, throw an error. The words that came stay, and the sound is kept. A list that ends before the person stops counts as an error too. “Try again” sends `ubc-speak` again. Then `pieces` has the whole kept sound at once, and the new words take the place of the old ones.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
+
+<a id="tested"></a>
 
 The program has a pretend microphone and made-up words. One person tried it with a real microphone on a laptop. We did not test it with a real service, or with a real voice on a phone.
 
@@ -719,11 +721,11 @@ The program has a pretend microphone and made-up words. One person tried it with
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The element shows nothing, and the box of `ubc-writing` works as before. So the person types.
 
-## Limits
+## Limits {#limits}
 
 - It has no service that writes the words down, and it sends the sound nowhere.
 - The sound is only for the words. Nobody hands it in.

@@ -1,12 +1,12 @@
 # Notes on a text: reference `ubc-notes`
 
-## How it works
+## How it works {#how}
 
 Notes that belong to exact words of a text, such as the comments of a reader.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.layout = '…'`. The value `null` removes it.
 
@@ -14,7 +14,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 |---|---|---|
 | `layout` | `'margin' \| 'between' \| 'one'` | Where the notes show. "margin": beside the words. "between": below the paragraph. "one": one at a time. The default is "margin". |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -23,7 +23,7 @@ Set these in a script. They are not attributes.
 | `notes` | `{ id: string \| number; quote: string; text: string; before?: string \| null; after?: string \| null; at?: number \| null; by?: string \| null; kind?: string \| null; lang?: string \| null }[]` | All the notes, for an app that draws with a script. They take the place of the list in the HTML. Each one is `{ id, quote, text }`. It can have `before` and `after` (the words around the quotation), `at` (its place in the text), `by`, `kind` and `lang`. An item that is in the HTML too keeps its `<li>`. Only the `<blockquote>` and the `<p>` that are its children change. Its other parts, such as a form or a menu, stay. When the list or a note in it is not right, it warns, and the last notes stay. |
 | `words` | `NoteWords` | The app's own words, by name. Without a name, the English words stay. A name in `{}`, such as `{count}`, is filled in. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -31,14 +31,14 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-note-open` | `CustomEvent<{ id: string }>` | A person opened a note. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | The text in an `<article>`, then an `<ol>` with an `<li data-note="…">` for each note. |
 | `write` | A `<form>` with a field `quote`, so people can add a note. The element fills `quote`, `before`, `after` and `at`. After a script sent the words, call `form.reset()`. |
 
-### Words
+### Words {#word-names}
 
 Set `words` in a script, with only the names that you change. These are the names, and what we say.
 
@@ -75,11 +75,11 @@ A second one is for one note, or for a note with no `kind`. A name in `{}` is fi
 | `notThere` | These words are not in the text now. Choose them again. |
 | `chooseAgain` | Choose the words again |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -89,7 +89,7 @@ Each one also changes other parts of the page.
 | `--ubc-control-height` | The least height of a button and of an input. Keep it at 44 px or more. | `3rem` |
 | `--ubc-surface-radius` | The corners of a dialog or a surface. | `var(--ubc-radius)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 

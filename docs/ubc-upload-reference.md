@@ -1,6 +1,6 @@
 # File upload: reference `ubc-upload`
 
-## How it works
+## How it works {#how}
 
 Takes files from people, and sends them over a bad connection. A person always knows which files the server has.
 
@@ -14,9 +14,9 @@ Put a label with its `<input type="file">` in it, and a `<ul>` of the files that
 
 **Places.** For a report, photos and data, write one `<div>` for each, with its own label, input and list. Each file goes with the name of its input. `data-max-files` on an input is its limit, and `max-files` is the limit of all together. `data-choose` and `data-more` on an input are the words of its button, before and after the first file.
 
-## Reference
+## Reference {#reference}
 
-### Settings
+### Settings {#attributes}
 
 Write these in the HTML, as attributes. In a script, each one is also a property: `element.atOnce = true`. The value `null` removes it. For a `boolean`, write the name alone in the HTML. To turn it off, remove it. The texts `"false"` and `"0"` are off too, and the console says so.
 
@@ -30,7 +30,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 | `at-once`, in a script `atOnce` | `boolean` | Sends each file when a person chooses it. |
 | `clean-photos`, in a script `cleanPhotos` | `boolean` | Takes the hidden details out of each JPEG, such as the place, before it is sent. |
 
-### Data
+### Data {#properties}
 
 Set these in a script. They are not attributes.
 
@@ -39,7 +39,7 @@ Set these in a script. They are not attributes.
 | `files` | `readonly File[]` | The files that are chosen and not stored. A refused file is not in it. |
 | `words` | `UploadWords` | The app's own words, by name. Without a name, the English words stay. |
 
-### Events
+### Events {#events}
 
 Each event bubbles. Its data is in `event.detail`.
 
@@ -48,13 +48,13 @@ Each event bubbles. Its data is in `event.detail`.
 | `ubc-files` | `CustomEvent<{ files: File[] }>` | A person changed the list, or a file is stored. `files` are those that are chosen, not refused, and not stored. |
 | `ubc-uploaded` | `CustomEvent<{ stored: number }>` | All files are stored. `preventDefault()` stops the last step: the move to `next`, or the larger form. |
 
-### Slots
+### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | The label with its input, and the list of stored files. |
 
-### Words
+### Words {#word-names}
 
 Set `words` in a script, with only the names that you change. These are the names, and what we say.
 
@@ -99,11 +99,11 @@ Our words. A second one is for one file, for a limit of one, or for a place. A n
 | `sendingFile` | Sending {name}, {percent}% |
 | `stopped` | Sending has stopped. |
 
-## Change its look
+## Change its look {#look}
 
 Set a named value in your own stylesheet. [The look](look.md) shows how, with an example.
 
-### Values of ubc-upload
+### Values of ubc-upload {#own-values}
 
 Each one changes only this element.
 
@@ -113,7 +113,7 @@ Each one changes only this element.
 | `--ubc-upload-line` | The thin lines above and below each file. | `var(--ubc-color-line)` |
 | `--ubc-upload-name-weight` | The weight of the name of a file. | `650` |
 
-### Shared values that it uses
+### Shared values that it uses {#shared-values}
 
 Each one also changes other parts of the page.
 
@@ -126,13 +126,13 @@ Each one also changes other parts of the page.
 | `--ubc-button-weight` | The weight of the words on a button. | `700` |
 | `--ubc-button-quiet-text` | The words on a quiet button. | `var(--ubc-color-text)` |
 
-### Base values that it uses
+### Base values that it uses {#base-values}
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
 `--ubc-color-good`, `--ubc-color-bad`, `--ubc-text-s`, `--ubc-text-m`, `--ubc-text-l`, `--ubc-space-2`, `--ubc-space-3`, `--ubc-space-4`, `--ubc-space-5`, `--ubc-radius`, `--ubc-color-page`, `--ubc-color-surface`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-control`, `--ubc-color-action`, `--ubc-color-focus`
 
-### Parts
+### Parts {#parts}
 
 Use a part only when no named value does what you need. Write `ubc-upload::part(place)` in your stylesheet.
 

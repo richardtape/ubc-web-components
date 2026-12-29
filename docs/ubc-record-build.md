@@ -1,6 +1,6 @@
 # Spoken answer: build with it `ubc-record`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### A question with a spoken answer
 
@@ -42,13 +42,13 @@ smallest.html:
 
 You can record in the examples on this page when its address begins with https. They have no server, so nothing is sent.
 
-### What your page needs
+### What your page needs {#page}
 
 - **HTTPS.** Without it, no browser gives the microphone. On your own computer, `http://localhost` works too.
 - **The policy.** If your server sends `Permissions-Policy`, it must not refuse `microphone`. Write `microphone=(self)`.
 - **A frame**, such as in Canvas, needs `allow="microphone"`. The page around the frame writes it, and your app cannot. Give people a link that opens your page in its own tab.
 
-## Layouts
+## Layouts {#layouts}
 
 Write `layout` on `ubc-record`. The HTML inside stays the same, so you can change your mind with one word. Do not change it after a person has recorded, because only the chosen take stays.
 
@@ -124,7 +124,7 @@ With `button`, your own buttons after the element are in the middle too. An ordi
 
 With `takes`, the form posts only the take that is chosen. A new take is chosen by itself, unless the person chose one while it recorded. `max-takes` is the most that a person can keep, and the default is 5. A take that a person removed can come back until the next recording.
 
-### What a person sees
+### What a person sees {#states}
 
 - **Before:** the button *Record*, and the longest time.
 - **While it records:** the word “Recording”, the time, *Stop*, and bars that move with the voice. After 4 seconds with no sound, it asks if the microphone is on. It also says when 10 seconds are left.
@@ -134,24 +134,24 @@ With `takes`, the form posts only the take that is chosen. A new take is chosen 
 
 With no microphone, a wide button *Choose a file* also shows. So a person can record with another app or a phone. The page then shows the name of the file, with *Listen* and *Remove*. *Listen* is not there for a file of more than 20 MB, or when the browser cannot play it. The next good recording takes the place of the file.
 
-## Data and events
+## Data and events {#data}
 
 The recording is a file in the input of your form. One event, `ubc-recorded`, says that there is a new recording.
 
-### What the form posts
+### What the form posts {#post}
 
 - **The file**, under the name of the input. For `name="morning"`, it is `morning.m4a`, `morning.webm` or `morning.ogg`. The browser decides which.
 - **Its length in seconds**, in `<name>-seconds`, such as `morning-seconds` with `47.2`. Some browsers write no length in the file.
 
 A file that a person chose has no length. It can also be longer than `max-seconds`, and of another kind.
 
-### When your script sends the form
+### When your script sends the form {#script}
 
 1. Listen for `submit`, call `preventDefault()`, and send `new FormData(form)`.
 2. When your server has the answer, call `form.reset()`. That takes the recording away. Until then, the page asks before it closes. To go to another page after it, use `setTimeout`, as the script below does.
 3. When it fails, do not reset. The recording is still there, and the person can send it again.
 
-### When the time is up
+### When the time is up {#time}
 
 Your script can send the form when a quiz ends. Call `form.requestSubmit()`, and never `form.submit()`. `form.submit()` sends no `submit` event, so the element does not hear of it. A recording that goes on is then not in the form: it posts the old one, or none.
 
@@ -160,7 +160,7 @@ Your script can send the form when a quiz ends. Call `form.requestSubmit()`, and
 - Do not disable the field before you send. A disabled field is not posted.
 - Your server closes the work itself. A page can be closed, or have no connection, at the end.
 
-### When sending fails
+### When sending fails {#failed}
 
 An ordinary form can lose the recording when the connection breaks or your server fails. This script of the example prevents that. It works with the [server below](#example), and the form also works without it.
 
@@ -215,7 +215,7 @@ form.addEventListener('submit', async (event) => {
 
 `ubc-recorded` says that there is a new recording, before it is sent. With `takes`, the form can have another one. So read the file from the form, and not from the event. For a file that a person chose, listen for `change` on the input.
 
-### Your own words
+### Your own words {#words}
 
 Set `words` in a script to change what the element says, also in another language. Write only the ones that you change, such as `record.words = { record: 'Enregistrer', stop: 'Arrêter' }`.
 
@@ -240,7 +240,7 @@ A name that does not exist gives a warning in the console. These are all the nam
 
 [The reference](ubc-record-reference.md#word-names) has each name with our words.
 
-## What your server does
+## What your server does {#server}
 
 The page helps the person. It protects nothing, because anyone can send a post without it. So the server checks again.
 
@@ -254,7 +254,7 @@ The page helps the person. It protects nothing, because anyone can send a post w
 
 An ordinary form can lose the recording: when the connection breaks, or when your server refuses it or fails. The person must then record again. [The script of the example](#script) keeps it. Also say your limits before they record.
 
-### After it is sent
+### After it is sent {#sent}
 
 Your server writes the page again, with `<audio controls>` in place of the input:
 
@@ -294,14 +294,14 @@ heard.html:
 
 This example has no sound, because it has no server.
 
-### A voice names a person
+### A voice names a person {#privacy}
 
 - Say on the page who hears the recording, and how long you keep it. Then remove it on that day.
 - Ask for agreement when the course needs that.
 - Always ask before a voice goes to another service, such as one that writes the words. Do not send the name of the person with it.
 - Give another way to answer to a person who cannot speak, or does not want to be recorded.
 
-### A server to copy
+### A server to copy {#example}
 
 This one needs only Node. It has a page for each layout, and gives the recording back. Change three things before you use it:
 
@@ -582,7 +582,7 @@ if (process.argv[1] === import.meta.filename) {
 }
 ```
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **There is no microphone.** The page says why, and *Choose a file* shows. [What a person sees](#states) says more.
 - **The recording is too short.** The page says so, and does not keep it. The recording before it stays.
@@ -590,7 +590,7 @@ if (process.argv[1] === import.meta.filename) {
 - **Sending fails.** An ordinary form can lose the recording. [When sending fails](#failed) has a script that keeps it.
 - **The time of a quiz is up.** [When the time is up](#time) says how to send what there is.
 
-### When a recording stops by itself
+### When a recording stops by itself {#stops}
 
 What is recorded is kept, in each of these cases:
 
@@ -601,15 +601,17 @@ What is recorded is kept, in each of these cases:
 - Another `ubc-record` on the page starts to record or play. Only one does so at a time.
 - Your app disables the field, or the `<fieldset>` around it. A form does not post a disabled field, so enable it again before you send.
 
-### When a person leaves the page
+### When a person leaves the page {#leave}
 
 The browser asks before the page closes with a recording that is not sent. We think that an iPhone does not ask, and we did not test it.
 
 A recording is not kept over a reload. A voice on a shared computer is private.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
+
+<a id="tested"></a>
 
 The program tests the three layouts with a pretend microphone. It uses the keyboard, light and dark, large text, and the window of a phone and a laptop. It runs the axe checker on each state.
 
@@ -626,14 +628,14 @@ One person tried it with a real microphone on a laptop. We did not test a real v
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The input is an ordinary file field. So a person can choose a file, and the form posts it.
 
 - Such a file has no length. It can be longer than `max-seconds`, and of another kind.
 - The page does not jump when the script comes.
 
-## Limits
+## Limits {#limits}
 
 - It records no video, and cannot cut a recording.
 - The recording goes with the form. So it has no progress bar, and no *Try again* for sending.

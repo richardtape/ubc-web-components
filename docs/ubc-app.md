@@ -36,19 +36,19 @@ signed-in.html:
 
 Write it around the content of each page. When the links do not fit, the frame puts them behind a Menu button.
 
-## Use it when
+## Use it when {#when}
 
 - Each page of your app needs the name of the app, the main links, and the sign-in or the sign-out link.
 - People open the app on a phone and on a laptop.
 - A course site has many pages, or links in groups. The links can be in a column.
 - A page asks a student one question. The frame can have no links.
 
-## Use something else when
+## Use something else when {#not}
 
 - The page is for a projector. Use [ubc-stage](ubc-stage.md), alone in the page.
 - You want a header of your own. A page can do without the frame. [A page without ubc-app](ubc-app-build.md#without) shows what it then needs.
 
-## What your app must provide
+## What your app must provide {#need}
 
 - The name of the app, in `name`.
 - Each link to a main page, as `<a slot="nav" href="…">`.
@@ -57,7 +57,7 @@ Write it around the content of each page. When the links do not fit, the frame p
 
 Do not write a `<header>` or a skip link of your own. The frame has them.
 
-## The other pages
+## The other pages {#pages}
 
 [Build with it](ubc-app-build.md) has these parts:
 

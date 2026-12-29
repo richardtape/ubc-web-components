@@ -7,7 +7,7 @@ This is a small class poll with one server and four pages. Copy it, then change 
 - A laptop page shows the results to the instructor.
 - A last page tells the person that the answer arrived.
 
-## Where the files go
+## Where the files go {#files}
 
 1. Install Express and this package: `npm install express ubc-web-components`.
 2. Write `"type": "module"` in `package.json`.
@@ -16,7 +16,7 @@ This is a small class poll with one server and four pages. Copy it, then change 
 5. Start the server: `node server.js`.
 6. Open `http://localhost:3000/phone.html`.
 
-## The server
+## The server {#server}
 
 The server sends files, takes answers and gives the results as data. The pages show the words of people as data, and the elements never read data as HTML.
 
@@ -78,7 +78,7 @@ app.listen(process.env.PORT ?? 3000)
 
 This example has no sign-in, so anyone can open each page. In your app, check on the server who can see the laptop page and its data.
 
-### Words of people in HTML
+### Words of people in HTML {#escape}
 
 When the server puts words in HTML itself, a person can write a tag there. Another person's browser then runs it. So put all such words through `escape`, as the page for a wrong address does.
 
@@ -86,7 +86,7 @@ When the server puts words in HTML itself, a person can write a tag there. Anoth
 - Put the escaped words between tags, or in an attribute with quotes.
 - Keep the policy header too. It stops a script from another site, and a script in the HTML.
 
-## The phone
+## The phone {#phone}
 
 A phone page has one form and one button. The form is an ordinary form, so it also works when the script does not load.
 
@@ -147,7 +147,7 @@ sent.html:
 </ubc-app>
 ```
 
-## When a send fails
+## When a send fails {#fails}
 
 An ordinary form leaves the page when the server does not answer, and the person can lose the answer. A script can keep the person on the page.
 
@@ -223,7 +223,7 @@ form.addEventListener('submit', async (event) => {
 
 The server takes these answers with no change. When the form has a `ubc-writing` with `keep`, call its `clear()` after a good send.
 
-## The projector
+## The projector {#projector}
 
 A projector page is a `ubc-stage` alone in the page. It fits the screen when it shows one main thing.
 
@@ -268,7 +268,7 @@ Replace `poll.example.ca` with the public address of your app.
 
 A page whose data changes by itself needs a Pause button. This page has none, because it is a short example. [The live chart](ubc-chart-build.md#rows) has one to copy.
 
-## The laptop
+## The laptop {#laptop}
 
 A laptop page can show more, and can have links to other pages. Put the most important thing first.
 
@@ -308,14 +308,14 @@ if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false
 ```
 
-## When an app updates often
+## When an app updates often {#updates}
 
 - Set the property again: `rows` or `items`. The focus, the selection and the scroll position stay.
 - Do not replace the HTML around a form while a person types. The person loses the words and the focus.
 - Do not load the whole page again on a timer.
 - Put a form above the data that changes. A list that grows above the form pushes the form down while a person types.
 
-## What a page must never have
+## What a page must never have {#secrets}
 
 A student can read everything that the server sends to a page, also what the page does not show.
 
@@ -323,7 +323,7 @@ A student can read everything that the server sends to a page, also what the pag
 - Do not send hidden words to the projector page or to a phone.
 - Do not send names to a projector, unless the class expects to see them.
 
-## Computers that people share
+## Computers that people share {#shared}
 
 A browser keeps the drafts of `ubc-writing`. When a person signs out, remove them on the page that shows next.
 

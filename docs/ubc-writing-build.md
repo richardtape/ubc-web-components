@@ -1,6 +1,6 @@
 # Writing: build with it `ubc-writing`
 
-## The smallest example
+## The smallest example {#smallest}
 
 ### An answer with a limit
 
@@ -38,11 +38,11 @@ You write the `<textarea>`, its `<label>`, the form and the button. The element 
 - Write `max`, and not `maxlength`. The person can then paste a long text and make it shorter.
 - Check the length on the server too, and refuse a longer text. Anyone can send words without your page.
 
-## Layouts
+## Layouts {#layouts}
 
 `layout` says where the tools of your app stand. With no tools, it does nothing.
 
-### Put tools in the box
+### Put tools in the box {#tools}
 
 An app can have tools for the words, such as “Add a file”. Write each one in the element, after the textarea. Then one frame holds the words and the tools.
 
@@ -119,7 +119,7 @@ Write the `<textarea>` after its `<label>`, not inside it. With no script, the t
 
 The count of `max` stands beside the tools. In `line`, it shows only near the limit, or when the words are long.
 
-## Data and events
+## Data and events {#data}
 
 The words are in the textarea, and the form posts them. The element has no event of its own.
 
@@ -154,7 +154,7 @@ sent.html:
 </html>
 ```
 
-### Keep a draft
+### Keep a draft {#keep}
 
 1. Write `keep="week-3"`, with another name for each question.
 2. Write `autocomplete="off"` on the textarea. Without it, the browser can show the words to the next person.
@@ -228,7 +228,7 @@ signed-out.js:
 customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())
 ```
 
-### The offer to put words back
+### The offer to put words back {#offer}
 
 A person can see a button with the words “Put back the words you sent”. This is not an error.
 
@@ -239,7 +239,7 @@ The offer has this limit to protect the person. On a shared computer, the next p
 - When the page opens again, show the words that your server has. Write them in the textarea, and there is no offer. Escape them first: [the server of the whole app](app.md#escape) shows how.
 - When a script sends the words, call `clear()` after the server has them.
 
-## What your server does
+## What your server does {#server}
 
 The server takes the words from the post of the form, as from any textarea.
 
@@ -249,7 +249,7 @@ The server takes the words from the post of the form, as from any textarea.
 - When the page opens again, write the words that you have in the textarea. Escape them first.
 - With `keep`, load the script on the page after sign-out, and call `clearAll()` there. [Keep a draft](#keep) has that page.
 
-## When things go wrong
+## When things go wrong {#wrong}
 
 - **The words are too long.** A long paste keeps every word. The count says how many are too many, and the form says why it stays.
 - **A required box is empty.** The page says so in words.
@@ -261,7 +261,7 @@ The server takes the words from the post of the form, as from any textarea.
 
 [The offer to put words back](#offer) is not an error.
 
-## Keyboard and screen reader
+## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
@@ -278,7 +278,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 
-## Without the script
+## Without the script {#no-script}
 
 The textarea is ordinary HTML. So the form posts the words when the script does not load.
 
@@ -286,7 +286,7 @@ The textarea is ordinary HTML. So the form posts the words when the script does 
 - The tools are ordinary buttons below the box.
 - The box keeps its height when the script comes.
 
-## Limits
+## Limits {#limits}
 
 - It is plain text. It has no bold words, lists or pictures.
 - It is not for a name, a number or a date.

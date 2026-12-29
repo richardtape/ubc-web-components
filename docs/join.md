@@ -4,7 +4,7 @@ A whole room joins an activity from their phones, with a QR picture, an address 
 
 It is not an element. Your server draws the picture with `joinCode`, and your page is ordinary HTML with classes.
 
-## Which layout for which room
+## Which layout for which room {#which}
 
 Choose by the room. Each place has its own choice, and one choice does not depend on another.
 
@@ -21,7 +21,7 @@ Choose by the room. Each place has its own choice, and one choice does not depen
 
 During a question the code is small. Late people scan it from the front rows, and read the words from farther back.
 
-## The smallest example
+## The smallest example {#smallest}
 
 The server draws the picture for one address. The page shows the same address and code in words, beside the picture.
 
@@ -75,7 +75,7 @@ before.html:
 
 Write the public address of the app, the one that a phone can open. Do not read it from the request or from `location`.
 
-## The wall before the activity
+## The wall before the activity {#wall}
 
 Put the picture first, then `.join-words`. In it are `.join-address` and `.join-code`.
 
@@ -220,7 +220,7 @@ long.html:
 </html>
 ```
 
-## The wall during a question
+## The wall during a question {#during}
 
 Put the block in `slot="aside"` of a [ubc-stage](ubc-stage.md). It has the picture, then two paragraphs.
 
@@ -396,7 +396,7 @@ during-long.html:
 </html>
 ```
 
-## The phone
+## The phone {#phone}
 
 The form posts the field `code` to `/join`. It is one box, so a person can paste the code.
 
@@ -552,7 +552,7 @@ addEventListener('pageshow', (event) => {
 ask()
 ```
 
-### An ordinary page
+### An ordinary page {#plain}
 
 With no class, the two pages are ordinary pages of your app, with room for help.
 
@@ -660,7 +660,7 @@ ask()
 
 A person with no phone types the address on a laptop, or answers with a neighbour.
 
-## Change the look
+## Change the look {#look}
 
 An ordinary rule with one class in your stylesheet wins, such as a rule for `.join-code`.
 
@@ -674,7 +674,7 @@ The colours follow your theme, but the picture stays black and white. [The look]
 | `--ubc-join-line-background` | The band of join-line, the code at the bottom of a question. It reaches the edges of the window. | `light-dark(var(--ubc-color-text), var(--ubc-color-surface))` |
 | `--ubc-join-line-text` | The words on that band. | `light-dark(var(--ubc-color-page), var(--ubc-color-text))` |
 
-## The server
+## The server {#server}
 
 This server runs one class at a time, and keeps everything in memory. Copy it, then use your sign-in and your database.
 
@@ -933,7 +933,7 @@ async function ask() {
 ask()
 ```
 
-## What the server checks
+## What the server checks {#checks}
 
 - A code has 4 letters, and can have 5 or 6. It has no `0`, `O`, `1`, `I` or `L`.
 - Capital and small letters both work, and spaces do not count.
@@ -944,7 +944,7 @@ ask()
 - Only staff see the wall page, because it shows the code.
 - Words from a person go through `escape` in HTML. Cookies are `HttpOnly` and `SameSite=Lax`.
 
-### What the limit of guesses stops
+### What the limit of guesses stops {#guesses}
 
 The limit is for each browser, with a cookie. It is never for each network address, because a whole room can share one.
 
@@ -960,14 +960,14 @@ A code is not a secret. Anyone who sees a photo of the wall has it. Do not give 
 
 When it matters who joins, ask each person to sign in.
 
-### What your app must add
+### What your app must add {#yours}
 
 - Use your sign-in for the presenter. The printed link is only for this example.
 - A public app needs a limit on requests in front of it, such as in a proxy. A whole room can share one network address.
 - `SameSite=Lax` does not stop a form from another app on a related domain. Check where each presenter form comes from.
 - The count on the wall changes by itself, with no Pause button. If that is a problem, leave out the count.
 
-## Who sees what
+## Who sees what {#who}
 
 | Who | What they see of joining |
 |---|---|
@@ -976,7 +976,7 @@ When it matters who joins, ask each person to sign in.
 | Staff | What the app needs. |
 | The projector | A count, and never names. |
 
-## What is not measured
+## What is not measured {#not-measured}
 
 The distances here are worked out, not measured. No one has tried these pages with a real phone and a real projector.
 

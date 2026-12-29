@@ -6,21 +6,21 @@ It needs Node and this package, and nothing more. Copy [both files](#code) into 
 
 The right answers are only in `server.js`. A page has a mark or a right answer only after the person sent the quiz.
 
-## Change these before you use it
+## Change these before you use it {#own}
 
 - **The sign-in.** The example believes any name in a cookie, and proves nothing. Put your own in place of `anyone`, and check that the person is in this class.
 - **The memory.** All answers are gone when the server stops. Keep the order, the answers and the time of sending in your database.
 - **Two posts at once.** In a database, lock the row of the person first. Else both posts can be the first one.
 - **The questions.** Write your own in `week3`. The comment above it says how. A question that nobody can answer stops the server at its start, with the reason.
 
-## 1. Shuffle
+## 1. Shuffle {#shuffle}
 
 - The server makes an order for each person, and keeps it. After a reload the order is the same.
 - Each order is as likely as the others, also the right one. If the right one never came, the page would tell something.
 - Each line gets a name that comes from chance. A name such as `line-1` can tell the place.
 - The choices of a blank and the units keep the order that you wrote. So do not always write the right one first.
 
-## 2. Check
+## 2. Check {#check}
 
 Anyone can send a post without the page. So the server checks everything again:
 
@@ -32,7 +32,7 @@ Anyone can send a post without the page. So the server checks everything again:
 
 When a part is missing, the page comes back with status 422. It has the answers of the person and says what to do. It never says that an answer is wrong, because the person can still change it.
 
-## 3. Mark
+## 3. Mark {#mark}
 
 `mark.js` compares the answers, one part at a time. Change its rules when your course has others.
 
@@ -43,7 +43,7 @@ When a part is missing, the page comes back with status 422. It has the answers 
 
 After a good post, the server answers 303 and the browser opens the page again. So a reload sends nothing twice.
 
-## 4. An exam with an end
+## 4. An exam with an end {#exam}
 
 Start the server with the end, and with the zone of that time: `EXAM_ENDS=2027-04-12T15:00:00-07:00 node server.js`. In your app, give `endsAt` to `makeQuiz`.
 
@@ -59,7 +59,7 @@ Decide two more things for your exam. This server is strict in both:
 
 Some students have the right to more time. This server has one end for all, so give each person their own end in your app. [ubc-timer](ubc-timer.md) shows the time that is left.
 
-## The whole code
+## The whole code {#code}
 
 server.js:
 
