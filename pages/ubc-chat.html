@@ -1,18 +1,57 @@
 <h1>Conversation <code>ubc-chat</code></h1>
 <!-- find tutor ai -->
 <p class="lead">A conversation with an AI, between people, or both. It has four layouts, and the reply shows while it arrives.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair chat/smallest.html phone | An empty conversation, with first questions | <form slot="box" | <span slot="note" -->
+<p>It shows the messages, and the box to write in. Without the script, a person can still read and send, because the forms post.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not use it for answers that nobody replies to. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
-<li>Do not use it for one text of an AI. Use <a href="ubc-prose.html">ubc-prose</a>.</li>
-<li>Do not use it for a form with more than one question. Use <a href="ubc-writing.html">ubc-writing</a>.</li>
+<li>A student asks an AI, such as a tutor, and reads the reply while it arrives.</li>
+<li>People talk with each other, with an AI as a guide or with none.</li>
+<li>A student practises a talk in a role-play.</li>
+<li>A class reads a talk that is finished.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>Nobody replies to the answers. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
+<li>You have one text of an AI. Use <a href="ubc-prose.html">ubc-prose</a>.</li>
+<li>A form has more than one question. Use <a href="ubc-writing.html">ubc-writing</a>.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>A form with <code>slot="box"</code>, and in it a box with the name <code>message</code>.</li>
+<li>A server that takes each message, and gives the reply.</li>
+<li>A script that listens for <code>ubc-send</code>, so that the reply shows while it arrives.</li>
+<li>Words in the slot <code>note</code> that say who can read the conversation, and that AI can be wrong.</li>
+</ul>
+<p><a href="chat.html">Conversations</a> has the page, the script and the server, step by step.</p>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <p>There is no AI behind the examples on this page. Each reply is the same.</p>
 <!-- live chat/smallest.html laptop | An empty conversation, with first questions -->
 <p><a href="chat.html">Conversations</a> has the server too, step by step.</p>
+<ul>
+<li>The form with <code>slot="box"</code> is the box to write in. Its box must have the name <code>message</code>.</li>
+<li>The form with <code>slot="starters"</code> has first questions. It goes when there is a message.</li>
+<li><code>by</code> is the name of the AI that answers.</li>
+<li>Each message is a <a href="ubc-turn.html">ubc-turn</a> with an <code>id</code>. The reply of an AI is a <a href="ubc-prose.html">ubc-prose</a> in it.</li>
+</ul>
+<p><a href="ubc-chat-reference.html#slots">The reference</a> has each slot and each setting.</p>
+<h3 id="access">For your page</h3>
+<ul>
+<li>Say in the slot <code>note</code> who can read the conversation. Say too that AI can be wrong. Your words take the place of ours.</li>
+<li>The word “AI” always stands after the name of an AI. You cannot remove it, also not in a role-play.</li>
+<li>Give a message in another language its <code>lang</code>.</li>
+<li>Write <code>enter="line"</code> when people write long messages. Then only the button sends.</li>
+<li>To open a page at its newest message, make a link to its <code>id</code>, such as <code>/chat#m12</code>.</li>
+</ul>
 
-<h2 id="layouts">Choose a layout</h2>
+<h2 id="layouts">Layouts</h2>
 <p>Write <code>layout</code> on the element. All other HTML stays the same, so you can try each one with your own messages.</p>
 <ul>
 <li>With no <code>layout</code>, it is a transcript. Each message has a number, so a class can talk about “line 6”.</li>
@@ -24,8 +63,7 @@
 <!-- live chat/study.html laptop | Study page: the same tutor -->
 <!-- live chat/seminar.html laptop | Round table: a seminar with an AI as a guide -->
 <!-- live chat/role-play.html laptop | Face to face: an interview with a patient -->
-
-<h2 id="change">Change a part of a layout</h2>
+<h3 id="change">Change a part of a layout</h3>
 <ul>
 <li><code>sources="open"</code> shows the sources of each reply, and <code>sources="folded"</code> makes them one line.</li>
 <li><code>history="last"</code> shows only the last exchange, with a button for the others. <code>history="all"</code> shows all messages.</li>
@@ -34,11 +72,29 @@
 <li><code>ubc-turn { --ubc-turn-me-background: … }</code> changes the background of the person's own messages. <a href="themes.html">Check your colours</a>.</li>
 <li><code>ubc-turn::part(number) { display: none }</code> takes away the numbers of a transcript.</li>
 </ul>
-
-<h2 id="tools">Tools beside the words</h2>
+<h3 id="tools">Tools beside the words</h3>
 <p>Send and the tools of your app can stand in one frame with the words. Put them in <code>ubc-writing</code>, with <code>slot="tools"</code> and <code>slot="tools-end"</code>. <a href="ubc-writing-build.html#tools">Put tools in the box</a> says how.</p>
 <!-- live chat/toolbar.html laptop | The tools stand below the words -->
 <!-- live chat/line.html laptop | One row, for short messages -->
+<p><a href="#files">Files with a message</a> has the script of the tool that adds a file.</p>
+<h3 id="read">A conversation to read</h3>
+<p>Leave out the form <code>slot="box"</code>. Then there is no box and no script of your own.</p>
+<!-- live chat/finished.html laptop | A talk that is finished -->
+
+<h2 id="data">Data and events</h2>
+<p>A press on Send gives your app the event <code>ubc-send</code>. Call <code>answer</code> at once in its listener, as this script does. When nobody calls <code>answer</code>, the form posts as usual.</p>
+<!-- code chat/ask.js -->
+<ul>
+<li>In <code>ubc-send</code>, <code>text</code> is the message. <code>again</code> is true after “Try again”.</li>
+<li><code>ubc-stop</code> comes when a person stopped a reply. Its <code>text</code> has the words that came.</li>
+</ul>
+<p><a href="ubc-chat-reference.html#events">The reference</a> has the data of each event.</p>
+<h3 id="turns">Give the messages from a script</h3>
+<p>Set <code>turns</code> to the whole list, also after each change. Messages with the same <code>id</code> keep their place. A reply that arrives stays.</p>
+<!-- code chat/seminar.js -->
+<p>Take a message out of the list to remove it from the page. Let a teacher do that in a conversation between people.</p>
+<p><a href="ubc-turn-build.html#data">A message</a> says what each one has.</p>
+<h3 id="files">Files with a message</h3>
 <p><code>ubc-chat</code> sends only text: the message, and the other fields of the form. It does not send a file. So files go in two steps:</p>
 <ol>
 <li>When a person chooses a file, your app uploads it. Your server gives back an id.</li>
@@ -53,24 +109,75 @@
 <li>When the message never reached your server, there is no <code>again</code>. Then this script puts the ids into the request, so no file is lost.</li>
 </ul>
 
-<h2 id="read">A conversation to read</h2>
-<p>Leave out the form <code>slot="box"</code>. Then there is no box and no script of your own.</p>
-<!-- live chat/finished.html laptop | A talk that is finished -->
+<h2 id="server">What your server does</h2>
+<p><a href="chat.html#server">Conversations</a> has a server to copy, and says what it must save, limit and check.</p>
+<ul>
+<li>It writes the messages into the page with <code>turnsToHtml</code>. <a href="ubc-turn-build.html#server">The server of ubc-turn</a> has the steps.</li>
+<li>It takes the post of each form. The post has the field <code>message</code>, and the other fields of the form.</li>
+<li>After “Try again”, the post also has the field <code>again</code>, with the <code>id</code> of the question.</li>
+<li>When no AI answers, it answers with status 204. Then no AI writes.</li>
+<li>Without the script, the form posts as usual. So the server answers such a post with a page.</li>
+</ul>
 
-<h2 id="wrong">When a reply goes wrong</h2>
+<h2 id="wrong">When things go wrong</h2>
 <p>A half answer never looks whole. A sentence below the words says what happened, and the button “Try again” sends the message again.</p>
 <!-- live chat/problems.html laptop | Stopped, cut off and failed -->
-
-<h2 id="turns">Give the messages from a script</h2>
-<p>Set <code>turns</code> to the whole list, also after each change. Messages with the same <code>id</code> keep their place. A reply that arrives stays.</p>
-<!-- code chat/seminar.js -->
-<p>Take a message out of the list to remove it from the page. Let a teacher do that in a conversation between people.</p>
-
-<h2 id="access">For your page</h2>
 <ul>
-<li>Say in the slot <code>note</code> who can read the conversation. Say too that AI can be wrong. Your words take the place of ours.</li>
-<li>The word “AI” always stands after the name of an AI. You cannot remove it, also not in a role-play.</li>
-<li>Give a message in another language its <code>lang</code>.</li>
-<li>Write <code>enter="line"</code> when people write long messages. Then only the button sends.</li>
-<li>To open a page at its newest message, make a link to its <code>id</code>, such as <code>/chat#m12</code>.</li>
+<li><strong>A person presses Stop.</strong> The words stay, the request stops, and your app gets <code>ubc-stop</code>.</li>
+<li><strong>The connection breaks.</strong> The page says that the reply is not complete.</li>
+<li><strong>The server answers with a status such as 401, 413, 429 or 500.</strong> The words about it stand on the message of the person.</li>
+<li><strong>No word comes for 60 s.</strong> The reply is cut. With no words at all, it failed.</li>
+<li><strong>The page opens again before the server has the words.</strong> The words stayed in this browser, and the page offers them.</li>
+<li><strong>A setting is wrong.</strong> The console warns, and the layout is the default.</li>
+<li><strong><code>turns</code> gets wrong data.</strong> The console warns, and the last good list stays.</li>
+</ul>
+<p>“Try again” is there only when this person asked, and only with a box. <a href="chat.html#ends">How a reply ends</a> has the words of each case.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>Enter sends once. Shift and Enter makes a new line. An Enter that ends a word, as an input method needs it, does not send.</li>
+<li>With <code>enter="line"</code>, Enter makes a new line, and the page says nothing of Enter.</li>
+<li>Two presses of Send send once, and an empty box sends nothing.</li>
+<li>When a reply ends while the focus is on Stop, the focus goes to the box.</li>
+<li>The focus is never behind the bar with the box.</li>
+<li>A link to a folded message shows that message.</li>
+<li>In each layout, each thing that a person presses is 44 px high, and nothing scrolls sideways at 320 px.</li>
+<li>In each layout, text of 200% and wide text spacing fit at 320 px.</li>
+<li>At 400% zoom, the bar is an ordinary part of the page.</li>
+<li>In forced colours, a person still sees whose message it is.</li>
+</ul>
+<h3 id="hears">What a screen reader hears</h3>
+<ul>
+<li>No message is in a live region, and no piece of a reply is said before its end.</li>
+<li>It says that the message is sent, that the reply still comes, and how the reply ended.</li>
+<li>It reads out a short reply, of 40 words or fewer. For a longer reply, it says the length.</li>
+<li>A person hears that a reply is not complete, and that others wrote.</li>
+<li>The messages that the page opens with are not said.</li>
+</ul>
+<h3 id="stays">What stays in its place</h3>
+<ul>
+<li>After Send, the message is at the top, and the first line of the reply does not move.</li>
+<li>A person who scrolled up stays there, when a reply arrives and when it ends.</li>
+<li>Selected words stay, in an earlier message and in the one that grows.</li>
+<li>When others write, the new messages are in view only if the end was in view. Else a button goes to the first new one.</li>
+<li>While a reply arrives, a person writes the next message and loses nothing.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>Your server writes the messages with <code>turnsToHtml</code>, and each form posts. So a person can read and send when the script does not load.</p>
+<ul>
+<li>The forms are there, and each field and button is in one that posts.</li>
+<li>The answer to a post is a whole page, so the reply does not show while it arrives.</li>
+<li>The page says that a reply is not complete.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It sends only text. <a href="#files">Files with a message</a> says how a file goes.</li>
+<li>You cannot remove the word “AI” after the name of an AI.</li>
+<li>On a phone, Enter always makes a new line.</li>
+<li>A program tests 500 messages: one more takes under 50 ms of work.</li>
+<li>It is not for one text of an AI, or for a form with more than one question.</li>
 </ul>
