@@ -1,10 +1,10 @@
 // The choice of `npm run test:changed`: which tests a change can touch. It reads files, and opens no page.
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { globSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { choose, pageOf, type Choice } from '../scripts/tests/choose.ts'
-import { pathsIn, readFacts, tagsIn, type Facts, type Test } from '../scripts/tests/facts.ts'
+import { pathsIn, readFacts, scripts, tagsIn, type Facts, type Test } from '../scripts/tests/facts.ts'
 import { linesFor, listTests } from '../scripts/tests/list.ts'
 import { slowReport, type Time } from '../scripts/tests/slow.ts'
 
@@ -30,7 +30,8 @@ const facts: Facts = {
       imports: ['tests/pages.ts', 'tests/open.ts', 'src/extras.ts', 'tests/upload-server.ts'],
       names: ['examples/upload/plain.html', 'examples/themes/*'],
     },
-    'tests/clock.spec.ts': { tags: [], imports: ['src/clock.ts'], names: [] },
+    // It reads each file of tests/, as a spec that checks all titles does.
+    'tests/clock.spec.ts': { tags: [], imports: ['src/clock.ts'], names: ['tests/*'] },
     'tests/docs.spec.ts': {
       tags: [],
       imports: ['tests/pages.ts', 'tests/open.ts', 'src/extras.ts'],
@@ -45,6 +46,7 @@ const facts: Facts = {
     'examples/upload/voice.html': ['ubc-record', 'ubc-upload'],
     'docs/ubc-timer.html': ['ubc-app', 'ubc-timer'],
   },
+  inNoScript: ['src/types.ts'],
   files: [
     'README.md',
     'examples/themes/quiet.css',
@@ -53,6 +55,7 @@ const facts: Facts = {
     'examples/upload/plain.html',
     'examples/upload/voice.html',
     'pages/ubc-timer.html',
+    'src/node.ts',
     'src/types.ts',
     'tests/bands/plain.html',
   ],
@@ -125,11 +128,13 @@ test.describe('a shared file', () => {
     ['src/theme.css', /all elements/],
     ['src/index.ts', /each page loads/],
     ['src/extras.ts', /each page loads/],
-    ['src/types.ts', /no element/],
+    ['src/node.ts', /no element/],
     ['scripts/build.ts', /build/],
     ['package-lock.json', /tools/],
     ['playwright.config.ts', /tools/],
-    ['tests/build.ts', /no spec names it/],
+    ['tests/build.ts', /tools/],
+    ['content/playwright.config.ts', /tools/],
+    ['tests/setup.ts', /no spec names it/],
     ['tests/bands/plain.html', /no spec names it/],
   ] as const)
     test(`${file} runs everything, and says why`, () => {
@@ -144,17 +149,42 @@ test.describe('a shared file', () => {
     expect(chosen('src/extras.ts').tests).toEqual(all)
   })
 
-  test('a helper runs the specs that import it', () => {
-    expect(chosen('tests/upload-server.ts').tests).toEqual([3, 4])
+  test('a file that is in no script changes only the types of the package: no element runs for it', () => {
+    // 5 names no element, so it runs for each change of src/. 10 and 11 read what `npm run docs` makes. The types are checked before the run.
+    const { tests: run, reasons, everything } = chosen('src/types.ts')
+    expect(run).toEqual([5, 10, 11])
+    expect(reasons[0]!.why).toMatch(/in no script/)
+    expect(everything).toBeUndefined()
+  })
+
+  test('a file of src/ that is gone runs nothing by itself: the files that imported it changed too', () => {
+    // As after `git mv src/upload-rows.ts src/upload/rows.ts`: the new path is a file of its element.
+    const { tests: run, reasons, everything } = chosen('src/upload-rows.ts')
+    expect(run).toEqual([5, 10, 11])
+    expect(reasons[0]!.why).toMatch(/it is gone/)
+    expect(everything).toBeUndefined()
+  })
+
+  test('a helper runs the specs that import it, and the ones that name it', () => {
+    // 5 reads each file of tests/.
+    expect(chosen('tests/upload-server.ts').tests).toEqual([3, 4, 5])
     // The second package imports this one too.
-    expect(chosen('tests/open.ts').tests).toEqual([1, 2, 3, 4, 6, 7, 8, 9, 10, 12])
+    expect(chosen('tests/open.ts').tests).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12])
+  })
+
+  test('a spec that reads the whole folder of a helper does not know what the helper is for', () => {
+    // Only `tests/*` names these two, so everything runs. Without this, a helper that a page loads would run one spec.
+    expect(chosen('tests/words/allowed.ts').everything).toMatch(/no spec names it/)
+    expect(chosen('tests/setup.ts').tests).toEqual(all)
   })
 })
 
 test.describe('a change of a test, an example or a page', () => {
-  test('a spec runs itself', () => {
+  test('a spec runs itself, and the specs that read it', () => {
     expect(chosen('tests/clock.spec.ts').tests).toEqual([5])
     expect(chosen('content/tests/formula.spec.ts').tests).toEqual([12])
+    // 5 reads each file of tests/, so also this spec.
+    expect(chosen('tests/timer.spec.ts').tests).toEqual([1, 2, 5])
   })
 
   test('an example runs the tests of its folder, the specs that name it, and the docs', () => {
@@ -204,7 +234,7 @@ test.describe('what it says', () => {
     expect(reasons).toEqual([
       { file: 'src/base.ts', why: 'each element uses it, so everything runs' },
       { file: 'src/send-file.ts', why: 'a file of ubc-record and ubc-upload' },
-      { file: 'tests/clock.spec.ts', why: 'a spec runs itself' },
+      { file: 'tests/clock.spec.ts', why: 'a spec runs itself, and the specs that read it' },
     ])
   })
 
@@ -261,7 +291,7 @@ test.describe('how it reads a spec', () => {
 
   test('a path counts, and one that the spec makes later is the start of a path', () => {
     const text =
-      "import('/src/menu/place.ts') `examples/menu/${name}.html` 'examples/' '/ui/timer.js' see README.md. find('src/**/*.ts')"
+      "import type { Clock } from '../src/types.ts'\nimport('/src/menu/place.ts') `examples/menu/${name}.html` 'examples/' '/ui/timer.js' see README.md. find('src/**/*.ts')"
     expect(pathsIn(text)).toEqual([
       'README.md',
       'dist/timer.js',
@@ -332,6 +362,30 @@ test.describe('with the real repository', () => {
   test('the files that each page loads are the start file of the core and what it imports itself', () => {
     expect(real.core).toEqual(expect.arrayContaining(['src/index.ts', 'src/extras.ts']))
     expect(real.core.filter((file) => file.startsWith('src/elements/'))).toEqual([])
+  })
+
+  test('the files that are in no script are known: the types of the package, and a file with only types', () => {
+    expect(real.inNoScript).toEqual(expect.arrayContaining(['src/types.ts', 'src/record/look.ts']))
+    for (const file of ['src/node.ts', 'src/base.ts', 'src/speak-pieces.ts', 'src/join.ts', 'src/timer.ts'])
+      expect(real.inNoScript, file).not.toContain(file)
+  })
+
+  test('each script of dist/ has a start file that the choice knows', () => {
+    // When scripts/build.ts builds a new script, scripts/tests/facts.ts must know its start file. Else its files would count as in no script.
+    const built = globSync('*.js', { cwd: new URL('../dist/', import.meta.url) }).map((file) => file.slice(0, -3))
+    expect(built.length).toBeGreaterThan(10)
+    expect(built.sort()).toEqual(scripts.map((file) => (file === 'src/index.ts' ? 'ubc' : file.slice(4, -3))).sort())
+  })
+
+  test('a spec has the files that a helper imports, also when a page loads the helper by its path', () => {
+    // tests/markdown.spec.ts gives tests/markdown/page.ts to the page with addScriptTag, and imports only a type from it.
+    const { imports, names } = real.specs['tests/markdown.spec.ts']!
+    expect(names).toContain('tests/markdown/page.ts')
+    expect(imports).toEqual(expect.arrayContaining(['tests/markdown/page.ts', 'tests/markdown/allowed.ts']))
+  })
+
+  test('the file that builds before each run runs everything, though this spec writes its name', () => {
+    expect(choose(['tests/build.ts'], real, []).everything).toMatch(/tools/)
   })
 
   test('a helper that serves a whole folder names no file for the specs that import it', () => {

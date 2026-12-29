@@ -138,15 +138,22 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
   for (const path of paths)
     test.describe(path, () => {
       for (const colorScheme of ['light', 'dark'] as const)
-        test(`axe finds nothing, ${colorScheme}, wide and at 320 px`, onePage, async ({ page }) => {
-          await page.emulateMedia({ colorScheme })
-          for (const width of [1440, 320]) {
-            await visit(page, path, width)
-            expect(await axe(page), 'as it opens').toEqual([])
-            await ready(page)
-            expect(await axe(page)).toEqual([])
-          }
-        })
+        test(
+          `axe finds nothing, and the console stays empty, ${colorScheme}, wide and at 320 px`,
+          onePage,
+          async ({ page }) => {
+            // axe takes its time. So this test also hears what a page says some time after it opens.
+            const said = listen(page)
+            await page.emulateMedia({ colorScheme })
+            for (const width of [1440, 320]) {
+              await visit(page, path, width)
+              expect(await axe(page), 'as it opens').toEqual([])
+              await ready(page)
+              expect(await axe(page)).toEqual([])
+            }
+            expect(said).toEqual([])
+          },
+        )
 
       test('it is a page to copy, with one main landmark and nothing in the console', onePage, async ({ page }) => {
         const said = listen(page)

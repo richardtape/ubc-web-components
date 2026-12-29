@@ -7,6 +7,8 @@ import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
+import { listTests } from '../scripts/tests/list.ts'
+import { checkedIn, checkedPages } from './checked.ts'
 import { faultsOfExtras, faultsOfSkill, notNamed, notThere, patterns, sectionsOf } from './guides.ts'
 import { axe, listen, onePage, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
@@ -610,8 +612,23 @@ test('the parts and the slots of each element are the ones in the reference', as
   }
 })
 
-test.describe('each example', () => {
-  for (const path of examples)
+// A spec gives most examples to `checkExamples` of tests/pages.ts. That checks all of this and more, so only the other examples are here.
+const inSpecs = checkedPages()
+const others = 'each example that no spec gives to checkExamples'
+test.describe(others, () => {
+  test('each example is in a spec with checkExamples or in this group, and never in both', ({ browserName }) => {
+    test.skip(browserName !== 'chromium', 'it reads files, and opens no page')
+    const all = listTests()
+    const here = all
+      .filter(({ file, title, isOnePage }) => file === 'tests/docs.spec.ts' && title[0] === others && isOnePage)
+      .map(({ title }) => title[1]!.split(' ')[0]!)
+    expect(inSpecs.length).toBeGreaterThan(0)
+    // A spec that calls `checkExamples` in a way that `checkedPages` does not see would have its pages here too.
+    expect(inSpecs).toEqual(checkedIn(all))
+    expect([...inSpecs, ...here].sort()).toEqual(examples)
+  })
+
+  for (const path of examples.filter((path) => !inSpecs.includes(path)))
     test(
       `${path} writes nothing in the console, and axe finds nothing in light and in dark`,
       onePage,
@@ -629,25 +646,22 @@ test.describe('each example', () => {
 
 test.describe('each example with a script of its own, on a slow network', () => {
   const own = /<script type="module" src="([\w-]+\.js)"/g
+  // No mark `onePage` here: each of these tests opens examples/app/smallest.html first, and hears its console too.
   for (const path of examples.filter((path) => read(path).search(own) >= 0))
-    test(
-      `${path} writes nothing in the console when its script and its data are 400 ms late`,
-      onePage,
-      async ({ page }) => {
-        const said = listen(page)
-        let late = 0
-        await visit(page, 'examples/app/smallest.html') // it makes the routes, and the one below comes before them
-        await page.route(/\/examples\/.*\.(js|json)$/, async (route) => {
-          late++
-          await new Promise((done) => setTimeout(done, 400))
-          await route.fallback()
-        })
-        await page.goto(`http://ubc.test/${path}`)
-        await page.waitForTimeout(1300) // the element that waits longest for its other data waits 1 s
-        expect(late).toBeGreaterThan(0)
-        expect(said).toEqual([])
-      },
-    )
+    test(`${path} writes nothing in the console when its script and its data are 400 ms late`, async ({ page }) => {
+      const said = listen(page)
+      let late = 0
+      await visit(page, 'examples/app/smallest.html') // it makes the routes, and the one below comes before them
+      await page.route(/\/examples\/.*\.(js|json)$/, async (route) => {
+        late++
+        await new Promise((done) => setTimeout(done, 400))
+        await route.fallback()
+      })
+      await page.goto(`http://ubc.test/${path}`)
+      await page.waitForTimeout(1300) // the element that waits longest for its other data waits 1 s
+      expect(late).toBeGreaterThan(0)
+      expect(said).toEqual([])
+    })
 })
 
 for (const name of ['projector', 'laptop'])

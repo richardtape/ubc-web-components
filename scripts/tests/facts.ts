@@ -29,7 +29,9 @@ export type Facts = {
   /** The tags on each page of examples/, docs/ and tests/, by its path, and the tags that those elements can make.
    * A page of the docs has the tags of the examples that it shows. A script of examples/ is here too: a server can write an element. */
   pages: Record<string, string[]>
-  /** Each file that git knows, so a path with `*` can find its files. */
+  /** The files of src/ that are in no script of dist/, as `src/types.ts`. A change there changes only the types of the package. */
+  inNoScript: string[]
+  /** Each file that is there, so we know when a changed file is gone. */
   files: string[]
 }
 
@@ -49,7 +51,9 @@ export function tagsIn(text: string, known: Set<string>): string[] {
 
 /** The paths that a text names. `/ui/` is `dist/` in a test, as in an app. */
 export function pathsIn(text: string): string[] {
-  const found = [...text.matchAll(pathShape)].map(([all, computed]) => {
+  // An import of only types reads no file when the test runs.
+  const code = text.replace(/\bimport type\s[^'"]*?from\s*['"][^'"]*['"]/g, '')
+  const found = [...code.matchAll(pathShape)].map(([all, computed]) => {
     const path = (computed ? all.slice(0, -2) : all).replace(/^ui\//, 'dist/').replace(/\.$/, '')
     // A path with a part that the spec makes later, or the path of a folder, is the start of a path.
     return computed || path.endsWith('/') ? `${path}*` : path
@@ -120,6 +124,10 @@ function readPages(known: Set<string>, withMade: (tags: string[]) => string[]): 
 
 const isFile = (path: string) => statSync(join(root, path), { throwIfNoEntry: false })?.isFile() ?? false
 
+/** The text of a file of ours, and nothing for a built file or one that is not there: such an import leads no further. */
+const readSource = (file: string) =>
+  file.endsWith('.ts') && !/(^|\/)dist\//.test(file) && isFile(file) ? read(file) : ''
+
 /** A helper that serves a whole folder to each spec, as `tests/class-server.ts` does, names no file of it. */
 const isWholeFolder = (name: string) => /^\w+\/[*/]*(\.\w+)?$/.test(name)
 
@@ -137,11 +145,12 @@ function readSpecs(known: Set<string>, withMade: (tags: string[]) => string[]): 
       : written
     // A path that is no file is the start of a path: a folder with no `/` at its end, or the first of two pieces.
     const names = fromRoot.map((name) => (name.includes('*') || isFile(name) ? name : `${name}*`))
-    // A spec loads some files of src/ in a page, with no import that the compiler sees.
-    const loaded = names.filter((name) => /^src\/[\w/.-]+\.ts$/.test(name) && existsSync(join(root, name)))
+    // A spec loads some files of src/ and some helpers in a page, by their paths, with no import that the compiler sees.
+    const ours = /^(content\/)?(src|tests|scripts|examples)\/[\w/.-]+(?<!\.spec|\.d)\.ts$/
+    const loaded = names.filter((name) => ours.test(name) && !/(^|\/)dist\//.test(name) && isFile(name))
     const imports = [
       ...direct,
-      ...loaded.flatMap((file) => filesOf(file)),
+      ...loaded.flatMap((file) => filesOf(file, { read: readSource })),
       ...(path.startsWith('content/') ? second : []),
     ]
     return [
@@ -156,11 +165,20 @@ function readSpecs(known: Set<string>, withMade: (tags: string[]) => string[]): 
   return Object.fromEntries(all)
 }
 
-/** Reads the repository. It takes about a second. */
+/** The start file of each script that `scripts/build.ts` builds. A test compares this list with dist/. */
+export const scripts = [
+  'src/index.ts',
+  'src/node.ts',
+  'src/speak-pieces.ts',
+  ...new Set(Object.values(extras).map((name) => `src/${name}.ts`)),
+]
+
+/** Reads the repository. It takes some seconds. */
 export function readFacts(): Facts {
   const elements = readElements()
   const known = new Set(Object.keys(elements))
   const withMade = readMakers(elements)
+  const inScripts = new Set(scripts.flatMap((file) => filesOf(file)))
   return {
     elements,
     // An element is its own thing: we do not follow its imports here.
@@ -169,6 +187,7 @@ export function readFacts(): Facts {
     ),
     specs: readSpecs(known, withMade),
     pages: readPages(known, withMade),
+    inNoScript: find('src/**/*.ts').filter((file) => !inScripts.has(file)),
     files: find(['{src,examples,pages,scripts,tests,content,docs,tools}/**/*', '*']).filter(
       (file) => !file.includes('node_modules/') && !/(^|\/)dist\//.test(file),
     ),
