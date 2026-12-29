@@ -1,15 +1,47 @@
 <h1>Projector page <code>ubc-stage</code></h1>
 <!-- find poll projector lecture slides presentation -->
 <p class="lead">A page for a projector. It fits the screen without scrolling, and it makes its words as large as the space allows.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair stage/smallest.html stage | A question and its answers, in a small window | <ubc-stage> | </ubc-stage> -->
+<p>The question goes in <code>slot="title"</code>, and its answers go below it. A line at the bottom says how to join.</p>
+<p>The window of this example is small, so the page is an ordinary page that scrolls. <a href="ubc-stage-build.html#smallest">The smallest example</a> shows it as on a projector.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not put it inside <a href="ubc-app.html">ubc-app</a>. It is a whole page, so put it alone in the <code>body</code>.</li>
-<li>Do not use it for a page that people read on a phone or a laptop.</li>
-<li>Do not put controls for the presenter on it. Put them on a laptop page.</li>
+<li>A projector shows one question, and one chart, table or list.</li>
+<li>People read it from the back row. On a projector, the words are never smaller than 24 px.</li>
+<li>The content changes while the class looks. The stage finds the size again.</li>
 </ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>People read the page on a phone or a laptop. Use <a href="ubc-app.html">ubc-app</a>.</li>
+<li>The presenter needs controls. Put them on a laptop page, and not on the stage.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>A page for the stage alone. Put it alone in the <code>body</code>, and never inside <a href="ubc-app.html">ubc-app</a>.</li>
+<li>One main thing: one question, and one chart, table or list.</li>
+<li>The public address of the app, the one that a phone can open.</li>
+<li>A laptop page with the controls for the presenter.</li>
+</ul>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live stage/smallest.html stage | A question and its answers -->
-<h2 id="fits">What fits</h2>
+<ul>
+<li>Put the question in <code>slot="title"</code>, in a heading. A paragraph there is a smaller line below the question.</li>
+<li>Put the answers in the stage with no slot. A chart or a table fills the space.</li>
+<li><code>slot="aside"</code> is a line at the bottom, such as how to join.</li>
+<li>Do not put it inside <a href="ubc-app.html">ubc-app</a>. It is a whole page, so put it alone in the <code>body</code>.</li>
+</ul>
+
+<h2 id="layouts">Layouts</h2>
+<p>A stage has the question above its answers, and a line at the bottom. The parts below change that, and say what fits.</p>
+<!-- live stage/light.html stage | A question, its answers and how to join -->
+<h3 id="fits">What fits</h3>
 <p>Show one main thing: one question, and one chart, table or list. Each new thing makes all of the words smaller.</p>
 <ul>
 <li>On a projector, the words are never smaller than 24 px.</li>
@@ -18,16 +50,15 @@
 <li>Do not set a height or a font size. The stage finds the size again when the content changes.</li>
 </ul>
 <p>In a small window, the page is an ordinary page that scrolls, and the words follow the width of the window. This is also so when a person zooms in, so their words become larger.</p>
-<h2 id="join">The address to join</h2>
-<p>Write the public address of the app, the one that a phone can open. Do not read it from <code>location</code>: the presenter can have another address, such as <code>localhost</code>.</p>
-<p><a href="join.html">Join code</a> adds a QR picture and a page for phones.</p>
-<h2 id="scheme">Light or dark</h2>
+<!-- live stage/table.html stage | A table with three columns -->
+<!-- live stage/long-list.html stage | A list that cannot fit -->
+<h3 id="scheme">Light or dark</h3>
 <p>A stage is light, also when the computer uses dark colours. Write <code>scheme="dark"</code> for a dark room.</p>
 <!-- live stage/dark.html stage | A dark page with a long question -->
-<h2 id="beside">The question beside its answers</h2>
+<h3 id="beside">The question beside its answers</h3>
 <p>One named value makes two columns.</p>
 <!-- live stage/beside.html stage | Two columns -->
-<h2 id="side">Something beside the question</h2>
+<h3 id="side">Something beside the question</h3>
 <p>Put what late people need, such as the address and the code, in <code>slot="side"</code>. It stands in a column at the side.</p>
 <!-- live stage/side.html stage | A join code beside the question -->
 <ul>
@@ -36,7 +67,7 @@
 <li>When they still do not fit, the stage has the state <code>side-full</code>. Then your stylesheet can hide a picture there.</li>
 <li>When that is not enough, the column scrolls, and it says how much more there is.</li>
 </ul>
-<h2 id="timer">A timer</h2>
+<h3 id="timer">A timer</h3>
 <p>Put one timer in <code>slot="timer"</code>. The stage finds the place for it.</p>
 <ul>
 <li>A clock stands in the column at the side, above what is in <code>slot="side"</code>. The column is then 33% of the window.</li>
@@ -44,3 +75,50 @@
 <li>A timer that is alone on the stage gets the whole window.</li>
 </ul>
 <p>When the time is up, a clock can grow to the left. What is below it does not move, because people may be scanning it.</p>
+
+<h2 id="data">Data and events</h2>
+<p>This element has no data and no event of its own. Its content is the HTML in its slots, and the stage fits again when that content changes.</p>
+<p>The stage gives its size to its content as <code>--ubc-stage-size</code>. An element of yours with a shadow root reads that value, and asks for a new fit with the event <code>ubc-refit</code>. <a href="ubc-stage-reference.html#how">The reference</a> says how.</p>
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing. Your server writes one thing for it: the address to join.</p>
+<h3 id="join">The address to join</h3>
+<p>Write the public address of the app, the one that a phone can open. Do not read it from <code>location</code>: the presenter can have another address, such as <code>localhost</code>.</p>
+<p><a href="join.html">Join code</a> adds a QR picture and a page for phones.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The stage is inside <code>ubc-app</code>.</strong> It does not work there. The console says so once.</li>
+<li><strong><code>scheme</code> is not <code>light</code> or <code>dark</code>.</strong> The console says so.</li>
+<li><strong>The content cannot fit at 24 px.</strong> The content scrolls alone, and words say how much more there is.</li>
+<li><strong>The question is very long.</strong> It scrolls in its own part, and its answers stay.</li>
+<li><strong>The line at the bottom is too long.</strong> It scrolls in its own part.</li>
+<li><strong>The column at the side is too full.</strong> Its words become smaller, and then it scrolls. <a href="#side">Something beside the question</a> says how.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>The question is the largest thing, and all of it is readable from the back row.</li>
+<li>Content that cannot fit scrolls by keyboard too. A part that scrolls has a name, and a part that does not scroll has none.</li>
+<li>When the line at the bottom scrolls, a keyboard can reach the code in it.</li>
+<li>A person who zooms in, or has a small window, scrolls the page as usual.</li>
+<li>One zoom of up to 500% makes all words at least two times as large.</li>
+<li>In a small window, the parts are in the right order, and nothing scrolls sideways.</li>
+<li>The stage still fits when a person sets more space in the text.</li>
+<li>In forced colours, the parts are readable.</li>
+<li>The focus stays on a button in the timer when the timer moves.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The question, the answers and the line at the bottom are ordinary HTML. Without the script, all of them are readable, in light and dark, also at 320 px.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It is a whole page. It does not work inside <a href="ubc-app.html">ubc-app</a>.</li>
+<li>It is not for a page that people read on a phone or a laptop.</li>
+<li>It has no place for the controls of the presenter.</li>
+<li>It shows one main thing. A long question and eight short answers fit on a screen of 1024 by 768.</li>
+<li><code>slot="timer"</code> takes one timer.</li>
+</ul>
