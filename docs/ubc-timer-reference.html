@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timer: reference (ubc-timer), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-timer-reference.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch" class="here">Timer <code>ubc-timer</code></a>
+<ul class="parts">
+<li><a href="ubc-timer.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-timer-build.html" data-ids="smallest closes layouts looks page stage styling data pause open more server checks extra wrong total keyboard hears no-script limits">Build with it</a></li>
+<li><a href="ubc-timer-reference.html" aria-current="page" data-ids="how reference attributes properties events slots look own-values shared-values base-values given-values">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#how">How it works</a></li>
+<li><a href="#reference">Reference</a>
+<ul>
+<li><a href="#attributes">Settings</a></li>
+<li><a href="#properties">Data</a></li>
+<li><a href="#events">Events</a></li>
+<li><a href="#slots">Slots</a></li>
+</ul>
+</li>
+<li><a href="#look">Change its look</a>
+<ul>
+<li><a href="#own-values">Values of ubc-timer</a></li>
+<li><a href="#shared-values">Shared values that it uses</a></li>
+<li><a href="#base-values">Base values that it uses</a></li>
+<li><a href="#given-values">Values to read, and not to set</a></li>
+</ul>
+</li>
+</ul>
+</nav>
+<article>
+<h1>Timer: reference <code>ubc-timer</code></h1>
+<h2 id="how">How it works</h2>
+<p>The time that is left, for a class activity or a quiz. The clock of the server decides, so a wrong clock on the computer changes nothing.</p>
+<p>At the end it only says so. It sends no form, and locks no field: the app decides what closes. A paragraph inside it, such as &quot;Your time ends at 11:05 am.&quot;, shows while the time runs, and before the script loads. A form always shows. Put <code>data-ubc-more</code> on the button of the app for more time. The warnings then name it, and it becomes the main button in the last minute.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.ends = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ends</code></th><td><code>string</code></td><td>When the time ends, with a zone: &quot;2027-01-14T19:05:00Z&quot;.</td></tr>
+<tr><th scope="row"><code>now</code></th><td><code>string</code></td><td>The time of the server when it made the page. Give it with <code>ends</code>.</td></tr>
+<tr><th scope="row"><code>left</code></th><td><code>number</code></td><td>The seconds that are left, for a timer that is paused. Then leave out <code>ends</code>.</td></tr>
+<tr><th scope="row"><code>total</code></th><td><code>number</code></td><td>The whole time, in seconds. The line needs it.</td></tr>
+<tr><th scope="row"><code>look</code></th><td><code>&quot;clock&quot; | &quot;line&quot; | &quot;sentence&quot;</code></td><td>The default is &quot;clock&quot; in a <code>&lt;ubc-stage&gt;</code>, and &quot;line&quot; on other pages.</td></tr>
+<tr><th scope="row"><code>finish</code></th><td><code>&quot;large&quot; | &quot;quiet&quot;</code></td><td>How large &quot;Time is up&quot; is on a stage. The default is &quot;large&quot;.</td></tr>
+<tr><th scope="row"><code>exception</code></th><td><code>&quot;live&quot; | &quot;essential&quot; | &quot;open&quot;</code></td><td>Why there is no form for more time. &quot;open&quot;: nothing closes at the end. &quot;live&quot; and &quot;essential&quot; are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>time</code></th><td><code>TimerTime | undefined</code></td><td><p>Sets <code>now</code>, <code>ends</code> or <code>left</code>, and <code>total</code> together. An end that is later says &quot;1 minute added&quot;, when there was still time left, or in a pause. Give a time for something else, such as the next question, another <code>round</code>. Then nothing was added. Each answer has the <code>round</code> of its time.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-time-ask</code></th><td><code>CustomEvent&lt;{}&gt;</code></td><td>The page shows again, the computer slept, the network is back, or the script came late. Get the time from your server, and set <code>time</code>.</td></tr>
+<tr><th scope="row"><code>ubc-time-up</code></th><td><code>CustomEvent&lt;{}&gt;</code></td><td>The time ended while the page was open.</td></tr>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>CustomEvent&lt;null&gt;</code></td><td>The timer needs more or less space than before. <code>&lt;ubc-stage&gt;</code> uses this.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The end in words, and forms.</td></tr>
+<tr><th scope="row"><code>words</code></th><td>Do not use it. The timer puts your paragraphs here itself, and each other part without a link, button or field.</td></tr>
+<tr><th scope="row"><code>up</code></th><td>Words for after the end. Write them with <code>hidden</code>: the timer shows them at the end.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-timer</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-timer-size</code></th><td>The size of the figures of ubc-timer, and of &quot;Time is up&quot;. With the look clock, the large figures on a page are 4.8 times this. A sentence on a page is a little smaller than this. On a stage this does nothing: a clock and a line follow the window, and a sentence follows the size of the words there.</td><td><code>1.875rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-weight</code></th><td>The weight of the figures, as a number. In the last minute it is 100 more. The large figures of the look clock are lighter until then. On a stage this does nothing for a clock.</td><td><code>750</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-background</code></th><td>The background of the strip. With the look clock on a page it is the colour of the header, until you set this. A clock on a stage takes its colours from the theme.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-text</code></th><td>The figures, the words, the button and the focus ring in the strip. With the look clock on a page they are light, until you set this.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-line</code></th><td>The line that is as long as the time that is left.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-line-size</code></th><td>The thickness of that line. On a stage it follows the window. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.</td><td><code>0.5rem</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-background</code></th><td>The background of a main button.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-text</code></th><td>The words on a main button.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-text-m</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+<h3 id="given-values">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<ubc-table><table aria-labelledby="given-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-room</code></th><td>Read only. The height at the top of the page that the strip of ubc-timer covers, and a little more. The page keeps it free for what gets the focus.</td><td><code>auto</code></td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+</main>
+</div>
+</body>
+</html>

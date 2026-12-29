@@ -51,6 +51,8 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [Notes on a text, ubc-notes](ubc-notes.md): Notes that belong to exact words of a text, such as the comments of a reader on an essay.
 - [Long list, ubc-pick](ubc-pick.md): A person chooses one or several from a long list, such as people, courses or learning objectives.
 - [Plot, ubc-plot](ubc-plot.md): Draws numbers as a line, a scatter, a histogram or a box plot.
+- [Plot: build with it](ubc-plot-build.md): Examples and rules for `ubc-plot`, from the smallest example to the limits.
+- [Plot: reference](ubc-plot-reference.md): Each setting, event, slot, part and named value of `ubc-plot`.
 - [AI text, ubc-prose](ubc-prose.md): Long text that an AI or a person wrote in Markdown, made safe to show.
 - [Question, ubc-question](ubc-question.md): More than a choice: put in order, match, fill the blank, or write a number with its unit.
 - [Spoken answer, ubc-record](ubc-record.md): A spoken answer: a student records, listens, records again, and sends it with your form.
@@ -61,6 +63,8 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [Dictation: build with it](ubc-speak-build.md): Examples and rules for `ubc-speak`, from the smallest example to the limits.
 - [Dictation: reference](ubc-speak-reference.md): Each setting, event, slot, part and named value of `ubc-speak`.
 - [Timer, ubc-timer](ubc-timer.md): A clock for a class activity or a quiz, with the same rules for everyone.
+- [Timer: build with it](ubc-timer-build.md): Examples and rules for `ubc-timer`, from the smallest example to the limits.
+- [Timer: reference](ubc-timer-reference.md): Each setting, event, slot, part and named value of `ubc-timer`.
 - [Chat message, ubc-turn](ubc-turn.md): One message of a conversation, with the name of its writer.
 - [File upload, ubc-upload](ubc-upload.md): Takes files from people, also from a phone with a bad connection.
 - [File upload: build with it](ubc-upload-build.md): Examples and rules for `ubc-upload`, from the smallest example to the limits.
