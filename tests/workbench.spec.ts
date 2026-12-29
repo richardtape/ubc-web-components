@@ -191,9 +191,11 @@ test.describe('the search at the side', () => {
   test('works with a keyboard alone: Enter opens the first page that it found', async ({ page }) => {
     await visit(page, 'docs/index.html')
     await page.getByRole('link', { name: 'Skip to the content' }).focus()
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Tab')
-    await expect(page.getByRole('searchbox', { name: 'Find' })).toBeFocused()
+    // The name of the site comes first. Firefox also stops at the list itself, because it scrolls.
+    const find = page.getByRole('searchbox', { name: 'Find' })
+    for (let stop = 0; stop < 3 && !(await find.evaluate((box) => box === document.activeElement)); stop++)
+      await page.keyboard.press('Tab')
+    await expect(find).toBeFocused()
     await page.keyboard.type('homework')
     await page.keyboard.press('Tab')
     await expect(page.getByRole('link', { name: 'File upload ubc-upload' })).toBeFocused()
