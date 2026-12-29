@@ -25,14 +25,25 @@ export type Voices = {
   /** Files were dropped where no place takes them. */
   missed(): void
   /** No file is on its way, so no progress waits to be said. */
-  rest(): void
+  stopProgress(): void
   /** The element is out of the page: it says nothing more. */
   stop(): void
 }
 
+/** Progress is said at most once in this time, and not sooner after "Sending 3 files.", in ms. */
+const progressGap = 10_000
+
+type Needs = {
+  sentences: Sentences
+  /** All files of the upload, as they are when the words are said. */
+  rows(): readonly Row[]
+  /** The element is in the page. Outside it, nothing is wrong for anybody. */
+  isConnected(): boolean
+}
+
 class VoicesOfUpload implements Voices {
   /** At most one line in 10 s while files are sent, what is new, and what is wrong. */
-  #progress = makeVoice('status', 10_000)
+  #progress = makeVoice('status', progressGap)
   #news = makeVoice('status')
   #alert = makeVoice('alert')
   /** What is wrong, and was not said yet. Two failures can come at almost the same time. */
@@ -64,7 +75,7 @@ class VoicesOfUpload implements Voices {
 
   started(count: number): void {
     this.#say(this.#news, () => [this.#needs.sentences.word('start', { count }, count === 1)])
-    this.#progressFrom = Date.now() + 10_000
+    this.#progressFrom = Date.now() + progressGap
   }
 
   progress(row: Row): void {
@@ -93,7 +104,7 @@ class VoicesOfUpload implements Voices {
     this.#sayWrong([this.#needs.sentences.word('missed'), ' '])
   }
 
-  rest(): void {
+  stopProgress(): void {
     this.#progress.stop()
   }
 
@@ -113,14 +124,6 @@ class VoicesOfUpload implements Voices {
     this.#unsaid.push(...words)
     this.#say(this.#alert, () => this.#unsaid.splice(0))
   }
-}
-
-type Needs = {
-  sentences: Sentences
-  /** All files of the upload, as they are when the words are said. */
-  rows(): readonly Row[]
-  /** The element is in the page. Outside it, nothing is wrong for anybody. */
-  isConnected(): boolean
 }
 
 /** Makes the voices of one upload. */

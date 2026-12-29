@@ -1,4 +1,5 @@
-// What the page of the app says to ubc-upload: its inputs with their limits, its lists of stored files, and what a person dropped.
+// The HTML of the app inside ubc-upload: it reads the inputs with their limits, the lists of stored files and what a person
+// dropped. It also makes the inputs ready: hidden, not required for the browser, and with the files that wait.
 import { isSame, waits, type Chosen, type Place, type Row } from './rows.ts'
 import { isOurs } from '../send-file.ts'
 
@@ -30,7 +31,7 @@ export type Page = {
   stored(): Stored[]
   /** The input of the app gets the files that wait. So a button that posts the form as usual posts them. */
   fill(rows: readonly Row[]): void
-  /** See `keepFromEnter`. */
+  /** The Remove buttons of the app submit nothing. So Enter in a text field never removes a file. */
   keepFromEnter(): void
 }
 

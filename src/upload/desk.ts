@@ -77,7 +77,7 @@ export type List = {
   /** The last files were dropped where no place takes them. */
   readonly isMissed: boolean
   /** The server has as many files as all places together take. */
-  readonly areAllFull: boolean
+  readonly isAllFull: boolean
   /** The server has as many files as this place takes. With a limit of one, a new file replaces the old one. */
   isFull(place: Place): boolean
   /** Reads the list of the app. A file in that list is stored, whatever we thought of it. */
@@ -137,15 +137,15 @@ export type Form = {
   /** What goes with each file. */
   fields(button?: Press['button']): [string, string][]
   /** Tells the developer about settings that cannot work with this form. */
-  check(): void
+  checkSettings(): void
   /** Remembers `to` as it is at a press, for an app that takes it away before the end. */
   keepAddress(): void
   /** A place has a file now. */
   filled(place: Place): void
   /** Another upload of the form found the places of this one that need a file. */
-  miss(places: Place[]): void
-  /** The person goes on with the list. So the page waits for a new press, unless files are sent now. */
-  wait(): void
+  setMissing(places: Place[]): void
+  /** The person goes on with the list. So the press ends, and the page waits for a new one, unless files are sent now. */
+  endPress(): void
   /** The part that had the focus is gone, and the focus is on another one. */
   focusMoved(from: Element, to: Element | undefined): void
   /** Sends what is asked for, and what comes after that. After a press, it is for all uploads of the form. */
@@ -162,7 +162,7 @@ export type Form = {
   leave(): void
 }
 
-/** draw.ts shows the state. It decides nothing. */
+/** draw.ts shows the state. It decides nothing about a file. */
 export type Drawing = {
   /** What goes in the shadow root. */
   readonly parts: HTMLElement[]

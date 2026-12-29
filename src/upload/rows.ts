@@ -1,4 +1,4 @@
-// The rules for the files of ubc-upload: what a file is, each way that its state changes, what is sent next, and what may leave
+// The rules for the files of ubc-upload: what a file is, each change of its `state`, what is sent next, and what may leave
 // the list. It knows no page and no other part, so a test needs none.
 import type { Sent } from '../send-file.ts'
 
@@ -78,7 +78,7 @@ export function whyNot({ file, isFolder }: Chosen, accept: string, most: number)
 }
 
 /** The row of a file that a person chose. It is refused at once when the page does not take it. With `asked`, it goes with no new press. */
-export function chosenRow(place: Place, id: string, chosen: Chosen, most: number, asked: boolean): Row {
+export function makeChosenRow(place: Place, id: string, chosen: Chosen, most: number, asked: boolean): Row {
   const { name, file, isFolder } = chosen
   const why = whyNot(chosen, place.input.accept, most)
   return {
@@ -93,7 +93,7 @@ export function chosenRow(place: Place, id: string, chosen: Chosen, most: number
 }
 
 /** The list of the app has this file, so it is stored, whatever we thought of it. `line` is what that list says. */
-export function storeRow(row: Row, line: Pick<Row, 'place' | 'id' | 'name' | 'size' | 'canRemove' | 'from'>): Row {
+export function markStored(row: Row, line: Pick<Row, 'place' | 'id' | 'name' | 'size' | 'canRemove' | 'from'>): Row {
   return Object.assign(row, line, {
     state: 'stored',
     note: row.note === 'mayStay' ? '' : row.note,
@@ -120,7 +120,7 @@ export function stopRow(row: Row, state: 'ready' | 'failed'): void {
 }
 
 /** The element left the page. Nothing is asked for now, and a file that was on its way is ready again. */
-export function putBack(rows: readonly Row[]): void {
+export function unask(rows: readonly Row[]): void {
   for (const row of rows) {
     row.asked = row.retried = false
     if (row.state === 'sending') Object.assign(row, { state: 'ready', percent: 0 })
@@ -217,6 +217,7 @@ export function limitRows(places: readonly Place[], rows: readonly Row[], most =
 export const isSame = (a: File, b: File): boolean =>
   a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
 
+/** The bytes of one MB. */
 export const megabyte = 1024 * 1024
 
 /** It rounds up, so a file that is a little too large does not show the size of the limit. */

@@ -22,12 +22,6 @@ function focused(): Element | null {
   return at === document.body ? null : at
 }
 
-/** The browser asks if the person wants to leave. */
-function askFirst(event: BeforeUnloadEvent): void {
-  event.preventDefault()
-  event.returnValue = true // older browsers
-}
-
 /**
  * Takes files from people, and sends them over a bad connection. A person always knows which files the server has.
  *
@@ -95,6 +89,11 @@ export class UbcUpload extends UbcElement {
   #onReset = (event: Event) => this.#desk.form.onReset(event)
   #onOnline = () => this.#desk.sending.online()
   #onReturn = (event: Event) => this.#desk.form.onReturn(event as PageTransitionEvent)
+  /** The browser asks if the person wants to leave. Each upload has its own, so one never takes the question of another away. */
+  #askFirst = (event: BeforeUnloadEvent) => {
+    event.preventDefault()
+    event.returnValue = true // older browsers
+  }
 
   constructor() {
     super()
@@ -164,7 +163,7 @@ export class UbcUpload extends UbcElement {
     const { page, form, sending } = this.#desk
     page.limit('max-mb') // it warns before a person chooses a file
     this.#refresh() // it finds the form
-    form.check()
+    form.checkSettings()
     sending.resume() // a limit is higher, or a fieldset is enabled again
   }
 
@@ -220,9 +219,9 @@ export class UbcUpload extends UbcElement {
           (each) => desks.get(each) ?? [],
         ),
       focused,
-      askBeforeLeaving(isOn) {
-        if (isOn) addEventListener('beforeunload', askFirst)
-        else removeEventListener('beforeunload', askFirst)
+      askBeforeLeaving: (isOn) => {
+        if (isOn) addEventListener('beforeunload', this.#askFirst)
+        else removeEventListener('beforeunload', this.#askFirst)
       },
       open(next) {
         if (next) location.assign(new URL(next, document.baseURI))

@@ -418,6 +418,23 @@ test('two uploads in one form: each has its files and problems, and the form goe
   ).toEqual(['data', 'photo'])
 })
 
+test('two uploads in one form: leaving asks while one sends a file, also when the other has nothing to send', async ({
+  page,
+  lab,
+}) => {
+  await lab.open(form(upload() + upload({ name: 'data', label: 'Your data' })))
+  await box(page).fill('Ice melts.')
+  const asks = () => page.evaluate(() => !dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  lab.slow(500_000)
+  await choose(page, [file('1.pdf', 2_000_000)])
+  expect(await asks()).toBe(false)
+  await send(page)
+  await shows(page, [['1.pdf', /^Sending/]])
+  expect(await asks()).toBe(true)
+  lab.slow()
+  await done(page)
+})
+
 test('two uploads in a form of its own: the files of both are sent, and the page goes on once', async ({
   page,
   lab,

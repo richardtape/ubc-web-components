@@ -183,7 +183,7 @@ class Upload {
   begin() {
     const { host, form, sending } = this.desk
     host.refresh()
-    form.check()
+    form.checkSettings()
     sending.resume()
   }
   /** As in the element: it leaves when nobody puts it back at once. */
@@ -208,7 +208,7 @@ const voice: Voices = {
   allStored() {},
   missing() {},
   missed() {},
-  rest() {},
+  stopProgress() {},
   stop() {},
 }
 

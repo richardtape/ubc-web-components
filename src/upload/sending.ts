@@ -21,7 +21,7 @@ import {
   isKept,
   megabyte,
   nextStep,
-  putBack,
+  unask,
   settle,
   startRow,
   stopRow,
@@ -145,7 +145,7 @@ class SendingOfUpload implements Sending {
   /** The same id goes with each file at the next press, so there is no second copy. */
   leave(): void {
     this.#now?.stop.abort()
-    putBack(this.#desk.list.rows)
+    unask(this.#desk.list.rows)
     this.#mayTryAlone = this.#isHeld = this.#isBack = false
   }
 
@@ -173,7 +173,7 @@ class SendingOfUpload implements Sending {
     let [isStart, didSend] = [true, false]
     const pause = () => {
       host.askBeforeLeaving(false)
-      voice.rest()
+      voice.stopProgress()
     }
     try {
       while (host.isConnected) {

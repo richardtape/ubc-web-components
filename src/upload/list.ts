@@ -3,12 +3,12 @@
 import type { Desk, List } from './desk.ts'
 import { chosenIn } from './places.ts'
 import {
-  chosenRow,
+  makeChosenRow,
   isSame,
   limitRows,
   makeRow,
   megabyte,
-  storeRow,
+  markStored,
   storedOf,
   waits,
   type Chosen,
@@ -55,14 +55,14 @@ class ListOfUpload implements List {
     return this.#isMissed
   }
 
-  get areAllFull(): boolean {
+  get isAllFull(): boolean {
     return storedOf(this.#rows) >= this.#desk.page.limit('max-files')
   }
 
   isFull(place: Place): boolean {
     const stored = this.#rows.filter((row) => row.place === place && row.state === 'stored')
     return (
-      (this.#desk.page.layout === 'places' && this.areAllFull) ||
+      (this.#desk.page.layout === 'places' && this.isAllFull) ||
       (stored.length >= place.max && (place.max > 1 || stored.every(({ canRemove }) => !canRemove)))
     )
   }
@@ -75,7 +75,7 @@ class ListOfUpload implements List {
     const seen = new Set(lines.map(({ id }) => id))
     const inList = lines
       .filter(({ id }) => !this.#removed.has(id))
-      .map((line) => storeRow(old.find((each) => each.id === line.id) ?? makeRow(line.place, line.id), line))
+      .map((line) => markStored(old.find((each) => each.id === line.id) ?? makeRow(line.place, line.id), line))
     // A removed file that comes back in the list later is there again.
     for (const id of this.#removed) if (this.#listed.has(id) && !seen.has(id)) this.#removed.delete(id)
     const others = old.filter((row) => !seen.has(row.id) && !this.#listed.has(row.id) && places.includes(row.place))
@@ -94,7 +94,7 @@ class ListOfUpload implements List {
     host.refresh()
     if (!fresh.length) return
     draw.keepInSight()
-    form.wait()
+    form.endPress()
     const first = fresh.find(({ state }) => state === 'ready')
     voice.added(fresh)
     host.tellFiles()
@@ -144,7 +144,7 @@ class ListOfUpload implements List {
     const { host, server, page, form } = this.#desk
     const asked = form.isSending || (host.isOn('at-once') && (host.setting('to') !== null || page.form !== null))
     const most = page.limit('max-mb') * megabyte
-    const fresh = chosen.map((each) => chosenRow(place, server.newId(), each, most, asked))
+    const fresh = chosen.map((each) => makeChosenRow(place, server.newId(), each, most, asked))
     if (!fresh.length) return fresh
     form.filled(place)
     this.#isMissed = false

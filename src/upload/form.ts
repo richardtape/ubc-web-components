@@ -1,5 +1,6 @@
 // One press of a form with uploads: all uploads of the form send, the page says what is missing or wrong, and the last step
-// goes once. Only this part knows if a form waits for its files. sending.ts has the map of one press, from start to end.
+// goes once. Only this part knows if a form waits for its files. Files that go with no press end here too, because a press
+// can come while they go. It also says where the files go: that depends on the form. sending.ts has the map of one press.
 import type { Desk, Form, Press } from './desk.ts'
 import { changePost, submitAgain } from './post.ts'
 import { isAllStored, isKept, isWrong, type Place, type Row } from './rows.ts'
@@ -30,7 +31,7 @@ export async function runAll<T>(
 }
 
 /** Tells the app that the files of one upload are stored. It is false when the app stops the last step. */
-function tellStored({ host, list }: Desk): boolean {
+function tellApp({ host, list }: Desk): boolean {
   const stored = list.counted.length
   return !stored || host.tellStored(stored)
 }
@@ -76,7 +77,7 @@ class FormOfUpload implements Form {
     return form ? this.#desk.server.fields(form, this.isPart, button) : []
   }
 
-  check(): void {
+  checkSettings(): void {
     const { host, page, server } = this.#desk
     const to = this.address
     if (page.form || (host.setting('to') !== null && host.isOn('at-once'))) {
@@ -97,11 +98,11 @@ class FormOfUpload implements Form {
     this.#missing.delete(place)
   }
 
-  miss(places: Place[]): void {
+  setMissing(places: Place[]): void {
     this.#missing = new Set(places)
   }
 
-  wait(): void {
+  endPress(): void {
     if (!this.isSending) this.press.isOn = false
   }
 
@@ -242,7 +243,7 @@ class FormOfUpload implements Form {
     const [first] = missing
     let choose: HTMLElement | undefined
     for (const each of this.#group) {
-      each.form.miss(missing.filter((place) => each.page.places.includes(place)))
+      each.form.setMissing(missing.filter((place) => each.page.places.includes(place)))
       each.host.refresh() // one that is new in the page has not read its places yet
       choose ??= first && each.draw.chooseOf(first)
     }
@@ -258,7 +259,7 @@ class FormOfUpload implements Form {
   /** After the files of a press, or after files that went with no press. */
   #finish(press: Press, isPressed: boolean, went: boolean): void {
     if (!this.#desk.host.isConnected || isPressed !== press.isOn) return // another upload of the form did the rest
-    if (!isPressed) return void (went && tellStored(this.#desk))
+    if (!isPressed) return void (went && tellApp(this.#desk))
     // An app can take the only input away, and then nothing is missing and nothing is stored.
     const isEmpty = !this.#allRows.length
     const isPart = this.isPart
@@ -266,12 +267,12 @@ class FormOfUpload implements Form {
     else this.#lastStep(press, isPart)
   }
 
-  /** Something is wrong, so the form stays. `isOver` ends the press: the person can write more in a larger form, so it never goes by itself later. */
-  #stay(press: Press, isOver: boolean): void {
+  /** Something is wrong, so the form stays. With `endsPress`, the form never goes by itself later: the person can write more in a larger form. */
+  #stay(press: Press, endsPress: boolean): void {
     // A person who is somewhere else by now stays there, and hears what is wrong.
     const movesFocus = press.from !== undefined && [press.from, null].includes(this.#desk.host.focused())
     if (!this.#showMissing(movesFocus) && movesFocus) this.#showProblem()
-    if (isOver) press.isOn = false
+    if (endsPress) press.isOn = false
   }
 
   /** All files are stored: the larger form goes, or the page moves to `next`. */
@@ -279,7 +280,7 @@ class FormOfUpload implements Form {
     const { host, page, server } = this.#desk
     const { form } = page
     const uploads = this.#group
-    const mayGo = uploads.map(tellStored).every(Boolean)
+    const mayGo = uploads.map(tellApp).every(Boolean)
     if (!press.isOn) return // the app submitted the form itself
     press.isOn = false
     if (!mayGo) return

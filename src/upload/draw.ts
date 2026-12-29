@@ -1,5 +1,6 @@
 // The drawing of ubc-upload: each place with its button and its files, in the order of its layout, and one line for the whole
-// element. It decides nothing: it shows the state of the other parts, and a press calls a function of theirs.
+// element. It decides nothing about a file: it shows the state of the other parts, and a press calls a function of theirs.
+// What is its own: where the focus goes when its part is gone, and whether the list of "line" is open.
 import { arrange, childrenFor, drawEach } from '../base.ts'
 import { plain, setWords, type Theirs, type Words } from '../language.ts'
 import type { Desk, Drawing, Form, List, Sending } from './desk.ts'
@@ -36,7 +37,7 @@ type Parts = {
 type Focus = { from: Element | null; line: Element | null; own: Element | null; after: Element[] }
 /** The parts whose state it shows, and the functions that a press calls. */
 type Needs = Pick<Desk, 'page' | 'sentences'> & {
-  list: Pick<List, 'rows' | 'counted' | 'isMissed' | 'areAllFull' | 'isFull'>
+  list: Pick<List, 'rows' | 'counted' | 'isMissed' | 'isAllFull' | 'isFull'>
   sending: Pick<Sending, 'isPosting' | 'remove' | 'tryAgain'>
   form: Pick<Form, 'missing' | 'focusMoved'>
 }
@@ -95,7 +96,7 @@ class DrawingOfUpload implements Drawing {
     const { page, list, sending } = this.#needs
     const [first] = page.places
     const isFull =
-      (page.layout === 'places' ? list.areAllFull : list.isFull(first!) && first!.max > 1) &&
+      (page.layout === 'places' ? list.isAllFull : list.isFull(first!) && first!.max > 1) &&
       list.rows.some(({ canRemove }) => canRemove)
     const words = this.#summaryWords(isFull)
     if (list.isMissed) words.unshift(this.#needs.sentences.word('missed'), ' ')
