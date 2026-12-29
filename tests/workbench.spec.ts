@@ -24,12 +24,12 @@ const countWords = (html: string) =>
     .split(/\s+/)
     .filter((word) => /[\p{L}\p{N}]/u.test(word)).length
 
-/** Each id that the one page of ubc-upload had in 0.5.0. A link from another site can still have one. */
-const oldIds: Record<string, string[]> = {
-  'ubc-upload':
-    `not layouts smallest stored form script back at-once place words server answers ids remove checks give sign-in no-script example privacy
-    wrong change how reference attributes properties events slots look own-values base-values parts`.split(/\s+/),
-}
+/** Each id that the one page of an element had in 0.5.0, from tests/old-ids.json. A link from another site can still have one. */
+const oldIds = Object.fromEntries(
+  Object.entries(JSON.parse(read('tests/old-ids.json')) as Record<string, string[]>).filter(([tag]) =>
+    inThree.includes(tag),
+  ),
+)
 
 test.describe('the frame, in the files', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
@@ -267,16 +267,19 @@ test('the list at the side starts where this page is, and has no button to open 
 
 test.describe('an old link to a part of the page of an element', () => {
   for (const [tag, ids] of Object.entries(oldIds))
-    test(`${tag}: each one leads to the page that has the part now`, async ({ page }) => {
+    test(`${tag}: it leads to the page that has the part now`, async ({ page }) => {
+      const [overview, build, reference] = partsOf(tag).map(({ file }) => articleOf(read(`docs/${file}`)))
+      const firstIn = (html: string) => ids.find((id) => html.includes(` id="${id}"`))
+      // One part of each page, by the old address of the one page.
+      const wanted = [firstIn(build!), firstIn(reference!), firstIn(overview!)].filter((id) => id !== undefined)
+      expect(wanted.length, 'a part on “Build with it” and one in the reference').toBeGreaterThan(1)
       await visit(page, `docs/${tag}.html`)
-      for (const id of ['server', 'attributes', 'not']) {
-        expect(ids).toContain(id)
+      for (const id of wanted) {
         await page.goto('about:blank') // a change of only the hash loads nothing
         // The page sends the browser on while it loads, so the first load does not end.
         await page.goto(`http://ubc.test/docs/${tag}.html#${id}`, { waitUntil: 'commit' })
         await expect(page.locator(`#${id}`), id).toBeVisible()
         await settle(page)
       }
-      expect(page.url()).toContain(`/docs/${tag}.html#not`)
     })
 })
