@@ -1,12 +1,34 @@
 <h1>Sources <code>ubc-sources</code></h1>
 <!-- find ai sources citation checked -->
 <p class="lead">What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair prose/from-markdown.html wide | A text, and its source after it | <ubc-prose | <ubc-sources> -->
+<p>Write it after the text, and never inside it. A text can copy each of our words. Only the place shows a reader who says them.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not put it inside <code>ubc-prose</code>. A text can copy each of our words. Only the place shows a reader who says them.</li>
-<li>Do not use it for a list of links of your own. Write an ordinary list.</li>
+<li>A page shows a text from an AI, in <a href="ubc-prose.html">ubc-prose</a>.</li>
+<li>The text names sources, and a reader must see what your app checked.</li>
+<li>A text can be too long to show whole.</li>
 </ul>
-<h2 id="smallest">After the text</h2>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>You want this list inside <code>ubc-prose</code>. Do not put it there, because a text can copy each of our words.</li>
+<li>You have a list of links of your own. Write an ordinary list.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>A <a href="ubc-prose.html">ubc-prose</a> with the text, before this element.</li>
+<li>The sources. Your server says which ones your app found itself, and which quotations it found in the source.</li>
+<li>On a server, the words of this element, from <code>notesToHtml</code>.</li>
+<li>An <a href="ubc-sources-build.html#edge">edge around the text</a>, in any page with text from an AI.</li>
+</ul>
+<!-- build -->
+<h2 id="smallest">The smallest example</h2>
 <p>Write it after <a href="ubc-prose.html">ubc-prose</a>, in the same parent. It finds that text by itself.</p>
 <!-- live prose/sources.html wide | An answer and its sources -->
 <ul>
@@ -15,9 +37,18 @@
 <li>When it stands in another part of the page, write <code>for</code> with the <code>id</code> of the <code>ubc-prose</code>.</li>
 <li>When there is nothing to say, it shows nothing. While a text arrives, there is no list yet.</li>
 </ul>
-<h2 id="edge">Show where the text ends</h2>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout: a list after the text.</p>
+<h3 id="edge">Show where the text ends</h3>
 <p>A page can have a text and nothing after it. Then a text that copies our list stands alone. In a chat, or in any page with text from an AI, draw an edge around the text. Put this element outside that edge.</p>
-<h2 id="trust">What the list says</h2>
+<p>In a <a href="ubc-chat.html">ubc-chat</a>, <a href="ubc-turn.html">ubc-turn</a> draws this edge. The text of an AI ends at its line, and the sources stand outside it.</p>
+<h3 id="its-look">Its look</h3>
+<p>With the script, the words are in a shadow root. Your stylesheet does not reach them. Without the script, your rules can change their size and their place, and not their colours.</p>
+
+<h2 id="data">Data and events</h2>
+<p>This element has no event, and no data of its own. Its words come from the <code>sources</code> of <code>ubc-prose</code>, or from <code>notesToHtml</code> on your server. <a href="ubc-prose-reference.html#properties">The reference of ubc-prose</a> says what a source has.</p>
+<h3 id="trust">What the list says</h3>
 <table>
 <thead><tr><th scope="col">What your app gave</th><th scope="col">What the reader sees</th></tr></thead>
 <tbody>
@@ -28,9 +59,9 @@
 <tr><td>No source with that id</td><td>Source not found. The AI named "week9".</td></tr>
 </tbody>
 </table>
-<p>Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote. Set <code>checked</code> only when your server found the quotation in the source: <a href="ubc-cite.html#trust"><code>quoteIsIn</code></a> looks for it.</p>
+<p>Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote. Set <code>checked</code> only when your server found the quotation in the source: <a href="ubc-cite-build.html#trust"><code>quoteIsIn</code></a> looks for it.</p>
 <p>When the address of a source is not a link, it shows only if it is a whole address, such as <code>https://ubc.ca/notes</code>. Else it is left out, and the console says so.</p>
-<h2 id="room">When there is little room</h2>
+<h3 id="room">When there is little room</h3>
 <p>The text and its sources have one limit: 50,000 characters. The text comes first, then the titles, then writers and pages, then the quotations.</p>
 <ul>
 <li>A quotation shows at most 500 characters, a title 300, a writer 200 and a page 40.</li>
@@ -39,5 +70,50 @@
 <li>The list has at most 200 places. After that, it says that the rest is left out.</li>
 <li>When you replace the text, replace the list too, in the same task. An old list goes away with its text.</li>
 </ul>
-<h2 id="its-look">Its look</h2>
-<p>With the script, the words are in a shadow root. Your stylesheet does not reach them. Without the script, your rules can change their size and their place, and not their colours.</p>
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing. Your server finds the sources, checks the quotations, and can write the words.</p>
+<ul>
+<li>Put <code>notesToHtml(text, options)</code> inside this element. Give it the same text and the same options as <code>markdownToHtml</code>.</li>
+<li>Set <code>known</code> and <code>checked</code> on the server. <a href="#trust">What the list says</a> has the rule for each.</li>
+</ul>
+<p><a href="ubc-prose-build.html#smallest">The server of ubc-prose</a> has each step.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The AI names a source that you did not give.</strong> The list says “Source not found”, with the name from the AI.</li>
+<li><strong>The text is too long.</strong> It ends with “…”. This element says that the text is too long to show whole, also while it arrives.</li>
+<li><strong>A quotation has no room.</strong> The list says so. <a href="#room">When there is little room</a> has the limits.</li>
+<li><strong>The address of a source is not whole.</strong> It is left out, and the console says so.</li>
+<li><strong>The <code>ubc-prose</code> goes.</strong> The words about its text go too.</li>
+<li><strong>The page has marks and no list.</strong> The marks lead nowhere, and <code>ubc-prose</code> warns in the console.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>Each place in the list has a link “Back”, which brings the focus to its mark.</li>
+<li>Three marks to one source give one number, one item, and three ways back.</li>
+<li>Each row of <a href="#trust">What the list says</a> shows its words, in the list and in the card of a mark.</li>
+<li>In a page from right to left, our English sentence keeps its full stop at its end.</li>
+<li>Paper has the numbers and the list.</li>
+</ul>
+<p><a href="ubc-cite-build.html#keyboard">ubc-cite</a> says how a mark opens its source.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The words that your server wrote with <code>notesToHtml</code> are in the HTML. So a person can read the list when the script does not load.</p>
+<ul>
+<li>A mark goes to its source, and “Back” returns to the mark.</li>
+<li>Your rules can change the size and the place of the words, and not their colours.</li>
+<li>When the script comes, the words move into the shadow root, and the marks still lead to them.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>The text and its sources have one limit: 50,000 characters. The list has at most 200 places.</li>
+<li>It does not check a source. Your server does.</li>
+<li>Do not put it inside <code>ubc-prose</code>.</li>
+<li>It is not for a list of links of your own.</li>
+<li>The notes of a person are not in this element. They stand at the end of their text.</li>
+</ul>
