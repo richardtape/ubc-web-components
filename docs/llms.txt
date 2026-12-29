@@ -26,7 +26,11 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [Table, ubc-table](ubc-table.md): A table that people can sort, search and read on a phone.
 - [Message, ubc-message](ubc-message.md): What the page says to a person: it is saved, it failed, or there is nothing here yet.
 - [Choice, ubc-choice](ubc-choice.md): A question that a person answers with a choice: one answer, more than one, or a rating.
+- [Choice: build with it](ubc-choice-build.md): Examples and rules for `ubc-choice`, from the smallest example to the limits.
+- [Choice: reference](ubc-choice-reference.md): Each setting, event, slot, part and named value of `ubc-choice`.
 - [Writing, ubc-writing](ubc-writing.md): An answer in the words of the person.
+- [Writing: build with it](ubc-writing-build.md): Examples and rules for `ubc-writing`, from the smallest example to the limits.
+- [Writing: reference](ubc-writing-reference.md): Each setting, event, slot, part and named value of `ubc-writing`.
 
 ## Loaded when used
 - [Conversation, ubc-chat](ubc-chat.md): A conversation with an AI, between people, or both.
@@ -38,8 +42,12 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [AI text, ubc-prose](ubc-prose.md): Long text that an AI or a person wrote in Markdown, made safe to show.
 - [Question, ubc-question](ubc-question.md): More than a choice: put in order, match, fill the blank, or write a number with its unit.
 - [Spoken answer, ubc-record](ubc-record.md): A spoken answer: a student records, listens, records again, and sends it with your form.
+- [Spoken answer: build with it](ubc-record-build.md): Examples and rules for `ubc-record`, from the smallest example to the limits.
+- [Spoken answer: reference](ubc-record-reference.md): Each setting, event, slot, part and named value of `ubc-record`.
 - [Sources, ubc-sources](ubc-sources.md): What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.
 - [Dictation, ubc-speak](ubc-speak.md): A button in the box of ubc-writing: a person speaks, and your app writes the words down.
+- [Dictation: build with it](ubc-speak-build.md): Examples and rules for `ubc-speak`, from the smallest example to the limits.
+- [Dictation: reference](ubc-speak-reference.md): Each setting, event, slot, part and named value of `ubc-speak`.
 - [Timer, ubc-timer](ubc-timer.md): A clock for a class activity or a quiz, with the same rules for everyone.
 - [Chat message, ubc-turn](ubc-turn.md): One message of a conversation, with the name of its writer.
 - [File upload, ubc-upload](ubc-upload.md): Takes files from people, also from a phone with a bad connection.

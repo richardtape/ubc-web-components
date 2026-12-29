@@ -5,7 +5,7 @@ What the page says to a person: it is saved, it failed, or there is nothing here
 ## When not to use it
 
 - Do not use it for an answer that is missing or too long. The form already says that beside the answer.
-- Do not use it for the result of a quiz. [ubc-choice](ubc-choice.md#marked) shows if an answer is right.
+- Do not use it for the result of a quiz. [ubc-choice](ubc-choice-build.md#marked) shows if an answer is right.
 - Do not use it for ordinary text. Write a paragraph.
 - Do not use it to ask a question. Use a `<dialog>`.
 

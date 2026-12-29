@@ -307,7 +307,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 ## Tools beside the words
 
-Send and the tools of your app can stand in one frame with the words. Put them in `ubc-writing`, with `slot="tools"` and `slot="tools-end"`. [Put tools in the box](ubc-writing.md#tools) says how.
+Send and the tools of your app can stand in one frame with the words. Put them in `ubc-writing`, with `slot="tools"` and `slot="tools-end"`. [Put tools in the box](ubc-writing-build.md#tools) says how.
 
 ### The tools stand below the words
 

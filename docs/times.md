@@ -410,7 +410,7 @@ none.html:
 
 ## More than one time
 
-Write `kind="many"`, checkboxes and `max`. Say the limit in words before the first choice. [ubc-choice](ubc-choice.md#max) says more.
+Write `kind="many"`, checkboxes and `max`. Say the limit in words before the first choice. [ubc-choice](ubc-choice-build.md#max) says more.
 
 Your server must count the times too. The server example below gives each person one booking only.
 

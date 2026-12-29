@@ -414,7 +414,7 @@ question.html:
 </html>
 ```
 
-Keep the right answer itself on the server. [ubc-choice](ubc-choice.md#secret) says why.
+Keep the right answer itself on the server. [ubc-choice](ubc-choice-build.md#secret) says why.
 
 ## The settings
 

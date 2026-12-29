@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dictation: reference (ubc-speak), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-speak-reference.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe" class="here">Dictation <code>ubc-speak</code></a>
+<ul class="parts">
+<li><a href="ubc-speak.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-speak-build.html" data-ids="smallest layouts chat person data app more words while pieces server safe example wrong fails connection keyboard tested no-script limits">Build with it</a></li>
+<li><a href="ubc-speak-reference.html" aria-current="page" data-ids="how reference attributes events look shared-values base-values">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#how">How it works</a></li>
+<li><a href="#reference">Reference</a>
+<ul>
+<li><a href="#attributes">Settings</a></li>
+<li><a href="#events">Events</a></li>
+</ul>
+</li>
+<li><a href="#look">Change its look</a>
+<ul>
+<li><a href="#shared-values">Shared values that it uses</a></li>
+<li><a href="#base-values">Base values that it uses</a></li>
+</ul>
+</li>
+</ul>
+</nav>
+<article>
+<h1>Dictation: reference <code>ubc-speak</code></h1>
+<h2 id="how">How it works</h2>
+<p>A tool for the box of <code>ubc-writing</code>: a person speaks, and your app writes the words down. The person starts it and stops it.</p>
+<p>The element sends the sound nowhere. When a person starts, your app gets the event <code>ubc-speak</code>. Call <code>detail.answer(…)</code> in its listener at once, with a promise of <code>{ text }</code>, or with a list that goes on. With no answer, the element warns, and the microphone goes off.</p>
+<ubc-table><table>
+<thead><tr><th scope="col">What the person does</th><th scope="col">The sound</th><th scope="col">The microphone</th></tr></thead>
+<tbody>
+<tr><th scope="row">presses Stop</th><td>goes to your app</td><td>goes off</td></tr>
+<tr><th scope="row">presses the button that drops it</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">speaks for 5 minutes</th><td>goes to your app</td><td>goes off, and a sentence says so</td></tr>
+<tr><th scope="row">locks the phone, or the microphone goes away</th><td>goes to your app</td><td>goes off, and a sentence says so</td></tr>
+<tr><th scope="row">leaves the page, or your app takes the box away</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">speaks, and your app hides the box</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">resets the form, or your app calls <code>clearAll</code> of <code>ubc-writing</code> at sign-out</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">presses Escape</th><td>stays</td><td>stays on</td></tr>
+<tr><th scope="row">sends the form, speaks again or presses &quot;Drop it&quot; after a failure</th><td>is gone</td><td>is off already</td></tr>
+</tbody>
+</table></ubc-table>
+<p>While it listens and while the words are on their way, nobody can type in the box, and Send waits. Nothing is ever sent by itself.</p>
+<p><strong>The words</strong> go in where the caret was, after selected words, with a space where it is needed. The textarea sends <code>input</code>. More words than <code>max</code> all stay. Then the focus is in the box, and a line below asks the person to check the words. It names the ones in <code>unsure</code>. &quot;Take out what I said&quot; gives back the text from before. It goes when the person changes the text, sends the form or speaks again.</p>
+<p><strong>While the person speaks:</strong> give <code>answer</code> an async list, such as an async generator. Each <code>{ text }</code> has the whole text until now, and your service can change its last words. The words show at their place in the box as they come. The textarea sends one <code>input</code>, when the list ends. So end the list after the last words. After Stop, the box waits for that. A drop takes away all the words of the recording.</p>
+<p><code>detail.pieces</code> is the sound for such a service: a <code>ReadableStream</code> of <code>ArrayBuffer</code>. A piece has 100 ms: 16-bit little endian, one channel, 24,000 samples a second. Read it at once, before any <code>await</code>, or the first words are not in it. It closes at Stop, and fails at a drop.</p>
+<p><strong>When it fails,</strong> because your promise rejects or your list throws, the typed words stay, and so do the words that came. A list that ends before the person stops counts as a lost connection. The sound stays too, only in the memory of the page. &quot;Try again&quot; sends <code>ubc-speak</code> again, with the same sound and a new <code>signal</code>, so your listener needs nothing more.</p>
+<p>When your app makes the box <code>readonly</code> or <code>disabled</code> while a person speaks, the box stays closed, and no words go in.</p>
+<p>It does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.look = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>look</code></th><td><code>&quot;icon&quot; | &quot;word&quot;</code></td><td>What the button shows: a microphone, or a microphone and the word &quot;Speak&quot;. The default is &quot;icon&quot;.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-speak</code></th><td><code>CustomEvent&lt;{ recording: Promise&lt;{ file: File, seconds: number }&gt;, pieces: ReadableStream&lt;ArrayBuffer&gt;, signal: AbortSignal, answer: (words: Promise&lt;{ text: string, unsure?: string[] }&gt; | AsyncIterable&lt;{ text: string, unsure?: string[] }&gt;) =&gt; void }&gt;</code></td><td>A person started to speak. <code>recording</code> is a promise of the sound, <code>{ file, seconds }</code>. <code>pieces</code> is the sound while the person speaks. Give a promise of the words to <code>answer</code>, or a list that goes on. Give <code>signal</code> to <code>fetch</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-background</code></th><td>The background of a main button.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-text</code></th><td>The words on a main button.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-bad</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-line</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+</article>
+</main>
+</div>
+</body>
+</html>
