@@ -244,6 +244,8 @@ function open(...settings: Record<string, string>[]) {
   /** The page of one upload: its one input, in the one form. When the input is gone, a place stays that takes nothing. */
   const pageOf = (upload: Upload): Page => {
     let places: Place[] = []
+    /** `max-files` of the upload, as the limit of its one place too. */
+    const most = () => Number(upload.attributes.get('max-files') ?? Infinity)
     const gone = { isConnected: false, files: [], matches: () => false } as unknown as HTMLInputElement
     return {
       get places() {
@@ -257,13 +259,13 @@ function open(...settings: Record<string, string>[]) {
       get hasInput() {
         return Boolean(upload.input)
       },
-      limit: () => Infinity,
+      limit: (name) => (name === 'max-files' ? most() : Infinity),
       isRequired: ({ input }) => (input as unknown as Input).attributes.has('required'),
       read() {
         const input = upload.input as unknown as HTMLInputElement | undefined
         const old = places.find((place) => (input ? place.input === input : !place.max))
         const holder = upload as unknown as HTMLElement
-        places = [old ?? { input: input ?? gone, label: holder, list: null, holder, max: input ? Infinity : 0 }]
+        places = [old ?? { input: input ?? gone, label: holder, list: null, holder, max: input ? most() : 0 }]
       },
       stored: () => [],
       fill(all) {
@@ -694,6 +696,109 @@ test('reset takes away what is chosen and keeps what is stored; it stops a press
   removals[0]!.answer(true)
   await turns()
   expect([one.state(), form.heard]).toEqual([['1 stored'], 0])
+})
+
+test('a file that is removed while it is on its way is not sent again, when the server does not confirm the Remove', async () => {
+  const { form, one, send, asks, answer, removals } = open(to)
+  one.choose('1', '2')
+  form.press(send)
+  await turns()
+  one.remove('1')
+  await answer('2')
+  removals[0]!.answer(false)
+  await turns()
+  // The one post of the file is the one that Remove stopped.
+  expect([one.state(), asks.map(({ name }) => name), form.posts]).toEqual([['1 ready', '2 stored'], ['1'], []])
+})
+
+test('a file that is removed before its post begins never goes, and the next one goes on', async () => {
+  const { form, one, send, asks, answer } = open(to)
+  one.choose('1', '2')
+  form.press(send)
+  one.remove('1')
+  await answer('2')
+  expect([asks, form.posts.map(({ ids }) => ids)]).toEqual([[], [['id2']]])
+})
+
+test('with a limit of one, a file that the page refuses does not take the place of a good one', async () => {
+  const { form, one, send, answer } = open({ ...to, 'max-files': '1' })
+  one.choose('1')
+  one.choose('empty')
+  expect(one.state()).toEqual(['1 ready', 'empty refused'])
+  form.press(send)
+  await answer('1')
+  expect(one.state()).toEqual(['1 stored', 'empty refused'])
+})
+
+test('in a form of its own, a required place that loses its file while the others are sent holds the page', async () => {
+  const { form, one, two, send, answer, moves } = open({ required: '' }, {})
+  one.choose('1')
+  two.choose('2')
+  form.press(send)
+  one.remove('1')
+  await answer('2')
+  expect([moves, one.asked]).toEqual([[], 1])
+})
+
+test('one of two uploads leaves the page after its file is stored: the form waits for a new press', async () => {
+  const { form, one, two, send, answer } = open(to, to)
+  one.choose('1')
+  two.choose('2')
+  form.press(send)
+  await answer('2')
+  two.isConnected = false
+  form.uploads.pop()
+  two.disconnectedCallback()
+  await answer('1')
+  expect(form.posts).toEqual([])
+  form.press(send)
+  await turns()
+  expect(form.posts.map(({ ids }) => ids)).toEqual([['id1']])
+})
+
+test('a draft that a script saves with no submit, then a reset: the stored file stays', async () => {
+  const { form, one, answer } = open({ ...to, 'at-once': '' })
+  one.choose('1')
+  await answer('1')
+  one.hear('formdata', { target: form, formData: new FormData() })
+  form.reset()
+  await turns()
+  expect(one.state()).toEqual(['1 stored'])
+})
+
+test('at-once says once that all is stored: also after a second file that came meanwhile, and after a new drawing', async () => {
+  const { one, answer, uploaded } = open({ 'at-once': '' })
+  one.choose('1')
+  await turns()
+  one.choose('2')
+  await answer('1')
+  await answer('2')
+  expect(uploaded(one)).toEqual([2])
+  one.begin()
+  one.begin()
+  await turns()
+  expect(uploaded(one)).toEqual([2])
+})
+
+test('Back after a submit that the app stopped and posted itself: the stored file stays', async () => {
+  const { form, one, send, answer, back } = open(to)
+  form.prevents = true
+  one.choose('1')
+  form.press(send)
+  await answer('1')
+  one.hear('formdata', { target: form, formData: new FormData() })
+  back()
+  expect([form.heard, one.state()]).toEqual([1, ['1 stored']])
+})
+
+test('online again: a file that the server refused with no words is not sent by itself', async () => {
+  const { form, one, send, asks, answer, online } = open(to)
+  one.choose('1')
+  form.press(send)
+  await answer('1', { ok: false, why: 'server' })
+  online()
+  await turns()
+  expect([asks, one.state()]).toEqual([[], ['1 failed']])
 })
 
 test('the post loses only the files of the upload, and gets the ids', () => {
