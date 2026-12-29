@@ -42,7 +42,17 @@ test.describe('the words', () => {
   })
 
   test('they are for a stranger: nothing about our own machines and ways of work', () => {
-    for (const file of ['CREATING.md', 'STANDARDS.md', 'AGENTS.md', 'CLAUDE.md', 'EXTRAS.md'])
+    for (const file of [
+      'CREATING.md',
+      'STANDARDS.md',
+      'AGENTS.md',
+      'CLAUDE.md',
+      'EXTRAS.md',
+      'CHANGELOG.md',
+      'CONTRIBUTING.md',
+      'ARCHITECTURE.md',
+      'SECURITY.md',
+    ])
       expect(read(file), file).not.toMatch(
         /\.superpowers|\/Users\/|\/private\/|\bRich\b|coordinator|worktree|turn\.sh|\bsessions?\b|Manifest\b|localhost:\d/,
       )
