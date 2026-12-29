@@ -1,17 +1,50 @@
 <h1>Question <code>ubc-question</code></h1>
-<!-- find quiz exam match order blank number -->
+<!-- find quiz exam match order blank number sort rank fill unit formula -->
 <p class="lead">More than a choice: put in order, match, fill the blank, or write a number with its unit. It has three looks, and your server marks the answer.</p>
-<h2 id="not">When to take it, and when not</h2>
+<!-- pair question/order.html phone | Put in order | <form | </form> -->
+<p>The fields inside stay ordinary fields. The form posts them, with the script and without it.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Take it when a person puts lines in order, matches them, fills a blank or writes a number.</li>
-<li>When a person picks from answers that you wrote, use <a href="ubc-choice.html">ubc-choice</a>.</li>
-<li>For an answer in sentences, use <a href="ubc-writing.html">ubc-writing</a>.</li>
-<li>For a time limit, add a <a href="ubc-timer.html">ubc-timer</a>. This element has no clock.</li>
-<li>It gives no points and marks nothing. Your server does that.</li>
+<li>A person puts lines in order, matches them, fills a blank or writes a number.</li>
+<li>A quiz or an exam has such questions, and your server marks them.</li>
+<li>The same question is for a phone, an exam or a projector. Its three looks take the same HTML.</li>
 </ul>
-
-<h2 id="kinds">The four kinds</h2>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>A person picks from answers that you wrote. Use <a href="ubc-choice.html">ubc-choice</a>.</li>
+<li>The answer is in sentences. Use <a href="ubc-writing.html">ubc-writing</a>.</li>
+<li>The quiz has a time limit. Add a <a href="ubc-timer.html">ubc-timer</a>, because this element has no clock.</li>
+<li>The page must mark the answer. This element gives no points and marks nothing.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The <code>&lt;fieldset&gt;</code> with the question in its <code>&lt;legend&gt;</code>, the fields, the form and the button. They are ordinary HTML.</li>
+<li>A server that shuffles the lines and the partners, checks each value, and marks the answer.</li>
+<li>The right answer, which stays on your server until the person can no longer answer.</li>
+<li>Words before the first question that say what is required. The element does not say this to the person.</li>
+<li>A name in words for each formula and each picture.</li>
+<li>The marks, the right answers and the explanations, in the HTML of the marked question.</li>
+</ul>
+<p><a href="question-server.html">A quiz and its server</a> has a whole server to copy.</p>
+<!-- build -->
+<h2 id="smallest">The smallest example</h2>
+<!-- live question/order.html phone | Put in order -->
 <p>Write <code>kind</code> on the element. It has no default. Inside, write a <code>&lt;fieldset&gt;</code> with the question in its <code>&lt;legend&gt;</code>, and then the fields.</p>
+<ul>
+<li>Begin each <code>&lt;select&gt;</code> with <code>&lt;option value=""&gt;Choose&lt;/option&gt;</code>. Without it, the first answer is already chosen.</li>
+<li>Give a field with no label an <code>aria-label</code>, such as “Blank 1 of 2”.</li>
+<li>Give each field its own <code>name</code>. The form posts the fields under these names.</li>
+<li>You write the form and the button. With no script, each kind is an ordinary form and posts the same fields.</li>
+<li>A script can change the HTML inside at any time. The look then changes too, and the person keeps their place.</li>
+</ul>
+<h3 id="kinds">The four kinds</h3>
+<p>Each kind has its own HTML after the legend.</p>
 <ubc-table><table aria-labelledby="kinds">
 <thead><tr><th scope="col">Kind</th><th scope="col">The HTML after the legend</th><th scope="col">What the form posts</th></tr></thead>
 <tbody>
@@ -21,20 +54,12 @@
 <tr><th scope="row"><code>number</code></th><td>A <code>&lt;p&gt;</code> with an <code>&lt;input&gt;</code>, and its unit.</td><td>The number as the person typed it, and the unit when it has a field</td></tr>
 </tbody>
 </table></ubc-table>
-<ul>
-<li>Begin each <code>&lt;select&gt;</code> with <code>&lt;option value=""&gt;Choose&lt;/option&gt;</code>. Without it, the first answer is already chosen.</li>
-<li>Give a field with no label an <code>aria-label</code>, such as “Blank 1 of 2”.</li>
-<li>Give each field its own <code>name</code>. The form posts the fields under these names.</li>
-<li>You write the form and the button. With no script, each kind is an ordinary form and posts the same fields.</li>
-<li>A script can change the HTML inside at any time. The look then changes too, and the person keeps their place.</li>
-</ul>
-<!-- live question/order.html phone | Put in order -->
 <!-- live question/match.html phone | Match, with one partner left over -->
 <!-- live question/blank.html phone | Fill the blanks -->
 <!-- live question/number.html phone | A number, with a unit that the page gives -->
 
-<h2 id="looks">Choose a look</h2>
-<p>Write <code>layout</code> on the element. The HTML inside stays the same, so you can change your mind with one word.</p>
+<h2 id="layouts">Layouts</h2>
+<p id="looks">Write <code>layout</code> on the element. The HTML inside stays the same, so you can change your mind with one word.</p>
 <ul>
 <li><code>layout="turns"</code>: one small question after another. This is the default. Use it on phones, on a projector, and for short choices.</li>
 <li><code>layout="lines"</code>: a form with everything in sight. Use it for exams, long texts, and many questions on a page.</li>
@@ -55,11 +80,15 @@
 <p>No look needs a drag. In <code>lines</code>, a mouse or a finger can also drag a line by its number. In <code>pieces</code>, only a mouse can drag, because a finger scrolls there.</p>
 <!-- live question/lines.html laptop | The look lines, with all four kinds -->
 <!-- live question/pieces.html laptop | The look pieces, with all four kinds -->
-<!-- live question/projector.html stage | The look turns on a projector -->
 <!-- live question/long.html laptop | Long texts, in the look turns -->
+<h3 id="projector">On a projector</h3>
 <p>On a <a href="ubc-stage.html">ubc-stage</a>, the question stands in the title. So the fieldset has no legend, and <code>aria-labelledby</code> names the title.</p>
+<!-- live question/projector.html stage | The look turns on a projector -->
 
-<h2 id="settings">What is required</h2>
+<h2 id="data">Data and events</h2>
+<p>The answer is in the fields, and the form posts them under their names. <a href="#kinds">The four kinds</a> says what each kind posts.</p>
+<p>The element has one event, <code>ubc-refit</code>. It comes when the question needs more or less space than before, and it is for <code>ubc-stage</code>.</p>
+<h3 id="settings">What is required</h3>
 <p>Write <code>required</code> on the element when the form needs a whole answer. The element does not say this to the person. So say it before the first question, such as “Answer all four questions.”</p>
 <ul>
 <li>When a part is missing, the form does not go. The page says how many parts are left, and the focus goes to the first one.</li>
@@ -76,8 +105,30 @@
 <li><strong>Typed:</strong> write a second <code>&lt;input&gt;</code>. Then your server decides which spellings are right.</li>
 </ul>
 <p>Write <code>inputmode="decimal"</code> on the number, and a phone shows its keys for numbers. These keys have no <code>e</code> and no <code>×</code>. So leave it out for very large and very small numbers.</p>
-
-<h2 id="formulas">Formulas and pictures</h2>
+<h3 id="number">How a number is read</h3>
+<p>The form posts what the person typed. The page changes nothing in it. For <code>3e8</code>, the page also shows how it reads that: 3 × 10⁸.</p>
+<ubc-table><table aria-labelledby="number">
+<thead><tr><th scope="col">Typed</th><th scope="col">Read as</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>0.5</code>, <code>0,5</code>, <code>,5</code></th><td>0.5</td></tr>
+<tr><th scope="row"><code>3,14</code></th><td>3.14</td></tr>
+<tr><th scope="row"><code>0,125</code></th><td>0.125</td></tr>
+<tr><th scope="row"><code>1.000</code></th><td>1, because a point alone is always a decimal point</td></tr>
+<tr><th scope="row"><code>1 000</code>, <code>1,234.5</code>, <code>1.234,5</code></th><td>1000, 1234.5, 1234.5</td></tr>
+<tr><th scope="row"><code>3e8</code>, <code>3 x 10^8</code>, <code>3·10⁸</code></th><td>300000000</td></tr>
+<tr><th scope="row"><code>12,500</code>, <code>1,000</code>, <code>1,602 × 10⁻¹⁹</code></th><td>Unclear, so the form stops</td></tr>
+<tr><th scope="row"><code>1/2</code>, <code>5 km</code>, <code>five</code></th><td>Not a number, so the form stops</td></tr>
+</tbody>
+</table></ubc-table>
+<p><code>12,500</code> is 12500 in English and 12.5 in French. The page does not guess. It asks: “Do you mean 12500 or 12.5? Write it without a comma.”</p>
+<p>Your server uses the same function, so both always agree: <code>import { readNumber } from 'ubc-web-components'</code>.</p>
+<ul>
+<li><code>readNumber('3e8')</code> gives <code>{ number: 300000000 }</code>.</li>
+<li><code>readNumber('12,500')</code> gives <code>{ problem: 'unclear' }</code>.</li>
+<li><code>readNumber('five')</code> gives <code>{ problem: 'not a number' }</code>.</li>
+</ul>
+<p>Read the number again on the server, because a post can come without the script. Your server also decides how near is right. For a fraction or a word, use a <code>blank</code>: the page does not read it as a number.</p>
+<h3 id="formulas">Formulas and pictures</h3>
 <p>A button, an error and a screen reader need a name in words. So a formula or a picture gets one from you.</p>
 <ul>
 <li><strong>A line:</strong> write <code>data-name</code> on its <code>&lt;li&gt;</code>, such as <code>data-name="Graph A"</code>.</li>
@@ -88,8 +139,13 @@
 <p>A line, and the drawings of the partners:</p>
 <!-- part question/formulas.html | <li data-name="n squared"> | </li> | <ul data-partners> | </ul> -->
 <!-- live question/formulas.html laptop | Formulas, graphs, blanks to type and a typed unit -->
+<h3 id="keep">Answers after a reload</h3>
+<p>A browser can bring typed answers back after a reload. With <code>autocomplete="off"</code> on a field, it forgets them. So write that only where students share a computer.</p>
 
-<h2 id="secret">The right answer is never in a page that asks</h2>
+<h2 id="server">What your server does</h2>
+<p>It shuffles the lines and the partners. It checks that the page offered each value. Then it marks the answer, and only then it sends the marks. <a href="question-server.html">A quiz and its server</a> has a whole one to copy.</p>
+<p>The fields are ordinary fields, so two lines can have one place in a post. The server checks that too.</p>
+<h3 id="secret">The right answer is never in a page that asks</h3>
 <p><strong>A student can read the source of a page.</strong> So the right answer stays on your server until the person can no longer answer.</p>
 <ul>
 <li>Do not write it in an <code>id</code>, a <code>name</code>, a <code>value</code>, a comment or a script. A line with the name <code>step-1</code> tells its place.</li>
@@ -98,8 +154,7 @@
 </ul>
 <p>If a mark, an answer or an explanation comes in an open question, the element closes that question. It empties those parts, and warns in the console.</p>
 <p>That is a help for you, and no protection. Until the script runs, a student can read the answer, and it stays in the source. Only your server can prevent that.</p>
-
-<h2 id="marked">After the answer: a marked question</h2>
+<h3 id="marked">After the answer: a marked question</h3>
 <p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code>, the answer of the person, and the marks. These are the start of a marked order, and one line of it:</p>
 <!-- part question/marked.html | <fieldset disabled> | <ol> | <li><label for="runoff"> | data-answer="4" -->
 <ul>
@@ -123,39 +178,53 @@
 </ol>
 <p>If the marks come before <code>disabled</code>, the question is still open. Then the element empties them.</p>
 
-<h2 id="number">How a number is read</h2>
-<p>The form posts what the person typed. The page changes nothing in it. For <code>3e8</code>, the page also shows how it reads that: 3 × 10⁸.</p>
-<ubc-table><table aria-labelledby="number">
-<thead><tr><th scope="col">Typed</th><th scope="col">Read as</th></tr></thead>
-<tbody>
-<tr><th scope="row"><code>0.5</code>, <code>0,5</code>, <code>,5</code></th><td>0.5</td></tr>
-<tr><th scope="row"><code>3,14</code></th><td>3.14</td></tr>
-<tr><th scope="row"><code>0,125</code></th><td>0.125</td></tr>
-<tr><th scope="row"><code>1.000</code></th><td>1, because a point alone is always a decimal point</td></tr>
-<tr><th scope="row"><code>1 000</code>, <code>1,234.5</code>, <code>1.234,5</code></th><td>1000, 1234.5, 1234.5</td></tr>
-<tr><th scope="row"><code>3e8</code>, <code>3 x 10^8</code>, <code>3·10⁸</code></th><td>300000000</td></tr>
-<tr><th scope="row"><code>12,500</code>, <code>1,000</code>, <code>1,602 × 10⁻¹⁹</code></th><td>Unclear, so the form stops</td></tr>
-<tr><th scope="row"><code>1/2</code>, <code>5 km</code>, <code>five</code></th><td>Not a number, so the form stops</td></tr>
-</tbody>
-</table></ubc-table>
-<p><code>12,500</code> is 12500 in English and 12.5 in French. The page does not guess. It asks: “Do you mean 12500 or 12.5? Write it without a comma.”</p>
-<p>Your server uses the same function, so both always agree: <code>import { readNumber } from 'ubc-web-components'</code>.</p>
+<h2 id="wrong">When things go wrong</h2>
 <ul>
-<li><code>readNumber('3e8')</code> gives <code>{ number: 300000000 }</code>.</li>
-<li><code>readNumber('12,500')</code> gives <code>{ problem: 'unclear' }</code>.</li>
-<li><code>readNumber('five')</code> gives <code>{ problem: 'not a number' }</code>.</li>
+<li><strong>A part of the answer is missing.</strong> With <code>required</code>, the form does not go. <a href="#settings">What is required</a> says what the person sees.</li>
+<li><strong>Two lines of a match have the same partner.</strong> The form stops. <a href="#shared">A partner for more than one line</a> says how to allow it.</li>
+<li><strong>A number is unclear, or is not a number.</strong> The form stops. <a href="#number">How a number is read</a> has each case.</li>
+<li><strong>A mark, an answer or an explanation comes in an open question.</strong> The element closes that question, empties those parts, and warns in the console. <a href="#secret">That is no protection.</a></li>
+<li><strong>The <code>kind</code> or the <code>layout</code> is unknown.</strong> The console warns once, and the form still works.</li>
+<li><strong>A line with a picture has no name.</strong> The console warns. <a href="#formulas">Formulas and pictures</a> says how to name it.</li>
+<li><strong>The script does not load.</strong> The form still posts. <a href="#no-script">Without the script</a> says more.</li>
 </ul>
-<p>Read the number again on the server, because a post can come without the script. Your server also decides how near is right. For a fraction or a word, use a <code>blank</code>: the page does not read it as a number.</p>
 
-<h2 id="server">What your server does</h2>
-<p>It shuffles the lines and the partners. It checks that the page offered each value. Then it marks the answer, and only then it sends the marks. <a href="question-server.html">A quiz and its server</a> has a whole one to copy.</p>
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<p id="tested">The program tested the four kinds in the three looks. It used the keyboard, a mouse, and the window of a phone, a laptop and a projector. It ran the axe checker on the examples.</p>
+<ul>
+<li>A keyboard alone answers each kind in each look, and the focus is always in sight.</li>
+<li>No look needs a drag.</li>
+<li>When a line moves, the element says its new place once, such as “Condensation, now 2 of 4”.</li>
+<li>Each button has a name in words, also for a formula and a picture.</li>
+<li>When a part is missing, the focus goes to the first part with no answer.</li>
+<li>Marks and right answers show beside each part, in words. A marked blank also has the shape of its mark.</li>
+<li>A result that comes later is said once, or gets the focus.</li>
+<li>In <code>lines</code>, the element says how it reads a number once, after the person stops.</li>
+<li>Each thing to press is 44 px high. At 320 px, and with text of 200%, nothing is cut.</li>
+<li>When a person asks for less motion, nothing slides.</li>
+</ul>
+<p>Nobody has tried this element with a real screen reader, on a real phone or in a classroom.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
 
-<h2 id="moves">When the script comes</h2>
+<h2 id="no-script">Without the script</h2>
+<p>The fieldset and its fields are ordinary HTML. So a person can answer each kind, and the form posts, when the script does not load.</p>
+<ul>
+<li>The post has the same fields as with the script.</li>
+<li>The page then reads no number. So <a href="#number">read the number again</a> on your server.</li>
+<li>Nothing then closes an open question that has a mark. <a href="#secret">Only your server can keep the answer away.</a></li>
+<li>Nothing is cut at 320 px, or with text of 200%.</li>
+<li>Where scripts are off, a question leaves no empty room.</li>
+</ul>
+<h3 id="moves">When the script comes</h3>
 <p>Before the script comes, the page shows an ordinary form. What stands above the question does not move. What is below it moves once. In most of our examples, that is less than 40 px. With long lines it goes down by up to 75 px on a phone and 155 px on a laptop. Below a question with pictures, it can go up by 250 px. On a projector, the title can move too.</p>
 
-<h2 id="keep">Answers after a reload</h2>
-<p>A browser can bring typed answers back after a reload. With <code>autocomplete="off"</code> on a field, it forgets them. So write that only where students share a computer.</p>
-
-<h2 id="tested">What we tested, and what not</h2>
-<p>A program tested the four kinds in the three looks, in Chromium, Firefox and WebKit. It used the keyboard, a mouse, and the window of a phone, a laptop and a projector. It ran the axe checker on the examples.</p>
-<p>Nobody has tried this element with a real screen reader, on a real phone or in a classroom. <a href="accessibility.html">Accessibility</a> says more. The words that the element adds are in English, and your own words can be in any language.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It gives no points and marks nothing. Your server does that.</li>
+<li>For a time limit, add a <a href="ubc-timer.html">ubc-timer</a>. This element has no clock.</li>
+<li>The page does not read a fraction or a word as a number. Use a <code>blank</code> for those.</li>
+<li>In <code>pieces</code>, only a mouse can drag, because a finger scrolls there.</li>
+<li>The element closes an open question that has a mark. That is a help for you, and no protection.</li>
+<li>The words that the element adds are in English, and your own words can be in any language.</li>
+</ul>
