@@ -1,26 +1,57 @@
 <h1>Citation <code>ubc-cite</code></h1>
 <!-- find citation footnote source reference -->
 <p class="lead">The number after a sentence that has a source. A press opens a card with the source and what your app checked.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair prose/sources.html wide | Press a number | The server wrote these two | <ubc-prose> -->
+<p><a href="ubc-prose.html">ubc-prose</a> and <code>markdownToHtml</code> write this tag for each mark in a text. The card has the same words as the list in <a href="ubc-sources.html">ubc-sources</a>.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not write this tag yourself. <a href="ubc-prose.html">ubc-prose</a> and <code>markdownToHtml</code> write it for each mark in a text.</li>
-<li>Do not use it for a help text or a definition. Write those in the page.</li>
+<li>An AI answers, and names its sources.</li>
+<li>A reader must see what your app checked, at the sentence.</li>
+<li>A person writes a text with notes of their own.</li>
 </ul>
-<h2 id="smallest">An answer with sources</h2>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>You want to write this tag yourself. Do not. <a href="ubc-prose.html">ubc-prose</a> and <code>markdownToHtml</code> write it for each mark in a text.</li>
+<li>You have a help text or a definition. Write those in the page.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>A text with a mark after each sentence that has a source. <a href="ubc-cite-build.html#smallest">The smallest example</a> shows the mark.</li>
+<li>The sources, for <code>ubc-prose</code> or for <code>markdownToHtml</code>.</li>
+<li>A <a href="ubc-sources.html">ubc-sources</a> after the text, always.</li>
+<li>A server that looks for each quotation in its source, before it says <code>checked</code>.</li>
+<li>A <code>key</code> from the server, for a page with no script, or with more than one answer.</li>
+</ul>
+<!-- build -->
+<h2 id="smallest">The smallest example</h2>
+<p>This is an answer with sources.</p>
 <p>Tell the AI to write <code>[^week3]</code> after a sentence, or <code>[^week3:2]</code> for the second place in that source. Give the sources to <code>ubc-prose</code> or to <code>markdownToHtml</code>. Always write <a href="ubc-sources.html">ubc-sources</a> after the text.</p>
 <!-- live cite/notes-answer.html wide | Press a number -->
-<h2 id="press">How it opens and closes</h2>
-<ul>
-<li>A press, Enter or Space opens the card. Hover and focus open nothing, so it works the same on a phone.</li>
-<li>The focus stays on the number. Tab goes into the card.</li>
-<li>Escape, the Close button and a second press close the card. Then the focus is on the number.</li>
-<li>Tab past the end of the card closes it, and so does a press elsewhere.</li>
-<li>In the list, “Back” brings the focus to the number.</li>
-<li>A source opens in a new tab, and the link says so. The place of the reader stays.</li>
-</ul>
-<p>Without the script, the number is a link to the list. The server must then give a <code>key</code>. Give one too when a page has more than one answer, and a different one to each.</p>
-<h2 id="trust">What the card says</h2>
-<p>The card has the same words as the list. They come from your app and never from the text, so an AI cannot write them. <a href="ubc-sources.html#trust">See what each sentence means</a>.</p>
+<p>You do not write <code>ubc-cite</code>. <a href="ubc-prose-build.html#sources">Sources in ubc-prose</a> says which marks become a number.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout. The number stands in the line, and the card opens beside it.</p>
+
+<h2 id="data">Data and events</h2>
+<p>This element has no event. Its data are the sources that you give to <code>ubc-prose</code> or to <code>markdownToHtml</code>. <a href="ubc-prose-reference.html#properties">The reference of ubc-prose</a> says what a source has.</p>
+<h3 id="arrives">While a reply arrives</h3>
+<p>Send the sources first when you can. A mark whose source is not there yet is a plain number, and nothing moves when the source comes. When the reply ends without that source, the card says that it was not found.</p>
+<!-- live cite/streaming.html wide | A reply that arrives, with one source that comes late -->
+<h3 id="person">The notes of a person</h3>
+<p>With <code>from="person"</code>, a mark opens the note of that person. The card says nothing about what was checked.</p>
+<!-- live cite/footnotes.html wide | A draft with notes -->
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing. Your server gives the sources, and says what it checked.</p>
+<p>Give a <code>key</code> when the page must work without the script. Give one too when a page has more than one answer, and a different one to each.</p>
+<h3 id="trust">What the card says</h3>
+<p>The card has the same words as the list. They come from your app and never from the text, so an AI cannot write them. <a href="ubc-sources-build.html#trust">See what each sentence means</a>.</p>
 <p>Before you set <code>checked</code>, look for the quotation in the source on your server: <code>quoteIsIn(quote, sourceText)</code>. It ignores only spaces, the ends of lines, the style of quotation marks and dashes, and signs that nobody sees. When it is not sure, the answer is <code>false</code>.</p>
 <ul>
 <li>The quotation starts and ends where a word or a number does. So “The model can” is not in “The model can’t”, and “5%” is not in “0.5%”.</li>
@@ -32,9 +63,53 @@
 <li>A word that the source splits with a hyphen at the end of a line is not found. This happens in the text of a PDF.</li>
 <li>A quotation of more than 2,000 characters is never found.</li>
 </ul>
-<h2 id="arrives">While a reply arrives</h2>
-<p>Send the sources first when you can. A mark whose source is not there yet is a plain number, and nothing moves when the source comes. When the reply ends without that source, the card says that it was not found.</p>
-<!-- live cite/streaming.html wide | A reply that arrives, with one source that comes late -->
-<h2 id="person">The notes of a person</h2>
-<p>With <code>from="person"</code>, a mark opens the note of that person. The card says nothing about what was checked.</p>
-<!-- live cite/footnotes.html wide | A draft with notes -->
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>A source is not there yet.</strong> The mark is a plain number. Nothing moves when the source comes.</li>
+<li><strong>The reply ends without the source.</strong> The card says that it was not found.</li>
+<li><strong>A source has <code>checked</code> and no quotation.</strong> The console warns, and the source is not checked.</li>
+<li><strong>Two answers have one <code>key</code> by mistake.</strong> No mark opens the source of the other answer.</li>
+<li><strong>The source of an open card goes.</strong> The card closes, and the focus stays at the number.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<p>This is how the card opens and closes:</p>
+<ul id="press">
+<li>A press, Enter or Space opens the card. Hover and focus open nothing, so it works the same on a phone.</li>
+<li>The focus stays on the number. Tab goes into the card.</li>
+<li>Escape, the Close button and a second press close the card. Then the focus is on the number.</li>
+<li>Tab past the end of the card closes it, and so does a press elsewhere.</li>
+<li>In the list, “Back” brings the focus to the number.</li>
+<li>A source opens in a new tab, and the link says so. The place of the reader stays.</li>
+</ul>
+<p>The program tests these things too:</p>
+<ul>
+<li>The name of a mark begins with its number, and then has its source. The mark says if its card is open.</li>
+<li>Escape closes only the card, and not a dialog around it.</li>
+<li>A mark is 24 by 24 px at 320 px, and two marks do not touch.</li>
+<li>Lines with marks are as far apart as lines without.</li>
+<li>The card is inside the window, and never on its mark.</li>
+<li>With text of 200%, the card fits and scrolls inside, and the Close button stays.</li>
+<li>In forced colours, the mark and the card have an edge.</li>
+<li>The edge of a mark is at 3 to 1, in light, in dark and in a band.</li>
+<li>New words in an open card take no focus away.</li>
+<li>Paper has the numbers and the list, and no open card.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>Without the script, the number is a link to the list. The server must then give a <code>key</code>.</p>
+<ul>
+<li>In the list, “Back” returns to the mark.</li>
+<li>When the script comes, it moves no line and no mark.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>You do not write this tag yourself.</li>
+<li>It is not for a help text or a definition.</li>
+<li><code>quoteIsIn</code> does not know what the words mean. <a href="#trust">What the card says</a> has all that it cannot find.</li>
+<li>With <code>from="person"</code>, the card says nothing about what was checked.</li>
+</ul>
