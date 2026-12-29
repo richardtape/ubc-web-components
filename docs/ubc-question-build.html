@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question: build with it (ubc-question), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-question-build.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog rename confirm options">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number sort rank fill unit formula" class="here">Question <code>ubc-question</code></a>
+<ul class="parts">
+<li><a href="ubc-question.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-question-build.html" aria-current="page" data-ids="smallest kinds layouts looks pairs projector data settings shared unit number formulas keep server secret marked exam open-page wrong keyboard tested no-script moves limits">Build with it</a></li>
+<li><a href="ubc-question-reference.html" data-ids="how reference attributes events slots look shared-values base-values given-values">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#smallest">The smallest example</a>
+<ul>
+<li><a href="#kinds">The four kinds</a></li>
+</ul>
+</li>
+<li><a href="#layouts">Layouts</a>
+<ul>
+<li><a href="#pairs">Which pairs look the same</a></li>
+<li><a href="#projector">On a projector</a></li>
+</ul>
+</li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#settings">What is required</a></li>
+<li><a href="#shared">A partner for more than one line</a></li>
+<li><a href="#unit">The unit of a number</a></li>
+<li><a href="#number">How a number is read</a></li>
+<li><a href="#formulas">Formulas and pictures</a></li>
+<li><a href="#keep">Answers after a reload</a></li>
+</ul>
+</li>
+<li><a href="#server">What your server does</a>
+<ul>
+<li><a href="#secret">The right answer is never in a page that asks</a></li>
+<li><a href="#marked">After the answer: a marked question</a></li>
+<li><a href="#exam">An exam: sent, with no result yet</a></li>
+<li><a href="#open-page">When an exam ends in an open page</a></li>
+</ul>
+</li>
+<li><a href="#wrong">When things go wrong</a></li>
+<li><a href="#keyboard">Keyboard and screen reader</a></li>
+<li><a href="#no-script">Without the script</a>
+<ul>
+<li><a href="#moves">When the script comes</a></li>
+</ul>
+</li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+<article>
+<h1>Question: build with it <code>ubc-question</code></h1>
+
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>Put in order</h3>
+<div class="live phone"><iframe src="examples/question/order.html" title="Example: Put in order" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/order.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>order.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy order.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Put in order, Practice quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Practice quiz&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;marked.html&quot;&gt;
+      &lt;ubc-question kind=&quot;order&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;Water leaves the sea and comes back to it. Put the steps in order.&lt;/h1&gt; &lt;small&gt;Start at the sea.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ol&gt;
+            &lt;li&gt;&lt;label for=&quot;condensation&quot;&gt;Condensation&lt;/label&gt;
+              &lt;select id=&quot;condensation&quot; name=&quot;condensation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;runoff&quot;&gt;Runoff&lt;/label&gt;
+              &lt;select id=&quot;runoff&quot; name=&quot;runoff&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;evaporation&quot;&gt;Evaporation&lt;/label&gt;
+              &lt;select id=&quot;evaporation&quot; name=&quot;evaporation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;precipitation&quot;&gt;Precipitation&lt;/label&gt;
+              &lt;select id=&quot;precipitation&quot; name=&quot;precipitation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ol&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<p>Write <code>kind</code> on the element. It has no default. Inside, write a <code>&lt;fieldset&gt;</code> with the question in its <code>&lt;legend&gt;</code>, and then the fields.</p>
+<ul>
+<li>Begin each <code>&lt;select&gt;</code> with <code>&lt;option value=""&gt;Choose&lt;/option&gt;</code>. Without it, the first answer is already chosen.</li>
+<li>Give a field with no label an <code>aria-label</code>, such as “Blank 1 of 2”.</li>
+<li>Give each field its own <code>name</code>. The form posts the fields under these names.</li>
+<li>You write the form and the button. With no script, each kind is an ordinary form and posts the same fields.</li>
+<li>A script can change the HTML inside at any time. The look then changes too, and the person keeps their place.</li>
+</ul>
+<h3 id="kinds">The four kinds</h3>
+<p>Each kind has its own HTML after the legend.</p>
+<ubc-table><table aria-labelledby="kinds">
+<thead><tr><th scope="col">Kind</th><th scope="col">The HTML after the legend</th><th scope="col">What the form posts</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>order</code></th><td>An <code>&lt;ol&gt;</code>. Each line has a <code>&lt;label&gt;</code> and a <code>&lt;select&gt;</code> with the places 1, 2 and so on.</td><td>The place of each line</td></tr>
+<tr><th scope="row"><code>match</code></th><td>A <code>&lt;ul&gt;</code>. Each line has a <code>&lt;label&gt;</code> and a <code>&lt;select&gt;</code> with all the partners.</td><td>The partner of each line</td></tr>
+<tr><th scope="row"><code>blank</code></th><td>A <code>&lt;p&gt;</code>. Each blank is a <code>&lt;select&gt;</code> to choose, or an <code>&lt;input&gt;</code> to type.</td><td>Each blank</td></tr>
+<tr><th scope="row"><code>number</code></th><td>A <code>&lt;p&gt;</code> with an <code>&lt;input&gt;</code>, and its unit.</td><td>The number as the person typed it, and the unit when it has a field</td></tr>
+</tbody>
+</table></ubc-table>
+<section class="example">
+<h3>Match, with one partner left over</h3>
+<div class="live phone"><iframe src="examples/question/match.html" title="Example: Match, with one partner left over" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/match.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>match.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy match.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Match, Practice quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Practice quiz&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;marked.html&quot;&gt;
+      &lt;ubc-question kind=&quot;match&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;Match each part of a cell to its main job.&lt;/h1&gt; &lt;small&gt;One job is left over.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;label for=&quot;ribosome&quot;&gt;Ribosome&lt;/label&gt;
+              &lt;select id=&quot;ribosome&quot; name=&quot;ribosome&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;nucleus&quot;&gt;Nucleus&lt;/label&gt;
+              &lt;select id=&quot;nucleus&quot; name=&quot;nucleus&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;chloroplast&quot;&gt;Chloroplast&lt;/label&gt;
+              &lt;select id=&quot;chloroplast&quot; name=&quot;chloroplast&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;mitochondrion&quot;&gt;Mitochondrion&lt;/label&gt;
+              &lt;select id=&quot;mitochondrion&quot; name=&quot;mitochondrion&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Fill the blanks</h3>
+<div class="live phone"><iframe src="examples/question/blank.html" title="Example: Fill the blanks" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/blank.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>blank.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy blank.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Fill the blank, Practice quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Practice quiz&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;marked.html&quot;&gt;
+      &lt;ubc-question kind=&quot;blank&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;Complete the sentence.&lt;/h1&gt;&lt;/legend&gt;
+          &lt;p&gt;When the price of coffee rises and nothing else changes, people usually buy
+            &lt;select name=&quot;coffee&quot; aria-label=&quot;Blank 1 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;the same amount of&lt;/option&gt;&lt;option&gt;less&lt;/option&gt;&lt;option&gt;more&lt;/option&gt;&lt;/select&gt;
+            coffee, and the demand for tea, a substitute, usually
+            &lt;select name=&quot;tea&quot; aria-label=&quot;Blank 2 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;falls&lt;/option&gt;&lt;option&gt;stays the same&lt;/option&gt;&lt;option&gt;rises&lt;/option&gt;&lt;/select&gt;.&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A number, with a unit that the page gives</h3>
+<div class="live phone"><iframe src="examples/question/number.html" title="Example: A number, with a unit that the page gives" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/number.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>number.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy number.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A number with its unit, Practice quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Practice quiz&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;marked.html&quot;&gt;
+      &lt;ubc-question kind=&quot;number&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;A stone falls from rest for 2.0 s. How fast does it move then?&lt;/h1&gt; &lt;small&gt;Use &lt;math&gt;&lt;mi&gt;g&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;9.8&lt;/mn&gt;&lt;mspace width=&quot;.2em&quot;/&gt;&lt;msup&gt;&lt;mtext&gt;m/s&lt;/mtext&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;, and ignore the air.&lt;/small&gt;&lt;/legend&gt;
+          &lt;p&gt;&lt;input name=&quot;speed&quot; aria-label=&quot;Speed, in m/s&quot; inputmode=&quot;decimal&quot;&gt; m/s&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="layouts">Layouts</h2>
+<p id="looks">Write <code>layout</code> on the element. The HTML inside stays the same, so you can change your mind with one word.</p>
+<ul>
+<li><code>layout="turns"</code>: one small question after another. This is the default. Use it on phones, on a projector, and for short choices.</li>
+<li><code>layout="lines"</code>: a form with everything in sight. Use it for exams, long texts, and many questions on a page.</li>
+<li><code>layout="pieces"</code>: a person presses a piece, and it goes to the next empty place. Use it for short words, formulas and pictures.</li>
+</ul>
+<p>Each look takes all four kinds, so a quiz can have one look for all. Two pairs look the same as another one:</p>
+<h3 id="pairs">Which pairs look the same</h3>
+<ubc-table><table aria-labelledby="pairs">
+<thead><tr><th scope="col">Kind</th><th scope="col"><code>turns</code></th><th scope="col"><code>lines</code></th><th scope="col"><code>pieces</code></th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>order</code>, <code>match</code></th><td>Its own look</td><td>Its own look</td><td>Its own look</td></tr>
+<tr><th scope="row"><code>blank</code>, to choose</th><td>Choices below the sentence, one blank at a time</td><td>A list in the sentence</td><td>A row of words for each blank</td></tr>
+<tr><th scope="row"><code>blank</code>, to type</th><td>One large field below the sentence</td><td>A field in the sentence</td><td><strong>The same as <code>lines</code></strong></td></tr>
+<tr><th scope="row"><code>number</code></th><td>A large field, and the units as choices</td><td>A field with its unit beside it</td><td><strong>The same as <code>turns</code></strong></td></tr>
+</tbody>
+</table></ubc-table>
+<p>When one blank of a sentence is an <code>&lt;input&gt;</code>, <code>pieces</code> shows the whole sentence as <code>lines</code>.</p>
+<p>No look needs a drag. In <code>lines</code>, a mouse or a finger can also drag a line by its number. In <code>pieces</code>, only a mouse can drag, because a finger scrolls there.</p>
+<section class="example">
+<h3>The look lines, with all four kinds</h3>
+<div class="live laptop"><iframe src="examples/question/lines.html" title="Example: The look lines, with all four kinds" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/lines.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>lines.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy lines.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Everything in sight, Exam&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Exam&quot;&gt;
+    &lt;h1&gt;Midterm exam&lt;/h1&gt;
+    &lt;p&gt;Answer all four questions. You can change each answer until you send them.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;exam.html&quot;&gt;
+      &lt;ubc-question kind=&quot;order&quot; layout=&quot;lines&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Water leaves the sea and comes back to it. Put the steps in order.&lt;/h2&gt; &lt;small&gt;Start at the sea.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ol&gt;
+            &lt;li&gt;&lt;label for=&quot;condensation&quot;&gt;Condensation&lt;/label&gt;
+              &lt;select id=&quot;condensation&quot; name=&quot;condensation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;runoff&quot;&gt;Runoff&lt;/label&gt;
+              &lt;select id=&quot;runoff&quot; name=&quot;runoff&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;evaporation&quot;&gt;Evaporation&lt;/label&gt;
+              &lt;select id=&quot;evaporation&quot; name=&quot;evaporation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;precipitation&quot;&gt;Precipitation&lt;/label&gt;
+              &lt;select id=&quot;precipitation&quot; name=&quot;precipitation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ol&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;match&quot; layout=&quot;lines&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Match each part of a cell to its main job.&lt;/h2&gt; &lt;small&gt;One job is left over.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;label for=&quot;ribosome&quot;&gt;Ribosome&lt;/label&gt;
+              &lt;select id=&quot;ribosome&quot; name=&quot;ribosome&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;nucleus&quot;&gt;Nucleus&lt;/label&gt;
+              &lt;select id=&quot;nucleus&quot; name=&quot;nucleus&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;chloroplast&quot;&gt;Chloroplast&lt;/label&gt;
+              &lt;select id=&quot;chloroplast&quot; name=&quot;chloroplast&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;mitochondrion&quot;&gt;Mitochondrion&lt;/label&gt;
+              &lt;select id=&quot;mitochondrion&quot; name=&quot;mitochondrion&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;blank&quot; layout=&quot;lines&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Complete the sentence.&lt;/h2&gt;&lt;/legend&gt;
+          &lt;p&gt;When the price of coffee rises and nothing else changes, people usually buy
+            &lt;select name=&quot;coffee&quot; aria-label=&quot;Blank 1 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;the same amount of&lt;/option&gt;&lt;option&gt;less&lt;/option&gt;&lt;option&gt;more&lt;/option&gt;&lt;/select&gt;
+            coffee, and the demand for tea, a substitute, usually
+            &lt;select name=&quot;tea&quot; aria-label=&quot;Blank 2 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;falls&lt;/option&gt;&lt;option&gt;stays the same&lt;/option&gt;&lt;option&gt;rises&lt;/option&gt;&lt;/select&gt;.&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;number&quot; layout=&quot;lines&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;A stone falls from rest for 2.0 s. How fast does it move then?&lt;/h2&gt; &lt;small&gt;Use &lt;math&gt;&lt;mi&gt;g&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;9.8&lt;/mn&gt;&lt;mspace width=&quot;.2em&quot;/&gt;&lt;msup&gt;&lt;mtext&gt;m/s&lt;/mtext&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;, and ignore the air.&lt;/small&gt;&lt;/legend&gt;
+          &lt;p&gt;&lt;input name=&quot;speed&quot; aria-label=&quot;Speed, in m/s&quot; inputmode=&quot;decimal&quot;&gt; m/s&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The look pieces, with all four kinds</h3>
+<div class="live laptop"><iframe src="examples/question/pieces.html" title="Example: The look pieces, with all four kinds" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/pieces.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>pieces.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy pieces.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Pieces to press, Practice quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Practice quiz&quot;&gt;
+    &lt;h1&gt;Four short questions&lt;/h1&gt;
+    &lt;p&gt;Answer all four questions.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;marked.html&quot;&gt;
+      &lt;ubc-question kind=&quot;order&quot; layout=&quot;pieces&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Water leaves the sea and comes back to it. Put the steps in order.&lt;/h2&gt; &lt;small&gt;Start at the sea.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ol&gt;
+            &lt;li&gt;&lt;label for=&quot;condensation&quot;&gt;Condensation&lt;/label&gt;
+              &lt;select id=&quot;condensation&quot; name=&quot;condensation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;runoff&quot;&gt;Runoff&lt;/label&gt;
+              &lt;select id=&quot;runoff&quot; name=&quot;runoff&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;evaporation&quot;&gt;Evaporation&lt;/label&gt;
+              &lt;select id=&quot;evaporation&quot; name=&quot;evaporation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;precipitation&quot;&gt;Precipitation&lt;/label&gt;
+              &lt;select id=&quot;precipitation&quot; name=&quot;precipitation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ol&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;match&quot; layout=&quot;pieces&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Match each part of a cell to its main job.&lt;/h2&gt; &lt;small&gt;One job is left over.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;label for=&quot;ribosome&quot;&gt;Ribosome&lt;/label&gt;
+              &lt;select id=&quot;ribosome&quot; name=&quot;ribosome&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;nucleus&quot;&gt;Nucleus&lt;/label&gt;
+              &lt;select id=&quot;nucleus&quot; name=&quot;nucleus&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;chloroplast&quot;&gt;Chloroplast&lt;/label&gt;
+              &lt;select id=&quot;chloroplast&quot; name=&quot;chloroplast&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;mitochondrion&quot;&gt;Mitochondrion&lt;/label&gt;
+              &lt;select id=&quot;mitochondrion&quot; name=&quot;mitochondrion&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;blank&quot; layout=&quot;pieces&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Complete the sentence.&lt;/h2&gt;&lt;/legend&gt;
+          &lt;p&gt;When the price of coffee rises and nothing else changes, people usually buy
+            &lt;select name=&quot;coffee&quot; aria-label=&quot;Blank 1 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;the same amount of&lt;/option&gt;&lt;option&gt;less&lt;/option&gt;&lt;option&gt;more&lt;/option&gt;&lt;/select&gt;
+            coffee, and the demand for tea, a substitute, usually
+            &lt;select name=&quot;tea&quot; aria-label=&quot;Blank 2 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;falls&lt;/option&gt;&lt;option&gt;stays the same&lt;/option&gt;&lt;option&gt;rises&lt;/option&gt;&lt;/select&gt;.&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;number&quot; layout=&quot;pieces&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;A stone falls from rest for 2.0 s. How fast does it move then?&lt;/h2&gt; &lt;small&gt;Use &lt;math&gt;&lt;mi&gt;g&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;9.8&lt;/mn&gt;&lt;mspace width=&quot;.2em&quot;/&gt;&lt;msup&gt;&lt;mtext&gt;m/s&lt;/mtext&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;, and ignore the air.&lt;/small&gt;&lt;/legend&gt;
+          &lt;p&gt;&lt;input name=&quot;speed&quot; aria-label=&quot;Speed, in m/s&quot; inputmode=&quot;decimal&quot;&gt; m/s&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Long texts, in the look turns</h3>
+<div class="live laptop"><iframe src="examples/question/long.html" title="Example: Long texts, in the look turns" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/long.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>long.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy long.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Long lines and a long text, Practice quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Practice quiz&quot;&gt;
+    &lt;h1&gt;Read with care&lt;/h1&gt;
+    &lt;p&gt;Answer all three questions.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;marked.html&quot;&gt;
+      &lt;ubc-question kind=&quot;order&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Put these events in order.&lt;/h2&gt; &lt;small&gt;Start with the earliest.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ol&gt;
+            &lt;li&gt;&lt;label for=&quot;homes&quot;&gt;The federal government forces Japanese Canadians to leave their homes on the coast of British Columbia&lt;/label&gt;
+              &lt;select id=&quot;homes&quot; name=&quot;homes&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;rights&quot;&gt;The Constitution Act recognizes and affirms existing Aboriginal and treaty rights&lt;/label&gt;
+              &lt;select id=&quot;rights&quot; name=&quot;rights&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;railway&quot;&gt;British Columbia joins Confederation, with the promise of a railway to the rest of Canada&lt;/label&gt;
+              &lt;select id=&quot;railway&quot; name=&quot;railway&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;vote&quot;&gt;First Nations people with status can vote in federal elections and keep that status&lt;/label&gt;
+              &lt;select id=&quot;vote&quot; name=&quot;vote&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;immigration&quot;&gt;The Chinese Immigration Act stops almost all immigration from China&lt;/label&gt;
+              &lt;select id=&quot;immigration&quot; name=&quot;immigration&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ol&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;match&quot; shared required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Which theory fits each statement best?&lt;/h2&gt; &lt;small&gt;You can use a theory more than once.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;label for=&quot;rule&quot;&gt;Act only on a rule that you could want everyone to follow.&lt;/label&gt;
+              &lt;select id=&quot;rule&quot; name=&quot;rule&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;virtue&quot;&gt;Virtue ethics&lt;/option&gt;&lt;option value=&quot;kantian&quot;&gt;Kantian ethics&lt;/option&gt;&lt;option value=&quot;utilitarianism&quot;&gt;Utilitarianism&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;happiness&quot;&gt;The right act is the one that brings the most happiness to the most people.&lt;/label&gt;
+              &lt;select id=&quot;happiness&quot; name=&quot;happiness&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;virtue&quot;&gt;Virtue ethics&lt;/option&gt;&lt;option value=&quot;kantian&quot;&gt;Kantian ethics&lt;/option&gt;&lt;option value=&quot;utilitarianism&quot;&gt;Utilitarianism&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;lie&quot;&gt;It is wrong to lie, even when a lie would help more people than the truth.&lt;/label&gt;
+              &lt;select id=&quot;lie&quot; name=&quot;lie&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;virtue&quot;&gt;Virtue ethics&lt;/option&gt;&lt;option value=&quot;kantian&quot;&gt;Kantian ethics&lt;/option&gt;&lt;option value=&quot;utilitarianism&quot;&gt;Utilitarianism&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;label for=&quot;character&quot;&gt;Ask what a person of good character would do here.&lt;/label&gt;
+              &lt;select id=&quot;character&quot; name=&quot;character&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;virtue&quot;&gt;Virtue ethics&lt;/option&gt;&lt;option value=&quot;kantian&quot;&gt;Kantian ethics&lt;/option&gt;&lt;option value=&quot;utilitarianism&quot;&gt;Utilitarianism&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;blank&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Complete the report.&lt;/h2&gt;&lt;/legend&gt;
+          &lt;p&gt;We compared the sleep of 40 students before and after the exams. The test gave a p-value of 0.03, so at the 5% level we
+            &lt;select name=&quot;decision&quot; aria-label=&quot;Blank 1 of 3&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;do not reject&lt;/option&gt;&lt;option&gt;accept&lt;/option&gt;&lt;option&gt;reject&lt;/option&gt;&lt;/select&gt;
+            the null hypothesis. This p-value is the probability of a difference at least this large when the null hypothesis is
+            &lt;select name=&quot;when&quot; aria-label=&quot;Blank 2 of 3&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;true&lt;/option&gt;&lt;option&gt;false&lt;/option&gt;&lt;/select&gt;.
+            It &lt;select name=&quot;meaning&quot; aria-label=&quot;Blank 3 of 3&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;is&lt;/option&gt;&lt;option&gt;is not&lt;/option&gt;&lt;/select&gt;
+            the probability that the null hypothesis is true.&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="projector">On a projector</h3>
+<p>On a <a href="ubc-stage.html">ubc-stage</a>, the question stands in the title. So the fieldset has no legend, and <code>aria-labelledby</code> names the title.</p>
+<section class="example">
+<h3>The look turns on a projector</h3>
+<div class="live stage"><iframe src="examples/question/projector.html" title="Example: The look turns on a projector" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Put in order, projector, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot; id=&quot;ask&quot;&gt;Water leaves the sea and comes back to it. Put the steps in order.&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;Start at the sea.&lt;/p&gt;
+
+    &lt;ubc-question kind=&quot;order&quot;&gt;
+      &lt;fieldset aria-labelledby=&quot;ask&quot;&gt;
+        &lt;ol&gt;
+          &lt;li&gt;&lt;label for=&quot;condensation&quot;&gt;Condensation&lt;/label&gt;
+            &lt;select id=&quot;condensation&quot; name=&quot;condensation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;runoff&quot;&gt;Runoff&lt;/label&gt;
+            &lt;select id=&quot;runoff&quot; name=&quot;runoff&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;evaporation&quot;&gt;Evaporation&lt;/label&gt;
+            &lt;select id=&quot;evaporation&quot; name=&quot;evaporation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;precipitation&quot;&gt;Precipitation&lt;/label&gt;
+            &lt;select id=&quot;precipitation&quot; name=&quot;precipitation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="data">Data and events</h2>
+<p>The answer is in the fields, and the form posts them under their names. <a href="#kinds">The four kinds</a> says what each kind posts.</p>
+<p>The element has one event, <code>ubc-refit</code>. It comes when the question needs more or less space than before, and it is for <code>ubc-stage</code>.</p>
+<h3 id="settings">What is required</h3>
+<p>Write <code>required</code> on the element when the form needs a whole answer. The element does not say this to the person. So say it before the first question, such as “Answer all four questions.”</p>
+<ul>
+<li>When a part is missing, the form does not go. The page says how many parts are left, and the focus goes to the first one.</li>
+<li>Without <code>required</code>, half an answer can go. Only half an order stops the form, because it says nothing.</li>
+<li>In <code>lines</code>, the first order on the page is not an answer yet. The person moves a line, or ticks “This order is my answer”.</li>
+</ul>
+<h3 id="shared">A partner for more than one line</h3>
+<p>In a match, each partner fits one line, and partners can be left over. The same partner for two lines stops the form.</p>
+<p>Write <code>shared</code> when two lines can have the same partner. Say in the question that a partner can be used more than once. The match in “Long texts” above has it.</p>
+<h3 id="unit">The unit of a number</h3>
+<ul>
+<li><strong>Given:</strong> write it as words after the <code>&lt;input&gt;</code>. Put it in the <code>aria-label</code> too, such as “Speed, in m/s”.</li>
+<li><strong>Chosen:</strong> write a <code>&lt;select&gt;</code> with the units, after the number.</li>
+<li><strong>Typed:</strong> write a second <code>&lt;input&gt;</code>. Then your server decides which spellings are right.</li>
+</ul>
+<p>Write <code>inputmode="decimal"</code> on the number, and a phone shows its keys for numbers. These keys have no <code>e</code> and no <code>×</code>. So leave it out for very large and very small numbers.</p>
+<h3 id="number">How a number is read</h3>
+<p>The form posts what the person typed. The page changes nothing in it. For <code>3e8</code>, the page also shows how it reads that: 3 × 10⁸.</p>
+<ubc-table><table aria-labelledby="number">
+<thead><tr><th scope="col">Typed</th><th scope="col">Read as</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>0.5</code>, <code>0,5</code>, <code>,5</code></th><td>0.5</td></tr>
+<tr><th scope="row"><code>3,14</code></th><td>3.14</td></tr>
+<tr><th scope="row"><code>0,125</code></th><td>0.125</td></tr>
+<tr><th scope="row"><code>1.000</code></th><td>1, because a point alone is always a decimal point</td></tr>
+<tr><th scope="row"><code>1 000</code>, <code>1,234.5</code>, <code>1.234,5</code></th><td>1000, 1234.5, 1234.5</td></tr>
+<tr><th scope="row"><code>3e8</code>, <code>3 x 10^8</code>, <code>3·10⁸</code></th><td>300000000</td></tr>
+<tr><th scope="row"><code>12,500</code>, <code>1,000</code>, <code>1,602 × 10⁻¹⁹</code></th><td>Unclear, so the form stops</td></tr>
+<tr><th scope="row"><code>1/2</code>, <code>5 km</code>, <code>five</code></th><td>Not a number, so the form stops</td></tr>
+</tbody>
+</table></ubc-table>
+<p><code>12,500</code> is 12500 in English and 12.5 in French. The page does not guess. It asks: “Do you mean 12500 or 12.5? Write it without a comma.”</p>
+<p>Your server uses the same function, so both always agree: <code>import { readNumber } from 'ubc-web-components'</code>.</p>
+<ul>
+<li><code>readNumber('3e8')</code> gives <code>{ number: 300000000 }</code>.</li>
+<li><code>readNumber('12,500')</code> gives <code>{ problem: 'unclear' }</code>.</li>
+<li><code>readNumber('five')</code> gives <code>{ problem: 'not a number' }</code>.</li>
+</ul>
+<p>Read the number again on the server, because a post can come without the script. Your server also decides how near is right. For a fraction or a word, use a <code>blank</code>: the page does not read it as a number.</p>
+<h3 id="formulas">Formulas and pictures</h3>
+<p>A button, an error and a screen reader need a name in words. So a formula or a picture gets one from you.</p>
+<ul>
+<li><strong>A line:</strong> write <code>data-name</code> on its <code>&lt;li&gt;</code>, such as <code>data-name="Graph A"</code>.</li>
+<li><strong>A partner:</strong> a list of the browser shows only words. So write the name in the <code>&lt;option&gt;</code>, and the drawing in a list with <code>data-partners</code>.</li>
+<li><code>data-value</code> on a drawing is the <code>value</code> of its option. It is not the place in the list, so you can shuffle both.</li>
+<li>No name may tell the answer. “Graph A” is good, and “The wave” beside “y = sin x” is not.</li>
+</ul>
+<p>A line, and the drawings of the partners:</p>
+<pre><code>&lt;li data-name=&quot;n squared&quot;&gt;&lt;label for=&quot;square&quot;&gt;&lt;math&gt;&lt;msup&gt;&lt;mi&gt;n&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;&lt;/label&gt;
+&lt;select id=&quot;square&quot; name=&quot;square&quot; aria-label=&quot;n squared&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+
+&lt;ul data-partners&gt;
+&lt;li data-value=&quot;square&quot;&gt;&lt;math&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;&lt;/li&gt;
+&lt;li data-value=&quot;sine&quot;&gt;&lt;math&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mi&gt;sin&lt;/mi&gt;&lt;mspace width=&quot;.17em&quot;/&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/math&gt;&lt;/li&gt;
+&lt;li data-value=&quot;reciprocal&quot;&gt;&lt;math&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mfrac&gt;&lt;/math&gt;&lt;/li&gt;
+&lt;li data-value=&quot;exponential&quot;&gt;&lt;math&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;msup&gt;&lt;mi&gt;e&lt;/mi&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/msup&gt;&lt;/math&gt;&lt;/li&gt;
+&lt;/ul&gt;</code></pre>
+<section class="example">
+<h3>Formulas, graphs, blanks to type and a typed unit</h3>
+<div class="live laptop"><iframe src="examples/question/formulas.html" title="Example: Formulas, graphs, blanks to type and a typed unit" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/formulas.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>formulas.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy formulas.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Formulas and pictures, Practice quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Practice quiz&quot;&gt;
+    &lt;h1&gt;Formulas and graphs&lt;/h1&gt;
+    &lt;p&gt;Answer all four questions.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;marked.html&quot;&gt;
+      &lt;ubc-question kind=&quot;order&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;For very large &lt;math&gt;&lt;mi&gt;n&lt;/mi&gt;&lt;/math&gt;, which of these grows slowest? Put them in order.&lt;/h2&gt; &lt;small&gt;Start with the slowest.&lt;/small&gt;&lt;/legend&gt;
+          &lt;ol&gt;
+            &lt;li data-name=&quot;n squared&quot;&gt;&lt;label for=&quot;square&quot;&gt;&lt;math&gt;&lt;msup&gt;&lt;mi&gt;n&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;&lt;/label&gt;
+              &lt;select id=&quot;square&quot; name=&quot;square&quot; aria-label=&quot;n squared&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li data-name=&quot;log n&quot;&gt;&lt;label for=&quot;log&quot;&gt;&lt;math&gt;&lt;mi&gt;log&lt;/mi&gt;&lt;mspace width=&quot;.17em&quot;/&gt;&lt;mi&gt;n&lt;/mi&gt;&lt;/math&gt;&lt;/label&gt;
+              &lt;select id=&quot;log&quot; name=&quot;log&quot; aria-label=&quot;log n&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li data-name=&quot;2 to the n&quot;&gt;&lt;label for=&quot;power&quot;&gt;&lt;math&gt;&lt;msup&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;mi&gt;n&lt;/mi&gt;&lt;/msup&gt;&lt;/math&gt;&lt;/label&gt;
+              &lt;select id=&quot;power&quot; name=&quot;power&quot; aria-label=&quot;2 to the n&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li data-name=&quot;n&quot;&gt;&lt;label for=&quot;same&quot;&gt;&lt;math&gt;&lt;mi&gt;n&lt;/mi&gt;&lt;/math&gt;&lt;/label&gt;
+              &lt;select id=&quot;same&quot; name=&quot;same&quot; aria-label=&quot;n&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li data-name=&quot;n log n&quot;&gt;&lt;label for=&quot;product&quot;&gt;&lt;math&gt;&lt;mi&gt;n&lt;/mi&gt;&lt;mspace width=&quot;.2em&quot;/&gt;&lt;mi&gt;log&lt;/mi&gt;&lt;mspace width=&quot;.17em&quot;/&gt;&lt;mi&gt;n&lt;/mi&gt;&lt;/math&gt;&lt;/label&gt;
+              &lt;select id=&quot;product&quot; name=&quot;product&quot; aria-label=&quot;n log n&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;option&gt;5&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ol&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;match&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Match each graph to its function.&lt;/h2&gt;&lt;/legend&gt;
+          &lt;ul&gt;
+            &lt;li data-name=&quot;Graph A&quot;&gt;&lt;label for=&quot;graph-a&quot;&gt;&lt;svg viewBox=&quot;-50 -50 100 100&quot; role=&quot;img&quot; aria-label=&quot;Two separate curves, one top right and one bottom left&quot; width=&quot;96&quot; height=&quot;96&quot;&gt;&lt;path d=&quot;M-46 0H46M0-46V46&quot; stroke=&quot;currentColor&quot; opacity=&quot;.55&quot; stroke-width=&quot;1.5&quot;/&gt;&lt;path d=&quot;M-44 2.3L-43 2.3L-42 2.4L-41 2.4L-40 2.5L-39 2.6L-38 2.6L-37 2.7L-36 2.8L-35 2.9L-34 2.9L-33 3L-32 3.1L-31 3.2L-30 3.3L-29 3.4L-28 3.6L-27 3.7L-26 3.8L-25 4L-24 4.2L-23 4.3L-22 4.5L-21 4.8L-20 5L-19 5.3L-18 5.6L-17 5.9L-16 6.3L-15 6.7L-14 7.1L-13 7.7L-12 8.3L-11 9.1L-10 10L-9 11.1L-8 12.5L-7 14.3L-6 16.7L-5 20L-4 25L-3 33.3L-2 50M2 -50L3 -33.3L4 -25L5 -20L6 -16.7L7 -14.3L8 -12.5L9 -11.1L10 -10L11 -9.1L12 -8.3L13 -7.7L14 -7.1L15 -6.7L16 -6.2L17 -5.9L18 -5.6L19 -5.3L20 -5L21 -4.8L22 -4.5L23 -4.3L24 -4.2L25 -4L26 -3.8L27 -3.7L28 -3.6L29 -3.4L30 -3.3L31 -3.2L32 -3.1L33 -3L34 -2.9L35 -2.9L36 -2.8L37 -2.7L38 -2.6L39 -2.6L40 -2.5L41 -2.4L42 -2.4L43 -2.3L44 -2.3&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;3.5&quot;/&gt;&lt;/svg&gt;&lt;/label&gt;
+              &lt;select id=&quot;graph-a&quot; name=&quot;graph-a&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;square&quot;&gt;y = x squared&lt;/option&gt;&lt;option value=&quot;sine&quot;&gt;y = sin x&lt;/option&gt;&lt;option value=&quot;reciprocal&quot;&gt;y = 1 over x&lt;/option&gt;&lt;option value=&quot;exponential&quot;&gt;y = e to the x&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li data-name=&quot;Graph B&quot;&gt;&lt;label for=&quot;graph-b&quot;&gt;&lt;svg viewBox=&quot;-50 -50 100 100&quot; role=&quot;img&quot; aria-label=&quot;A curve, almost flat on the left, that rises faster and faster&quot; width=&quot;96&quot; height=&quot;96&quot;&gt;&lt;path d=&quot;M-46 0H46M0-46V46&quot; stroke=&quot;currentColor&quot; opacity=&quot;.55&quot; stroke-width=&quot;1.5&quot;/&gt;&lt;path d=&quot;M-44 -0.1L-43 -0.1L-42 -0.1L-41 -0.2L-40 -0.2L-39 -0.2L-38 -0.2L-37 -0.2L-36 -0.3L-35 -0.3L-34 -0.3L-33 -0.4L-32 -0.4L-31 -0.5L-30 -0.5L-29 -0.6L-28 -0.6L-27 -0.7L-26 -0.7L-25 -0.8L-24 -0.9L-23 -1L-22 -1.1L-21 -1.2L-20 -1.4L-19 -1.5L-18 -1.7L-17 -1.8L-16 -2L-15 -2.2L-14 -2.5L-13 -2.7L-12 -3L-11 -3.3L-10 -3.7L-9 -4.1L-8 -4.5L-7 -5L-6 -5.5L-5 -6.1L-4 -6.7L-3 -7.4L-2 -8.2L-1 -9L0 -10L1 -11.1L2 -12.2L3 -13.5L4 -14.9L5 -16.5L6 -18.2L7 -20.1L8 -22.3L9 -24.6L10 -27.2L11 -30L12 -33.2L13 -36.7L14 -40.6L15 -44.8L16 -49.5&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;3.5&quot;/&gt;&lt;/svg&gt;&lt;/label&gt;
+              &lt;select id=&quot;graph-b&quot; name=&quot;graph-b&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;square&quot;&gt;y = x squared&lt;/option&gt;&lt;option value=&quot;sine&quot;&gt;y = sin x&lt;/option&gt;&lt;option value=&quot;reciprocal&quot;&gt;y = 1 over x&lt;/option&gt;&lt;option value=&quot;exponential&quot;&gt;y = e to the x&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li data-name=&quot;Graph C&quot;&gt;&lt;label for=&quot;graph-c&quot;&gt;&lt;svg viewBox=&quot;-50 -50 100 100&quot; role=&quot;img&quot; aria-label=&quot;A curve that comes down to the centre and goes up again&quot; width=&quot;96&quot; height=&quot;96&quot;&gt;&lt;path d=&quot;M-46 0H46M0-46V46&quot; stroke=&quot;currentColor&quot; opacity=&quot;.55&quot; stroke-width=&quot;1.5&quot;/&gt;&lt;path d=&quot;M-22 -48.4L-21 -44.1L-20 -40L-19 -36.1L-18 -32.4L-17 -28.9L-16 -25.6L-15 -22.5L-14 -19.6L-13 -16.9L-12 -14.4L-11 -12.1L-10 -10L-9 -8.1L-8 -6.4L-7 -4.9L-6 -3.6L-5 -2.5L-4 -1.6L-3 -0.9L-2 -0.4L-1 -0.1L0 0L1 -0.1L2 -0.4L3 -0.9L4 -1.6L5 -2.5L6 -3.6L7 -4.9L8 -6.4L9 -8.1L10 -10L11 -12.1L12 -14.4L13 -16.9L14 -19.6L15 -22.5L16 -25.6L17 -28.9L18 -32.4L19 -36.1L20 -40L21 -44.1L22 -48.4&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;3.5&quot;/&gt;&lt;/svg&gt;&lt;/label&gt;
+              &lt;select id=&quot;graph-c&quot; name=&quot;graph-c&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;square&quot;&gt;y = x squared&lt;/option&gt;&lt;option value=&quot;sine&quot;&gt;y = sin x&lt;/option&gt;&lt;option value=&quot;reciprocal&quot;&gt;y = 1 over x&lt;/option&gt;&lt;option value=&quot;exponential&quot;&gt;y = e to the x&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+            &lt;li data-name=&quot;Graph D&quot;&gt;&lt;label for=&quot;graph-d&quot;&gt;&lt;svg viewBox=&quot;-50 -50 100 100&quot; role=&quot;img&quot; aria-label=&quot;A wave&quot; width=&quot;96&quot; height=&quot;96&quot;&gt;&lt;path d=&quot;M-46 0H46M0-46V46&quot; stroke=&quot;currentColor&quot; opacity=&quot;.55&quot; stroke-width=&quot;1.5&quot;/&gt;&lt;path d=&quot;M-44 -9.5L-43 -9.2L-42 -8.7L-41 -8.2L-40 -7.6L-39 -6.9L-38 -6.1L-37 -5.3L-36 -4.4L-35 -3.5L-34 -2.6L-33 -1.6L-32 -0.6L-31 0.4L-30 1.4L-29 2.4L-28 3.3L-27 4.3L-26 5.2L-25 6L-24 6.8L-23 7.5L-22 8.1L-21 8.6L-20 9.1L-19 9.5L-18 9.7L-17 9.9L-16 10L-15 10L-14 9.9L-13 9.6L-12 9.3L-11 8.9L-10 8.4L-9 7.8L-8 7.2L-7 6.4L-6 5.6L-5 4.8L-4 3.9L-3 3L-2 2L-1 1L0 0L1 -1L2 -2L3 -3L4 -3.9L5 -4.8L6 -5.6L7 -6.4L8 -7.2L9 -7.8L10 -8.4L11 -8.9L12 -9.3L13 -9.6L14 -9.9L15 -10L16 -10L17 -9.9L18 -9.7L19 -9.5L20 -9.1L21 -8.6L22 -8.1L23 -7.5L24 -6.8L25 -6L26 -5.2L27 -4.3L28 -3.3L29 -2.4L30 -1.4L31 -0.4L32 0.6L33 1.6L34 2.6L35 3.5L36 4.4L37 5.3L38 6.1L39 6.9L40 7.6L41 8.2L42 8.7L43 9.2L44 9.5&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;3.5&quot;/&gt;&lt;/svg&gt;&lt;/label&gt;
+              &lt;select id=&quot;graph-d&quot; name=&quot;graph-d&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;square&quot;&gt;y = x squared&lt;/option&gt;&lt;option value=&quot;sine&quot;&gt;y = sin x&lt;/option&gt;&lt;option value=&quot;reciprocal&quot;&gt;y = 1 over x&lt;/option&gt;&lt;option value=&quot;exponential&quot;&gt;y = e to the x&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+          &lt;ul data-partners&gt;
+            &lt;li data-value=&quot;square&quot;&gt;&lt;math&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;&lt;/li&gt;
+            &lt;li data-value=&quot;sine&quot;&gt;&lt;math&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mi&gt;sin&lt;/mi&gt;&lt;mspace width=&quot;.17em&quot;/&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/math&gt;&lt;/li&gt;
+            &lt;li data-value=&quot;reciprocal&quot;&gt;&lt;math&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mfrac&gt;&lt;/math&gt;&lt;/li&gt;
+            &lt;li data-value=&quot;exponential&quot;&gt;&lt;math&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;msup&gt;&lt;mi&gt;e&lt;/mi&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/msup&gt;&lt;/math&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;blank&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Balance the equation with the smallest whole numbers.&lt;/h2&gt; &lt;small&gt;Write a number in each blank, also when it is 1.&lt;/small&gt;&lt;/legend&gt;
+          &lt;p&gt;&lt;input name=&quot;hydrogen&quot; aria-label=&quot;Blank 1 of 3&quot; size=&quot;2&quot; inputmode=&quot;numeric&quot;&gt; H&lt;sub&gt;2&lt;/sub&gt; + &lt;input name=&quot;oxygen&quot; aria-label=&quot;Blank 2 of 3&quot; size=&quot;2&quot; inputmode=&quot;numeric&quot;&gt; O&lt;sub&gt;2&lt;/sub&gt; → &lt;input name=&quot;water&quot; aria-label=&quot;Blank 3 of 3&quot; size=&quot;2&quot; inputmode=&quot;numeric&quot;&gt; H&lt;sub&gt;2&lt;/sub&gt;O&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;ubc-question kind=&quot;number&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;What is the energy of one photon of green light with a wavelength of 500 nm?&lt;/h2&gt; &lt;small&gt;Use &lt;i&gt;h&lt;/i&gt; = 6.626 × 10⁻³⁴ J s and &lt;i&gt;c&lt;/i&gt; = 2.998 × 10⁸ m/s. You can write 3 × 10⁸ or 3e8.&lt;/small&gt;&lt;/legend&gt;
+          &lt;p&gt;&lt;input name=&quot;energy&quot; aria-label=&quot;Your number&quot; placeholder=&quot;Number&quot; autocapitalize=&quot;off&quot; spellcheck=&quot;false&quot;&gt;
+            &lt;input name=&quot;energy-unit&quot; aria-label=&quot;Unit&quot; placeholder=&quot;Unit&quot; size=&quot;6&quot; autocapitalize=&quot;off&quot; spellcheck=&quot;false&quot;&gt;&lt;/p&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-question&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="keep">Answers after a reload</h3>
+<p>A browser can bring typed answers back after a reload. With <code>autocomplete="off"</code> on a field, it forgets them. So write that only where students share a computer.</p>
+
+<h2 id="server">What your server does</h2>
+<p>It shuffles the lines and the partners. It checks that the page offered each value. Then it marks the answer, and only then it sends the marks. <a href="question-server.html">A quiz and its server</a> has a whole one to copy.</p>
+<p>The fields are ordinary fields, so two lines can have one place in a post. The server checks that too.</p>
+<h3 id="secret">The right answer is never in a page that asks</h3>
+<p><strong>A student can read the source of a page.</strong> So the right answer stays on your server until the person can no longer answer.</p>
+<ul>
+<li>Do not write it in an <code>id</code>, a <code>name</code>, a <code>value</code>, a comment or a script. A line with the name <code>step-1</code> tells its place.</li>
+<li>Shuffle the lines and the partners on the server.</li>
+<li>Shuffle fairly. Each order must be possible, also the right one. If the page never shows the right order, it tells that the order in it is wrong.</li>
+</ul>
+<p>If a mark, an answer or an explanation comes in an open question, the element closes that question. It empties those parts, and warns in the console.</p>
+<p>That is a help for you, and no protection. Until the script runs, a student can read the answer, and it stays in the source. Only your server can prevent that.</p>
+<h3 id="marked">After the answer: a marked question</h3>
+<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code>, the answer of the person, and the marks. These are the start of a marked order, and one line of it:</p>
+<pre><code>&lt;fieldset disabled&gt;
+&lt;legend&gt;&lt;h2&gt;Water leaves the sea and comes back to it. Put the steps in order.&lt;/h2&gt; &lt;small&gt;Start at the sea.&lt;/small&gt;&lt;/legend&gt;
+&lt;p data-mark=&quot;partly&quot;&gt;Partly right. 2 of 4 lines are right.&lt;/p&gt;
+&lt;ol&gt;
+
+&lt;li&gt;&lt;label for=&quot;runoff&quot;&gt;Runoff&lt;/label&gt;
+&lt;select id=&quot;runoff&quot; name=&quot;runoff&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option selected&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;
+&lt;small data-mark=&quot;wrong&quot;&gt;Not right.&lt;/small&gt;
+&lt;small data-answer=&quot;4&quot;&gt;Its place is 4.&lt;/small&gt;&lt;/li&gt;</code></pre>
+<ul>
+<li><code>data-mark</code> is <code>right</code>, <code>partly</code> or <code>wrong</code>. Write one after the legend for the whole question, and one after each field.</li>
+<li>A number with a field for its unit has two marks. So a person sees that the number is right and the unit is not.</li>
+<li><code>data-answer</code> has the right answer in words, after the mark. In an order and a match, its value is the right <code>value</code>.</li>
+<li>Without <code>data-answer</code>, the page shows only the marks.</li>
+<li><code>data-explains="question"</code> on a <code>&lt;div&gt;</code> at the end of the fieldset says why.</li>
+<li>You write all these words, so they can be in any language.</li>
+</ul>
+<section class="example">
+<h3>Four marked questions</h3>
+<div class="live laptop"><iframe src="examples/question/marked.html" title="Example: Four marked questions" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/marked.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>marked.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy marked.html" hidden>Copy</button></figcaption>
+<pre><code id="code-11">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your results, Practice quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Practice quiz&quot;&gt;
+    &lt;h1&gt;Your results&lt;/h1&gt;
+    &lt;p&gt;Three answers are partly right, and one is not right.&lt;/p&gt;
+    &lt;ubc-question kind=&quot;order&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Water leaves the sea and comes back to it. Put the steps in order.&lt;/h2&gt; &lt;small&gt;Start at the sea.&lt;/small&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;partly&quot;&gt;Partly right. 2 of 4 lines are right.&lt;/p&gt;
+        &lt;ol&gt;
+          &lt;li&gt;&lt;label for=&quot;condensation&quot;&gt;Condensation&lt;/label&gt;
+            &lt;select id=&quot;condensation&quot; name=&quot;condensation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option selected&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;
+            &lt;small data-mark=&quot;right&quot;&gt;Right.&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;runoff&quot;&gt;Runoff&lt;/label&gt;
+            &lt;select id=&quot;runoff&quot; name=&quot;runoff&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option selected&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;
+            &lt;small data-mark=&quot;wrong&quot;&gt;Not right.&lt;/small&gt;
+            &lt;small data-answer=&quot;4&quot;&gt;Its place is 4.&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;evaporation&quot;&gt;Evaporation&lt;/label&gt;
+            &lt;select id=&quot;evaporation&quot; name=&quot;evaporation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option selected&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;
+            &lt;small data-mark=&quot;right&quot;&gt;Right.&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;precipitation&quot;&gt;Precipitation&lt;/label&gt;
+            &lt;select id=&quot;precipitation&quot; name=&quot;precipitation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option selected&gt;4&lt;/option&gt;&lt;/select&gt;
+            &lt;small data-mark=&quot;wrong&quot;&gt;Not right.&lt;/small&gt;
+            &lt;small data-answer=&quot;3&quot;&gt;Its place is 3.&lt;/small&gt;&lt;/li&gt;
+        &lt;/ol&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;&lt;p&gt;Water rises as vapour, becomes cloud, falls as rain or snow, and runs back to the sea.&lt;/p&gt;&lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+    &lt;ubc-question kind=&quot;match&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Match each part of a cell to its main job.&lt;/h2&gt; &lt;small&gt;One job is left over.&lt;/small&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;partly&quot;&gt;Partly right. 2 of 4 lines are right.&lt;/p&gt;
+        &lt;ul&gt;
+          &lt;li&gt;&lt;label for=&quot;ribosome&quot;&gt;Ribosome&lt;/label&gt;
+            &lt;select id=&quot;ribosome&quot; name=&quot;ribosome&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot; selected&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;
+            &lt;small data-mark=&quot;wrong&quot;&gt;Not right.&lt;/small&gt;
+            &lt;small data-answer=&quot;proteins&quot;&gt;The answer is Builds proteins.&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;nucleus&quot;&gt;Nucleus&lt;/label&gt;
+            &lt;select id=&quot;nucleus&quot; name=&quot;nucleus&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot; selected&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;
+            &lt;small data-mark=&quot;wrong&quot;&gt;Not right.&lt;/small&gt;
+            &lt;small data-answer=&quot;dna&quot;&gt;The answer is Stores the DNA.&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;chloroplast&quot;&gt;Chloroplast&lt;/label&gt;
+            &lt;select id=&quot;chloroplast&quot; name=&quot;chloroplast&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot; selected&gt;Captures light&lt;/option&gt;&lt;/select&gt;
+            &lt;small data-mark=&quot;right&quot;&gt;Right.&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;mitochondrion&quot;&gt;Mitochondrion&lt;/label&gt;
+            &lt;select id=&quot;mitochondrion&quot; name=&quot;mitochondrion&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot; selected&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;
+            &lt;small data-mark=&quot;right&quot;&gt;Right.&lt;/small&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;&lt;p&gt;The lysosome breaks down waste.&lt;/p&gt;&lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+    &lt;ubc-question kind=&quot;blank&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Complete the sentence.&lt;/h2&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;partly&quot;&gt;Partly right. 1 of 2 blanks is right.&lt;/p&gt;
+        &lt;p&gt;When the price of coffee rises and nothing else changes, people usually buy
+          &lt;select name=&quot;coffee&quot; aria-label=&quot;Blank 1 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;the same amount of&lt;/option&gt;&lt;option selected&gt;less&lt;/option&gt;&lt;option&gt;more&lt;/option&gt;&lt;/select&gt; &lt;small data-mark=&quot;right&quot;&gt;Right.&lt;/small&gt;
+          coffee, and the demand for tea, a substitute, usually
+          &lt;select name=&quot;tea&quot; aria-label=&quot;Blank 2 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option selected&gt;falls&lt;/option&gt;&lt;option&gt;stays the same&lt;/option&gt;&lt;option&gt;rises&lt;/option&gt;&lt;/select&gt; &lt;small data-mark=&quot;wrong&quot;&gt;Not right.&lt;/small&gt; &lt;small data-answer=&quot;rises&quot;&gt;The answer is rises.&lt;/small&gt;.&lt;/p&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;&lt;p&gt;Some people change from coffee to tea.&lt;/p&gt;&lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+    &lt;ubc-question kind=&quot;number&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;A stone falls from rest for 2.0 s. How fast does it move then?&lt;/h2&gt; &lt;small&gt;Use &lt;math&gt;&lt;mi&gt;g&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;9.8&lt;/mn&gt;&lt;mspace width=&quot;.2em&quot;/&gt;&lt;msup&gt;&lt;mtext&gt;m/s&lt;/mtext&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;, and ignore the air.&lt;/small&gt;&lt;/legend&gt;
+        &lt;p&gt;&lt;input name=&quot;speed&quot; aria-label=&quot;Speed, in m/s&quot; inputmode=&quot;decimal&quot; value=&quot;9.8&quot;&gt; m/s
+          &lt;small data-mark=&quot;wrong&quot;&gt;Not right.&lt;/small&gt;
+          &lt;small data-answer=&quot;19.6&quot;&gt;The answer is 19.6 m/s.&lt;/small&gt;&lt;/p&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;&lt;p&gt;&lt;math&gt;&lt;mi&gt;v&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mi&gt;g&lt;/mi&gt;&lt;mi&gt;t&lt;/mi&gt;&lt;/math&gt;, so 9.8 × 2.0 = 19.6 m/s.&lt;/p&gt;&lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="exam">An exam: sent, with no result yet</h3>
+<p>Write <code>&lt;fieldset disabled&gt;</code> with no marks and no answers. The person sees what they sent, and nothing else. Send the marks when the exam is over for everyone.</p>
+<section class="example">
+<h3>An exam after it is sent</h3>
+<div class="live laptop"><iframe src="examples/question/exam.html" title="Example: An exam after it is sent" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/question/exam.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>exam.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy exam.html" hidden>Copy</button></figcaption>
+<pre><code id="code-12">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Sent, with no result yet, Exam&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Exam&quot;&gt;
+    &lt;h1&gt;We have your answers&lt;/h1&gt;
+    &lt;p&gt;You get your result when the exam is over for everyone.&lt;/p&gt;
+    &lt;ubc-question kind=&quot;order&quot; layout=&quot;lines&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Water leaves the sea and comes back to it. Put the steps in order.&lt;/h2&gt; &lt;small&gt;Start at the sea.&lt;/small&gt;&lt;/legend&gt;
+        &lt;ol&gt;
+          &lt;li&gt;&lt;label for=&quot;condensation&quot;&gt;Condensation&lt;/label&gt;
+            &lt;select id=&quot;condensation&quot; name=&quot;condensation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option selected&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;runoff&quot;&gt;Runoff&lt;/label&gt;
+            &lt;select id=&quot;runoff&quot; name=&quot;runoff&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option selected&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;evaporation&quot;&gt;Evaporation&lt;/label&gt;
+            &lt;select id=&quot;evaporation&quot; name=&quot;evaporation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option selected&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;precipitation&quot;&gt;Precipitation&lt;/label&gt;
+            &lt;select id=&quot;precipitation&quot; name=&quot;precipitation&quot;&gt;&lt;option value=&quot;&quot;&gt;Place&lt;/option&gt;&lt;option&gt;1&lt;/option&gt;&lt;option&gt;2&lt;/option&gt;&lt;option&gt;3&lt;/option&gt;&lt;option selected&gt;4&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+    &lt;ubc-question kind=&quot;match&quot; layout=&quot;lines&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Match each part of a cell to its main job.&lt;/h2&gt; &lt;small&gt;One job is left over.&lt;/small&gt;&lt;/legend&gt;
+        &lt;ul&gt;
+          &lt;li&gt;&lt;label for=&quot;ribosome&quot;&gt;Ribosome&lt;/label&gt;
+            &lt;select id=&quot;ribosome&quot; name=&quot;ribosome&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot; selected&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;nucleus&quot;&gt;Nucleus&lt;/label&gt;
+            &lt;select id=&quot;nucleus&quot; name=&quot;nucleus&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot; selected&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;chloroplast&quot;&gt;Chloroplast&lt;/label&gt;
+            &lt;select id=&quot;chloroplast&quot; name=&quot;chloroplast&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot;&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot; selected&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;label for=&quot;mitochondrion&quot;&gt;Mitochondrion&lt;/label&gt;
+            &lt;select id=&quot;mitochondrion&quot; name=&quot;mitochondrion&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option value=&quot;dna&quot;&gt;Stores the DNA&lt;/option&gt;&lt;option value=&quot;energy&quot; selected&gt;Releases energy from sugar&lt;/option&gt;&lt;option value=&quot;waste&quot;&gt;Breaks down waste&lt;/option&gt;&lt;option value=&quot;proteins&quot;&gt;Builds proteins&lt;/option&gt;&lt;option value=&quot;light&quot;&gt;Captures light&lt;/option&gt;&lt;/select&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+    &lt;ubc-question kind=&quot;blank&quot; layout=&quot;lines&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Complete the sentence.&lt;/h2&gt;&lt;/legend&gt;
+        &lt;p&gt;When the price of coffee rises and nothing else changes, people usually buy
+          &lt;select name=&quot;coffee&quot; aria-label=&quot;Blank 1 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option&gt;the same amount of&lt;/option&gt;&lt;option selected&gt;less&lt;/option&gt;&lt;option&gt;more&lt;/option&gt;&lt;/select&gt;
+          coffee, and the demand for tea, a substitute, usually
+          &lt;select name=&quot;tea&quot; aria-label=&quot;Blank 2 of 2&quot;&gt;&lt;option value=&quot;&quot;&gt;Choose&lt;/option&gt;&lt;option selected&gt;falls&lt;/option&gt;&lt;option&gt;stays the same&lt;/option&gt;&lt;option&gt;rises&lt;/option&gt;&lt;/select&gt;.&lt;/p&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+    &lt;ubc-question kind=&quot;number&quot; layout=&quot;lines&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;A stone falls from rest for 2.0 s. How fast does it move then?&lt;/h2&gt; &lt;small&gt;Use &lt;math&gt;&lt;mi&gt;g&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;9.8&lt;/mn&gt;&lt;mspace width=&quot;.2em&quot;/&gt;&lt;msup&gt;&lt;mtext&gt;m/s&lt;/mtext&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/math&gt;, and ignore the air.&lt;/small&gt;&lt;/legend&gt;
+        &lt;p&gt;&lt;input name=&quot;speed&quot; aria-label=&quot;Speed, in m/s&quot; inputmode=&quot;decimal&quot; value=&quot;9.8&quot;&gt; m/s&lt;/p&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-question&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="open-page">When an exam ends in an open page</h3>
+<p>Do these things in this order:</p>
+<ol>
+<li>Send the answers. <code>form.submit()</code> asks for no check, so it also takes half an answer.</li>
+<li>Disable the fieldset: <code>fieldset.disabled = true</code>. A form does not post a disabled field, so this comes after the sending.</li>
+<li>Write the marks, when your server gives them.</li>
+</ol>
+<p>If the marks come before <code>disabled</code>, the question is still open. Then the element empties them.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>A part of the answer is missing.</strong> With <code>required</code>, the form does not go. <a href="#settings">What is required</a> says what the person sees.</li>
+<li><strong>Two lines of a match have the same partner.</strong> The form stops. <a href="#shared">A partner for more than one line</a> says how to allow it.</li>
+<li><strong>A number is unclear, or is not a number.</strong> The form stops. <a href="#number">How a number is read</a> has each case.</li>
+<li><strong>A mark, an answer or an explanation comes in an open question.</strong> The element closes that question, empties those parts, and warns in the console. <a href="#secret">That is no protection.</a></li>
+<li><strong>The <code>kind</code> or the <code>layout</code> is unknown.</strong> The console warns once, and the form still works.</li>
+<li><strong>A line with a picture has no name.</strong> The console warns. <a href="#formulas">Formulas and pictures</a> says how to name it.</li>
+<li><strong>The script does not load.</strong> The form still posts. <a href="#no-script">Without the script</a> says more.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<p id="tested">The program tested the four kinds in the three looks. It used the keyboard, a mouse, and the window of a phone, a laptop and a projector. It ran the axe checker on the examples.</p>
+<ul>
+<li>A keyboard alone answers each kind in each look, and the focus is always in sight.</li>
+<li>No look needs a drag.</li>
+<li>When a line moves, the element says its new place once, such as “Condensation, now 2 of 4”.</li>
+<li>Each button has a name in words, also for a formula and a picture.</li>
+<li>When a part is missing, the focus goes to the first part with no answer.</li>
+<li>Marks and right answers show beside each part, in words. A marked blank also has the shape of its mark.</li>
+<li>A result that comes later is said once, or gets the focus.</li>
+<li>In <code>lines</code>, the element says how it reads a number once, after the person stops.</li>
+<li>Each thing to press is 44 px high. At 320 px, and with text of 200%, nothing is cut.</li>
+<li>When a person asks for less motion, nothing slides.</li>
+</ul>
+<p>Nobody has tried this element with a real screen reader, on a real phone or in a classroom.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The fieldset and its fields are ordinary HTML. So a person can answer each kind, and the form posts, when the script does not load.</p>
+<ul>
+<li>The post has the same fields as with the script.</li>
+<li>The page then reads no number. So <a href="#number">read the number again</a> on your server.</li>
+<li>Nothing then closes an open question that has a mark. <a href="#secret">Only your server can keep the answer away.</a></li>
+<li>Nothing is cut at 320 px, or with text of 200%.</li>
+<li>Where scripts are off, a question leaves no empty room.</li>
+</ul>
+<h3 id="moves">When the script comes</h3>
+<p>Before the script comes, the page shows an ordinary form. What stands above the question does not move. What is below it moves once. In most of our examples, that is less than 40 px. With long lines it goes down by up to 75 px on a phone and 155 px on a laptop. Below a question with pictures, it can go up by 250 px. On a projector, the title can move too.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It gives no points and marks nothing. Your server does that.</li>
+<li>For a time limit, add a <a href="ubc-timer.html">ubc-timer</a>. This element has no clock.</li>
+<li>The page does not read a fraction or a word as a number. Use a <code>blank</code> for those.</li>
+<li>In <code>pieces</code>, only a mouse can drag, because a finger scrolls there.</li>
+<li>The element closes an open question that has a mark. That is a help for you, and no protection.</li>
+<li>The words that the element adds are in English, and your own words can be in any language.</li>
+</ul>
+</article>
+</main>
+</div>
+</body>
+</html>

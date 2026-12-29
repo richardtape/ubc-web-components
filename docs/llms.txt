@@ -52,6 +52,8 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [Citation: build with it](ubc-cite-build.md): Examples and rules for `ubc-cite`, from the smallest example to the limits.
 - [Citation: reference](ubc-cite-reference.md): Each setting, event, slot, part and named value of `ubc-cite`.
 - [Actions menu, ubc-menu](ubc-menu.md): A button that opens a short list of actions about one thing, such as a file, a post or a booking.
+- [Actions menu: build with it](ubc-menu-build.md): Examples and rules for `ubc-menu`, from the smallest example to the limits.
+- [Actions menu: reference](ubc-menu-reference.md): Each setting, event, slot, part and named value of `ubc-menu`.
 - [Notes on a text, ubc-notes](ubc-notes.md): Notes that belong to exact words of a text, such as the comments of a reader on an essay.
 - [Long list, ubc-pick](ubc-pick.md): A person chooses one or several from a long list, such as people, courses or learning objectives.
 - [Plot, ubc-plot](ubc-plot.md): Draws numbers as a line, a scatter, a histogram or a box plot.
@@ -61,6 +63,8 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [AI text: build with it](ubc-prose-build.md): Examples and rules for `ubc-prose`, from the smallest example to the limits.
 - [AI text: reference](ubc-prose-reference.md): Each setting, event, slot, part and named value of `ubc-prose`.
 - [Question, ubc-question](ubc-question.md): More than a choice: put in order, match, fill the blank, or write a number with its unit.
+- [Question: build with it](ubc-question-build.md): Examples and rules for `ubc-question`, from the smallest example to the limits.
+- [Question: reference](ubc-question-reference.md): Each setting, event, slot, part and named value of `ubc-question`.
 - [Spoken answer, ubc-record](ubc-record.md): A spoken answer: a student records, listens, records again, and sends it with your form.
 - [Spoken answer: build with it](ubc-record-build.md): Examples and rules for `ubc-record`, from the smallest example to the limits.
 - [Spoken answer: reference](ubc-record-reference.md): Each setting, event, slot, part and named value of `ubc-record`.
