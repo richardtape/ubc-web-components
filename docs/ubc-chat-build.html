@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conversation: build with it (ubc-chat), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-chat-build.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai" class="here">Conversation <code>ubc-chat</code></a>
+<ul class="parts">
+<li><a href="ubc-chat.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-chat-build.html" aria-current="page" data-ids="smallest access layouts change tools read data turns files server wrong keyboard hears stays no-script limits">Build with it</a></li>
+<li><a href="ubc-chat-reference.html" data-ids="how reference attributes properties methods events slots look own-values shared-values base-values parts">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#smallest">The smallest example</a>
+<ul>
+<li><a href="#access">For your page</a></li>
+</ul>
+</li>
+<li><a href="#layouts">Layouts</a>
+<ul>
+<li><a href="#change">Change a part of a layout</a></li>
+<li><a href="#tools">Tools beside the words</a></li>
+<li><a href="#read">A conversation to read</a></li>
+</ul>
+</li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#turns">Give the messages from a script</a></li>
+<li><a href="#files">Files with a message</a></li>
+</ul>
+</li>
+<li><a href="#server">What your server does</a></li>
+<li><a href="#wrong">When things go wrong</a></li>
+<li><a href="#keyboard">Keyboard and screen reader</a>
+<ul>
+<li><a href="#hears">What a screen reader hears</a></li>
+<li><a href="#stays">What stays in its place</a></li>
+</ul>
+</li>
+<li><a href="#no-script">Without the script</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+<article>
+<h1>Conversation: build with it <code>ubc-chat</code></h1>
+
+<h2 id="smallest">The smallest example</h2>
+<p>There is no AI behind the examples on this page. Each reply is the same.</p>
+<section class="example">
+<h3>An empty conversation, with first questions</h3>
+<div class="live laptop"><iframe src="examples/chat/smallest.html" title="Example: An empty conversation, with first questions" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;form slot=&quot;starters&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;p&gt;Press a question to start, or write your own.&lt;/p&gt;
+&lt;button name=&quot;message&quot; value=&quot;What is albedo?&quot; class=&quot;quiet&quot;&gt;What is albedo?&lt;/button&gt;
+&lt;button name=&quot;message&quot; value=&quot;Why does sea ice matter so much?&quot; class=&quot;quiet&quot;&gt;Why does sea ice matter so much?&lt;/button&gt;
+&lt;button name=&quot;message&quot; value=&quot;Ask me three questions about week 3&quot; class=&quot;quiet&quot;&gt;Ask me three questions about week 3&lt;/button&gt;
+&lt;/form&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;/ubc-writing&gt;
+&lt;button&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</section>
+
+<p><a href="chat.html">Conversations</a> has the server too, step by step.</p>
+<ul>
+<li>The form with <code>slot="box"</code> is the box to write in. Its box must have the name <code>message</code>.</li>
+<li>The form with <code>slot="starters"</code> has first questions. It goes when there is a message.</li>
+<li><code>by</code> is the name of the AI that answers.</li>
+<li>Each message is a <a href="ubc-turn.html">ubc-turn</a> with an <code>id</code>. The reply of an AI is a <a href="ubc-prose.html">ubc-prose</a> in it.</li>
+</ul>
+<p><a href="ubc-chat-reference.html#slots">The reference</a> has each slot and each setting.</p>
+<h3 id="access">For your page</h3>
+<ul>
+<li>Say in the slot <code>note</code> who can read the conversation. Say too that AI can be wrong. Your words take the place of ours.</li>
+<li>The word “AI” always stands after the name of an AI. You cannot remove it, also not in a role-play.</li>
+<li>Give a message in another language its <code>lang</code>.</li>
+<li>Write <code>enter="line"</code> when people write long messages. Then only the button sends.</li>
+<li>To open a page at its newest message, make a link to its <code>id</code>, such as <code>/chat#m12</code>.</li>
+</ul>
+
+<h2 id="layouts">Layouts</h2>
+<p>Write <code>layout</code> on the element. All other HTML stays the same, so you can try each one with your own messages.</p>
+<ul>
+<li>With no <code>layout</code>, it is a transcript. Each message has a number, so a class can talk about “line 6”.</li>
+<li><code>layout="study"</code> makes each question a large heading. The sources stand beside the answer. Use it for long answers.</li>
+<li><code>layout="round"</code> gives each person a soft shape. The AI has a sheet across the page, so it does not look like one more person.</li>
+<li><code>layout="facing"</code> shows one exchange at a time, in large words. Use it for a role-play, or on a projector.</li>
+</ul>
+<section class="example">
+<h3>Transcript: a tutor</h3>
+<div class="live laptop"><iframe src="examples/chat/tutor.html" title="Example: Transcript: a tutor" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/tutor.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>tutor.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy tutor.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;ubc-turn id=&quot;m1&quot; from=&quot;me&quot;&gt;&lt;p&gt;Why does losing sea ice make the Arctic warm faster?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m2&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Ice is bright and the sea is dark. That difference starts a loop, and the loop has a name: the &lt;strong&gt;ice-albedo feedback&lt;/strong&gt;. &lt;em&gt;Albedo&lt;/em&gt; is the share of sunlight that a surface sends back.&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;It goes round like this:&lt;/p&gt;&lt;ol dir=&quot;ltr&quot;&gt;&lt;li&gt;Warm air melts some of the sea ice.&lt;/li&gt;&lt;li&gt;Dark water opens where the bright ice was.&lt;/li&gt;&lt;li&gt;The water takes in sunlight that the ice sent back.&lt;/li&gt;&lt;li&gt;The water warms, and more ice melts.&lt;/li&gt;&lt;/ol&gt;&lt;p dir=&quot;ltr&quot;&gt;The numbers show how large the difference is.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-m2-1&quot; href=&quot;#source-m2-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;ubc-cite source=&quot;week3&quot; place=&quot;2&quot;&gt;&lt;a id=&quot;cite-m2-2&quot; href=&quot;#source-m2-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;div dir=&quot;ltr&quot; class=&quot;table-scroll ubc-simple&quot; role=&quot;region&quot; tabindex=&quot;0&quot; aria-label=&quot;Table&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Surface&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Sunlight sent back&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;Fresh snow on ice&lt;/td&gt;&lt;td&gt;80 to 90%&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Bare sea ice&lt;/td&gt;&lt;td&gt;50 to 70%&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Open sea&lt;/td&gt;&lt;td&gt;about 6%&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;p dir=&quot;ltr&quot;&gt;The loop needs sunlight. So it is strong in early summer, and weak in the dark winter.&lt;ubc-cite source=&quot;reading4&quot;&gt;&lt;a id=&quot;cite-m2-3&quot; href=&quot;#source-m2-2&quot;&gt;[2]&lt;/a&gt;&lt;/ubc-cite&gt; It is not the only reason that the Arctic warms fast. Since 1979 the Arctic has warmed nearly four times faster than the world as a whole.&lt;ubc-cite source=&quot;rantanen2022&quot;&gt;&lt;a id=&quot;cite-m2-4&quot; href=&quot;#source-m2-3&quot;&gt;[3]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h3 lang=&quot;en&quot;&gt;Sources&lt;/h3&gt;&lt;ol&gt;&lt;li id=&quot;source-m2-1&quot; data-source=&quot;week3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Week 3 notes: Ice and light&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;14&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Fresh snow reflects 80 to 90% of the light that reaches it.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-1&quot; aria-label=&quot;Back to mark 1, first&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;2&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;15&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Open water reflects about 6% of sunlight, and takes in the rest.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-2&quot; aria-label=&quot;Back to mark 1, second&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m2-2&quot; data-source=&quot;reading4&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Reading 4: Loops in the climate&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Mei Tanaka and Sam Okafor&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;2 to 3&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-3&quot; aria-label=&quot;Back to mark 2&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m2-3&quot; data-source=&quot;rantanen2022&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;The Arctic has warmed nearly four times faster than the globe since 1979&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Mika Rantanen and others, 2022&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;The AI named this source. Nobody has checked it.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-4&quot; aria-label=&quot;Back to mark 3&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m3&quot; from=&quot;me&quot;&gt;&lt;p&gt;So is it the same as the greenhouse effect?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m4&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;No. The greenhouse effect is about heat on its way &lt;strong&gt;out&lt;/strong&gt;: some gases hold it back. The ice-albedo feedback is about sunlight on its way &lt;strong&gt;in&lt;/strong&gt;: a darker surface keeps more of it.&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;They work together. Greenhouse gases start the warming, and the lost ice adds to it.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-m4-1&quot; href=&quot;#source-m4-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h3 lang=&quot;en&quot;&gt;Sources&lt;/h3&gt;&lt;ol&gt;&lt;li id=&quot;source-m4-1&quot; data-source=&quot;week3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Week 3 notes: Ice and light&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;17&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m4-1&quot; aria-label=&quot;Back to mark 1&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;/ubc-writing&gt;
+&lt;button&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Study page: the same tutor</h3>
+<div class="live laptop"><iframe src="examples/chat/study.html" title="Example: Study page: the same tutor" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/study.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>study.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy study.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot; layout=&quot;study&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;ubc-turn id=&quot;m1&quot; from=&quot;me&quot;&gt;&lt;p&gt;Why does losing sea ice make the Arctic warm faster?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m2&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Ice is bright and the sea is dark. That difference starts a loop, and the loop has a name: the &lt;strong&gt;ice-albedo feedback&lt;/strong&gt;. &lt;em&gt;Albedo&lt;/em&gt; is the share of sunlight that a surface sends back.&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;It goes round like this:&lt;/p&gt;&lt;ol dir=&quot;ltr&quot;&gt;&lt;li&gt;Warm air melts some of the sea ice.&lt;/li&gt;&lt;li&gt;Dark water opens where the bright ice was.&lt;/li&gt;&lt;li&gt;The water takes in sunlight that the ice sent back.&lt;/li&gt;&lt;li&gt;The water warms, and more ice melts.&lt;/li&gt;&lt;/ol&gt;&lt;p dir=&quot;ltr&quot;&gt;The numbers show how large the difference is.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-m2-1&quot; href=&quot;#source-m2-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;ubc-cite source=&quot;week3&quot; place=&quot;2&quot;&gt;&lt;a id=&quot;cite-m2-2&quot; href=&quot;#source-m2-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;div dir=&quot;ltr&quot; class=&quot;table-scroll ubc-simple&quot; role=&quot;region&quot; tabindex=&quot;0&quot; aria-label=&quot;Table&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Surface&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Sunlight sent back&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;Fresh snow on ice&lt;/td&gt;&lt;td&gt;80 to 90%&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Bare sea ice&lt;/td&gt;&lt;td&gt;50 to 70%&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Open sea&lt;/td&gt;&lt;td&gt;about 6%&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;p dir=&quot;ltr&quot;&gt;The loop needs sunlight. So it is strong in early summer, and weak in the dark winter.&lt;ubc-cite source=&quot;reading4&quot;&gt;&lt;a id=&quot;cite-m2-3&quot; href=&quot;#source-m2-2&quot;&gt;[2]&lt;/a&gt;&lt;/ubc-cite&gt; It is not the only reason that the Arctic warms fast. Since 1979 the Arctic has warmed nearly four times faster than the world as a whole.&lt;ubc-cite source=&quot;rantanen2022&quot;&gt;&lt;a id=&quot;cite-m2-4&quot; href=&quot;#source-m2-3&quot;&gt;[3]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h3 lang=&quot;en&quot;&gt;Sources&lt;/h3&gt;&lt;ol&gt;&lt;li id=&quot;source-m2-1&quot; data-source=&quot;week3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Week 3 notes: Ice and light&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;14&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Fresh snow reflects 80 to 90% of the light that reaches it.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-1&quot; aria-label=&quot;Back to mark 1, first&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;2&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;15&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Open water reflects about 6% of sunlight, and takes in the rest.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-2&quot; aria-label=&quot;Back to mark 1, second&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m2-2&quot; data-source=&quot;reading4&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Reading 4: Loops in the climate&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Mei Tanaka and Sam Okafor&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;2 to 3&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-3&quot; aria-label=&quot;Back to mark 2&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m2-3&quot; data-source=&quot;rantanen2022&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;The Arctic has warmed nearly four times faster than the globe since 1979&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Mika Rantanen and others, 2022&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;The AI named this source. Nobody has checked it.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-4&quot; aria-label=&quot;Back to mark 3&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m3&quot; from=&quot;me&quot;&gt;&lt;p&gt;So is it the same as the greenhouse effect?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m4&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;No. The greenhouse effect is about heat on its way &lt;strong&gt;out&lt;/strong&gt;: some gases hold it back. The ice-albedo feedback is about sunlight on its way &lt;strong&gt;in&lt;/strong&gt;: a darker surface keeps more of it.&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;They work together. Greenhouse gases start the warming, and the lost ice adds to it.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-m4-1&quot; href=&quot;#source-m4-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h3 lang=&quot;en&quot;&gt;Sources&lt;/h3&gt;&lt;ol&gt;&lt;li id=&quot;source-m4-1&quot; data-source=&quot;week3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Week 3 notes: Ice and light&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;17&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m4-1&quot; aria-label=&quot;Back to mark 1&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;/ubc-writing&gt;
+&lt;button&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Round table: a seminar with an AI as a guide</h3>
+<div class="live laptop"><iframe src="examples/chat/seminar.html" title="Example: Round table: a seminar with an AI as a guide" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/seminar.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>seminar.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy seminar.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Eyes on the street, Planning 211&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;seminar.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Planning 211&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Eyes on the street&quot; layout=&quot;round&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Eyes on the street&lt;/h1&gt;
+&lt;p&gt;Jane Jacobs says that a safe street has people who watch it. Is that true of your street?&lt;/p&gt;
+&lt;/div&gt;
+&lt;ubc-turn id=&quot;m1&quot; from=&quot;person&quot; by=&quot;Priya&quot;&gt;&lt;p&gt;My block has a hundred windows. At night nobody looks out of them.&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m2&quot; from=&quot;person&quot; by=&quot;Tomás&quot;&gt;&lt;p&gt;I don’t think she only means windows. She wants shops, and people who stay late. My street has neither after six.&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m3&quot; from=&quot;me&quot;&gt;&lt;p&gt;So is it the people, or the shops that bring them?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m4&quot; from=&quot;person&quot; by=&quot;Aisha&quot;&gt;&lt;p&gt;The shops. My aunt has a corner store in Surrey. She knows which child belongs to whom.&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m5&quot; from=&quot;model&quot; by=&quot;Discussion guide&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Tomás and Aisha both name people with a reason to be there. Who is missing from that picture? Think of someone who is watched, but not looked after.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/messages&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;What you think&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;/ubc-writing&gt;
+&lt;button&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;The guide is an AI, and AI can be wrong. Check what matters. Your group and Dr. Roy can read this.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>seminar.js</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy seminar.js" hidden>Copy</button></figcaption>
+<pre><code id="code-9">const chat = document.querySelector('ubc-chat')
+let latest = 0
+const load = async () =&gt; {
+  const number = ++latest
+  const answer = await fetch('turns.json').catch(() =&gt; {})
+  const turns = answer?.ok &amp;&amp; await answer.json()
+  // An older answer can come after a newer one. It does not count.
+  if (turns &amp;&amp; number === latest) chat.turns = turns
+}
+// The server answers 204: it has the message, and no AI answers it.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/messages', detail.request))
+})
+load()
+// Call load() again when your server says that there is something new.</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Face to face: an interview with a patient</h3>
+<div class="live laptop"><iframe src="examples/chat/role-play.html" title="Example: Face to face: an interview with a patient" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/role-play.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>role-play.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy role-play.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Interview with Harold Bell, Nursing practice&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Nursing practice&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Interview with Harold Bell&quot; by=&quot;Harold Bell&quot; layout=&quot;facing&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Interview with Harold Bell&lt;/h1&gt;
+&lt;p&gt;He is 68. His daughter brought him in this morning. Find out why, and what changed at home.&lt;/p&gt;
+&lt;/div&gt;
+&lt;ubc-turn id=&quot;m1&quot; from=&quot;me&quot;&gt;&lt;p&gt;Good morning, Mr. Bell. I’m Sam, a student nurse. What brought you in today?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m2&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;My breathing. I get to the top of the stairs and I have to sit down. My daughter made me come.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m3&quot; from=&quot;me&quot;&gt;&lt;p&gt;When did that start?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m4&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Last week, maybe. No, before that. On Sunday I slept in my chair, because I couldn’t lie flat.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m5&quot; from=&quot;me&quot;&gt;&lt;p&gt;Are you taking your medicines as usual?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m6&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Most of them. I stopped the water pill. It had me up all night, and I was tired of it.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m7&quot; from=&quot;me&quot;&gt;&lt;p&gt;I understand. What time of day did you take it?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m8&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;After supper. Nobody ever told me when.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;What you say&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;/ubc-writing&gt;
+&lt;button&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;AI can be wrong. Check what matters. Harold Bell is not a real person. Dr. Osei can read this talk.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="change">Change a part of a layout</h3>
+<ul>
+<li><code>sources="open"</code> shows the sources of each reply, and <code>sources="folded"</code> makes them one line.</li>
+<li><code>history="last"</code> shows only the last exchange, with a button for the others. <code>history="all"</code> shows all messages.</li>
+<li><code>ubc-chat { --ubc-chat-width: 48rem }</code> changes the width.</li>
+<li><code>ubc-chat { --ubc-chat-height: 0px }</code> is for a chat that is one part of a page. Then it is only as high as its messages.</li>
+<li><code>ubc-turn { --ubc-turn-me-background: … }</code> changes the background of the person's own messages. <a href="themes.html">Check your colours</a>.</li>
+<li><code>ubc-turn::part(number) { display: none }</code> takes away the numbers of a transcript.</li>
+</ul>
+<h3 id="tools">Tools beside the words</h3>
+<p>Send and the tools of your app can stand in one frame with the words. Put them in <code>ubc-writing</code>, with <code>slot="tools"</code> and <code>slot="tools-end"</code>. <a href="ubc-writing-build.html#tools">Put tools in the box</a> says how.</p>
+<section class="example">
+<h3>The tools stand below the words</h3>
+<div class="live laptop"><iframe src="examples/chat/toolbar.html" title="Example: The tools stand below the words" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/toolbar.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>toolbar.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy toolbar.html" hidden>Copy</button></figcaption>
+<pre><code id="code-12">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;add-file.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot; layout=&quot;toolbar&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;ul slot=&quot;added&quot; aria-label=&quot;Files for this message&quot;&gt;&lt;/ul&gt;
+&lt;button slot=&quot;tools&quot; type=&quot;button&quot; id=&quot;add&quot; aria-label=&quot;Add a file&quot; title=&quot;Add a file&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 5v14M5 12h14&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;select slot=&quot;tools&quot; name=&quot;notes&quot; aria-label=&quot;Which notes to use&quot;&gt;
+&lt;option value=&quot;3&quot;&gt;Week 3 notes&lt;/option&gt;
+&lt;option value=&quot;all&quot;&gt;All weeks&lt;/option&gt;
+&lt;/select&gt;
+&lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;/ubc-writing&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-13">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>add-file.js</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy add-file.js" hidden>Copy</button></figcaption>
+<pre><code id="code-14">// The tool of this app: a person adds files to the message. Each file is a line in slot=&quot;added&quot;, with a button that removes it.
+// ubc-chat sends the fields of the form as text. So your app uploads a file when a person chooses it, and a hidden field takes its id with the message.
+const [chat, box, list] = ['ubc-chat', '#message', '[slot=&quot;added&quot;]'].map((part) =&gt; document.querySelector(part))
+let count = 0
+/** Your app gets this id from its server, after the upload. This example has no server, so it uploads nothing. */
+const idOf = (_file) =&gt; `example-${++count}`
+
+const input = document.createElement('input')
+input.type = 'file'
+input.multiple = true
+document.querySelector('#add').addEventListener('click', () =&gt; input.click())
+input.addEventListener('change', () =&gt; {
+  for (const file of input.files) {
+    const [line, name, remove, id] = ['li', 'span', 'button', 'input'].map((tag) =&gt; document.createElement(tag))
+    name.textContent = file.name
+    remove.type = 'button'
+    remove.ariaLabel = remove.title = `Remove ${file.name}`
+    remove.addEventListener('click', () =&gt; {
+      const next = line.nextElementSibling ?? line.previousElementSibling
+      line.remove()
+      ;(next?.querySelector('button') ?? box).focus() // or the focus is nowhere
+    })
+    Object.assign(id, { type: 'hidden', name: 'file', value: idOf(file) })
+    line.append(name, remove, id)
+    list.append(line)
+  }
+  input.value = '' // so a person can choose the same file again
+  box.focus()
+})
+/** The ids of the files of each question, by its words. When the network loses a question, your server does not have them. */
+const sent = new Map()
+// `true`: this comes before the listener that sends the request, also when that one is in an earlier script.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  const { body } = detail.request
+  if (detail.again) {
+    body.delete('file') // a file in the box now is for the next question
+    if (!body.has('again')) for (const id of sent.get(detail.text) ?? []) body.append('file', id)
+    return
+  }
+  sent.set(detail.text, body.getAll('file'))
+  // The box is empty when the message is on its way. When your app refuses the message, the words and the files stay.
+  setTimeout(() =&gt; { if (!box.value) list.replaceChildren() })
+}, true)</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>One row, for short messages</h3>
+<div class="live laptop"><iframe src="examples/chat/line.html" title="Example: One row, for short messages" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/line.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>line.html</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy line.html" hidden>Copy</button></figcaption>
+<pre><code id="code-15">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;add-file.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot; layout=&quot;line&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;ul slot=&quot;added&quot; aria-label=&quot;Files for this message&quot;&gt;&lt;/ul&gt;
+&lt;button slot=&quot;tools&quot; type=&quot;button&quot; id=&quot;add&quot; aria-label=&quot;Add a file&quot; title=&quot;Add a file&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 5v14M5 12h14&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;/ubc-writing&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-16">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>add-file.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy add-file.js" hidden>Copy</button></figcaption>
+<pre><code id="code-17">// The tool of this app: a person adds files to the message. Each file is a line in slot=&quot;added&quot;, with a button that removes it.
+// ubc-chat sends the fields of the form as text. So your app uploads a file when a person chooses it, and a hidden field takes its id with the message.
+const [chat, box, list] = ['ubc-chat', '#message', '[slot=&quot;added&quot;]'].map((part) =&gt; document.querySelector(part))
+let count = 0
+/** Your app gets this id from its server, after the upload. This example has no server, so it uploads nothing. */
+const idOf = (_file) =&gt; `example-${++count}`
+
+const input = document.createElement('input')
+input.type = 'file'
+input.multiple = true
+document.querySelector('#add').addEventListener('click', () =&gt; input.click())
+input.addEventListener('change', () =&gt; {
+  for (const file of input.files) {
+    const [line, name, remove, id] = ['li', 'span', 'button', 'input'].map((tag) =&gt; document.createElement(tag))
+    name.textContent = file.name
+    remove.type = 'button'
+    remove.ariaLabel = remove.title = `Remove ${file.name}`
+    remove.addEventListener('click', () =&gt; {
+      const next = line.nextElementSibling ?? line.previousElementSibling
+      line.remove()
+      ;(next?.querySelector('button') ?? box).focus() // or the focus is nowhere
+    })
+    Object.assign(id, { type: 'hidden', name: 'file', value: idOf(file) })
+    line.append(name, remove, id)
+    list.append(line)
+  }
+  input.value = '' // so a person can choose the same file again
+  box.focus()
+})
+/** The ids of the files of each question, by its words. When the network loses a question, your server does not have them. */
+const sent = new Map()
+// `true`: this comes before the listener that sends the request, also when that one is in an earlier script.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  const { body } = detail.request
+  if (detail.again) {
+    body.delete('file') // a file in the box now is for the next question
+    if (!body.has('again')) for (const id of sent.get(detail.text) ?? []) body.append('file', id)
+    return
+  }
+  sent.set(detail.text, body.getAll('file'))
+  // The box is empty when the message is on its way. When your app refuses the message, the words and the files stay.
+  setTimeout(() =&gt; { if (!box.value) list.replaceChildren() })
+}, true)</code></pre>
+</figure>
+</details>
+</section>
+
+<p><a href="#files">Files with a message</a> has the script of the tool that adds a file.</p>
+<h3 id="read">A conversation to read</h3>
+<p>Leave out the form <code>slot="box"</code>. Then there is no box and no script of your own.</p>
+<section class="example">
+<h3>A talk that is finished</h3>
+<div class="live laptop"><iframe src="examples/chat/finished.html" title="Example: A talk that is finished" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/finished.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>finished.html</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy finished.html" hidden>Copy</button></figcaption>
+<pre><code id="code-18">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Interview with Harold Bell, Nursing practice&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Nursing practice&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Interview with Harold Bell&quot; by=&quot;Harold Bell&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Interview with Harold Bell&lt;/h1&gt;
+&lt;p&gt;Your talk of 14 January. In class, use the numbers: “What would you ask after line 6?”&lt;/p&gt;
+&lt;/div&gt;
+&lt;ubc-turn id=&quot;m1&quot; from=&quot;me&quot;&gt;&lt;p&gt;Good morning, Mr. Bell. I’m Sam, a student nurse. What brought you in today?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m2&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;My breathing. I get to the top of the stairs and I have to sit down. My daughter made me come.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m3&quot; from=&quot;me&quot;&gt;&lt;p&gt;When did that start?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m4&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Last week, maybe. No, before that. On Sunday I slept in my chair, because I couldn’t lie flat.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m5&quot; from=&quot;me&quot;&gt;&lt;p&gt;Are you taking your medicines as usual?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m6&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Most of them. I stopped the water pill. It had me up all night, and I was tired of it.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m7&quot; from=&quot;me&quot;&gt;&lt;p&gt;I understand. What time of day did you take it?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m8&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;After supper. Nobody ever told me when.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="data">Data and events</h2>
+<p>A press on Send gives your app the event <code>ubc-send</code>. Call <code>answer</code> at once in its listener, as this script does. When nobody calls <code>answer</code>, the form posts as usual.</p>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-19" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-19">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+
+<ul>
+<li>In <code>ubc-send</code>, <code>text</code> is the message. <code>again</code> is true after “Try again”.</li>
+<li><code>ubc-stop</code> comes when a person stopped a reply. Its <code>text</code> has the words that came.</li>
+</ul>
+<p><a href="ubc-chat-reference.html#events">The reference</a> has the data of each event.</p>
+<h3 id="turns">Give the messages from a script</h3>
+<p>Set <code>turns</code> to the whole list, also after each change. Messages with the same <code>id</code> keep their place. A reply that arrives stays.</p>
+<figure class="code">
+<figcaption><span>seminar.js</span> <button type="button" class="quiet" data-copy="code-20" aria-label="Copy seminar.js" hidden>Copy</button></figcaption>
+<pre><code id="code-20">const chat = document.querySelector('ubc-chat')
+let latest = 0
+const load = async () =&gt; {
+  const number = ++latest
+  const answer = await fetch('turns.json').catch(() =&gt; {})
+  const turns = answer?.ok &amp;&amp; await answer.json()
+  // An older answer can come after a newer one. It does not count.
+  if (turns &amp;&amp; number === latest) chat.turns = turns
+}
+// The server answers 204: it has the message, and no AI answers it.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/messages', detail.request))
+})
+load()
+// Call load() again when your server says that there is something new.</code></pre>
+</figure>
+
+<p>Take a message out of the list to remove it from the page. Let a teacher do that in a conversation between people.</p>
+<p><a href="ubc-turn-build.html#data">A message</a> says what each one has.</p>
+<h3 id="files">Files with a message</h3>
+<p><code>ubc-chat</code> sends only text: the message, and the other fields of the form. It does not send a file. So files go in two steps:</p>
+<ol>
+<li>When a person chooses a file, your app uploads it. Your server gives back an id.</li>
+<li>A hidden field in the line of the file takes the id. It goes with the message.</li>
+</ol>
+<figure class="code">
+<figcaption><span>add-file.js</span> <button type="button" class="quiet" data-copy="code-21" aria-label="Copy add-file.js" hidden>Copy</button></figcaption>
+<pre><code id="code-21">// The tool of this app: a person adds files to the message. Each file is a line in slot=&quot;added&quot;, with a button that removes it.
+// ubc-chat sends the fields of the form as text. So your app uploads a file when a person chooses it, and a hidden field takes its id with the message.
+const [chat, box, list] = ['ubc-chat', '#message', '[slot=&quot;added&quot;]'].map((part) =&gt; document.querySelector(part))
+let count = 0
+/** Your app gets this id from its server, after the upload. This example has no server, so it uploads nothing. */
+const idOf = (_file) =&gt; `example-${++count}`
+
+const input = document.createElement('input')
+input.type = 'file'
+input.multiple = true
+document.querySelector('#add').addEventListener('click', () =&gt; input.click())
+input.addEventListener('change', () =&gt; {
+  for (const file of input.files) {
+    const [line, name, remove, id] = ['li', 'span', 'button', 'input'].map((tag) =&gt; document.createElement(tag))
+    name.textContent = file.name
+    remove.type = 'button'
+    remove.ariaLabel = remove.title = `Remove ${file.name}`
+    remove.addEventListener('click', () =&gt; {
+      const next = line.nextElementSibling ?? line.previousElementSibling
+      line.remove()
+      ;(next?.querySelector('button') ?? box).focus() // or the focus is nowhere
+    })
+    Object.assign(id, { type: 'hidden', name: 'file', value: idOf(file) })
+    line.append(name, remove, id)
+    list.append(line)
+  }
+  input.value = '' // so a person can choose the same file again
+  box.focus()
+})
+/** The ids of the files of each question, by its words. When the network loses a question, your server does not have them. */
+const sent = new Map()
+// `true`: this comes before the listener that sends the request, also when that one is in an earlier script.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  const { body } = detail.request
+  if (detail.again) {
+    body.delete('file') // a file in the box now is for the next question
+    if (!body.has('again')) for (const id of sent.get(detail.text) ?? []) body.append('file', id)
+    return
+  }
+  sent.set(detail.text, body.getAll('file'))
+  // The box is empty when the message is on its way. When your app refuses the message, the words and the files stay.
+  setTimeout(() =&gt; { if (!box.value) list.replaceChildren() })
+}, true)</code></pre>
+</figure>
+
+<ul>
+<li>Your server checks that the file belongs to this person.</li>
+<li>Until each upload has its id, set <code>disabled</code> on Send. Also call <code>preventDefault</code> in a <code>submit</code> listener of the form, because Enter sends too.</li>
+<li>After Send, the script empties the list. So your server saves the ids with the question.</li>
+<li>After “Try again”, the field <code>again</code> has the <code>id</code> of the question. Your server finds the files with it.</li>
+<li>When the message never reached your server, there is no <code>again</code>. Then this script puts the ids into the request, so no file is lost.</li>
+</ul>
+
+<h2 id="server">What your server does</h2>
+<p><a href="chat.html#server">Conversations</a> has a server to copy, and says what it must save, limit and check.</p>
+<ul>
+<li>It writes the messages into the page with <code>turnsToHtml</code>. <a href="ubc-turn-build.html#server">The server of ubc-turn</a> has the steps.</li>
+<li>It takes the post of each form. The post has the field <code>message</code>, and the other fields of the form.</li>
+<li>After “Try again”, the post also has the field <code>again</code>, with the <code>id</code> of the question.</li>
+<li>When no AI answers, it answers with status 204. Then no AI writes.</li>
+<li>Without the script, the form posts as usual. So the server answers such a post with a page.</li>
+</ul>
+
+<h2 id="wrong">When things go wrong</h2>
+<p>A half answer never looks whole. A sentence below the words says what happened, and the button “Try again” sends the message again.</p>
+<section class="example">
+<h3>Stopped, cut off and failed</h3>
+<div class="live laptop"><iframe src="examples/chat/problems.html" title="Example: Stopped, cut off and failed" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/problems.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>problems.html</span> <button type="button" class="quiet" data-copy="code-22" aria-label="Copy problems.html" hidden>Copy</button></figcaption>
+<pre><code id="code-22">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;ubc-turn id=&quot;m1&quot; from=&quot;me&quot;&gt;&lt;p&gt;What is albedo?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m2&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot; state=&quot;stopped&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Albedo is the share of sunlight that a surface sends back. Fresh snow has a high albedo, and&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m3&quot; from=&quot;me&quot;&gt;&lt;p&gt;How much light does old ice send back?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m4&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot; state=&quot;cut&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Bare sea ice sends back about 50 to 70% of the light. In summer, ponds of meltwater lie on the ice. They are darker, so&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m5&quot; from=&quot;me&quot;&gt;&lt;p&gt;Does soot on the snow change it?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m6&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot; state=&quot;failed&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;/ubc-writing&gt;
+&lt;button&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-23" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-23">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<ul>
+<li><strong>A person presses Stop.</strong> The words stay, the request stops, and your app gets <code>ubc-stop</code>.</li>
+<li><strong>The connection breaks.</strong> The page says that the reply is not complete.</li>
+<li><strong>The server answers with a status such as 401, 413, 429 or 500.</strong> The words about it stand on the message of the person.</li>
+<li><strong>No word comes for 60 s.</strong> The reply is cut. With no words at all, it failed.</li>
+<li><strong>The page opens again before the server has the words.</strong> The words stayed in this browser, and the page offers them.</li>
+<li><strong>A setting is wrong.</strong> The console warns, and the layout is the default.</li>
+<li><strong><code>turns</code> gets wrong data.</strong> The console warns, and the last good list stays.</li>
+</ul>
+<p>“Try again” is there only when this person asked, and only with a box. <a href="chat.html#ends">How a reply ends</a> has the words of each case.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>Enter sends once. Shift and Enter makes a new line. An Enter that ends a word, as an input method needs it, does not send.</li>
+<li>With <code>enter="line"</code>, Enter makes a new line, and the page says nothing of Enter.</li>
+<li>Two presses of Send send once, and an empty box sends nothing.</li>
+<li>When a reply ends while the focus is on Stop, the focus goes to the box.</li>
+<li>The focus is never behind the bar with the box.</li>
+<li>A link to a folded message shows that message.</li>
+<li>In each layout, each thing that a person presses is 44 px high, and nothing scrolls sideways at 320 px.</li>
+<li>In each layout, text of 200% and wide text spacing fit at 320 px.</li>
+<li>At 400% zoom, the bar is an ordinary part of the page.</li>
+<li>In forced colours, a person still sees whose message it is.</li>
+</ul>
+<h3 id="hears">What a screen reader hears</h3>
+<ul>
+<li>No message is in a live region, and no piece of a reply is said before its end.</li>
+<li>It says that the message is sent, that the reply still comes, and how the reply ended.</li>
+<li>It reads out a short reply, of 40 words or fewer. For a longer reply, it says the length.</li>
+<li>A person hears that a reply is not complete, and that others wrote.</li>
+<li>The messages that the page opens with are not said.</li>
+</ul>
+<h3 id="stays">What stays in its place</h3>
+<ul>
+<li>After Send, the message is at the top, and the first line of the reply does not move.</li>
+<li>A person who scrolled up stays there, when a reply arrives and when it ends.</li>
+<li>Selected words stay, in an earlier message and in the one that grows.</li>
+<li>When others write, the new messages are in view only if the end was in view. Else a button goes to the first new one.</li>
+<li>While a reply arrives, a person writes the next message and loses nothing.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>Your server writes the messages with <code>turnsToHtml</code>, and each form posts. So a person can read and send when the script does not load.</p>
+<ul>
+<li>The forms are there, and each field and button is in one that posts.</li>
+<li>The answer to a post is a whole page, so the reply does not show while it arrives.</li>
+<li>The page says that a reply is not complete.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It sends only text. <a href="#files">Files with a message</a> says how a file goes.</li>
+<li>You cannot remove the word “AI” after the name of an AI.</li>
+<li>On a phone, Enter always makes a new line.</li>
+<li>A program tests 500 messages: one more takes under 50 ms of work.</li>
+<li>It is not for one text of an AI, or for a form with more than one question.</li>
+</ul>
+</article>
+</main>
+</div>
+</body>
+</html>

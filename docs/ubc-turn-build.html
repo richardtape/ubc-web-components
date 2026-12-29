@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat message: build with it (ubc-turn), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-turn-build.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble" class="here">Chat message <code>ubc-turn</code></a>
+<ul class="parts">
+<li><a href="ubc-turn.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-turn-build.html" aria-current="page" data-ids="smallest layouts data actions server wrong keyboard no-script limits">Build with it</a></li>
+<li><a href="ubc-turn-reference.html" data-ids="how reference attributes properties events slots look own-values shared-values base-values parts">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#smallest">The smallest example</a></li>
+<li><a href="#layouts">Layouts</a></li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#actions">A button of your own</a></li>
+</ul>
+</li>
+<li><a href="#server">What your server does</a></li>
+<li><a href="#wrong">When things go wrong</a></li>
+<li><a href="#keyboard">Keyboard and screen reader</a></li>
+<li><a href="#no-script">Without the script</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+<article>
+<h1>Chat message: build with it <code>ubc-turn</code></h1>
+
+<h2 id="smallest">The smallest example</h2>
+<p>These are messages that the server wrote. <a href="ubc-chat.html">ubc-chat</a> is around them, and this element shows each one.</p>
+<section class="example">
+<h3>Eight messages</h3>
+<div class="live laptop"><iframe src="examples/chat/finished.html" title="Example: Eight messages" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/finished.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>finished.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy finished.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Interview with Harold Bell, Nursing practice&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Nursing practice&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Interview with Harold Bell&quot; by=&quot;Harold Bell&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Interview with Harold Bell&lt;/h1&gt;
+&lt;p&gt;Your talk of 14 January. In class, use the numbers: “What would you ask after line 6?”&lt;/p&gt;
+&lt;/div&gt;
+&lt;ubc-turn id=&quot;m1&quot; from=&quot;me&quot;&gt;&lt;p&gt;Good morning, Mr. Bell. I’m Sam, a student nurse. What brought you in today?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m2&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;My breathing. I get to the top of the stairs and I have to sit down. My daughter made me come.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m3&quot; from=&quot;me&quot;&gt;&lt;p&gt;When did that start?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m4&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Last week, maybe. No, before that. On Sunday I slept in my chair, because I couldn’t lie flat.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m5&quot; from=&quot;me&quot;&gt;&lt;p&gt;Are you taking your medicines as usual?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m6&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Most of them. I stopped the water pill. It had me up all night, and I was tired of it.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m7&quot; from=&quot;me&quot;&gt;&lt;p&gt;I understand. What time of day did you take it?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m8&quot; from=&quot;model&quot; by=&quot;Harold Bell&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;After supper. Nobody ever told me when.&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<ul>
+<li><code>from</code> says who wrote the message: <code>me</code>, <code>person</code> or <code>model</code>. <code>me</code> is the person who looks at the page, and <code>model</code> is an AI.</li>
+<li><code>by</code> is the name of the writer. A message from <code>me</code> says “You”.</li>
+<li>The words of a person are in a paragraph. The words of an AI are in a <a href="ubc-prose.html">ubc-prose</a>.</li>
+<li>The name of an AI always ends with “AI”. No setting removes it.</li>
+</ul>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has no layout of its own. The <code>layout</code> of <code>ubc-chat</code> says how each message looks. <a href="ubc-chat-build.html#layouts">Layouts of ubc-chat</a> shows the four.</p>
+<p><a href="ubc-chat-build.html#change">Change a part of a layout</a> says how to change the background of a message, and how to take away its number.</p>
+
+<h2 id="data">Data and events</h2>
+<p><code>turnsToHtml</code> and the <code>turns</code> of <code>ubc-chat</code> take the same list of messages.</p>
+<p>Each message is <code>{ id, from, by, text, lang, state, sources }</code>. The text of an AI is Markdown. The text of a person is plain words, and its lines stay.</p>
+<p><code>ubc-chat</code> sends a message again. This element only tells it, with the event <code>ubc-again</code>, that a person pressed “Try again”.</p>
+<p><a href="ubc-turn-reference.html">The reference</a> has each setting, the event and the slots.</p>
+<h3 id="actions">A button of your own</h3>
+<p>Put a button with <code>slot="actions"</code> in a message, such as “Report this answer”. Your script listens for its press.</p>
+
+<h2 id="server">What your server does</h2>
+<p>Your server writes each message into the page.</p>
+<ol>
+<li>Write <code>import { turnsToHtml } from 'ubc-web-components'</code>.</li>
+<li>Put <code>turnsToHtml(turns, { by, links, heading })</code> inside <code>ubc-chat</code>. Do not escape the HTML again.</li>
+<li>Give it the same <code>by</code>, <code>links</code> and <code>heading</code> as the element. In the options, <code>links</code> can be a list too.</li>
+</ol>
+<p>Do not write the tag by hand from the words of people. <code>turnsToHtml</code> makes the words safe.</p>
+<p>This element sends nothing. <a href="ubc-chat-build.html#server">The server of ubc-chat</a> takes each new message.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>A reply is not complete.</strong> Its <code>state</code> is <code>stopped</code>, <code>cut</code> or <code>failed</code>. The message says so in words, outside the line around the text of the AI.</li>
+<li><strong>A person can try again.</strong> The button “Try again” is there only when this person asked, and only when the <code>ubc-chat</code> has a box.</li>
+<li><strong>A message has no writer.</strong> The console warns. It also warns when a person is called AI.</li>
+</ul>
+<p><a href="ubc-turn-reference.html#how">The reference</a> has the words of each state. <a href="ubc-chat-build.html#wrong">When a reply goes wrong</a> shows them.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>The name of each writer is a heading, in words. An AI is always called AI.</li>
+<li>The headings in a reply are below the heading of the message.</li>
+<li><code>lang</code> is for the message, and not for its name or our words.</li>
+<li>Each state says itself in words.</li>
+<li>The text of an AI ends at its line, and what the app says is outside it.</li>
+<li>In forced colours, a person still sees whose message it is.</li>
+<li>A word of 2,000 letters with no space fits at 320 px.</li>
+</ul>
+<p><a href="ubc-chat-build.html#keyboard">ubc-chat</a> says what a screen reader hears when a message comes.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The messages that your server wrote are in the HTML of the page. Without the script, the page still says that a reply is not complete.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It is not for a page with no <code>ubc-chat</code>.</li>
+<li>It sends no message. <code>ubc-chat</code> does that.</li>
+<li>No setting takes “AI” away from the name of an AI.</li>
+</ul>
+</article>
+</main>
+</div>
+</body>
+</html>

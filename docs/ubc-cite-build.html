@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citation: build with it (ubc-cite), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-cite-build.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference" class="here">Citation <code>ubc-cite</code></a>
+<ul class="parts">
+<li><a href="ubc-cite.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-cite-build.html" aria-current="page" data-ids="smallest layouts data arrives person server trust wrong keyboard press no-script limits">Build with it</a></li>
+<li><a href="ubc-cite-reference.html" data-ids="how reference attributes slots look own-values shared-values base-values given-values parts">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#smallest">The smallest example</a></li>
+<li><a href="#layouts">Layouts</a></li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#arrives">While a reply arrives</a></li>
+<li><a href="#person">The notes of a person</a></li>
+</ul>
+</li>
+<li><a href="#server">What your server does</a>
+<ul>
+<li><a href="#trust">What the card says</a></li>
+</ul>
+</li>
+<li><a href="#wrong">When things go wrong</a></li>
+<li><a href="#keyboard">Keyboard and screen reader</a></li>
+<li><a href="#no-script">Without the script</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+<article>
+<h1>Citation: build with it <code>ubc-cite</code></h1>
+
+<h2 id="smallest">The smallest example</h2>
+<p>This is an answer with sources.</p>
+<p>Tell the AI to write <code>[^week3]</code> after a sentence, or <code>[^week3:2]</code> for the second place in that source. Give the sources to <code>ubc-prose</code> or to <code>markdownToHtml</code>. Always write <a href="ubc-sources.html">ubc-sources</a> after the text.</p>
+<section class="example">
+<h3>Press a number</h3>
+<div class="live wide"><iframe src="examples/cite/notes-answer.html" title="Example: Press a number" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/cite/notes-answer.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>notes-answer.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy notes-answer.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Why ice matters, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;Why does the Arctic warm so fast?&lt;/h1&gt;
+    &lt;!-- The server wrote these two with the same text and the same options: markdownToHtml(answer, options), then notesToHtml(answer, options). --&gt;
+    &lt;ubc-prose&gt;&lt;p dir=&quot;ltr&quot;&gt;Fresh snow sends back most of the sunlight that falls on it.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-m12-1&quot; href=&quot;#source-m12-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt; The open sea does the opposite: it is dark, so it keeps almost all of that light and warms.&lt;ubc-cite source=&quot;week3&quot; place=&quot;2&quot;&gt;&lt;a id=&quot;cite-m12-2&quot; href=&quot;#source-m12-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;So when the ice melts, more of it melts. Climate scientists call this loop the ice-albedo feedback.&lt;ubc-cite source=&quot;reading4&quot;&gt;&lt;a id=&quot;cite-m12-3&quot; href=&quot;#source-m12-2&quot;&gt;[2]&lt;/a&gt;&lt;/ubc-cite&gt; It is one reason why the Arctic warms faster than the rest of the world. One page says that it warms four times faster.&lt;ubc-cite source=&quot;blog1&quot;&gt;&lt;a id=&quot;cite-m12-4&quot; href=&quot;#source-m12-3&quot;&gt;[3]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;ul dir=&quot;ltr&quot;&gt;&lt;li&gt;In winter there is little sunlight, so the loop is weak.&lt;ubc-cite source=&quot;week3&quot; place=&quot;3&quot;&gt;&lt;a id=&quot;cite-m12-5&quot; href=&quot;#source-m12-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/li&gt;&lt;li&gt;Clouds change how much light arrives. That part is harder to measure.&lt;ubc-cite source=&quot;week9&quot;&gt;&lt;a id=&quot;cite-m12-6&quot; href=&quot;#source-m12-4&quot;&gt;[4]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/ubc-prose&gt;
+    &lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h2 lang=&quot;en&quot;&gt;Sources&lt;/h2&gt;&lt;ol&gt;&lt;li id=&quot;source-m12-1&quot; data-source=&quot;week3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;&lt;a href=&quot;/notes/3&quot; rel=&quot;noopener noreferrer nofollow&quot; target=&quot;_blank&quot;&gt;Week 3 notes: Ice and light&lt;/a&gt;&lt;/bdi&gt;” &lt;span lang=&quot;en&quot;&gt;(opens in a new tab)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;14&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Fresh snow reflects 80 to 90% of the light that reaches it.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m12-1&quot; aria-label=&quot;Back to mark 1, first&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;2&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;15&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Open water reflects about 6% of sunlight, and takes in the rest.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m12-2&quot; aria-label=&quot;Back to mark 1, second&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;3&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;17&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m12-5&quot; aria-label=&quot;Back to mark 1, third&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m12-2&quot; data-source=&quot;reading4&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;&lt;a href=&quot;/readings/4&quot; rel=&quot;noopener noreferrer nofollow&quot; target=&quot;_blank&quot;&gt;Reading 4: Loops in the climate&lt;/a&gt;&lt;/bdi&gt;” &lt;span lang=&quot;en&quot;&gt;(opens in a new tab)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Mei Tanaka and Sam Okafor&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;2 to 3&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m12-3&quot; aria-label=&quot;Back to mark 2&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m12-3&quot; data-source=&quot;blog1&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;The fast Arctic&lt;/bdi&gt;” &lt;small dir=&quot;ltr&quot;&gt;(https://example.com/arctic)&lt;/small&gt;&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;The AI named this source. Nobody has checked it.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m12-4&quot; aria-label=&quot;Back to mark 3&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m12-4&quot; data-source=&quot;week9&quot;&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;Source not found. The AI named &amp;quot;week9&amp;quot;.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m12-6&quot; aria-label=&quot;Back to mark 4&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<p>You do not write <code>ubc-cite</code>. <a href="ubc-prose-build.html#sources">Sources in ubc-prose</a> says which marks become a number.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout. The number stands in the line, and the card opens beside it.</p>
+
+<h2 id="data">Data and events</h2>
+<p>This element has no event. Its data are the sources that you give to <code>ubc-prose</code> or to <code>markdownToHtml</code>. <a href="ubc-prose-reference.html#properties">The reference of ubc-prose</a> says what a source has.</p>
+<h3 id="arrives">While a reply arrives</h3>
+<p>Send the sources first when you can. A mark whose source is not there yet is a plain number, and nothing moves when the source comes. When the reply ends without that source, the card says that it was not found.</p>
+<section class="example">
+<h3>A reply that arrives, with one source that comes late</h3>
+<div class="live wide"><iframe src="examples/cite/streaming.html" title="Example: A reply that arrives, with one source that comes late" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/cite/streaming.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>streaming.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy streaming.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A reply that arrives, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;streaming.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;Ask about the notes&lt;/h1&gt;
+    &lt;p&gt;Why does the ice on a lake melt faster at the end of winter?&lt;/p&gt;
+    &lt;p&gt;&lt;button type=&quot;button&quot; id=&quot;ask&quot;&gt;Ask&lt;/button&gt;&lt;/p&gt;
+    &lt;ubc-prose links=&quot;/notes&quot; heading=&quot;2&quot;&gt;&lt;p&gt;The answer comes here. It needs JavaScript.&lt;/p&gt;&lt;/ubc-prose&gt;
+    &lt;ubc-sources&gt;&lt;/ubc-sources&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>streaming.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy streaming.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">const prose = document.querySelector('ubc-prose')
+const ask = document.querySelector('#ask')
+
+// The words and the sources are in the script only for the example. In your app, both come from your server.
+const words = `The ice gets darker, and dark things keep more sunlight.[^week3] Puddles on the ice are dark too, so the melting makes itself faster.[^week3:2]
+
+Wind and rain also break up thin ice.[^week5]`
+const week3 = { id: 'week3', title: 'Week 3 notes: Ice and light', by: 'Dr. Lee', href: '/notes/3', known: true, places: [{ page: '14' }, { page: '16', quote: 'Ponds of meltwater are darker than the ice around them.', checked: true }] }
+const week5 = { id: 'week5', title: 'Week 5 notes: Weather and lakes', by: 'Dr. Lee', href: '/notes/5', known: true, places: [{ page: '3' }] }
+
+const wait = (ms) =&gt; new Promise((done) =&gt; setTimeout(done, ms))
+
+ask.addEventListener('click', async () =&gt; {
+  ask.disabled = true
+  await customElements.whenDefined('ubc-prose')
+  prose.writing = true
+  prose.text = ''
+  // Send the sources first when you can. Then a mark opens as soon as it is there.
+  prose.sources = [week3]
+  for (const piece of words.match(/\S+\s*/g)) {
+    prose.add(piece)
+    await wait(40)
+  }
+  // This one comes late. Until now its mark is a plain number, and nothing moves when the source is there.
+  await wait(600)
+  prose.sources = [week3, week5]
+  prose.writing = false
+  ask.disabled = false
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="person">The notes of a person</h3>
+<p>With <code>from="person"</code>, a mark opens the note of that person. The card says nothing about what was checked.</p>
+<section class="example">
+<h3>A draft with notes</h3>
+<div class="live wide"><iframe src="examples/cite/footnotes.html" title="Example: A draft with notes" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/cite/footnotes.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>footnotes.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy footnotes.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;First draft, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;The lake behind the house&lt;/h1&gt;
+    &lt;p&gt;A first draft by Mei. She wrote the notes.&lt;/p&gt;
+    &lt;!-- The server wrote this with { from: 'person' }: markdownToHtml(essay, options), then notesToHtml(essay, options). The second gave nothing, because the notes are hers. --&gt;
+    &lt;ubc-prose from=&quot;person&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;My grandmother’s house stands beside a lake that freezes each December.&lt;ubc-cite source=&quot;lake&quot;&gt;&lt;a id=&quot;cite-essay-1&quot; href=&quot;#source-essay-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt; When the ice goes, dark water takes in the sun, and the lake warms because it is melting.&lt;ubc-cite source=&quot;loop&quot;&gt;&lt;a id=&quot;cite-essay-2&quot; href=&quot;#source-essay-2&quot;&gt;[2]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;I left out the clouds.&lt;ubc-cite source=&quot;clouds&quot;&gt;&lt;a id=&quot;cite-essay-3&quot; href=&quot;#source-essay-3&quot;&gt;[3]&lt;/a&gt;&lt;/ubc-cite&gt; They matter, but I could not find a number that I trust.&lt;/p&gt;&lt;h2 lang=&quot;en&quot;&gt;Notes&lt;/h2&gt;&lt;ol&gt;&lt;li id=&quot;source-essay-1&quot; data-source=&quot;lake&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;&lt;bdi dir=&quot;ltr&quot;&gt;It froze on 9 December in 2025. My uncle writes the date on the wall of the shed.&lt;/bdi&gt;&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;a href=&quot;#cite-essay-1&quot; aria-label=&quot;Back to mark 1&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-essay-2&quot; data-source=&quot;loop&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;&lt;bdi dir=&quot;ltr&quot;&gt;Week 3 notes: Ice and light&lt;/bdi&gt;&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;15&lt;/bdi&gt;&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-essay-2&quot; aria-label=&quot;Back to mark 2&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-essay-3&quot; data-source=&quot;clouds&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee said in class that this is the hardest part.&lt;/bdi&gt;&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;a href=&quot;#cite-essay-3&quot; aria-label=&quot;Back to mark 3&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/ubc-prose&gt;
+    &lt;ubc-sources&gt;&lt;/ubc-sources&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing. Your server gives the sources, and says what it checked.</p>
+<p>Give a <code>key</code> when the page must work without the script. Give one too when a page has more than one answer, and a different one to each.</p>
+<h3 id="trust">What the card says</h3>
+<p>The card has the same words as the list. They come from your app and never from the text, so an AI cannot write them. <a href="ubc-sources-build.html#trust">See what each sentence means</a>.</p>
+<p>Before you set <code>checked</code>, look for the quotation in the source on your server: <code>quoteIsIn(quote, sourceText)</code>. It ignores only spaces, the ends of lines, the style of quotation marks and dashes, and signs that nobody sees. When it is not sure, the answer is <code>false</code>.</p>
+<ul>
+<li>The quotation starts and ends where a word or a number does. So “The model can” is not in “The model can’t”, and “5%” is not in “0.5%”.</li>
+<li>It does not know what the words mean. A “not” can stand just before or after the quotation. Ask the AI for whole sentences.</li>
+<li>Capitals count: “5 mW” is not “5 MW”. Only the first letter of the quotation can have another size.</li>
+<li>One “…” at the start or the end of the quotation is left out.</li>
+<li>In Chinese, Japanese, Thai and other writings with no spaces, nobody can see where a word ends. There, the quotation must start and end at a sign such as “。”, or in Thai at a space.</li>
+<li>Beside a sign that it does not know, such as “¬”, the answer is <code>false</code>.</li>
+<li>A word that the source splits with a hyphen at the end of a line is not found. This happens in the text of a PDF.</li>
+<li>A quotation of more than 2,000 characters is never found.</li>
+</ul>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>A source is not there yet.</strong> The mark is a plain number. Nothing moves when the source comes.</li>
+<li><strong>The reply ends without the source.</strong> The card says that it was not found.</li>
+<li><strong>A source has <code>checked</code> and no quotation.</strong> The console warns, and the source is not checked.</li>
+<li><strong>Two answers have one <code>key</code> by mistake.</strong> No mark opens the source of the other answer.</li>
+<li><strong>The source of an open card goes.</strong> The card closes, and the focus stays at the number.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<p>This is how the card opens and closes:</p>
+<ul id="press">
+<li>A press, Enter or Space opens the card. Hover and focus open nothing, so it works the same on a phone.</li>
+<li>The focus stays on the number. Tab goes into the card.</li>
+<li>Escape, the Close button and a second press close the card. Then the focus is on the number.</li>
+<li>Tab past the end of the card closes it, and so does a press elsewhere.</li>
+<li>In the list, “Back” brings the focus to the number.</li>
+<li>A source opens in a new tab, and the link says so. The place of the reader stays.</li>
+</ul>
+<p>The program tests these things too:</p>
+<ul>
+<li>The name of a mark begins with its number, and then has its source. The mark says if its card is open.</li>
+<li>Escape closes only the card, and not a dialog around it.</li>
+<li>A mark is 24 by 24 px at 320 px, and two marks do not touch.</li>
+<li>Lines with marks are as far apart as lines without.</li>
+<li>The card is inside the window, and never on its mark.</li>
+<li>With text of 200%, the card fits and scrolls inside, and the Close button stays.</li>
+<li>In forced colours, the mark and the card have an edge.</li>
+<li>The edge of a mark is at 3 to 1, in light, in dark and in a band.</li>
+<li>New words in an open card take no focus away.</li>
+<li>Paper has the numbers and the list, and no open card.</li>
+</ul>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>Without the script, the number is a link to the list. The server must then give a <code>key</code>.</p>
+<ul>
+<li>In the list, “Back” returns to the mark.</li>
+<li>When the script comes, it moves no line and no mark.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>You do not write this tag yourself.</li>
+<li>It is not for a help text or a definition.</li>
+<li><code>quoteIsIn</code> does not know what the words mean. <a href="#trust">What the card says</a> has all that it cannot find.</li>
+<li>With <code>from="person"</code>, the card says nothing about what was checked.</li>
+</ul>
+</article>
+</main>
+</div>
+</body>
+</html>

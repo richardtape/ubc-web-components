@@ -17,7 +17,7 @@ How to show words that an AI or a student wrote, so that they cannot harm the pa
 
 ## Say where a link can go
 
-An AI can write a link that takes the words of a person to another site. So a link works only when its address starts with one that you list. [See the rules for links](ubc-prose.md#links).
+An AI can write a link that takes the words of a person to another site. So a link works only when its address starts with one that you list. [See the rules for links](ubc-prose-build.md#links).
 
 ## Maths
 

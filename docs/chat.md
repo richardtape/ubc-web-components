@@ -55,7 +55,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 ## 1. The page
 
-1. Copy the example above, or one of the [other layouts](ubc-chat.md#layouts).
+1. Copy the example above, or one of the [other layouts](ubc-chat-build.md#layouts).
 2. Keep the name `message` on the box. Your server reads it.
 3. Change the words below the box. Say who can read the conversation.
 

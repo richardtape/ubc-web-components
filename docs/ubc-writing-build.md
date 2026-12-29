@@ -108,7 +108,7 @@ A person can add things to the words, such as files. They stand in the frame, ab
 - A screen reader hears “ice-core.csv added”. The element says it, so your script does not.
 - Your script removes the line. Then it moves the focus to the next file, or to the box.
 
-[Files with a chat message](ubc-chat.md#tools) has the whole script.
+[Files with a chat message](ubc-chat-build.md#files) has the whole script.
 
 Choose where the tools stand:
 

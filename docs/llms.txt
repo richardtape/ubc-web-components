@@ -46,7 +46,11 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 
 ## Loaded when used
 - [Conversation, ubc-chat](ubc-chat.md): A conversation with an AI, between people, or both.
+- [Conversation: build with it](ubc-chat-build.md): Examples and rules for `ubc-chat`, from the smallest example to the limits.
+- [Conversation: reference](ubc-chat-reference.md): Each setting, event, slot, part and named value of `ubc-chat`.
 - [Citation, ubc-cite](ubc-cite.md): The number after a sentence that has a source.
+- [Citation: build with it](ubc-cite-build.md): Examples and rules for `ubc-cite`, from the smallest example to the limits.
+- [Citation: reference](ubc-cite-reference.md): Each setting, event, slot, part and named value of `ubc-cite`.
 - [Actions menu, ubc-menu](ubc-menu.md): A button that opens a short list of actions about one thing, such as a file, a post or a booking.
 - [Notes on a text, ubc-notes](ubc-notes.md): Notes that belong to exact words of a text, such as the comments of a reader on an essay.
 - [Long list, ubc-pick](ubc-pick.md): A person chooses one or several from a long list, such as people, courses or learning objectives.
@@ -54,11 +58,15 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [Plot: build with it](ubc-plot-build.md): Examples and rules for `ubc-plot`, from the smallest example to the limits.
 - [Plot: reference](ubc-plot-reference.md): Each setting, event, slot, part and named value of `ubc-plot`.
 - [AI text, ubc-prose](ubc-prose.md): Long text that an AI or a person wrote in Markdown, made safe to show.
+- [AI text: build with it](ubc-prose-build.md): Examples and rules for `ubc-prose`, from the smallest example to the limits.
+- [AI text: reference](ubc-prose-reference.md): Each setting, event, slot, part and named value of `ubc-prose`.
 - [Question, ubc-question](ubc-question.md): More than a choice: put in order, match, fill the blank, or write a number with its unit.
 - [Spoken answer, ubc-record](ubc-record.md): A spoken answer: a student records, listens, records again, and sends it with your form.
 - [Spoken answer: build with it](ubc-record-build.md): Examples and rules for `ubc-record`, from the smallest example to the limits.
 - [Spoken answer: reference](ubc-record-reference.md): Each setting, event, slot, part and named value of `ubc-record`.
 - [Sources, ubc-sources](ubc-sources.md): What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.
+- [Sources: build with it](ubc-sources-build.md): Examples and rules for `ubc-sources`, from the smallest example to the limits.
+- [Sources: reference](ubc-sources-reference.md): Each setting, event, slot, part and named value of `ubc-sources`.
 - [Dictation, ubc-speak](ubc-speak.md): A button in the box of ubc-writing: a person speaks, and your app writes the words down.
 - [Dictation: build with it](ubc-speak-build.md): Examples and rules for `ubc-speak`, from the smallest example to the limits.
 - [Dictation: reference](ubc-speak-reference.md): Each setting, event, slot, part and named value of `ubc-speak`.
@@ -66,6 +74,8 @@ The package also has `SKILL.md`. An agent that builds an app with the elements r
 - [Timer: build with it](ubc-timer-build.md): Examples and rules for `ubc-timer`, from the smallest example to the limits.
 - [Timer: reference](ubc-timer-reference.md): Each setting, event, slot, part and named value of `ubc-timer`.
 - [Chat message, ubc-turn](ubc-turn.md): One message of a conversation, with the name of its writer.
+- [Chat message: build with it](ubc-turn-build.md): Examples and rules for `ubc-turn`, from the smallest example to the limits.
+- [Chat message: reference](ubc-turn-reference.md): Each setting, event, slot, part and named value of `ubc-turn`.
 - [File upload, ubc-upload](ubc-upload.md): Takes files from people, also from a phone with a bad connection.
 - [File upload: build with it](ubc-upload-build.md): Examples and rules for `ubc-upload`, from the smallest example to the limits.
 - [File upload: reference](ubc-upload-reference.md): Each setting, event, slot, part and named value of `ubc-upload`.

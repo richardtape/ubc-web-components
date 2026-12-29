@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sources: build with it (ubc-sources), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-sources-build.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.0</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked" class="here">Sources <code>ubc-sources</code></a>
+<ul class="parts">
+<li><a href="ubc-sources.html" data-ids="when not need pages">Overview</a></li>
+<li><a href="ubc-sources-build.html" aria-current="page" data-ids="smallest layouts edge its-look data trust room server wrong keyboard no-script limits">Build with it</a></li>
+<li><a href="ubc-sources-reference.html" data-ids="how reference attributes slots look shared-values base-values">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+<h2>Second package</h2>
+<ul>
+<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
+<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
+<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#smallest">The smallest example</a></li>
+<li><a href="#layouts">Layouts</a>
+<ul>
+<li><a href="#edge">Show where the text ends</a></li>
+<li><a href="#its-look">Its look</a></li>
+</ul>
+</li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#trust">What the list says</a></li>
+<li><a href="#room">When there is little room</a></li>
+</ul>
+</li>
+<li><a href="#server">What your server does</a></li>
+<li><a href="#wrong">When things go wrong</a></li>
+<li><a href="#keyboard">Keyboard and screen reader</a></li>
+<li><a href="#no-script">Without the script</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+<article>
+<h1>Sources: build with it <code>ubc-sources</code></h1>
+
+<h2 id="smallest">The smallest example</h2>
+<p>Write it after <a href="ubc-prose.html">ubc-prose</a>, in the same parent. It finds that text by itself.</p>
+<section class="example">
+<h3>An answer and its sources</h3>
+<div class="live wide"><iframe src="examples/prose/sources.html" title="Example: An answer and its sources" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/sources.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>sources.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy sources.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;An answer with sources, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;Why does ice matter?&lt;/h1&gt;
+    &lt;!-- The server wrote these two with the same text and the same options: markdownToHtml(answer, options), then notesToHtml(answer, options). --&gt;
+    &lt;ubc-prose&gt;&lt;p dir=&quot;ltr&quot;&gt;Ice reflects most of the light that falls on it.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-a12-1&quot; href=&quot;#source-a12-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt; When it melts, dark water takes its place and keeps the heat.&lt;ubc-cite source=&quot;week3&quot; place=&quot;2&quot;&gt;&lt;a id=&quot;cite-a12-2&quot; href=&quot;#source-a12-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;So a small change becomes larger. One blog says that this makes the Arctic warm four times faster.&lt;ubc-cite source=&quot;blog1&quot;&gt;&lt;a id=&quot;cite-a12-3&quot; href=&quot;#source-a12-2&quot;&gt;[2]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;/ubc-prose&gt;
+    &lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h2 lang=&quot;en&quot;&gt;Sources&lt;/h2&gt;&lt;ol&gt;&lt;li id=&quot;source-a12-1&quot; data-source=&quot;week3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;&lt;a href=&quot;/notes/3&quot; rel=&quot;noopener noreferrer nofollow&quot; target=&quot;_blank&quot;&gt;Week 3: Ice and light&lt;/a&gt;&lt;/bdi&gt;” &lt;span lang=&quot;en&quot;&gt;(opens in a new tab)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;14&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Fresh snow reflects 80 to 90% of the light.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-a12-1&quot; aria-label=&quot;Back to mark 1, first&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;2&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;15&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-a12-2&quot; aria-label=&quot;Back to mark 1, second&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-a12-2&quot; data-source=&quot;blog1&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;The fast Arctic&lt;/bdi&gt;” &lt;small dir=&quot;ltr&quot;&gt;(https://example.com/arctic)&lt;/small&gt;&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;The AI named this source. Nobody has checked it.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-a12-3&quot; aria-label=&quot;Back to mark 2&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<ul>
+<li>When a script gives the text and its <code>sources</code> to <code>ubc-prose</code>, this element fills itself.</li>
+<li>When the server writes the text, it also writes <code>notesToHtml(text, options)</code> inside this element.</li>
+<li>When it stands in another part of the page, write <code>for</code> with the <code>id</code> of the <code>ubc-prose</code>.</li>
+<li>When there is nothing to say, it shows nothing. While a text arrives, there is no list yet.</li>
+</ul>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout: a list after the text.</p>
+<h3 id="edge">Show where the text ends</h3>
+<p>A page can have a text and nothing after it. Then a text that copies our list stands alone. In a chat, or in any page with text from an AI, draw an edge around the text. Put this element outside that edge.</p>
+<p>In a <a href="ubc-chat.html">ubc-chat</a>, <a href="ubc-turn.html">ubc-turn</a> draws this edge. The text of an AI ends at its line, and the sources stand outside it.</p>
+<h3 id="its-look">Its look</h3>
+<p>With the script, the words are in a shadow root. Your stylesheet does not reach them. Without the script, your rules can change their size and their place, and not their colours.</p>
+
+<h2 id="data">Data and events</h2>
+<p>This element has no event, and no data of its own. Its words come from the <code>sources</code> of <code>ubc-prose</code>, or from <code>notesToHtml</code> on your server. <a href="ubc-prose-reference.html#properties">The reference of ubc-prose</a> says what a source has.</p>
+<h3 id="trust">What the list says</h3>
+<table>
+<thead><tr><th scope="col">What your app gave</th><th scope="col">What the reader sees</th></tr></thead>
+<tbody>
+<tr><td>A source, and nothing more</td><td>The AI named this source. Nobody has checked it.</td></tr>
+<tr><td><code>known</code></td><td>From this app's own sources. We have not checked that it says this.</td></tr>
+<tr><td><code>known</code>, and a place with <code>quote</code> and <code>checked</code></td><td>This quotation is in the source. Check that it supports the sentence.</td></tr>
+<tr><td><code>known</code>, and a quotation with no room</td><td>From this app's own sources. There is no room for the quotation.</td></tr>
+<tr><td>No source with that id</td><td>Source not found. The AI named "week9".</td></tr>
+</tbody>
+</table>
+<p>Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote. Set <code>checked</code> only when your server found the quotation in the source: <a href="ubc-cite-build.html#trust"><code>quoteIsIn</code></a> looks for it.</p>
+<p>When the address of a source is not a link, it shows only if it is a whole address, such as <code>https://ubc.ca/notes</code>. Else it is left out, and the console says so.</p>
+<h3 id="room">When there is little room</h3>
+<p>The text and its sources have one limit: 50,000 characters. The text comes first, then the titles, then writers and pages, then the quotations.</p>
+<ul>
+<li>A quotation shows at most 500 characters, a title 300, a writer 200 and a page 40.</li>
+<li>When a quotation has no room, the list says: “From this app's own sources. There is no room for the quotation.”</li>
+<li>With no room for a title, a source keeps its number and our sentence about it.</li>
+<li>The list has at most 200 places. After that, it says that the rest is left out.</li>
+<li>When you replace the text, replace the list too, in the same task. An old list goes away with its text.</li>
+</ul>
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing. Your server finds the sources, checks the quotations, and can write the words.</p>
+<ul>
+<li>Put <code>notesToHtml(text, options)</code> inside this element. Give it the same text and the same options as <code>markdownToHtml</code>.</li>
+<li>Set <code>known</code> and <code>checked</code> on the server. <a href="#trust">What the list says</a> has the rule for each.</li>
+</ul>
+<p><a href="ubc-prose-build.html#smallest">The server of ubc-prose</a> has each step.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The AI names a source that you did not give.</strong> The list says “Source not found”, with the name from the AI.</li>
+<li><strong>The text is too long.</strong> It ends with “…”. This element says that the text is too long to show whole, also while it arrives.</li>
+<li><strong>A quotation has no room.</strong> The list says so. <a href="#room">When there is little room</a> has the limits.</li>
+<li><strong>The address of a source is not whole.</strong> It is left out, and the console says so.</li>
+<li><strong>The <code>ubc-prose</code> goes.</strong> The words about its text go too.</li>
+<li><strong>The page has marks and no list.</strong> The marks lead nowhere, and <code>ubc-prose</code> warns in the console.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>Each place in the list has a link “Back”, which brings the focus to its mark.</li>
+<li>Three marks to one source give one number, one item, and three ways back.</li>
+<li>Each row of <a href="#trust">What the list says</a> shows its words, in the list and in the card of a mark.</li>
+<li>In a page from right to left, our English sentence keeps its full stop at its end.</li>
+<li>Paper has the numbers and the list.</li>
+</ul>
+<p><a href="ubc-cite-build.html#keyboard">ubc-cite</a> says how a mark opens its source.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>The words that your server wrote with <code>notesToHtml</code> are in the HTML. So a person can read the list when the script does not load.</p>
+<ul>
+<li>A mark goes to its source, and “Back” returns to the mark.</li>
+<li>Your rules can change the size and the place of the words, and not their colours.</li>
+<li>When the script comes, the words move into the shadow root, and the marks still lead to them.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>The text and its sources have one limit: 50,000 characters. The list has at most 200 places.</li>
+<li>It does not check a source. Your server does.</li>
+<li>Do not put it inside <code>ubc-prose</code>.</li>
+<li>It is not for a list of links of your own.</li>
+<li>The notes of a person are not in this element. They stand at the end of their text.</li>
+</ul>
+</article>
+</main>
+</div>
+</body>
+</html>
