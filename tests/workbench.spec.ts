@@ -61,13 +61,31 @@ test.describe('the frame, in the files', () => {
 
   test('the list names each element in words and by its tag, and has other words to find it by', () => {
     const side = read('docs/index.html').split('<header class="side">')[1]!.split('</header>')[0]!
-    expect(side).toContain(
-      '<a href="ubc-upload.html" data-find="files homework assignment hand in">File upload <code>ubc-upload</code></a>',
+    expect(side).toMatch(
+      /<a href="ubc-upload\.html" data-find="files homework assignment hand in[^"]*">File upload <code>ubc-upload<\/code><\/a>/,
     )
     for (const path of globSync('pages/ubc-*.html', { cwd: root })) {
       const tag = path.slice('pages/'.length, -'.html'.length)
-      expect(side, tag).toMatch(new RegExp(`<a href="${tag}\\.html"[^>]*>[A-Z][^<]+ <code>${tag}</code></a>`))
+      expect(side, `Write the first line of pages/${tag}.html as <h1>Name in words <code>${tag}</code></h1>`).toMatch(
+        new RegExp(`<a href="${tag}\\.html"[^>]*>[A-Z][^<]+ <code>${tag}</code></a>`),
+      )
     }
+  })
+
+  test('no page has an id two times, so each link to a part finds its part', () => {
+    for (const path of pages) {
+      const ids = [
+        ...read(path)
+          .replace(/<pre>[\s\S]*?<\/pre>/g, '')
+          .matchAll(/<[a-z][\w-]*\b[^>]* id="([^"]+)"/g),
+      ].map((match) => match[1]!)
+      expect(
+        ids.filter((id, at) => ids.indexOf(id) !== at),
+        path,
+      ).toEqual([])
+    }
+    // The page of ubc-table has a part with the id "find", and the search box does not take it.
+    expect(read('docs/ubc-table.html')).toContain('<h2 id="find">')
   })
 
   test('an element with the mark has three pages, and the list at the side shows them only there', () => {
@@ -209,6 +227,23 @@ test.describe('the search at the side', () => {
     expect(await links.count()).toBeGreaterThan(36)
     await page.getByRole('searchbox', { name: 'Find' }).fill('table')
     await expect(page.getByRole('link', { name: 'Table ubc-table' })).toBeVisible()
+    // The button does the same, and says to a screen reader which state it is.
+    const all = page.getByRole('button', { name: 'All pages' })
+    await page.keyboard.press('Escape')
+    await expect(all).toHaveAttribute('aria-expanded', 'false')
+    // Folded, a list with nothing to show is not there: this page is in one list, and its three pages in another.
+    await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('list')).toHaveCount(3)
+    await all.click()
+    await expect(all).toHaveAttribute('aria-expanded', 'true')
+    expect(await links.count()).toBeGreaterThan(36)
+    await all.click()
+    await expect(links).toHaveCount(6)
+    // A person who goes through the page with Tab does not open all of the list on the way.
+    await page.getByRole('link', { name: 'Skip to the content' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'UBC Web Components' })).toBeFocused()
+    await expect(links).toHaveCount(6)
+    await page.getByRole('searchbox', { name: 'Find' }).fill('table')
     // A press outside folds it again. The word goes too, because the folded list shows only this page.
     await page.getByRole('heading', { level: 1 }).click()
     await expect(links).toHaveCount(6)
@@ -218,6 +253,14 @@ test.describe('the search at the side', () => {
     await page.keyboard.press('Escape')
     await expect(links).toHaveCount(6)
   })
+})
+
+test('the list at the side starts where this page is, and has no button to open it on a wide screen', async ({
+  page,
+}) => {
+  await visit(page, 'docs/ubc-upload-build.html', 1280, 720)
+  await expect(page.locator('.side nav [aria-current="page"]')).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'All pages' })).toBeHidden()
 })
 
 test.describe('an old link to a part of the page of an element', () => {

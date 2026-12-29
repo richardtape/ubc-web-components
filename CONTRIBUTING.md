@@ -65,6 +65,8 @@ The build makes these. Never edit them by hand:
 - `dist/`: the files that an app serves. Git ignores this folder.
 - `docs/`, `GUIDE.md`, `EXTRAS.md` and `custom-elements.json`: `npm run docs` makes them. Commit them with your change.
 
+A change to the code of an element makes its accessibility checks old. The page “Accessibility” in `docs/` then says “Changed since”. That is right, so leave it. Add a result only for a check that you did yourself.
+
 When you change `src/`, `pages/` or `examples/`, run `npm run docs`. The check of a pull request fails when the built files are not in the commit.
 
 ## Make the change

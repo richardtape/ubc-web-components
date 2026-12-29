@@ -131,8 +131,10 @@ function blocks(part: Part): string[] {
     if (tag === 'p') {
       // The link "Open this example alone" is the link of the example again.
       if (hasClass(each, 'alone')) return []
+      // The checks of an element are links in a row. In text they are a list, under the words that say what they are.
       if (hasClass(each, 'checks'))
         return [
+          ...find(each, 'span').map(line),
           find(each, 'a')
             .map((link) => `- ${inline(link)}`)
             .join('\n'),

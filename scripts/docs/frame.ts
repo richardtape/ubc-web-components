@@ -52,14 +52,18 @@ function contentsOf(headings: Heading[]): string {
     isInner = isSub
     html += `<li><a href="#${id}">${title}</a>`
   }
+  // No heading: the first heading of the content is the h1 of the page.
   return `<nav class="contents" aria-label="On this page">
-<h2>On this page</h2>
+<p>On this page</p>
 <ul>
 ${html}${isInner ? '</li>\n</ul>\n' : ''}</li>
 </ul>
 </nav>
 `
 }
+
+/** The ids of the frame. A page that has one of them in its content would send a link to the wrong place. */
+export const frameIds = ['content', 'find-page', 'find-count', 'all-pages']
 
 /** A whole page. The search is hidden until docs.js is there, because it does nothing without it. */
 export const frame = (page: Page): string => `<!doctype html>
@@ -80,11 +84,12 @@ export const frame = (page: Page): string => `<!doctype html>
 <header class="side">
 <p class="brand"><a href="index.html">UBC Web Components</a> <small>${page.menu.version}</small></p>
 <div class="find" role="search" hidden>
-<label for="find">Find</label>
-<input id="find" type="search" placeholder="poll, files, feedback" autocomplete="off">
-<p id="found" role="status"></p>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
 </div>
-<nav aria-label="Pages">
+<nav id="all-pages" aria-label="Pages">
 ${list(page.menu.first, page, 'first')}
 ${page.menu.groups.map(({ title, entries }) => `<h2>${title}</h2>\n${list(entries, page)}`).join('\n')}
 </nav>

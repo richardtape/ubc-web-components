@@ -49,7 +49,12 @@ function list(): void {
     })
     console.log(`${tag.padEnd(14)} ${cells.join(' | ')}`)
   }
-  const old = new Set(results.filter(({ shared }) => shared !== sharedFingerprint()).map(({ version }) => version))
+  const shown = tags.flatMap((tag) => checks.map(({ id }) => stateOf(results, tag, id, '')))
+  const old = new Set(
+    shown.flatMap((each) =>
+      each.state !== 'none' && each.result.shared !== sharedFingerprint() ? [each.result.version] : [],
+    ),
+  )
   if (old.size) console.log(`\nThe code that all elements share changed since ${[...old].sort().join(', ')}.`)
   console.log(again.length ? `\nCheck again:\n${again.join('\n')}` : '\nNo check is old, and none has a known problem.')
 }
@@ -67,7 +72,8 @@ function add(args: string[]): void {
       'screen-reader': { type: 'string', default: '' },
       words: { type: 'string', default: '' },
       version: { type: 'string', default: current },
-      date: { type: 'string', default: new Date().toISOString().slice(0, 10) },
+      // The day here, and not the day in UTC: a person writes the day of the check.
+      date: { type: 'string', default: new Date().toLocaleDateString('sv') },
     },
   })
   const elements = values.all ? tags : [values.element ?? '']

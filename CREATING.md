@@ -192,7 +192,7 @@ define(ArtsRaffle)
 
 `pages/arts-raffle.html`:
 ```html
-<h1>arts-raffle</h1>
+<h1>Raffle <code>arts-raffle</code></h1>
 <p class="lead">Picks one line of a list, such as the group that speaks next.</p>
 <h2 id="not">When not to use it</h2>
 <ul>

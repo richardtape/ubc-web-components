@@ -2,12 +2,14 @@
 //
 // A result keeps a fingerprint of the code of its element, as it was in the version that was checked. The fingerprint is made
 // without spaces and comments. So a new format keeps a result, and a changed line makes it old: nobody has to remember.
+// When in doubt it errs to the safe side: a result can look old after a change that means nothing, and never the other way.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { transformSync } from 'esbuild'
 import { filesOf, nameOf } from '../manifest.ts'
+import { smallStyles } from '../styles.ts'
 
 const root = join(import.meta.dirname, '../..')
 /** Where the results are. `npm run accessibility` writes this file. */
@@ -56,14 +58,32 @@ export const readAt =
 /** The code that all elements share. A change here makes no result old: the page says it in one line above the table. */
 export const sharedFiles = ['src/base.ts', 'src/language.ts', 'src/theme.css']
 
-/** The code of a file as the browser gets it: with no types, no comments and no spaces that mean nothing. */
-const bare = (file: string, text: string) =>
-  transformSync(text, {
-    loader: file.endsWith('.css') ? 'css' : 'ts',
+/**
+ * The code of a file with all taken away that a new format can change: types, comments, spaces, and a `;` that guards a line.
+ * The styles of an element are a text in its code, so `smallStyles` of the build takes their comments and line ends away first.
+ */
+function bare(file: string, text: string): string {
+  if (file.endsWith('.css')) {
+    const css = transformSync(text, { loader: 'css', minify: true, legalComments: 'none', logLevel: 'silent' }).code
+    // esbuild keeps the spaces in a named value as they are written. Beside these signs a space means nothing.
+    return css
+      .replace(/\s+/g, ' ')
+      .replace(/ ?([{};,()]) ?/g, (found, mark: string) => (found.startsWith(' ') && mark === '(' ? ' (' : mark))
+  }
+  let source = text
+  try {
+    source = smallStyles(text, file)
+  } catch {
+    // An old version can have styles that the build of today refuses. Then they count as they are written.
+  }
+  return transformSync(source, {
+    loader: 'ts',
     minifyWhitespace: true,
+    minifySyntax: true,
     legalComments: 'none',
     logLevel: 'silent',
   }).code
+}
 
 const fingerprint = (files: string[], read: Reader) => {
   const hash = createHash('sha256')
@@ -71,12 +91,42 @@ const fingerprint = (files: string[], read: Reader) => {
   return hash.digest('hex').slice(0, 16)
 }
 
-/** The fingerprint of the code of an element: its file and each file that it imports, without the shared ones. */
-export const fingerprintOf = (tag: string, read: Reader = fromDisk): string =>
-  fingerprint(
-    filesOf(`src/elements/${nameOf(tag)}.ts`, { read }).filter((file) => !sharedFiles.includes(file)),
-    read,
-  )
+const fileOf = (tag: string) => `src/elements/${nameOf(tag)}.ts`
+/** The files of one element: its own file and each file that it imports, without the shared ones. */
+const ownFiles = (tag: string, read: Reader) =>
+  filesOf(fileOf(tag), { read }).filter((file) => !sharedFiles.includes(file))
+
+/**
+ * The elements that the code of an element puts in a page itself: it writes their tag in HTML, or makes them.
+ * `ubc-chat` draws each reply with `ubc-prose`, and imports no line of it. A change there can break a check of the chat.
+ */
+function madeBy(files: string[], read: Reader): string[] {
+  const code = files.map((file) => bare(file, read(file))).join('\n')
+  const named = [...code.matchAll(/(?:<|createElement\(["'`])([a-z]+-[a-z]+)\b/g)].map((match) => match[1]!)
+  return [...new Set(named)].filter((tag) => {
+    try {
+      return read(fileOf(tag)).includes(`@element ${tag}`)
+    } catch {
+      return false // an element of HTML, such as <my-thing> in an example, or one that this version does not have
+    }
+  })
+}
+
+/**
+ * The fingerprint of the code of an element: its file, each file that it imports, and the same of each element that it makes.
+ * The files that all elements share are not in it.
+ */
+export function fingerprintOf(tag: string, read: Reader = fromDisk): string {
+  const tags = new Set([tag])
+  const files = new Set<string>()
+  // A Set also gives the tags that we add while we go through it.
+  for (const each of tags) {
+    const own = ownFiles(each, read)
+    for (const file of own) files.add(file)
+    for (const made of madeBy(own, read)) tags.add(made)
+  }
+  return fingerprint([...files], read)
+}
 
 /** The fingerprint of the code that all elements share. */
 export const sharedFingerprint = (read: Reader = fromDisk): string => fingerprint(sharedFiles, read)

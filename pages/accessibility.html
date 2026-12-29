@@ -1,12 +1,13 @@
 <h1>Accessibility</h1>
+<!-- find wcag a11y contrast screen reader keyboard checks tested -->
 <p class="lead">This page shows what was checked for each element, and in which version. We build and test the elements against WCAG 2.2, levels A and AA.</p>
-<p>We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Nobody can say that before an expert checks each element by hand, and that did not happen yet.</p>
+<p>We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Our accessibility tester did not check the elements by hand yet. Until then, the tests of a program are most of what we know.</p>
 <!-- checks -->
 <h2 id="states">What each state means</h2>
 <ul>
-<li><strong>Passed</strong>: the check passed in that version. The code of the element did not change since.</li>
+<li><strong>Passed</strong>: the check passed in that version. The code of the element itself did not change since. The code that all elements share can be newer, and a line above the table says so.</li>
 <li><strong>Changed since</strong>: the check passed in that version, and the code of the element changed later. The build finds this by itself. Someone must check it again.</li>
-<li><strong>Problem</strong>: the check found something that is not mended yet. <a href="#results">Each result</a> says what.</li>
+<li><strong>Problem</strong>: the check found a problem. <a href="#results">Each result</a> says what. It stays until someone checks the element again.</li>
 <li><strong>Not yet</strong>: nobody did this check.</li>
 </ul>
 <h2 id="who">Who checks</h2>

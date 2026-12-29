@@ -2,13 +2,13 @@
 
 This page shows what was checked for each element, and in which version. We build and test the elements against WCAG 2.2, levels A and AA.
 
-We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Nobody can say that before an expert checks each element by hand, and that did not happen yet.
+We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Our accessibility tester did not check the elements by hand yet. Until then, the tests of a program are most of what we know.
 
 ## The checks of each element
 
 The current version is **0.5.0**. A number in the table is the version that was checked.
 
-The code that all elements share changed after version 0.5.0: `src/base.ts`, `src/language.ts` and `src/theme.css`. That change makes no result old, so read the results with it in mind.
+The code that all elements share changed after version 0.5.0. It is in `src/base.ts`, `src/language.ts` and `src/theme.css`. That change makes no result old, so read the results with it in mind.
 
 | Element | Automated | Expert, keyboard | Expert, screen reader | Phone |
 |---|---|---|---|---|
@@ -16,30 +16,30 @@ The code that all elements share changed after version 0.5.0: `src/base.ts`, `sr
 | [Projector page](ubc-stage.md) `ubc-stage` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Bar chart](ubc-chart.md) `ubc-chart` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Cards](ubc-cards.md) `ubc-cards` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Table](ubc-table.md) `ubc-table` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
+| [Table](ubc-table.md) `ubc-table` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Message](ubc-message.md) `ubc-message` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Choice](ubc-choice.md) `ubc-choice` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Writing](ubc-writing.md) `ubc-writing` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
-| [Conversation](ubc-chat.md) `ubc-chat` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
+| [Choice](ubc-choice.md) `ubc-choice` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| [Writing](ubc-writing.md) `ubc-writing` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
+| [Conversation](ubc-chat.md) `ubc-chat` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 | [Citation](ubc-cite.md) `ubc-cite` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Actions menu](ubc-menu.md) `ubc-menu` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Notes on a text](ubc-notes.md) `ubc-notes` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
-| [Long list](ubc-pick.md) `ubc-pick` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
+| [Long list](ubc-pick.md) `ubc-pick` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
 | [Plot](ubc-plot.md) `ubc-plot` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
 | [AI text](ubc-prose.md) `ubc-prose` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Question](ubc-question.md) `ubc-question` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Spoken answer](ubc-record.md) `ubc-record` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Sources](ubc-sources.md) `ubc-sources` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [Dictation](ubc-speak.md) `ubc-speak` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
-| [Timer](ubc-timer.md) `ubc-timer` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
+| [Timer](ubc-timer.md) `ubc-timer` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 | [Chat message](ubc-turn.md) `ubc-turn` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | [File upload](ubc-upload.md) `ubc-upload` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 
 ## What each state means
 
-- **Passed**: the check passed in that version. The code of the element did not change since.
+- **Passed**: the check passed in that version. The code of the element itself did not change since. The code that all elements share can be newer, and a line above the table says so.
 - **Changed since**: the check passed in that version, and the code of the element changed later. The build finds this by itself. Someone must check it again.
-- **Problem**: the check found something that is not mended yet. [Each result](#results) says what.
+- **Problem**: the check found a problem. [Each result](#results) says what. It stays until someone checks the element again.
 - **Not yet**: nobody did this check.
 
 ## Who checks
@@ -54,10 +54,10 @@ The results are in the file `accessibility/results.json` of the repository. `npm
 
 | Element | Check | Result | Version | Date | Who | With | More |
 |---|---|---|---|---|---|---|---|
-| Long list `ubc-pick` | Phone | Passed | 0.5.0 | 2026-12-26 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release. |
-| Plot `ubc-plot` | Phone | Passed | 0.5.0 | 2026-12-26 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release. |
-| Notes on a text `ubc-notes` | Phone | Passed | 0.5.0 | 2026-12-26 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release. |
-| Writing `ubc-writing` | Phone | Passed | 0.5.0 | 2026-12-26 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release. |
+| Writing `ubc-writing` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project |  | One person tried the tools of the writing box on a real phone, and not the rest of it. The phone and its browser are not on record. The date is that of the release, in UTC. |
+| Long list `ubc-pick` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
+| Plot `ubc-plot` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
+| Notes on a text `ubc-notes` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
 | Writing `ubc-writing` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
 | File upload `ubc-upload` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
 | Chat message `ubc-turn` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
@@ -80,9 +80,9 @@ The results are in the file `accessibility/results.json` of the repository. `npm
 | Bar chart `ubc-chart` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
 | Cards `ubc-cards` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
 | App frame `ubc-app` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
-| Timer `ubc-timer` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release. |
-| File upload `ubc-upload` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release. |
-| Conversation `ubc-chat` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release. |
+| Timer `ubc-timer` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
+| File upload `ubc-upload` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
+| Conversation `ubc-chat` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
 
 ## What we tested, and how
 

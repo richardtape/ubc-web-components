@@ -24,7 +24,7 @@ import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'no
 import { dirname, join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
 import { listOf, marksOf, statesOf, tableOf } from './docs/checks.ts'
-import { frame, type Entry, type Group, type Menu, type Page } from './docs/frame.ts'
+import { frame, frameIds, type Entry, type Group, type Menu, type Page } from './docs/frame.ts'
 import { htmlOf } from './docs/from-markdown.ts'
 import { markdownOf } from './docs/markdown.ts'
 import { buildHeadings, buildMark, faultOfBuild, headingsOf, idsOf, partsOf as threePagesOf } from './docs/parts.ts'
@@ -506,6 +506,11 @@ export async function build(): Promise<Map<string, string | Buffer>> {
   const menu = menuOf(elements)
   /** A page, and its copy as Markdown for an agent. */
   const put = (page: Page) => {
+    const taken = idsOf(page.content).filter((id) => frameIds.includes(id))
+    if (taken.length)
+      throw new Error(
+        `pages/ for docs/${page.file}: the frame of each page has the id "${taken[0]}". Give this part another id.`,
+      )
     files.set(`docs/${page.file}`, frame(page))
     files.set(`docs/${page.file.replace(/\.html$/, '.md')}`, markdownOf(page.content))
   }

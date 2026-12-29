@@ -10,8 +10,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "33ea6c654d12c0be",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "8853d72281700242",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-cards",
@@ -23,8 +23,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "78161b1de90cce6b",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "a411962cab4c0c4d",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-chart",
@@ -36,8 +36,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "62b93af3845ea0cd",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "e26080f03c243371",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-chat",
@@ -49,8 +49,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "8883fb11e925e4d8",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "4369e825827de481",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-choice",
@@ -62,8 +62,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "937245f06de6d3d2",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "79f3924f5f8d3020",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-cite",
@@ -75,8 +75,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "5534fd6ee03ed24d",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "f6a3e4ddffa3998b",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-menu",
@@ -88,8 +88,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "0361b21c35df9f4e",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "52e45b92d6012136",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-message",
@@ -101,8 +101,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "45d0d442ed6f1759",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "edf5cfcb5f8f18db",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-notes",
@@ -114,8 +114,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "77527723cfe62941",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "559445561da34e82",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-pick",
@@ -127,8 +127,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "cd977787685b0d7d",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "050bcdc94d951622",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-plot",
@@ -140,8 +140,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "f8eba7d7dab5c83e",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "080d8f13119c4889",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-prose",
@@ -153,8 +153,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "a3bff10ebaaec880",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "9f6bb636314e2ff5",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-question",
@@ -166,8 +166,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "4268767afd2e473e",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "b33ff7f88e85fc3c",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-record",
@@ -179,8 +179,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "4055729cfc284375",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "2f2471c77832752e",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-sources",
@@ -192,8 +192,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "bb9fd3763b12fb1c",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "9f6bb636314e2ff5",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-speak",
@@ -205,8 +205,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "2cf89142beb589d0",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "ed8ac8d008410172",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-stage",
@@ -218,8 +218,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "5774409379cb3111",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "9657ce5220dc1ea3",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-table",
@@ -231,8 +231,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "2bd23d6f08c4814c",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "2eafb9fc40dd0616",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-timer",
@@ -244,8 +244,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "c432e524c270d30a",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "611f5cedc43d5156",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-turn",
@@ -257,8 +257,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "4a1d7051453dd767",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "b48e8c86b5c696ec",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-upload",
@@ -270,8 +270,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "c4104058791e6250",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "306690e488583769",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-writing",
@@ -283,8 +283,8 @@
       "screenReader": "",
       "result": "passed",
       "words": "The whole suite passed for this version.",
-      "fingerprint": "c0679dc74320a71c",
-      "shared": "8b1f5e000bd001c5"
+      "fingerprint": "84cf08dc68af04cf",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-chat",
@@ -295,9 +295,9 @@
       "browser": "",
       "screenReader": "",
       "result": "passed",
-      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release.",
-      "fingerprint": "7ad1c52f21e2d582",
-      "shared": "3586fab8b279a1fb"
+      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC.",
+      "fingerprint": "6087b74bd1c75618",
+      "shared": "9eab383ecc03627c"
     },
     {
       "element": "ubc-upload",
@@ -308,9 +308,9 @@
       "browser": "",
       "screenReader": "",
       "result": "passed",
-      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release.",
-      "fingerprint": "c4104058791e6250",
-      "shared": "3586fab8b279a1fb"
+      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC.",
+      "fingerprint": "306690e488583769",
+      "shared": "9eab383ecc03627c"
     },
     {
       "element": "ubc-timer",
@@ -321,61 +321,61 @@
       "browser": "",
       "screenReader": "",
       "result": "passed",
-      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release.",
-      "fingerprint": "8bd47fa12560ca09",
-      "shared": "3586fab8b279a1fb"
-    },
-    {
-      "element": "ubc-writing",
-      "check": "phone",
-      "version": "0.5.0",
-      "date": "2026-12-26",
-      "who": "a person of the project",
-      "browser": "",
-      "screenReader": "",
-      "result": "passed",
-      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release.",
-      "fingerprint": "c0679dc74320a71c",
-      "shared": "8b1f5e000bd001c5"
+      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC.",
+      "fingerprint": "7e8f8636c95c9052",
+      "shared": "9eab383ecc03627c"
     },
     {
       "element": "ubc-notes",
       "check": "phone",
       "version": "0.5.0",
-      "date": "2026-12-26",
+      "date": "2026-12-27",
       "who": "a person of the project",
       "browser": "",
       "screenReader": "",
       "result": "passed",
-      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release.",
-      "fingerprint": "77527723cfe62941",
-      "shared": "8b1f5e000bd001c5"
+      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC.",
+      "fingerprint": "559445561da34e82",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-plot",
       "check": "phone",
       "version": "0.5.0",
-      "date": "2026-12-26",
+      "date": "2026-12-27",
       "who": "a person of the project",
       "browser": "",
       "screenReader": "",
       "result": "passed",
-      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release.",
-      "fingerprint": "f8eba7d7dab5c83e",
-      "shared": "8b1f5e000bd001c5"
+      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC.",
+      "fingerprint": "080d8f13119c4889",
+      "shared": "6c184b0fd672135d"
     },
     {
       "element": "ubc-pick",
       "check": "phone",
       "version": "0.5.0",
-      "date": "2026-12-26",
+      "date": "2026-12-27",
       "who": "a person of the project",
       "browser": "",
       "screenReader": "",
       "result": "passed",
-      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release.",
-      "fingerprint": "cd977787685b0d7d",
-      "shared": "8b1f5e000bd001c5"
+      "words": "One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC.",
+      "fingerprint": "050bcdc94d951622",
+      "shared": "6c184b0fd672135d"
+    },
+    {
+      "element": "ubc-writing",
+      "check": "phone",
+      "version": "0.5.0",
+      "date": "2026-12-27",
+      "who": "a person of the project",
+      "browser": "",
+      "screenReader": "",
+      "result": "passed",
+      "words": "One person tried the tools of the writing box on a real phone, and not the rest of it. The phone and its browser are not on record. The date is that of the release, in UTC.",
+      "fingerprint": "84cf08dc68af04cf",
+      "shared": "6c184b0fd672135d"
     }
   ]
 }

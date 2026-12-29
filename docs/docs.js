@@ -5,6 +5,8 @@ const side = document.querySelector('.side')
 const search = side.querySelector('.find')
 const box = search.querySelector('input')
 const found = search.querySelector('[role="status"]')
+/** On a phone, this button opens and folds the list. It says to a screen reader which of the two it is. */
+const all = search.querySelector('button')
 /** Each page in the list. The three pages of an element are inside its line, and stay with it. */
 const lines = [...side.querySelectorAll('nav > ul > li')]
 const wordsOf = (line) => `${line.firstElementChild.textContent} ${line.firstElementChild.dataset.find ?? ''}`.toLowerCase()
@@ -16,28 +18,37 @@ function find() {
   const count = lines.filter((line) => !line.hidden).length
   found.textContent = !words.length ? '' : count ? `${count} of ${lines.length} pages` : 'No page has that word. Try a shorter one.'
 }
+function open() {
+  side.classList.add('is-open')
+  all.setAttribute('aria-expanded', 'true')
+}
 /** On a phone the list is folded. Then only this page shows in it, so the word goes too. */
 function fold() {
   side.classList.remove('is-open')
+  all.setAttribute('aria-expanded', 'false')
   if (!matchMedia('(width < 56rem)').matches || !box.value) return
   box.value = ''
   find()
 }
-const open = () => side.classList.add('is-open')
 
 search.hidden = false
 side.classList.add('folds')
+box.addEventListener('focus', open)
 box.addEventListener('input', () => { open(); find() })
 box.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') fold()
   const first = lines.find((line) => !line.hidden)
   if (event.key === 'Enter' && box.value.trim() && first) location.assign(first.firstElementChild.href)
 })
-side.addEventListener('focusin', open)
+all.addEventListener('click', () => (side.classList.contains('is-open') ? fold() : open()))
 // Not when the focus leaves: Safari gives a link no focus at a press, so the list would fold under the finger.
 document.addEventListener('pointerdown', (event) => { if (!side.contains(event.target)) fold() })
 document.querySelector('main').addEventListener('focusin', fold)
 find() // a browser can keep the word after Back
+
+// The list is long. So it starts where this page is, and not at its top.
+const here = side.querySelector('nav [aria-current], nav .here')
+if (here && side.scrollHeight > side.clientHeight) side.scrollTop = here.offsetTop - side.clientHeight / 2
 
 /** An old link to a part that is on another page of this element now. The list at the side knows where each part is. */
 function follow() {

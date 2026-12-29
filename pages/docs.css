@@ -12,6 +12,7 @@ body { padding: 0 }
 .find label { font-weight: 650 }
 .find input { display: block; inline-size: 100%; min-block-size: 2.75rem; margin-block-start: var(--ubc-space-1) }
 .find [role="status"] { min-block-size: 1.5em; margin: var(--ubc-space-1) 0 0; font-size: var(--ubc-text-s) }
+.find button { display: none }
 .side :is(ul, li) { max-inline-size: none; margin: 0; padding: 0; list-style: none }
 .side nav a { display: flex; justify-content: space-between; align-items: center; gap: var(--ubc-space-2); min-block-size: 2.25rem; padding: 0.1rem 0.6rem; border-radius: 0.35rem; color: inherit; text-decoration: none }
 .side nav a:hover { text-decoration: underline }
@@ -27,7 +28,7 @@ h1 code { font-size: 0.5em; font-weight: 500; letter-spacing: 0; white-space: no
 
 /* The list “On this page”: above the words, or beside them when the window is wide. */
 .contents { margin-block-end: var(--ubc-space-4); padding: var(--ubc-space-3); border: 1px solid var(--ubc-color-line); border-radius: var(--ubc-radius); font-size: 0.95rem }
-.contents h2 { margin: 0 0 var(--ubc-space-1); font-size: 0.85rem; letter-spacing: 0 }
+.contents p { margin: 0 0 var(--ubc-space-1); font-size: 0.85rem; font-weight: 700 }
 .contents :is(ul, li) { max-inline-size: none; margin: 0; padding: 0; list-style: none }
 .contents > ul { columns: 14rem 3; column-gap: var(--ubc-space-4) }
 .contents ul ul { display: none }
@@ -49,7 +50,10 @@ h1 code { font-size: 0.5em; font-weight: 500; letter-spacing: 0; white-space: no
   .side { position: static; block-size: auto; padding-block-end: var(--ubc-space-3) }
   .side.is-open { max-block-size: 70vh }
   .side nav a { min-block-size: 2.75rem }
+  .find button { display: inline-flex; inline-size: 100%; margin-block-end: var(--ubc-space-2) }
+  /* Folded: the first two pages and this page. A list with nothing to show is not there, also for a screen reader. */
   .side.folds:not(.is-open) nav > :is(h2, ul:not(.first)) > :not(:has([aria-current], .here)), .side.folds:not(.is-open) nav > h2 { display: none }
+  .side.folds:not(.is-open) nav > ul:not(.first, :has([aria-current], .here)) { display: none }
   main { padding-block-start: var(--ubc-space-4) }
 }
 
@@ -109,7 +113,8 @@ pre code { display: inline; font-size: 0.875rem }
 
 /* The accessibility checks. Each state has a sign and a word, and the colour only helps. */
 :root { --docs-passed: light-dark(#d9f0df, #173d25); --docs-changed: light-dark(#ffe9b8, #4a3507); --docs-problem: light-dark(#ffd5d5, #5a1a1f) }
-.checks { display: flex; flex-wrap: wrap; gap: var(--ubc-space-2); max-inline-size: none; margin: 0 0 var(--ubc-space-2) }
+.checks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ubc-space-2); max-inline-size: none; margin: 0 0 var(--ubc-space-2) }
+.checks span { font-weight: 650 }
 .check { display: inline-flex; align-items: center; gap: 0.35em; min-block-size: 2.25rem; padding: 0 0.8rem; border: 1px solid var(--ubc-color-line); border-radius: 9rem; color: inherit; text-decoration: none }
 .check:hover { text-decoration: underline }
 .check.passed { background: var(--docs-passed) }

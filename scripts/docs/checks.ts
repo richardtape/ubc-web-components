@@ -28,6 +28,7 @@ export function statesOf(tags: string[], results: Result[] = readResults()): Map
 
 /** The four checks of one element, for its overview. Each is a link to the line of the element in the table. */
 export const marksOf = (tag: string, states: State[]) => `<p class="checks">
+<span>Accessibility checks:</span>
 ${states
   .map(
     (found, at) =>
@@ -37,22 +38,25 @@ ${states
 </p>
 `
 
-/** One line above the table, when the code that all elements share is newer than a result. Such a change makes no result old. */
-function sharedLine(results: Result[]): string {
-  const now = sharedFingerprint()
-  const before = results.filter(({ shared }) => shared !== now).map(({ version }) => version)
+/**
+ * One line above the table, when the code that all elements share is newer than a result that the table shows.
+ * Such a change makes no result old. `now` is the fingerprint of the shared code as it is.
+ */
+export function sharedLine(states: Map<string, State[]>, now: string = sharedFingerprint()): string {
+  const before = [...states.values()]
+    .flat()
+    .flatMap((each) => (each.state !== 'none' && each.result.shared !== now ? [each.result.version] : []))
   if (!before.length) return ''
   const newest = before.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1)
   const files = sharedFiles.map((file) => `<code>${file}</code>`)
-  return `<p class="shared">The code that all elements share changed after version ${newest}: ${files.slice(0, -1).join(', ')} and ${files.at(-1)}. That change makes no result old, so read the results with it in mind.</p>\n`
+  return `<p class="shared">The code that all elements share changed after version ${newest}. It is in ${files.slice(0, -1).join(', ')} and ${files.at(-1)}. That change makes no result old, so read the results with it in mind.</p>\n`
 }
 
 /** The table of all elements and their four checks. `names` has the name of each element in words. */
 export function tableOf(states: Map<string, State[]>, names: Map<string, string>, version: string): string {
-  const results = readResults()
   return `<h2 id="checks">The checks of each element</h2>
 <p>The current version is <strong>${version}</strong>. A number in the table is the version that was checked.</p>
-${sharedLine(results)}<ubc-table><table class="matrix" aria-labelledby="checks">
+${sharedLine(states)}<ubc-table><table class="matrix" aria-labelledby="checks">
 <thead><tr><th scope="col">Element</th>${checks.map(({ name }) => `<th scope="col">${name}</th>`).join('')}</tr></thead>
 <tbody>
 ${[...states]

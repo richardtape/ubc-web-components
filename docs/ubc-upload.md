@@ -2,6 +2,8 @@
 
 Takes files from people, also from a phone with a bad connection. A person always sees which files the server has.
 
+Accessibility checks:
+
 - [↻ **Automated** changed since 0.5.0](accessibility.md#check-ubc-upload)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-upload)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-upload)
