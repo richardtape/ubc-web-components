@@ -9,7 +9,7 @@ export type Menu = { first: Entry[]; groups: Group[]; version: string }
 /** The pages of the element that this page belongs to, with the ids that each has. */
 export type Family = { overview: string; parts: (Part & { ids: string[] })[] }
 
-type Page = {
+export type Page = {
   file: string
   title: string
   content: string
@@ -68,6 +68,7 @@ export const frame = (page: Page): string => `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${page.title}${page.file === 'index.html' ? '' : ', UBC Web Components'}</title>
+  <link rel="alternate" type="text/markdown" href="${page.file.replace(/\.html$/, '.md')}">
   <link rel="stylesheet" href="../dist/theme.css">
   <link rel="stylesheet" href="docs.css">
   <script type="module" src="../dist/ubc.js"></script>

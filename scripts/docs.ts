@@ -1,4 +1,5 @@
 // Builds custom-elements.json, GUIDE.md, EXTRAS.md and docs/ from the source, the examples and pages/. Run `npm run docs`.
+// Each page of docs/ gets a copy as Markdown beside it, and docs/llms.txt names the copies: they are for agents.
 //
 // A file in pages/ is the words of one page. In it, a comment puts something in its place:
 //   <!-- live chart/live.html stage | New answers arrive -->   an example that runs, with its code. Its place is wide, phone, laptop or stage.
@@ -21,7 +22,8 @@ import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'no
 import { dirname, join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
 import { listOf, marksOf, statesOf, tableOf } from './docs/checks.ts'
-import { frame, type Entry, type Group, type Menu } from './docs/frame.ts'
+import { frame, type Entry, type Group, type Menu, type Page } from './docs/frame.ts'
+import { markdownOf } from './docs/markdown.ts'
 import { buildHeadings, buildMark, faultOfBuild, headingsOf, idsOf, partsOf as threePagesOf } from './docs/parts.ts'
 import {
   elementsOf,
@@ -113,8 +115,43 @@ const valueTable = (labelledBy: string, values: Named[]) =>
     values.map(({ name, description, default: value }) => [code(name), inline(description!), code(value!)]),
   )
 
-/** What an element is for: the first sentence of its page. */
-const leadOf = (tagName: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(`pages/${tagName}.html`))![1]!
+/** What a page is for: its first sentence. `name` is its file in pages/ without the ending, such as the tag of an element. */
+const leadOf = (name: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(`pages/${name}.html`))![1]!
+
+/**
+ * llms.txt: one line for each page, with the address of its copy as Markdown. An agent reads this file first.
+ * `inThree` are the elements that have three pages.
+ */
+function llmsOf(menu: Menu, inThree: Set<string>): string {
+  const words = (html: string) =>
+    html
+      .replace(/<[^>]+>/g, '')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+  const lineOf = ({ file, name, tag }: Entry): string[] => {
+    const page = file.replace('.html', '')
+    return [
+      `- [${name}${tag ? `, ${tag}` : ''}](${page}.md): ${words(leadOf(page))}`,
+      ...(inThree.has(page)
+        ? [
+            `- [${name}: build with it](${page}-build.md): Examples and rules for \`${page}\`, from the smallest example to the limits.`,
+            `- [${name}: reference](${page}-reference.md): Each setting, event, slot, part and named value of \`${page}\`.`,
+          ]
+        : []),
+    ]
+  }
+  const groups = [{ title: 'Start', entries: menu.first }, ...menu.groups]
+  return `# UBC Web Components
+
+> ${words(leadOf('index'))}
+
+Each page of this documentation has a copy as Markdown, with the same words and the same code. This file names each copy.
+The package also has \`SKILL.md\`. An agent that builds an app with the elements reads that file first.
+
+${groups.map(({ title, entries }) => `## ${title}\n${entries.flatMap(lineOf).join('\n')}`).join('\n\n')}
+`
+}
 
 let count = 0
 /** The kinds of the second package, content/. Each has its drawn examples in content/examples/<kind>/, and what a developer writes in source/ there. */
@@ -463,6 +500,12 @@ export async function build(): Promise<Map<string, string | Buffer>> {
     )
 
   const menu = menuOf(elements)
+  /** A page, and its copy as Markdown for an agent. */
+  const put = (page: Page) => {
+    files.set(`docs/${page.file}`, frame(page))
+    files.set(`docs/${page.file.replace(/\.html$/, '.md')}`, markdownOf(page.content))
+  }
+  const inThree = new Set<string>()
   const names = new Map(
     menu.groups.flatMap(({ entries }) => entries.map(({ file, name }) => [file.replace('.html', ''), name])),
   )
@@ -536,17 +579,15 @@ export async function build(): Promise<Map<string, string | Buffer>> {
         throw new Error(`${source}: put each example in its place with <!-- live -->: ${lost.join(', ')}`)
       const parts = threePagesOf(tagName).map((part) => ({ ...part, ids: idsOf(made[part.kind]) }))
       for (const { kind, file: partFile, name: partName } of parts)
-        files.set(
-          `docs/${partFile}`,
-          frame({
-            file: partFile,
-            title: kind === 'overview' ? `${name} (${tagName})` : `${name}: ${partName.toLowerCase()} (${tagName})`,
-            content: made[kind],
-            menu,
-            family: { overview: file, parts },
-            ...(kind !== 'overview' && { contents: headingsOf(made[kind]) }),
-          }),
-        )
+        put({
+          file: partFile,
+          title: kind === 'overview' ? `${name} (${tagName})` : `${name}: ${partName.toLowerCase()} (${tagName})`,
+          content: made[kind],
+          menu,
+          family: { overview: file, parts },
+          ...(kind !== 'overview' && { contents: headingsOf(made[kind]) }),
+        })
+      inThree.add(tagName)
       continue
     }
 
@@ -558,8 +599,9 @@ export async function build(): Promise<Map<string, string | Buffer>> {
         content += `\n<h2>More examples</h2>\n${others.map((path) => live(path, isStage(path) ? 'stage' : 'wide', titleOf(path), false)).join('')}`
       content += `\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values, elements)}`
     }
-    files.set(`docs/${file}`, frame({ file, title, content, menu }))
+    put({ file, title, content, menu })
   }
+  files.set('docs/llms.txt', llmsOf(menu, inThree))
   for (const { tagName } of elements)
     if (!files.has(`docs/${tagName}.html`)) throw new Error(`Write pages/${tagName}.html`)
   return files

@@ -1,0 +1,161 @@
+// The copies of the documentation for agents: each page as Markdown beside it, and llms.txt, which names them all.
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { markdownOf } from '../scripts/docs/markdown.ts'
+
+const root = join(import.meta.dirname, '..')
+const read = (file: string) => readFileSync(join(root, file), 'utf8')
+const pages = globSync('docs/*.html', { cwd: root }).sort()
+const plain = (html: string) =>
+  html
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+const articleOf = (html: string) => html.split('<article>')[1]!.split('</article>')[0]!
+/** Markdown without its pieces of code. */
+const withoutCode = (text: string) => text.replace(/^(`{3,})[^\n]*\n[\s\S]*?^\1$/gm, '')
+/** The words of a text, without its signs. */
+const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+test.describe('the copies for agents', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'It reads files, and opens no page.')
+
+  test('a page becomes Markdown: headings, lists, links to the other copies, code, an example and a table', () => {
+    const made = markdownOf(`<h1>File upload <code>ubc-upload</code></h1>
+<p class="lead">Takes files, also over a <strong>bad</strong> connection. See <a href="ubc-writing.html#smallest">ubc-writing</a> or <a href="https://example.org/a.html">another site</a>.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Use an ordinary <code>&lt;input type="file"&gt;</code>.</li>
+<li>Two parts:
+<ul>
+<li>One * star</li>
+</ul>
+</li>
+</ul>
+<ol start="3">
+<li>The third step.</li>
+</ol>
+<section class="example">
+<h3>Files to hand in</h3>
+<div class="live phone"><iframe src="examples/upload/smallest.html" title="Example: Files to hand in" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/upload/smallest.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>words.js</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy words.js" hidden>Copy</button></figcaption>
+<pre><code id="code-1">const words = \`a &lt; b\`
+if (a &amp;&amp; b) go()</code></pre>
+</figure>
+</details></section>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-files</code></th><td>A person changed the list, a | b.<br>Or a file is stored.</td></tr>
+</tbody>
+</table></ubc-table>
+`)
+    expect(made).toBe(`# File upload \`ubc-upload\`
+
+Takes files, also over a **bad** connection. See [ubc-writing](ubc-writing.md#smallest) or [another site](https://example.org/a.html).
+
+## When not to use it
+
+- Use an ordinary \`<input type="file">\`.
+- Two parts:
+  - One \\* star
+
+3. The third step.
+
+### Files to hand in
+
+[Example: Files to hand in](examples/upload/smallest.html)
+
+words.js:
+
+\`\`\`js
+const words = \`a < b\`
+if (a && b) go()
+\`\`\`
+
+| Name | When it happens |
+|---|---|
+| \`ubc-files\` | A person changed the list, a \\| b.<br>Or a file is stored. |
+`)
+  })
+
+  test('each page has a copy with the same headings, the same code and the same words', () => {
+    expect(pages.length).toBeGreaterThan(30)
+    for (const path of pages) {
+      const html = read(path)
+      const copy = path.replace(/\.html$/, '.md')
+      expect(html, path).toContain(`<link rel="alternate" type="text/markdown" href="${copy.slice('docs/'.length)}">`)
+      const text = read(copy)
+      const article = articleOf(html)
+      const headings = [...article.matchAll(/<h([1-4])\b[^>]*>(.*?)<\/h\1>/g)].map(
+        ([, level, title]) =>
+          `${'#'.repeat(Number(level))} ${wordsOf(plain(title!.replace(/<[^>]+>/g, ''))).join(' ')}`,
+      )
+      expect(
+        [...withoutCode(text).matchAll(/^(#{1,4}) (.*)$/gm)].map(
+          ([, marks, title]) => `${marks} ${wordsOf(title!).join(' ')}`,
+        ),
+        path,
+      ).toEqual(headings)
+      for (const [, code] of article.matchAll(/<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/g))
+        expect(text.includes(`\n${plain(code!)}\n\`\`\``), `${path}:\n${plain(code!).slice(0, 200)}`).toBe(true)
+      // Each word of the page is in the copy, as often as on the page. The buttons and the words that open a part are not text.
+      const words = wordsOf(
+        plain(
+          article
+            .replace(/<(button|summary)\b[\s\S]*?<\/\1>/g, '')
+            .replace(/<iframe[^>]* title="([^"]*)"[^>]*><\/iframe>/g, '$1')
+            .replace(/<p class="alone">.*?<\/p>/g, '')
+            .replace(/<\/?su[bp]>/g, '') // H<sub>2</sub>O is one word
+            .replace(/<[^>]+>/g, ' '),
+        ),
+      )
+      const count = (all: string[]) => {
+        const counts = new Map<string, number>()
+        for (const word of all) counts.set(word, (counts.get(word) ?? 0) + 1)
+        return counts
+      }
+      const [inPage, inCopy] = [count(words), count(wordsOf(text))]
+      expect(
+        [...inPage].filter(([word, times]) => (inCopy.get(word) ?? 0) < times).map(([word]) => word),
+        `${path}: these words of the page are not in its copy`,
+      ).toEqual([])
+      // A link to another page of the docs leads to its copy, and the copy is there.
+      for (const [, to] of withoutCode(text).matchAll(/\]\(([\w-]+\.md)(?:#[\w-]+)?\)/g))
+        expect(existsSync(join(root, 'docs', to!)), `${copy} → ${to}`).toBe(true)
+      expect(withoutCode(text), copy).not.toMatch(/\]\((?!examples\/)[\w-]+\.html/)
+    }
+  })
+
+  test('llms.txt names each copy one time, with one line that says what the page is', () => {
+    const text = read('docs/llms.txt')
+    expect(text).toMatch(/^# UBC Web Components\n\n> .+\n/)
+    const lines = [...text.matchAll(/^- \[(.+?)\]\(([\w-]+\.md)\): (.+)$/gm)].map(([, name, file, words]) => ({
+      name,
+      file,
+      words,
+    }))
+    expect(lines.map(({ file }) => file).sort()).toEqual(
+      pages.map((path) => path.slice('docs/'.length).replace(/\.html$/, '.md')),
+    )
+    for (const { file, words } of lines) expect(words, file).toMatch(/^\p{Lu}.*\.$/u)
+    expect([...text.matchAll(/^## (.+)$/gm)].map(([, title]) => title)).toEqual([
+      'Start',
+      'Guides',
+      'Core',
+      'Loaded when used',
+      'Patterns',
+      'Second package',
+    ])
+    // The line of an element is the first sentence of its page.
+    expect(text).toContain(
+      '- [File upload, ubc-upload](ubc-upload.md): Takes files from people, also from a phone with a bad connection.',
+    )
+  })
+})

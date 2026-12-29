@@ -1,0 +1,56 @@
+# UBC Web Components
+
+> These elements make a class app look finished, and work for everyone.
+
+Each page of this documentation has a copy as Markdown, with the same words and the same code. This file names each copy.
+The package also has `SKILL.md`. An agent that builds an app with the elements reads that file first.
+
+## Start
+- [Start here](index.md): These elements make a class app look finished, and work for everyone.
+- [Accessibility](accessibility.md): This page shows what was checked for each element, and in which version.
+
+## Guides
+- [A whole app](app.md): This is a small class poll with one server and four pages.
+- [Conversations](chat.md): A tutor that answers from the course notes, from the page to the server.
+- [Safe text](safe-text.md): How to show words that an AI or a student wrote, so that they cannot harm the page.
+- [A quiz and its server](question-server.md): A whole server for a quiz or an exam with ubc-question.
+- [The look](look.md): Named values give the look to every element and to ordinary HTML.
+- [Your own colours](themes.md): One value gives an app the colours of a department.
+
+## Core
+- [App frame, ubc-app](ubc-app.md): The frame around your pages.
+- [Projector page, ubc-stage](ubc-stage.md): A page for a projector.
+- [Bar chart, ubc-chart](ubc-chart.md): Bars that compare how many people gave each answer.
+- [Cards, ubc-cards](ubc-cards.md): What people wrote, as a list of cards.
+- [Table, ubc-table](ubc-table.md): A table that people can sort, search and read on a phone.
+- [Message, ubc-message](ubc-message.md): What the page says to a person: it is saved, it failed, or there is nothing here yet.
+- [Choice, ubc-choice](ubc-choice.md): A question that a person answers with a choice: one answer, more than one, or a rating.
+- [Writing, ubc-writing](ubc-writing.md): An answer in the words of the person.
+
+## Loaded when used
+- [Conversation, ubc-chat](ubc-chat.md): A conversation with an AI, between people, or both.
+- [Citation, ubc-cite](ubc-cite.md): The number after a sentence that has a source.
+- [Actions menu, ubc-menu](ubc-menu.md): A button that opens a short list of actions about one thing, such as a file, a post or a booking.
+- [Notes on a text, ubc-notes](ubc-notes.md): Notes that belong to exact words of a text, such as the comments of a reader on an essay.
+- [Long list, ubc-pick](ubc-pick.md): A person chooses one or several from a long list, such as people, courses or learning objectives.
+- [Plot, ubc-plot](ubc-plot.md): Draws numbers as a line, a scatter, a histogram or a box plot.
+- [AI text, ubc-prose](ubc-prose.md): Long text that an AI or a person wrote in Markdown, made safe to show.
+- [Question, ubc-question](ubc-question.md): More than a choice: put in order, match, fill the blank, or write a number with its unit.
+- [Spoken answer, ubc-record](ubc-record.md): A spoken answer: a student records, listens, records again, and sends it with your form.
+- [Sources, ubc-sources](ubc-sources.md): What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.
+- [Dictation, ubc-speak](ubc-speak.md): A button in the box of ubc-writing: a person speaks, and your app writes the words down.
+- [Timer, ubc-timer](ubc-timer.md): A clock for a class activity or a quiz, with the same rules for everyone.
+- [Chat message, ubc-turn](ubc-turn.md): One message of a conversation, with the name of its writer.
+- [File upload, ubc-upload](ubc-upload.md): Takes files from people, also from a phone with a bad connection.
+- [File upload: build with it](ubc-upload-build.md): Examples and rules for `ubc-upload`, from the smallest example to the limits.
+- [File upload: reference](ubc-upload-reference.md): Each setting, event, slot, part and named value of `ubc-upload`.
+
+## Patterns
+- [Join code](join.md): A whole room joins an activity from their phones, with a QR picture, an address and a short code.
+- [Times to book](times.md): A person books a time, such as a meeting with an instructor.
+- [Steps](steps.md): Steps shows where a person is in a task of three or more pages, such as an application or a hand-in.
+
+## Second package
+- [Maths and chemical equations](formula.md): The element ubc-formula shows maths and chemical equations that are written in LaTeX.
+- [Molecules](molecule.md): The element ubc-molecule draws a molecule from SMILES.
+- [Diagrams](diagrams.md): The element ubc-diagram draws a diagram that is written in Mermaid.
