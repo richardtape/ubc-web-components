@@ -1179,7 +1179,7 @@ This is the work of your app. Staff set it on a page that is never on the projec
 
 - **The clock of the computer is wrong.** Nothing changes, because the timer counts from `now`.
 - **The page, the script or an answer is slow.** It gives no time back. Only a new `ends` gives more time.
-- **The computer sleeps, or the network breaks.** The timer sends `ubc-time-ask`. With no answer, it goes on alone.
+- **The computer wakes, or the network is back.** The timer sends `ubc-time-ask`. With no answer, it goes on alone.
 - **Your server fails.** The lines of [Pages that are open](#open) ask less and less often.
 - **A time is wrong.** The console says so, and the timer keeps the last good time.
 - **The timer has no time at all.** The console says so, and only what is inside the timer shows.
@@ -1237,3 +1237,4 @@ The words and the forms inside the timer are ordinary HTML. So a person reads th
 - Do not use it to close work. The server does that, and the timer only says that the time is up.
 - The timer cannot pause itself, and it cannot know that your server changed the time. [Pages that are open](#open) says what your app does.
 - Only the first timer of a page stays at the top.
+- The words that the element adds are in English.

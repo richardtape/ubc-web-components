@@ -1285,7 +1285,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <ul>
 <li><strong>The clock of the computer is wrong.</strong> Nothing changes, because the timer counts from <code>now</code>.</li>
 <li><strong>The page, the script or an answer is slow.</strong> It gives no time back. Only a new <code>ends</code> gives more time.</li>
-<li><strong>The computer sleeps, or the network breaks.</strong> The timer sends <code>ubc-time-ask</code>. With no answer, it goes on alone.</li>
+<li><strong>The computer wakes, or the network is back.</strong> The timer sends <code>ubc-time-ask</code>. With no answer, it goes on alone.</li>
 <li><strong>Your server fails.</strong> The lines of <a href="#open">Pages that are open</a> ask less and less often.</li>
 <li><strong>A time is wrong.</strong> The console says so, and the timer keeps the last good time.</li>
 <li><strong>The timer has no time at all.</strong> The console says so, and only what is inside the timer shows.</li>
@@ -1342,6 +1342,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <li>Do not use it to close work. The server does that, and the timer only says that the time is up.</li>
 <li>The timer cannot pause itself, and it cannot know that your server changed the time. <a href="#open">Pages that are open</a> says what your app does.</li>
 <li>Only the first timer of a page stays at the top.</li>
+<li>The words that the element adds are in English.</li>
 </ul>
 </article>
 </main>

@@ -94,7 +94,7 @@ This element sends nothing. Your server finds the sources, checks the quotations
 - **A quotation has no room.** The list says so. [When there is little room](#room) has the limits.
 - **The address of a source is not whole.** It is left out, and the console says so.
 - **The `ubc-prose` goes.** The words about its text go too.
-- **The page has marks and no list.** The marks lead nowhere, and `ubc-prose` warns in the console.
+- **The page has marks and no list.** `ubc-prose` warns in the console. Without the script, the marks lead nowhere.
 
 ## Keyboard and screen reader {#keyboard}
 

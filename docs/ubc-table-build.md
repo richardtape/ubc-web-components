@@ -535,3 +535,4 @@ A table from `columns` and `rows` needs the script.
 - On a `ubc-stage`, it has no controls.
 - The table does not make the file of `download`.
 - A program tests that 500 rows sort and filter quickly.
+- The words that the element adds are in English.

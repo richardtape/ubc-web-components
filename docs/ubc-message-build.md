@@ -205,7 +205,7 @@ document.querySelector('form').addEventListener('submit', (event) => {
 
 This element sends nothing, so it needs no server.
 
-Your server can write a message in the page that it makes. A screen reader then says a `failed` or a `saved` message when the page opens.
+Your server can write a message in the page that it makes. The element then gives a `failed` or a `saved` message to a screen reader when the page opens.
 
 ## When things go wrong {#wrong}
 

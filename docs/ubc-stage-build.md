@@ -370,7 +370,7 @@ Write the public address of the app, the one that a phone can open. Do not read 
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
-- The question is the largest thing, and all of it is readable from the back row.
+- The question is the largest thing. At 1920 by 1080 px its words are at least 90 px high, and the other words at least 48 px. Nobody measured this in a real room.
 - Content that cannot fit scrolls by keyboard too. A part that scrolls has a name, and a part that does not scroll has none.
 - When the line at the bottom scrolls, a keyboard can reach the code in it.
 - A person who zooms in, or has a small window, scrolls the page as usual.
@@ -390,6 +390,6 @@ The question, the answers and the line at the bottom are ordinary HTML. Without 
 
 - It is a whole page. It does not work inside [ubc-app](ubc-app.md).
 - It is not for a page that people read on a phone or a laptop.
-- It has no place for the controls of the presenter.
+- It has no place for the controls of the presenter. A Pause button for data that changes by itself is different: [the live chart](ubc-chart-build.md#rows) has one in `slot="aside"`.
 - It shows one main thing. A long question and eight short answers fit on a screen of 1024 by 768.
 - `slot="timer"` takes one timer.

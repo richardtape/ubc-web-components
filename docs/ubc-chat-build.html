@@ -781,7 +781,7 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 <ul>
 <li>It writes the messages into the page with <code>turnsToHtml</code>. <a href="ubc-turn-build.html#server">The server of ubc-turn</a> has the steps.</li>
 <li>It takes the post of each form. The post has the field <code>message</code>, and the other fields of the form.</li>
-<li>After “Try again”, the post also has the field <code>again</code>, with the <code>id</code> of the question.</li>
+<li>After “Try again”, the post also has the field <code>again</code>, with the <code>id</code> of the question, when the server has that question already.</li>
 <li>When no AI answers, it answers with status 204. Then no AI writes.</li>
 <li>Without the script, the form posts as usual. So the server answers such a post with a page.</li>
 </ul>
@@ -847,7 +847,7 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 <li><strong>The connection breaks.</strong> The page says that the reply is not complete.</li>
 <li><strong>The server answers with a status such as 401, 413, 429 or 500.</strong> The words about it stand on the message of the person.</li>
 <li><strong>No word comes for 60 s.</strong> The reply is cut. With no words at all, it failed.</li>
-<li><strong>The page opens again before the server has the words.</strong> The words stayed in this browser, and the page offers them.</li>
+<li><strong>The page opens again before the server has the words.</strong> With <code>keep</code> on the <code>ubc-writing</code> in the box, the words stayed in this browser, and the page offers them. A plain textarea keeps nothing. <a href="ubc-writing-build.html#keep">Keep a draft</a> says what to do after a person signs out.</li>
 <li><strong>A setting is wrong.</strong> The console warns, and the layout is the default.</li>
 <li><strong><code>turns</code> gets wrong data.</strong> The console warns, and the last good list stays.</li>
 </ul>
@@ -900,6 +900,7 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 <li>On a phone, Enter always makes a new line.</li>
 <li>A program tests 500 messages: one more takes under 50 ms of work.</li>
 <li>It is not for one text of an AI, or for a form with more than one question.</li>
+<li>The words that the element adds are in English.</li>
 </ul>
 </article>
 </main>

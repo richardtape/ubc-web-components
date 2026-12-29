@@ -162,8 +162,9 @@
 <ul>
 <li>A page can have up to about 300 choices. For more, <a href="#long">your server searches</a>.</li>
 <li><code>max</code> is for checkboxes. <a href="#most">Your server checks the limit too</a>.</li>
-<li>At the limit, the element closes the other boxes. This is not as in <a href="ubc-choice.html">ubc-choice</a>, which closes nothing.</li>
+<li>At the limit, the other boxes get <code>aria-disabled</code>. This is not as in <a href="ubc-choice.html">ubc-choice</a>, which closes nothing.</li>
 <li>A browser does not post <a href="#locked">a locked choice</a>. Your server adds it.</li>
 <li><code>layout="field"</code> does not show a sentence of your app inside the fieldset. A part with <code>overflow: hidden</code> <a href="#field">cuts off its list</a>.</li>
 <li>The page can <a href="#moves">move once</a>, when the script comes.</li>
+<li>The words that the element adds are in English.</li>
 </ul>

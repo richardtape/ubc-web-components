@@ -111,3 +111,4 @@ The messages that your server wrote are in the HTML of the page. Without the scr
 - It is not for a page with no `ubc-chat`.
 - It sends no message. `ubc-chat` does that.
 - No setting takes “AI” away from the name of an AI.
+- The words that the element adds are in English.

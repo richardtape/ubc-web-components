@@ -441,3 +441,4 @@ The table inside the chart is ordinary HTML. So a person can read each label and
 - It is not for numbers below zero.
 - All of the bars have the same `total`.
 - The chart has no Pause button. A page whose bars change by themselves needs one.
+- The words that the element adds are in English.

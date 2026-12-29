@@ -34,7 +34,7 @@ Each action is an ordinary link, or an ordinary button of a form. So the list op
 
 - One thing has a short list of actions, such as a file, a post or a booking.
 - Each row of a table, or each item of a list, has actions of its own.
-- One action can do harm, such as *Delete*. The menu asks before it sends that one.
+- One action can do harm, such as *Delete*. With `data-asks` on its button, the menu asks before it sends that one.
 
 ## Use something else when {#not}
 

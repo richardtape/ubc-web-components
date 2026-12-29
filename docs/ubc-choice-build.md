@@ -606,7 +606,7 @@ When an answer is missing, the form does not send. The page then shows the first
 - **A choice goes while the page is open.** Set `unavailable`, and the choice says why. A choice that the person chose stays chosen, so the server must refuse it.
 - **The HTML has a mistake.** The console warns about an input of the wrong kind, an input with no value, and a rating of more than ten numbers.
 - **A `layout` has no groups.** The console warns.
-- **A mark is in a question that still asks.** The console warns that a person can read the answer, and the element closes the question.
+- **A mark is in a question that still asks.** The console warns that a person can read the answer, and the element closes the question. That is no protection: the marks are still in the page.
 
 ## Keyboard and screen reader {#keyboard}
 
@@ -641,3 +641,4 @@ The inputs are ordinary HTML. So the form posts the answer when the script does 
 - It does not add the words that say what is required, or the words of a limit.
 - `layout` needs choices in groups, and is not for a rating.
 - It does not change a page immediately. It is an answer in a form.
+- The words that the element adds are in English.

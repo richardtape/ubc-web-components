@@ -674,7 +674,8 @@ When the script runs, this part does not show, and the form does not post it. It
 
 - A page can have up to about 300 choices. For more, [your server searches](#long).
 - `max` is for checkboxes. [Your server checks the limit too](#most).
-- At the limit, the element closes the other boxes. This is not as in [ubc-choice](ubc-choice.md), which closes nothing.
+- At the limit, the other boxes get `aria-disabled`. This is not as in [ubc-choice](ubc-choice.md), which closes nothing.
 - A browser does not post [a locked choice](#locked). Your server adds it.
 - `layout="field"` does not show a sentence of your app inside the fieldset. A part with `overflow: hidden` [cuts off its list](#field).
 - The page can [move once](#moves), when the script comes.
+- The words that the element adds are in English.

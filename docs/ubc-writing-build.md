@@ -294,3 +294,4 @@ The textarea is ordinary HTML. So the form posts the words when the script does 
 - The draft is in this browser only. The copy of sent words is in this tab, for one hour.
 - In an app with no sign-in, `keep` is not for a computer that people share.
 - The element has no `value`, and no event of its own.
+- The words that the element adds are in English.

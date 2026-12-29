@@ -672,7 +672,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 
 - It writes the messages into the page with `turnsToHtml`. [The server of ubc-turn](ubc-turn-build.md#server) has the steps.
 - It takes the post of each form. The post has the field `message`, and the other fields of the form.
-- After “Try again”, the post also has the field `again`, with the `id` of the question.
+- After “Try again”, the post also has the field `again`, with the `id` of the question, when the server has that question already.
 - When no AI answers, it answers with status 204. Then no AI writes.
 - Without the script, the form posts as usual. So the server answers such a post with a page.
 
@@ -737,7 +737,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 - **The connection breaks.** The page says that the reply is not complete.
 - **The server answers with a status such as 401, 413, 429 or 500.** The words about it stand on the message of the person.
 - **No word comes for 60 s.** The reply is cut. With no words at all, it failed.
-- **The page opens again before the server has the words.** The words stayed in this browser, and the page offers them.
+- **The page opens again before the server has the words.** With `keep` on the `ubc-writing` in the box, the words stayed in this browser, and the page offers them. A plain textarea keeps nothing. [Keep a draft](ubc-writing-build.md#keep) says what to do after a person signs out.
 - **A setting is wrong.** The console warns, and the layout is the default.
 - **`turns` gets wrong data.** The console warns, and the last good list stays.
 
@@ -791,3 +791,4 @@ Your server writes the messages with `turnsToHtml`, and each form posts. So a pe
 - On a phone, Enter always makes a new line.
 - A program tests 500 messages: one more takes under 50 ms of work.
 - It is not for one text of an AI, or for a form with more than one question.
+- The words that the element adds are in English.

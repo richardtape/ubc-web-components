@@ -847,7 +847,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 <a id="tested"></a>
 
-The program tested the four kinds in the three looks. It used the keyboard, a mouse, and the window of a phone, a laptop and a projector. It ran the axe checker on the examples.
+The program tests the four kinds in the three looks. It uses the keyboard, a mouse, and the window of a phone, a laptop and a projector. It runs the axe checker on the examples.
 
 - A keyboard alone answers each kind in each look, and the focus is always in sight.
 - No look needs a drag.
@@ -860,7 +860,7 @@ The program tested the four kinds in the three looks. It used the keyboard, a mo
 - Each thing to press is 44 px high. At 320 px, and with text of 200%, nothing is cut.
 - When a person asks for less motion, nothing slides.
 
-Nobody has tried this element with a real screen reader, on a real phone or in a classroom.
+Nobody has tried this element on a real phone or in a classroom.
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 

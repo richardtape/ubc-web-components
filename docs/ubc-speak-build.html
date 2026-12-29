@@ -806,7 +806,7 @@ export function accept(request, line, { most, all, heard, gone }) {
 <li>Escape drops nothing, and only the drop button drops.</li>
 <li>Nobody types while it listens, and words say why.</li>
 <li>After the words come, the focus is in the box.</li>
-<li>Words that come while the person speaks do not flicker. A screen reader gets them once, at the end.</li>
+<li>Words that come while the person speaks do not flicker. A screen reader hears a notice, and not each word as it comes.</li>
 <li>With words over the limit, the person hears how many are too many.</li>
 <li>Without a microphone, words say why and what to do. The person can type, and try again.</li>
 <li>Each state fits a phone of 320 px with large text.</li>
@@ -828,6 +828,7 @@ export function accept(request, line, { most, all, heard, gone }) {
 <li>A kept sound is only in the memory of the page. It goes when the person leaves the page.</li>
 <li>For words that come while a person speaks, it waits 15 silent seconds, and 60 seconds after “Try again”.</li>
 <li>We did not test it with a real service, a real voice on a phone, or a real screen reader.</li>
+<li>The words that the element adds are in English.</li>
 </ul>
 </article>
 </main>

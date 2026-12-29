@@ -338,8 +338,8 @@ The element sends nothing. Your server gives the list of the cards, and takes ea
 - **An item is not right.** The element leaves it out, and draws the others. The console says so.
 - **`items` is not a list.** The element draws no cards, and the console says so.
 - **A hidden card comes to a page without `moderate`.** The element does not draw it, and the console tells the developer.
-- **Your server is slow to answer a Hide.** The card does not change until `items` says so. A second tap then sends the same event again.
-- **A person presses two times by mistake.** A double-click on one card, or a held key, sends one event.
+- **Your server is slow to answer a Hide.** The card does not change until `items` says so. A later tap then sends the same event again.
+- **A person presses two times by mistake.** A quick double-click on one card, or a held key, sends one event.
 - **A card has no words.** The card says so.
 
 ## Keyboard and screen reader {#keyboard}
@@ -371,3 +371,4 @@ The list from the server looks the same as the cards. The Hide and Show buttons 
 - A projector has room for about six to eight short cards.
 - The element does not hide a card by itself. The card changes only when `items` says so.
 - The element does not keep a hidden card secret. Your server does that.
+- The words that the element adds are in English.

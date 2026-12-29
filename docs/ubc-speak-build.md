@@ -713,7 +713,7 @@ The program has a pretend microphone and made-up words. One person tried it with
 - Escape drops nothing, and only the drop button drops.
 - Nobody types while it listens, and words say why.
 - After the words come, the focus is in the box.
-- Words that come while the person speaks do not flicker. A screen reader gets them once, at the end.
+- Words that come while the person speaks do not flicker. A screen reader hears a notice, and not each word as it comes.
 - With words over the limit, the person hears how many are too many.
 - Without a microphone, words say why and what to do. The person can type, and try again.
 - Each state fits a phone of 320 px with large text.
@@ -736,3 +736,4 @@ The element shows nothing, and the box of `ubc-writing` works as before. So the 
 - A kept sound is only in the memory of the page. It goes when the person leaves the page.
 - For words that come while a person speaks, it waits 15 silent seconds, and 60 seconds after “Try again”.
 - We did not test it with a real service, a real voice on a phone, or a real screen reader.
+- The words that the element adds are in English.

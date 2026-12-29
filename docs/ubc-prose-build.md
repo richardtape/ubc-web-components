@@ -422,7 +422,7 @@ This element sends nothing. Your server can write the text, and it sets the rule
 - **A link goes to an address that you did not list.** It shows as its words, and then its whole address.
 - **The text is too long.** It ends with “…”, and `ubc-sources` says so. [Long texts](#length) has the numbers.
 - **A piece cannot be judged yet**, such as half of a link. It waits while `writing` is on. So turn `writing` off at the end of the text.
-- **The text has marks, and the page has no `ubc-sources`.** The marks lead nowhere, and the console warns.
+- **The text has marks, and the page has no `ubc-sources`.** The console warns. Without the script, the marks lead nowhere.
 - **A script gives wrong data.** The console warns, and nothing changes.
 - **A script calls `add` on a text that the server wrote.** The first call removes that text.
 
