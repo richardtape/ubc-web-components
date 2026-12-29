@@ -1,13 +1,37 @@
 <h1>Plot <code>ubc-plot</code></h1>
 <!-- find data graph chart scatter histogram line box -->
 <p class="lead">Draws numbers as a line, a scatter, a histogram or a box plot. The same numbers are below it, as a table.</p>
+<!-- pair plot/smallest.html wide | A line for each city | <ubc-plot | </ubc-plot> -->
 <p>You write an ordinary table, and the element draws it. Without the script, the page shows the table.</p>
-<h2 id="not">When not to use it</h2>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>To count words, such as answers or letter grades from A to F, use <a href="ubc-chart.html">ubc-chart</a>.</li>
-<li>When people need the exact numbers, use a table, such as <a href="ubc-table.html">ubc-table</a>. A plot shows a shape, a change or a difference.</li>
+<li>You show a change, such as a temperature in each month.</li>
+<li>You show how two numbers go together, such as hours of study and a mark.</li>
+<li>You show how many values are low, in the middle or high.</li>
+<li>You compare the middle and the spread of groups.</li>
 </ul>
-
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>You count words, such as answers or letter grades from A to F. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>People need the exact numbers. Use a table, such as <a href="ubc-table.html">ubc-table</a>. A plot shows a shape, a change or a difference.</li>
+<li>You need a line of best fit, a logarithmic axis, a pie, a zoom or a second axis of values. The plot has none of them.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The numbers, in an ordinary table or in <code>data</code> from a script.</li>
+<li>A heading that says what the plot shows, and a caption that says what the numbers are.</li>
+<li>The unit in <code>unit</code>, and not in the cells.</li>
+<li>The words of people, escaped, in the HTML that your server writes.</li>
+<li>A Pause button, when the plot changes by itself.</li>
+<li>For a plot on a projector, the same plot on a page of their own for students.</li>
+</ul>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live plot/smallest.html wide | A line for each city -->
 <ul>
@@ -17,9 +41,40 @@
 <li><strong>The unit</strong> goes in <code>unit</code>, and not in the cells. A cell with “4 °C” is not a number.</li>
 </ul>
 <p>When the script comes, the table folds under “The numbers”. So the page can become shorter at that moment.</p>
-<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 
-<h2 id="kinds">Choose a kind</h2>
+<h2 id="layouts">Layouts</h2>
+<p>Write <code>layout</code> on <code>ubc-plot</code>. The table stays the same.</p>
+<ul>
+<li><code>layout="plain"</code> is the default: one picture. Use it on most pages.</li>
+<li><code>layout="reader"</code> adds a slider, and shows the values of one place in large type. Use it when students look up values, or when you talk about one place at a time.</li>
+<li><code>layout="panels"</code> gives each group a small plot, all on one scale. Use it when lines cross too much, or to compare groups.</li>
+</ul>
+<!-- live plot/reader.html wide | Reader: one month at a time -->
+<!-- live plot/panels.html wide | Panels: a plot for each city -->
+<p>In panels, a box plot shows each value as a circle. It does so when the table has each value, and no group has more than 40.</p>
+<h3 id="many">Many lines, many values</h3>
+<ul>
+<li>There are four looks for a line or a group of points. With more than four, the plot uses <code>panels</code> by itself, and the console says so.</li>
+<li>With more than 2,000 values, the plot can be slow, and the console says so. Give it fewer, such as the mean of each day.</li>
+</ul>
+<h3 id="projector">On a projector</h3>
+<p>Put the plot in <a href="ubc-stage.html">ubc-stage</a>. It fills the space, and its words become large. The caption goes below the picture.</p>
+<p>“The numbers” do not show there. Give students the same plot on a page of their own, so that each person can read the table.</p>
+<!-- live plot/projector.html stage | The answers of a class arrive -->
+<h3 id="colours">Colours</h3>
+<p>Each of the four series has its own colour, its own shape and, in a line, its own dash. So nobody needs the colours to tell them apart.</p>
+<ul>
+<li><code>--ubc-plot-1</code> to <code>--ubc-plot-4</code> are the four colours. The first one follows the main colour of your page.</li>
+<li><code>--ubc-plot-bar</code> is for the bars and the boxes, and <code>--ubc-plot-grid</code> for the thin lines behind.</li>
+<li><code>--ubc-plot-line-width</code> and <code>--ubc-plot-point-size</code> make the marks thicker or larger.</li>
+</ul>
+<p><a href="ubc-plot-reference.html#own-values">The reference</a> lists these values, and <a href="look.html">The look</a> shows how to set them.</p>
+<p>After a change, run <a href="themes.html">the check of your colours</a>. It measures each plot colour against the page. It does not compare the four colours, so look at them side by side.</p>
+
+<h2 id="data">Data and events</h2>
+<p>Write a table inside the plot, or set <code>data</code> in <a href="#script">a script</a>. The <a href="#kinds">kind</a> says how the plot reads the table.</p>
+<p>The plot has one event, <code>ubc-refit</code>, and <code>ubc-stage</code> uses it.</p>
+<h3 id="kinds">Choose a kind</h3>
 <p>Write <code>kind</code> on <code>ubc-plot</code>. Each kind reads the table in its own way.</p>
 <p>For each kind, write one row of headings, with no merged cells. A cell with <code>rowspan</code> or <code>colspan</code> is a fault. In <code>&lt;tfoot&gt;</code> it is right, such as a line for the source. A row with only empty cells is left out.</p>
 <ul>
@@ -68,7 +123,7 @@
 <h3 id="histogram">Histogram</h3>
 <p>A histogram puts values into bins, such as marks from 40 to 49. The height of a bar is a count. Its axis always starts at 0, and <code>min</code> and <code>max</code> do nothing.</p>
 <p>Here <code>unit</code> says what you count, such as <code>unit="students"</code>. There are two ways to write the table. Use ready bins when you have counts, and each value when you do not.</p>
-<p><strong>Ready bins:</strong> each row is a range, with its counts.</p>
+<p><strong>Ready bins:</strong> each row is a range, with its counts. <a href="#each-value">A histogram from each value</a> shows the other way.</p>
 <ubc-table wide><table>
 <caption>The rows for a histogram, with ready bins</caption>
 <thead><tr><th scope="col">Mark</th><th scope="col">Section 101</th><th scope="col">Section 102</th></tr></thead>
@@ -84,7 +139,8 @@
 <li>Counts of words, such as letter grades, go in <a href="ubc-chart.html">ubc-chart</a>. Here the plot would read them as values.</li>
 <li>Bins of different widths show counts, not density. A wide bin then looks too important, so make all bins the same width.</li>
 </ul>
-<p><strong>Each value:</strong> each column is a group, and the element makes the bins.</p>
+<h3 id="each-value">A histogram from each value</h3>
+<p>Each column is a group, and the element makes the bins.</p>
 <ubc-table wide><table>
 <caption>The rows for a histogram or a box, with each value</caption>
 <thead><tr><th scope="col">Clouds</th><th scope="col">Oceans</th></tr></thead>
@@ -116,43 +172,18 @@
 </tbody>
 </table></ubc-table>
 <p>Write the name of the group in <code>&lt;th scope="row"&gt;</code>. The five numbers go from low to high.</p>
-<h4 id="quartiles">Quartiles</h4>
+<!-- live plot/box.html wide | The marks of four groups -->
+<h3 id="quartiles">Quartiles</h3>
 <p>The two ends of the box are quartiles. A quarter of the values is below the first one, and a quarter is above the last one.</p>
 <p>A quartile can be between two values. For 1, 2, 3 and 4, the quartiles are 1.75 and 3.25. <code>QUARTILE.INC</code> of Excel does the same, and it is the default of R and NumPy.</p>
 <p>Some textbooks use another way, and get other numbers. If your course does so, work out the five numbers yourself and write them in the table.</p>
-<h4 id="whiskers">Whiskers</h4>
+<h3 id="whiskers">Whiskers</h3>
 <ul>
 <li>Without a setting, the whiskers go to the lowest and the highest value.</li>
 <li><code>whiskers="1.5"</code> is Tukey’s rule. A whisker ends at the last value within 1.5 times the length of the box. Each value beyond is a point.</li>
 <li>Tukey’s rule needs each value. With only five numbers it does nothing, and the console says so.</li>
 </ul>
-<!-- live plot/box.html wide | The marks of four groups -->
-
-<h2 id="layouts">Choose a layout</h2>
-<p>Write <code>layout</code> on <code>ubc-plot</code>. The table stays the same.</p>
-<ul>
-<li><code>layout="plain"</code> is the default: one picture. Use it on most pages.</li>
-<li><code>layout="reader"</code> adds a slider, and shows the values of one place in large type. Use it when students look up values, or when you talk about one place at a time.</li>
-<li><code>layout="panels"</code> gives each group a small plot, all on one scale. Use it when lines cross too much, or to compare groups.</li>
-</ul>
-<!-- live plot/reader.html wide | Reader: one month at a time -->
-<!-- live plot/panels.html wide | Panels: a plot for each city -->
-<p>In panels, a box plot shows each value as a circle. It does so when the table has each value, and no group has more than 40.</p>
-<h3 id="many">Many lines, many values</h3>
-<ul>
-<li>There are four looks for a line or a group of points. With more than four, the plot uses <code>panels</code> by itself, and the console says so.</li>
-<li>With more than 2,000 values, the plot can be slow, and the console says so. Give it fewer, such as the mean of each day.</li>
-</ul>
-
-<h2 id="wrong">When a number is wrong</h2>
-<ul>
-<li>A wrong table shows as a table, with no picture. The console says what the fault is, and most times in which row.</li>
-<li>With wrong <code>data</code>, the last good plot stays. The console says where the first wrong value is. It says so only one time for each plot.</li>
-<li>“1,000” is a thousand. “1,5” is a fault, because it can mean two numbers. Write “1.5”.</li>
-<li>With nothing to draw, the plot says “No data yet”.</li>
-</ul>
-
-<h2 id="data">Data from a script</h2>
+<h3 id="script">Data from a script</h3>
 <p>A script sets <code>data</code>. Then the plot does not read the rows of a table, and makes the table under “The numbers” itself.</p>
 <ul>
 <li><strong>Line and scatter:</strong> <code>{ series: [{ name: 'Air', points: [['2026-03-02', 7.1], ['2026-03-03', null]] }] }</code>. Each point is x, then y. In a line, <code>null</code> is a gap.</li>
@@ -172,32 +203,34 @@
 </ul>
 <!-- live plot/live.html wide | New values arrive -->
 
-<h2 id="projector">On a projector</h2>
-<p>Put the plot in <a href="ubc-stage.html">ubc-stage</a>. It fills the space, and its words become large. The caption goes below the picture.</p>
-<p>“The numbers” do not show there. Give students the same plot on a page of their own, so that each person can read the table.</p>
-<!-- live plot/projector.html stage | The answers of a class arrive -->
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing. Your server gives the numbers, in a table or for <a href="#script">a script</a>.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 
-<h2 id="colours">Colours</h2>
-<p>Each of the four series has its own colour, its own shape and, in a line, its own dash. So nobody needs the colours to tell them apart.</p>
+<h2 id="wrong">When things go wrong</h2>
 <ul>
-<li><code>--ubc-plot-1</code> to <code>--ubc-plot-4</code> are the four colours. The first one follows the main colour of your page.</li>
-<li><code>--ubc-plot-bar</code> is for the bars and the boxes, and <code>--ubc-plot-grid</code> for the thin lines behind.</li>
-<li><code>--ubc-plot-line-width</code> and <code>--ubc-plot-point-size</code> make the marks thicker or larger.</li>
+<li>A wrong table shows as a table, with no picture. The console says what the fault is, and most times in which row.</li>
+<li>With wrong <code>data</code>, the last good plot stays. The console says where the first wrong value is. It says so only one time for each plot.</li>
+<li>“1,000” is a thousand. “1,5” is a fault, because it can mean two numbers. Write “1.5”.</li>
+<li>With nothing to draw, the plot says “No data yet”.</li>
 </ul>
-<p>After a change, run <a href="themes.html">the check of your colours</a>. It measures each plot colour against the page. It does not compare the four colours, so look at them side by side.</p>
 
-<h2 id="access">Pointer, keyboard and screen reader</h2>
-<ul>
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<p id="tested">Our tests use a browser on a computer. They cover the keyboard, light and dark, forced colours and large text. They also cover the width of a phone and the size of a projector.</p>
+<ul id="access">
 <li>A pointer or a tap on the picture shows the values that are near. Escape hides them.</li>
 <li>With a keyboard, “The numbers” opens the table. In <code>reader</code>, the arrow keys move the slider from place to place.</li>
 <li>For a screen reader, the picture has a name and no values. The table has the values. For a histogram or a box, the element adds the counts or the five numbers. With <code>data</code> from a script, the table has only those.</li>
 <li>The slider says its place in words, such as “Jul: Vancouver 18 °C, Halifax 19 °C, Winnipeg 20 °C”.</li>
 </ul>
-<h3 id="tested">What we tested, and what not</h3>
-<p>Our tests use a browser on a computer. They cover the keyboard, light and dark, forced colours and large text. They also cover the width of a phone and the size of a projector.</p>
 <p>One person tried it on a real phone. We did not test it with a real screen reader or a real projector. Try your page there before a class depends on it.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
 
-<h2 id="limits">What it does not have</h2>
+<h2 id="no-script">Without the script</h2>
+<p>The table inside the plot is ordinary HTML. So a person can read each number when the script does not load.</p>
+
+<h2 id="limits">Limits</h2>
 <ul>
 <li>It has no line of best fit, no logarithmic axis, no pie and no zoom.</li>
 <li>It has no second axis of values, and it will not get one. Two scales in one picture mislead: they can make any two lines look alike.</li>
