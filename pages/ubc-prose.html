@@ -1,14 +1,38 @@
 <h1>AI text <code>ubc-prose</code></h1>
 <!-- find ai sources markdown -->
 <p class="lead">Long text that an AI or a person wrote in Markdown, made safe to show. HTML in the text shows as words.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair prose/smallest.html wide | The server wrote it | The server wrote what is in | <ubc-sources> -->
+<p>Your server writes the text into the page, or a script gives it, also in pieces while a reply arrives. Both ways give the same page.</p>
+<p>Do not use another Markdown package for the words of an AI or of a person. Many of them let HTML, pictures and links through.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
 <ul>
-<li>Do not use it for text that you wrote yourself. Write ordinary HTML.</li>
-<li>Do not use it for short answers from many people. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
-<li>Do not use another Markdown package for the words of an AI or of a person. Many of them let HTML, pictures and links through.</li>
+<li>An AI writes a long text, such as an answer or feedback.</li>
+<li>A person writes a long text in Markdown, such as a draft with notes.</li>
+<li>A reply arrives in pieces, and shows while it arrives.</li>
+<li>The text names its sources.</li>
 </ul>
-<h2 id="smallest">The server writes the text</h2>
-<p>Use this way for text that is complete. It works when the script does not load.</p>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>You wrote the text yourself. Write ordinary HTML.</li>
+<li>Many people give short answers. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
+<li>The text has more than 50,000 characters. Put a longer reading in an ordinary page.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The text, as Markdown. Your server writes it into the page, or a script gives it.</li>
+<li>The sites and pages that a link can go to. With no list, no link in the text works.</li>
+<li>A <a href="ubc-sources.html">ubc-sources</a> after the text, for the sources and for what your app checked.</li>
+<li>A limit for the length of a text on your server, if strangers can write in your app.</li>
+</ul>
+<!-- build -->
+<h2 id="smallest">The smallest example</h2>
+<p>Here, the server writes the text. Use this way for text that is complete. It works when the script does not load.</p>
 <ol>
 <li>On the server, write <code>import { markdownToHtml, notesToHtml } from 'ubc-web-components'</code>.</li>
 <li>Put <code>markdownToHtml(text, options)</code> inside <code>ubc-prose</code>, and nowhere else. Do not escape the HTML again.</li>
@@ -17,19 +41,26 @@
 </ol>
 <p>Do not put <code>ubc-prose</code> inside a <code>p</code>. The browser then moves the text out of it.</p>
 <!-- live prose/smallest.html wide | The server wrote it -->
-<p>The options of <code>markdownToHtml</code> are <code>links</code>, <code>heading</code>, <code>from</code>, <code>sources</code> and <code>key</code>. The first four are the same as below. In the options, <code>links</code> is a list.</p>
+<p>The options of <code>markdownToHtml</code> are <code>links</code>, <code>heading</code>, <code>from</code>, <code>sources</code> and <code>key</code>. The first four are the same as on the element: <a href="ubc-prose-reference.html">the reference</a> has them. In the options, <code>links</code> is a list.</p>
 <p>The <code>key</code> makes the ids unique on the page, such as the id of a message. It has at most 64 letters, digits, <code>_</code> and <code>-</code>. Without it, a source mark is a number with no link.</p>
-<h2 id="text">A script gives the text</h2>
+<p><a href="ubc-prose-reference.html#how">The reference</a> says which parts of Markdown it reads.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout. <code>--ubc-prose-width</code> sets the widest that a line of text becomes.</p>
+<p>For text that you wrote yourself, write ordinary HTML. These two pages do so, and have no <code>ubc-prose</code>. <a href="look.html#text">Long text</a> says how.</p>
+<!-- live prose/reading.html wide | A weekly reading, in ordinary HTML -->
+<!-- live prose/feedback.html wide | Comments on an assignment, in ordinary HTML -->
+
+<h2 id="data">Data and events</h2>
+<p>This element has no event. A script gives it the text and the sources. The setting <code>links</code> says where a link can go.</p>
+<h3 id="text">A script gives the text</h3>
 <ol>
 <li>Set <code>text</code> to the Markdown.</li>
 <li>For a text that arrives in pieces, set <code>writing</code> first. Call <code>add(words)</code> for each piece. Remove <code>writing</code> at the end.</li>
 <li>Do not call <code>add</code> on a text that the server wrote. The first call removes that text. Set <code>text</code> to all of it first.</li>
 </ol>
 <!-- live prose/from-markdown.html wide | Markdown from a script -->
-<h2 id="length">Long texts</h2>
-<p>Both ways show at most 50,000 characters, about 8,000 words of English. The words of the sources count in it. There are also at most 4,000 different characters and 5,000 elements.</p>
-<p>Put a longer reading in an ordinary page. A longer text ends with “…”. Then <a href="ubc-sources.html">ubc-sources</a> says that the text is too long to show whole.</p>
-<h2 id="links">Links and pictures</h2>
+<h3 id="links">Links and pictures</h3>
 <p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
 <ul>
 <li>List a site, such as <code>https://ubc.ca</code>, or a part of it, such as <code>https://ubc.ca/notes</code>. This allows that page and the pages below it.</li>
@@ -40,15 +71,59 @@
 <li>Sometimes a link to a page of your own app and the words that touch it read as another address. Then it is not a link.</li>
 <li>A picture shows as its description. It is never loaded.</li>
 </ul>
-<h2 id="sources">Sources</h2>
+<h3 id="sources">Sources</h3>
 <p>The text can cite a source with a mark: <code>[^week3]</code>, or <code>[^week3:2]</code> for the second place in it. The mark becomes a number, and a press on it opens the source. See <a href="ubc-cite.html">ubc-cite</a>.</p>
 <p>Tell the AI to write each id as letters and then a number, or as a number alone. Another id is a mark only when <code>sources</code> has it. So <code>[^a-z]</code> in an answer about programs stays as it is.</p>
 <p>Everything in <code>ubc-prose</code> is from the writer. The list of sources, with what your app checked, is in <a href="ubc-sources.html">ubc-sources</a>. Write both, or the marks lead nowhere.</p>
 <!-- live prose/sources.html wide | An answer and its sources -->
 <p>For <code>from="person"</code>, the sources are the notes of that person. They stand at the end of the text, under “Notes”, and nothing says what your app checked.</p>
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing. Your server can write the text, and it sets the rules for the text.</p>
+<ul>
+<li><a href="#smallest">The smallest example</a> has the steps for <code>markdownToHtml</code> and <code>notesToHtml</code>.</li>
+<li>List only the addresses that a link can go to. <a href="#links">Links and pictures</a> has the rules.</li>
+<li>Say what your app checked about a source. <a href="ubc-sources-build.html#trust">What the list says</a> has the rule for <code>known</code> and for <code>checked</code>.</li>
+<li>If strangers can write in your app, limit the length of a text on your server. <a href="#limits">Limits</a> says why.</li>
+</ul>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The text has HTML.</strong> It shows as words.</li>
+<li><strong>A link goes to an address that you did not list.</strong> It shows as its words, and then its whole address.</li>
+<li><strong>The text is too long.</strong> It ends with “…”, and <code>ubc-sources</code> says so. <a href="#length">Long texts</a> has the numbers.</li>
+<li><strong>A piece cannot be judged yet</strong>, such as half of a link. It waits while <code>writing</code> is on. So turn <code>writing</code> off at the end of the text.</li>
+<li><strong>The text has marks, and the page has no <code>ubc-sources</code>.</strong> The marks lead nowhere, and the console warns.</li>
+<li><strong>A script gives wrong data.</strong> The console warns, and nothing changes.</li>
+<li><strong>A script calls <code>add</code> on a text that the server wrote.</strong> The first call removes that text.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li><code>#</code> makes a heading of the level that <code>heading</code> says.</li>
+<li>A picture is words, and makes no request.</li>
+<li>Arabic in an English page starts from the right, block by block.</li>
+<li>While words arrive, a selection stays, in the open paragraph and in a finished one.</li>
+</ul>
+<p><a href="ubc-cite-build.html#keyboard">ubc-cite</a> says how a person opens a source with the keyboard.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>A text that the server wrote is ordinary HTML inside the element. So a person can read it when the script does not load.</p>
+<ul>
+<li>The element changes nothing inside it, until a script sets <code>text</code> or calls <code>add</code>.</li>
+<li>A source mark is a link to the list, when the server gave a <code>key</code>.</li>
+<li>The source of maths and of drawings shows in the code font.</li>
+<li>A text that a script gives does not show.</li>
+</ul>
+
 <h2 id="limits">Limits</h2>
 <ul>
 <li>A person can still write a text that stops a page for many seconds: thousands of pairs of characters that no language uses. Nothing leaks, and then the page works again. If strangers can write in your app, limit the length of a text on your server, and let a presenter remove a message.</li>
 <li>A page in XHTML is not supported. The HTML from <code>markdownToHtml</code> is for an ordinary HTML page.</li>
 <li>Do not use <code>&lt;base href&gt;</code> for another site in a page with this text. It sends the links to your own pages, and the source marks, to that site.</li>
 </ul>
+<h3 id="length">Long texts</h3>
+<p>Both ways show at most 50,000 characters, about 8,000 words of English. The words of the sources count in it. There are also at most 4,000 different characters and 5,000 elements.</p>
+<p>Put a longer reading in an ordinary page. A longer text ends with “…”. Then <a href="ubc-sources.html">ubc-sources</a> says that the text is too long to show whole.</p>
