@@ -46,7 +46,8 @@
     "test:changed": "tsc && node --disable-warning=ExperimentalWarning scripts/tests/changed.ts",
     "test:slow": "node scripts/tests/slow.ts",
     "check-theme": "node scripts/check-theme.ts",
-    "accessibility": "node scripts/accessibility.ts"
+    "accessibility": "node scripts/accessibility.ts",
+    "site": "node scripts/site.ts"
   },
   "peerDependencies": {
     "playwright-core": ">=1.50.0"

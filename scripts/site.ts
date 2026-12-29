@@ -1,0 +1,38 @@
+// Makes the folder that GitHub Pages serves: docs/, and beside it the files of dist/ that a page loads. Run `npm run site` after `npm run docs`.
+// A page of the docs asks for `../dist/theme.css`, so the two folders keep their places. .github/workflows/pages.yml gives the folder to
+// GitHub Pages. That workflow starts only when a person starts it.
+import { cpSync, globSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const root = join(import.meta.dirname, '..')
+
+/** The first page of the site. It sends the browser to the docs with no script, and has a link for a browser that does not go. */
+const first = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UBC Web Components</title>
+  <meta http-equiv="refresh" content="0; url=docs/index.html">
+</head>
+<body>
+<p><a href="docs/index.html">The documentation of UBC Web Components</a></p>
+</body>
+</html>
+`
+
+/** Writes the site into a folder, which it empties first. It takes `docs/` whole, and from `dist/` only what an app serves to a browser. */
+export function makeSite(folder: string): void {
+  rmSync(folder, { recursive: true, force: true })
+  mkdirSync(join(folder, 'dist'), { recursive: true })
+  cpSync(join(root, 'docs'), join(folder, 'docs'), { recursive: true })
+  // dist/node.js is for a server, and the types are for an editor. No page loads them.
+  for (const path of [
+    'dist/theme.css',
+    ...globSync('dist/*.js', { cwd: root }).filter((each) => each !== 'dist/node.js'),
+  ])
+    cpSync(join(root, path), join(folder, path))
+  writeFileSync(join(folder, 'index.html'), first)
+}
+
+if (import.meta.main) makeSite(join(root, '_site'))
