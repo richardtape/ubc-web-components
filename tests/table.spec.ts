@@ -2548,3 +2548,117 @@ test.describe('two columns with one label', () => {
     )
   })
 })
+
+test('new columns that the old rows have no value for show no row, until their rows come', async ({ page }) => {
+  await visit(page, bare)
+  await give(page, columns, people, { filter: '' })
+  await give(page, [{ key: 'room', label: 'Room' }], null)
+  await expect(heading(page, 'Room')).toBeVisible()
+  expect(await seen(page)).toEqual([])
+  await expect(page.locator('ubc-table .none')).toBeHidden() // the rows can still come
+  await give(page, null, [{ room: 'Room 2' }])
+  expect(await seen(page)).toEqual(['Room 2'])
+})
+
+test('a sort and a search in one table leave the other table of the page as it is', async ({ page }) => {
+  await visit(page, bare)
+  await page.evaluate(() => document.querySelector('main')!.append(document.createElement('ubc-table')))
+  const [one, two] = [host(page).nth(0), host(page).nth(1)]
+  for (const each of [one, two])
+    await each.evaluate(
+      (el, [columns, rows]) => {
+        el.setAttribute('sortable', '')
+        el.setAttribute('filter', '')
+        Object.assign(el, { columns, rows })
+      },
+      [columns, people] as const,
+    )
+  await settle(page)
+  const names = (each: typeof one) => each.locator('tbody tr:visible th').allTextContents()
+  await one.getByRole('button', { name: 'Grade' }).click()
+  await one.getByRole('searchbox').fill('room')
+  expect(await names(one)).toEqual(['Ada', 'Cy'])
+  await two.getByRole('button', { name: 'Student' }).click()
+  await two.getByRole('button', { name: 'Student' }).click()
+  expect(await names(two)).toEqual(['Cy', 'Bo', 'Ada'])
+  await expect(two.getByRole('searchbox')).toHaveValue('')
+  await expect(two.locator('.count')).toHaveText('3 rows')
+  await expect(one.locator('.count')).toHaveText('2 of 3 rows')
+  await expect(one.locator('[aria-sort]')).toHaveText('Grade')
+  expect(await names(one)).toEqual(['Ada', 'Cy'])
+})
+
+test('words that the page changes while a person searches are found', async ({ page }) => {
+  await visit(page, bare)
+  await write(page, column(['one', 'two']), { filter: '' })
+  await search(page).fill('three')
+  expect(await seen(page)).toEqual([])
+  await page.evaluate(() => {
+    document.querySelector('tbody td')!.textContent = 'three'
+  })
+  await settle(page)
+  expect(await seen(page)).toEqual(['r0|three'])
+})
+
+test('words that the page changes just before a sort are found', async ({ page }) => {
+  await visit(page, bare)
+  await write(page, column(['one', 'two']), { sortable: '', filter: '' })
+  await search(page).fill('one')
+  await page.evaluate(() => {
+    document.querySelector('tbody td')!.textContent = 'three'
+    document.querySelector<HTMLElement>('.ubc-sort')!.click()
+  })
+  expect(await seen(page)).toEqual([])
+  await expect(count(page)).toHaveText('0 of 2 rows')
+})
+
+test('a search that ends after its table left the page is not said', async ({ page }) => {
+  await visit(page, bare)
+  await give(page, columns, people, { filter: '' })
+  await search(page).fill('ada')
+  const words = await host(page).evaluate(async (el) => {
+    el.remove()
+    await new Promise((done) => setTimeout(done, 1200)) // it says the result after 1,000 ms
+    return el.shadowRoot!.querySelector('.voice')!.textContent
+  })
+  expect(words).toBe('')
+})
+
+test('it draws nothing more for its own changes, also after it left the page and came back', async ({ page }) => {
+  await visit(page, bare)
+  await write(page, column(['one', 'two']), { sortable: '', filter: '' })
+  /** Each drawing asks for one frame, so this counts them. */
+  const framesAfter = (work: 'sort' | 'search' | 'change') =>
+    host(page).evaluate(async (el, work) => {
+      const real = window.requestAnimationFrame
+      let frames = 0
+      window.requestAnimationFrame = (run) => {
+        frames++
+        return real(run)
+      }
+      if (work === 'sort') el.querySelector<HTMLElement>('.ubc-sort')!.click()
+      if (work === 'change') el.querySelector('tbody td')!.textContent = 'three'
+      if (work === 'search') {
+        const input = el.shadowRoot!.querySelector('input')!
+        input.value = 'r' // it is in each row, so the table keeps its height
+        input.dispatchEvent(new Event('input'))
+      }
+      await new Promise((done) => setTimeout(done, 200))
+      window.requestAnimationFrame = real
+      return frames
+    }, work)
+  expect(await framesAfter('sort')).toBe(0)
+  await host(page).evaluate((el) => {
+    const parent = el.parentElement!
+    for (let i = 0; i < 3; i++) {
+      el.remove()
+      parent.append(el)
+    }
+  })
+  await settle(page)
+  await settle(page)
+  expect(await framesAfter('sort')).toBe(0)
+  await expect(heading(page, 'Name')).toHaveAttribute('aria-sort', 'descending') // one press is one step
+  expect(await framesAfter('change')).toBe(1)
+  expect(await framesAfter('search')).toBe(0)
+})
