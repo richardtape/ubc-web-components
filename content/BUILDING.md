@@ -105,6 +105,20 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - A wrong source counts as 1,000 of the 20,000 tags that one call can draw, because it can take as long as a good one. Wrong maths counts by its length. Give the text of each person a call of its own.
 - The start of an `id` with `equation-` is ours. An app gives its own elements other names.
 
+## How an equation is made
+
+`src/formula.ts` runs the steps, and its parts are in `src/formula/`. A lost sign gives a wrong equation that looks right, so look at each equation of the tests after a change.
+
+| File in `src/formula/` | What it does |
+|---|---|
+| `prepare.ts` | Before Temml: takes the number out of the source, and refuses what Temml would draw wrong |
+| `commands.ts` | The commands that work in another way here |
+| `parts.ts`, `signs.ts` | Before the MathML: count the parts, and check the signs beside each other |
+| `walk.ts` | Checks the MathML, and keeps each part near its place |
+| `rows.ts`, `to-classes.ts` | Make the rows of a table as long as each other, and turn each inline style into a class |
+| `sizes.ts`, `mathml.ts` | About how wide a part is, and what a part of the MathML holds |
+| `reasons.ts` | The words of a refusal |
+
 ## The number and the look of an equation
 
 `src/settings.ts` has the rules for `number`, `look` and the `id`. `content.js` has it too, so it imports nothing.

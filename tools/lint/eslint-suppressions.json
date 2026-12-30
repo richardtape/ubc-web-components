@@ -34,17 +34,6 @@
       "count": 1
     }
   },
-  "content/src/formula.ts": {
-    "complexity": {
-      "count": 6
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 10
-    }
-  },
   "content/src/index.ts": {
     "complexity": {
       "count": 1
