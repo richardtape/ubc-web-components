@@ -39,6 +39,32 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## 0.5.1
+Released on 2026-12-30. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.1).
+
+Three mended faults. No page needs a change for this version.
+
+**Mended**
+- **A rating with an error** in `ubc-choice`: on Windows and Linux the numbers became thin strips beside the error. The error has a line of its own now.
+- **`ubc-speak`** could lose the first words when the sound device of the computer was slow to wake. It says "Listening" only when the sound comes.
+- **`ubc-cards`** could lose the place of a reader in Safari, when cards above went away.
+
+**Good to know**
+- The reference names 40 more theme values, in seven elements. They were there before, and had no line in the reference.
+- `check-theme` takes 3 seconds for one theme, and took 23.
+- Sizes, compressed: `upload.js` 20 KB (17), only on a page with `ubc-upload`. `theme.css` is 0.8 KB larger. Nothing in them works in another way.
+- The code of `ubc-upload` is in parts now, each with one job. Its settings, events, words and HTML are the same.
+- For people who change the code: `STANDARDS.md`, `npm run check`, `npm run test:changed`, and checks on GitHub for each pull request.
+
+**Tested**
+- The whole suite, in Chromium, Firefox and WebKit.
+
+**Not tested**
+- A real screen reader, a real voice on a phone, a real projector, and a real transcription service.
+- We make no claim of accessibility conformance.
+
+`ubc-web-components-content` stays at 0.1.0.
+
 ## 0.5.0
 Released on 2026-12-27. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.0).
 
