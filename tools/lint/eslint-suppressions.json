@@ -184,17 +184,6 @@
       "count": 3
     }
   },
-  "src/elements/chat.ts": {
-    "complexity": {
-      "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 2
-    }
-  },
   "src/elements/choice.ts": {
     "complexity": {
       "count": 4

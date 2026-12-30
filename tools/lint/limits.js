@@ -17,10 +17,6 @@ export const limits = {
     lines: 592,
     reason: 'The choice of a bar, the menu of a phone and the name of the person are together.',
   },
-  'src/elements/chat.ts': {
-    lines: 920,
-    reason: 'The messages, the bar, the sending and what a screen reader says are together.',
-  },
   'src/elements/menu.ts': {
     lines: 543,
     reason: 'The button, the keys, the question before Delete and the sending are together.',

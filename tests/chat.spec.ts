@@ -1334,3 +1334,336 @@ test.describe('what a screen reader hears', () => {
     await expect(page.getByRole('region', { name: 'Questions about climate' })).toHaveCount(1)
   })
 })
+
+test.describe('what a change of the code must not break', () => {
+  const heard = (page: Page) => page.evaluate(() => window.rig.heard.splice(0))
+  const ids = (page: Page) => page.locator('ubc-turn').evaluateAll((all) => all.map(({ id }) => id))
+  /** A question of this person, and a reply that broke. */
+  const broken: Turn[] = [
+    { id: 'q', from: 'me', text: 'Why?' },
+    { id: 'a', from: 'model', text: 'Half', state: 'cut' },
+  ]
+  /** Keeps the detail of each `ubc-stop`. */
+  const hearStops = (page: Page) =>
+    page.evaluate(() => {
+      const stops: unknown[] = []
+      Object.assign(window, { stops })
+      // On the element, because an event of one that left the page does not reach the document.
+      document
+        .querySelector('ubc-chat')!
+        .addEventListener('ubc-stop', (event) => stops.push((event as CustomEvent).detail))
+    })
+  const stops = (page: Page) => page.evaluate(() => (window as unknown as { stops: unknown[] }).stops)
+
+  test('Try again on an old reply while another message is on its way sends nothing', async ({ page }) => {
+    await start(page)
+    await give(page, broken)
+    await ask(page, 'Next')
+    await page.locator('#a').getByRole('button', { name: 'Try again' }).press('Enter')
+    await settle(page)
+    expect(await sent(page)).toHaveLength(1)
+    await expect(page.locator('.wait')).toHaveText('Wait for the reply, or stop it.')
+  })
+
+  test('the first answer counts, and a second one warns', async ({ page }) => {
+    const said = listen(page)
+    await start(page)
+    await page.evaluate(() => {
+      document.addEventListener('ubc-send', (event) => {
+        void (event as CustomEvent).detail.answer(new Response(null, { status: 500 }))
+      })
+    })
+    await ask(page)
+    await answer(page, 'Words')
+    await expect(page.locator('#a1')).toContainText('Words')
+    expect(said.join()).toContain('answer was called two times')
+  })
+
+  test('an app that stops ubc-send: nothing goes, and the words stay in the box', async ({ page }) => {
+    await start(page)
+    const posts: string[] = []
+    page.on('request', (request) => request.method() === 'POST' && posts.push(request.url()))
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.addEventListener(
+        'ubc-send',
+        (event) => {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+        },
+        true,
+      )
+    })
+    await ask(page, 'Keep me')
+    expect(await box(page).inputValue()).toBe('Keep me')
+    await expect(page.locator('ubc-turn')).toHaveCount(0)
+    expect(posts).toEqual([])
+  })
+
+  test('a chat that moves in the page goes on with its reply, and one that leaves stops it', async ({ page }) => {
+    await start(page)
+    await hearStops(page)
+    await ask(page)
+    await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+    await rig(page, 'line', { add: 'One ' })
+    await page.evaluate(() => {
+      const chat = document.querySelector('ubc-chat')!
+      chat.parentElement!.append(chat)
+    })
+    await rig(page, 'line', { add: 'two' })
+    await expect(page.locator('#a1')).toContainText('One two')
+    expect((await sent(page))[0]!.isStopped).toBe(false)
+    await page.evaluate(() => {
+      const chat = document.querySelector('ubc-chat')!
+      Object.assign(window, { chat, home: chat.parentElement })
+      chat.remove()
+    })
+    await settle(page)
+    expect((await sent(page))[0]!.isStopped).toBe(true)
+    await page.evaluate(() => {
+      const { chat, home } = window as unknown as { chat: Element; home: Element }
+      home.append(chat)
+    })
+    await expect(page.locator('#a1')).toContainText('One two')
+    await expect(page.locator('#a1 [part="state"]')).toHaveText('This reply was stopped. It is not complete.')
+    expect(await stops(page), 'no person pressed Stop').toEqual([])
+  })
+
+  test('Stop before the server has the message says so, and a new try goes last, as a new message', async ({
+    page,
+  }) => {
+    await start(page)
+    await hearStops(page)
+    await ask(page, 'First')
+    await page.getByRole('button', { name: 'Stop' }).press('Enter')
+    await expect(turn(page, 0).locator('[part="state"]')).toHaveText(
+      'You stopped this message. It may not have arrived.',
+    )
+    expect(await stops(page)).toMatchObject([{ text: '' }])
+    await ask(page, 'Second')
+    await rig(page, 'open', { sent: 'q2', reply: 'a2' })
+    await rig(page, 'line', { add: 'Yes' }, { end: 'done' })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden()
+    await turn(page, 0).getByRole('button', { name: 'Try again' }).press('Enter')
+    await expect(box(page)).toBeFocused()
+    expect((await sent(page))[2]!.body, 'the server never had it').toBe('message=First')
+    await rig(page, 'open', { sent: 'q3', reply: 'a3' })
+    await rig(page, 'line', { add: 'No' }, { end: 'done' })
+    await expect(page.locator('#a3')).toBeVisible()
+    expect(await ids(page)).toEqual(['q2', 'a2', 'q3', 'a3'])
+  })
+
+  test('a message that is slow to arrive says that it is on its way', async ({ page }) => {
+    await stopClock(page)
+    await start(page)
+    await ask(page)
+    await pass(page, 900)
+    await expect(turn(page, 0).locator('[part="state"]')).toBeHidden()
+    await pass(page, 200)
+    await expect(turn(page, 0).locator('[part="state"]')).toHaveText('Sending.')
+    await rig(page, 'open')
+    await pass(page, 100)
+    await expect(turn(page, 0).locator('[part="state"]')).toBeHidden()
+  })
+
+  test('a new try keeps the old sources until its first word', async ({ page }) => {
+    await start(page)
+    await give(page, broken)
+    await page.locator('#a').getByRole('button', { name: 'Try again' }).press('Enter')
+    await expect(box(page)).toBeFocused()
+    await rig(page, 'open', { sent: 'q', reply: 'b' })
+    await rig(page, 'line', { source: { id: 'w1', title: 'Notes' } })
+    await settle(page)
+    await settle(page)
+    const reply = () => page.evaluate(() => document.querySelector('ubc-chat')!.turns[1]!)
+    expect(await reply()).toMatchObject({ id: 'b', text: 'Half' })
+    expect((await reply()).sources).toBeUndefined()
+    await rig(page, 'line', { add: 'New' })
+    expect((await reply()).sources).toHaveLength(1)
+  })
+
+  test('a message and its reply keep their elements when the server gives ids', async ({ page }) => {
+    await start(page)
+    await ask(page)
+    await page.evaluate(() => Object.assign(window, { first: document.querySelector('ubc-turn') }))
+    await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+    await rig(page, 'line', { add: 'Words' })
+    await expect(page.locator('#a1')).toContainText('Words')
+    expect(
+      await page.evaluate(() => (window as unknown as { first: Element }).first === document.querySelector('#q1')),
+    ).toBe(true)
+  })
+
+  test('two chats on one page: a message in one leaves the other as it was', async ({ page }) => {
+    await start(page)
+    await page.evaluate(() => {
+      document
+        .querySelector('ubc-chat')!
+        .insertAdjacentHTML(
+          'afterend',
+          '<ubc-chat id="two" name="Another"><form slot="box" method="post" action="/two"><textarea name="message" aria-label="Second"></textarea><button>Go</button></form></ubc-chat>',
+        )
+      document.querySelector('#two')!.addEventListener('ubc-send', (event) => {
+        const { answer, request } = (event as CustomEvent).detail
+        void answer(fetch('/two', request))
+      })
+    })
+    await settle(page)
+    const first = page.locator('ubc-chat').first()
+    const second = page.locator('#two')
+    await first.locator('textarea').fill('One')
+    await first.locator('textarea').press('Enter')
+    await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+    await rig(page, 'line', { add: 'Words' })
+    await expect(first.locator('#a1')).toContainText('Words')
+    await expect(second.getByRole('button', { name: 'Stop' })).toBeHidden()
+    await expect(second.locator('ubc-turn')).toHaveCount(0)
+    await second.locator('textarea').fill('Two')
+    await second.locator('textarea').press('Enter')
+    await settle(page)
+    expect((await sent(page)).map(({ address }) => address)).toEqual(['/chat', '/two'])
+    await rig(page, 'open', { sent: 'q2', reply: 'a2' })
+    await rig(page, 'line', { add: 'Others' }, { end: 'done' })
+    await expect(second.locator('#a2')).toContainText('Others')
+    await expect(second.getByRole('button', { name: 'Stop' })).toBeHidden()
+    await expect(first.getByRole('button', { name: 'Stop' })).toBeVisible()
+    await expect(first.locator('ubc-turn')).toHaveCount(2)
+    await expect(first.locator('#a1')).toContainText('Words')
+  })
+
+  test('after its end, a reply is no longer said to be on its way', async ({ page }) => {
+    await stopClock(page)
+    await start(page)
+    await ask(page)
+    await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+    await rig(page, 'line', { add: 'one' })
+    await pass(page, 9950)
+    expect(await heard(page)).toEqual(['Sent. Climate tutor is writing.'])
+    await pass(page, 60) // the sentence about the reply waits now
+    await rig(page, 'line', { end: 'done' })
+    await pass(page, 1500)
+    expect(await heard(page)).toEqual(['Climate tutor, AI: one'])
+    await pass(page, 45_000)
+    expect(await heard(page)).toEqual([])
+  })
+
+  test('a message with no reply says that it is sent, and a reply in another language is not read out', async ({
+    page,
+  }) => {
+    await stopClock(page)
+    await start(page)
+    await ask(page)
+    await rig(page, 'status', 204)
+    await pass(page, 1500)
+    expect(await heard(page)).toEqual(['Sent.'])
+    await ask(page, 'And in French?')
+    await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+    await rig(page, 'line', { lang: 'fr' }, { add: 'Bonjour à tous' })
+    await pass(page, 100)
+    await page.evaluate(async () => {
+      await customElements.whenDefined('ubc-prose') // its script comes only now
+    })
+    await pass(page, 100)
+    await expect(page.locator('#a1 ubc-prose')).toContainText('Bonjour')
+    await rig(page, 'line', { end: 'done' })
+    await pass(page, 2500)
+    expect((await heard(page)).join(' ')).toBe('Sent. Climate tutor is writing. Climate tutor has finished. 3 words.')
+  })
+
+  test('older messages and those of this person are no news', async ({ page }) => {
+    await stopClock(page)
+    await start(page)
+    await give(page, many(6, 50))
+    await pass(page, 7000)
+    await heard(page)
+    await give(page, [...many(4, 10), ...many(6, 50), { id: 'mine', from: 'me', text: 'From my phone' }])
+    await pass(page, 7000)
+    expect(await heard(page)).toEqual([])
+  })
+
+  test('a chat that leaves takes its listeners along, and says no news of others', async ({ page }) => {
+    await stopClock(page)
+    await start(page)
+    await page.evaluate(() => {
+      const signals: AbortSignal[] = []
+      const real = window.addEventListener.bind(window)
+      window.addEventListener = ((name: string, listener: EventListener, options?: AddEventListenerOptions) => {
+        if ((name === 'scroll' || name === 'resize') && options?.signal) signals.push(options.signal)
+        real(name, listener, options)
+      }) as typeof window.addEventListener
+      const chat = document.querySelector('ubc-chat')!
+      chat.parentElement!.append(chat) // it moves, so it leaves and comes back
+      Object.assign(window, { chat, signals })
+    })
+    const open = () =>
+      page.evaluate(
+        () => (window as unknown as { signals: AbortSignal[] }).signals.filter((signal) => !signal.aborted).length,
+      )
+    expect(await open()).toBe(2)
+    await pass(page, 100) // the first drawing, or the list is no news
+    await give(page, many(2))
+    await pass(page, 1500)
+    expect(await heard(page)).toEqual(['Priya: Message 1. A street is safe when people look at it.'])
+    await give(page, many(4)) // the next news waits for 5 s
+    await page.evaluate(() => (window as unknown as { chat: Element }).chat.remove())
+    await pass(page, 7000)
+    expect(await open()).toBe(0)
+    expect(await heard(page)).toEqual([])
+  })
+
+  test('at the very top, the page scrolls down when older messages come in above', async ({ page }) => {
+    await start(page)
+    await give(page, many(40, 100))
+    await page.evaluate(() => scrollTo(0, 0))
+    await settle(page)
+    await give(page, [...many(10, 50), ...many(40, 100)])
+    // It does not say how far: the new messages grow a little after the page scrolled.
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200)
+  })
+
+  test('at the end, a message above that gets shorter does not move the reader', async ({ page }) => {
+    await start(page)
+    await give(page, many(40))
+    const setHeight = (height: number) =>
+      page.evaluate((height) => {
+        document.querySelector<HTMLElement>('#x3 p')!.style.minHeight = `${height}px`
+      }, height)
+    await setHeight(400)
+    await settle(page)
+    await page.evaluate(() => scrollTo(0, 1e6))
+    await settle(page)
+    await settle(page)
+    const place = () => page.locator('#x39').evaluate((each) => each.getBoundingClientRect().top)
+    const before = await place()
+    await setHeight(40)
+    await settle(page)
+    await settle(page)
+    expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1)
+  })
+
+  test('Try again does not move the page', async ({ page }) => {
+    await start(page)
+    await give(page, [...many(40), ...broken])
+    await page.evaluate(() => scrollTo(0, 1e6))
+    await settle(page)
+    const button = page.locator('#a').getByRole('button', { name: 'Try again' })
+    await expect(button).toBeInViewport()
+    const before = await page.evaluate(() => scrollY)
+    await button.evaluate((each: HTMLElement) => each.click())
+    await settle(page)
+    await settle(page)
+    expect(await sent(page)).toHaveLength(1)
+    expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(100) // the button goes, so the page is a little shorter
+  })
+
+  test('the focus stays on the button of the newest message when the page is at the end', async ({ page }) => {
+    await start(page)
+    await give(page, many(40))
+    const button = page.locator('[part="latest"]')
+    await expect(button).toBeVisible()
+    await button.focus()
+    await page.evaluate(() => scrollTo(0, 1e6))
+    await settle(page)
+    await settle(page)
+    await expect(button).toBeFocused()
+  })
+})
