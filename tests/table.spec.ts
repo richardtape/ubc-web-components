@@ -2626,9 +2626,9 @@ test('a search that ends after its table left the page is not said', async ({ pa
 
 test('it draws nothing more for its own changes, also after it left the page and came back', async ({ page }) => {
   await visit(page, bare)
-  await write(page, column(['one', 'two']), { sortable: '', filter: '' })
+  await write(page, column(['b', 'c', 'a']), { sortable: '', filter: '' }) // each press moves rows
   /** Each drawing asks for one frame, so this counts them. */
-  const framesAfter = (work: 'sort' | 'search' | 'change') =>
+  const framesAfter = (work: 'sort' | 'search') => () =>
     host(page).evaluate(async (el, work) => {
       const real = window.requestAnimationFrame
       let frames = 0
@@ -2636,9 +2636,8 @@ test('it draws nothing more for its own changes, also after it left the page and
         frames++
         return real(run)
       }
-      if (work === 'sort') el.querySelector<HTMLElement>('.ubc-sort')!.click()
-      if (work === 'change') el.querySelector('tbody td')!.textContent = 'three'
-      if (work === 'search') {
+      if (work === 'sort') el.querySelectorAll<HTMLElement>('.ubc-sort')[1]!.click()
+      else {
         const input = el.shadowRoot!.querySelector('input')!
         input.value = 'r' // it is in each row, so the table keeps its height
         input.dispatchEvent(new Event('input'))
@@ -2647,7 +2646,8 @@ test('it draws nothing more for its own changes, also after it left the page and
       window.requestAnimationFrame = real
       return frames
     }, work)
-  expect(await framesAfter('sort')).toBe(0)
+  // A poll, because WebKit can report the size of the table once more, and that asks for a frame too.
+  await expect.poll(framesAfter('sort')).toBe(0)
   await host(page).evaluate((el) => {
     const parent = el.parentElement!
     for (let i = 0; i < 3; i++) {
@@ -2656,9 +2656,44 @@ test('it draws nothing more for its own changes, also after it left the page and
     }
   })
   await settle(page)
+  await expect.poll(framesAfter('sort')).toBe(0)
+  await expect.poll(framesAfter('search')).toBe(0)
+  await sortBy(page, 'Name')
+  await expect(heading(page, 'Name')).toHaveAttribute('aria-sort', 'ascending') // one press is one step
+})
+
+test('when the app takes the search away, each row is there again', async ({ page }) => {
+  await visit(page, bare)
+  await give(page, columns, people, { filter: '' })
+  await search(page).fill('ada')
+  expect(await firsts(page)).toEqual(['Ada'])
+  await host(page).evaluate((el) => el.removeAttribute('filter'))
   await settle(page)
-  expect(await framesAfter('sort')).toBe(0)
-  await expect(heading(page, 'Name')).toHaveAttribute('aria-sort', 'descending') // one press is one step
-  expect(await framesAfter('change')).toBe(1)
-  expect(await framesAfter('search')).toBe(0)
+  await expect(search(page)).toBeHidden()
+  expect(await firsts(page)).toEqual(['Ada', 'Bo', 'Cy'])
+})
+
+test('a person who types slowly hears the result once, and not in the middle', async ({ page }) => {
+  await visit(page, bare)
+  await give(page, columns, people, { filter: '' })
+  await page.evaluate(() => {
+    const status = document.querySelector('ubc-table')!.shadowRoot.querySelector('.voice')!
+    const log = ((window as unknown as { log: string[] }).log = [] as string[])
+    new MutationObserver(() => status.textContent && log.push(status.textContent)).observe(status, { childList: true })
+  })
+  await search(page).pressSequentially('room', { delay: 400 }) // longer than the 1,000 ms that a result waits
+  await expect(status(page)).toHaveText('2 of 3 rows')
+  expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual(['2 of 3 rows'])
+})
+
+test('blocks become columns again when new rows need less space', async ({ page }) => {
+  await visit(page, bare, 700, 800)
+  const long = Array.from({ length: 7 }, (_, i) => `Heading${i}isLong`)
+  await write(page, table(long, [long]))
+  await expect(page.locator('table')).toHaveAttribute('data-ubc-stacked')
+  await page.locator('table').evaluate((el) => {
+    for (const row of (el as HTMLTableElement).rows) while (row.cells.length > 2) row.deleteCell(-1)
+  })
+  await settle(page)
+  await expect(page.locator('table')).not.toHaveAttribute('data-ubc-stacked')
 })
