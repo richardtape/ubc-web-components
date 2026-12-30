@@ -13,10 +13,6 @@ export const limits = {
     lines: 649,
     reason: 'The checks before Temml, the sizes of its result and the reasons for a refusal are together.',
   },
-  'content/src/molecule.ts': {
-    lines: 1204,
-    reason: 'The places of the atoms, the check of the result and the drawing are together.',
-  },
   'content/src/words.ts': { lines: 824, reason: 'The words for each of the five kinds of diagram are in one file.' },
   'src/elements/app.ts': {
     lines: 592,

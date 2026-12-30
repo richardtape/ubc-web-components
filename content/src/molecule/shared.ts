@@ -34,7 +34,8 @@ export type Point = [number, number]
 /** Whether a bond is a wedge to the front or behind. */
 export const placeOf = (molecule: Molecule, bond: number): Place => {
   const type = molecule.getBondType(bond)
-  return type === up ? 'front' : type === down ? 'behind' : ''
+  if (type === up) return 'front'
+  return type === down ? 'behind' : ''
 }
 
 /** The atoms around one, the first in the list first. */
@@ -61,3 +62,6 @@ export function farFrom([x, y]: Point, [[ax, ay], [bx, by]]: readonly [Point, Po
 /** This end of a double bond has one hydrogen and nothing else, and the hydrogen is drawn. */
 export const isOnlyHydrogen = ({ atoms }: Smiles, molecule: Molecule, end: number) =>
   atoms[end]!.joins.length === 1 && atoms[end]!.hydrogens === 1 && molecule.getAllConnAtoms(end) === 2
+
+/** A number for the SVG, with two places at most. */
+export const short = (value: number) => String(+value.toFixed(2))

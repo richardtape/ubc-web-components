@@ -1,5 +1,5 @@
 // The space that each letter takes, and how much of the drawing a box covers.
-import type { Text } from './letters.ts'
+import type { Raw, Text } from './letters.ts'
 import { minus, type Point } from './shared.ts'
 
 /** The space that a letter takes. */
@@ -19,6 +19,11 @@ const widths = [
 ] as const
 const widthOf = (text: string) =>
   [...text].reduce((sum, each) => sum + (widths.find(([letter]) => letter.test(each))?.[1] ?? 0.56), 0)
+/** How far above the line of the letters this one ends, for a size of 1. */
+function dropOf(text: string): number {
+  if (text === '+') return 0.08
+  return text === minus ? 0.25 : 0
+}
 /** The box of a letter, from the widths of Arial. */
 export const boxOf = ({ x, y, size, text, isCentred }: Text): Box => {
   const width = widthOf(text) * size
@@ -28,7 +33,7 @@ export const boxOf = ({ x, y, size, text, isCentred }: Text): Box => {
     left,
     right: left + width,
     top: y - (/^[+\u2212]$/.test(text) ? 0.56 : 0.73) * size,
-    bottom: y - (text === '+' ? 0.08 : text === minus ? 0.25 : 0) * size,
+    bottom: y - dropOf(text) * size,
   }
 }
 
@@ -76,4 +81,39 @@ export function coverOf(
         if (isIn(fromX + ((x - fromX) * step) / steps, fromY + ((y - fromY) * step) / steps)) cover++
     }
   return cover + dots.filter(([x, y]) => isIn(x, y)).length * 5
+}
+
+/** The first place that covers nothing, or the one that covers least. */
+export function bestPlace(
+  { ink, dots }: Pick<Raw, 'ink' | 'dots'>,
+  all: Text[],
+  others: Box[],
+  room?: number,
+  isBad = (_: Box) => false,
+): Text {
+  let found = all[0]!
+  // Only what is near one of the places. A large drawing has some hundred lines, and there can be some thousand places.
+  const [left, right] = [Math.min(...all.map(({ x }) => x)) - 50, Math.max(...all.map(({ x }) => x)) + 50]
+  const [top, bottom] = [Math.min(...all.map(({ y }) => y)) - 50, Math.max(...all.map(({ y }) => y)) + 50]
+  const near = ink.filter(
+    (points) =>
+      points.some(([x]) => x > left) &&
+      points.some(([x]) => x < right) &&
+      points.some(([, y]) => y > top) &&
+      points.some(([, y]) => y < bottom),
+  )
+  const letters = others.filter(
+    (each) => each.right > left && each.left < right && each.bottom > top && each.top < bottom,
+  )
+  let least = Infinity
+  for (const each of all) {
+    let cover = coverOf(boxOf(each), near, letters, dots, room)
+    if (cover < least && isBad(boxOf(each))) cover += 3
+    if (cover < least) {
+      found = each
+      least = cover
+    }
+    if (!cover) break
+  }
+  return found
 }
