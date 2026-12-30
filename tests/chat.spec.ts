@@ -1580,22 +1580,79 @@ test.describe('what a change of the code must not break', () => {
     expect(await heard(page)).toEqual([])
   })
 
-  test('the earlier messages open below their button, and the page does not scroll', async ({ page }) => {
+  test('a chat that leaves takes its listeners along, and says no news of others', async ({ page }) => {
+    await stopClock(page)
     await start(page)
     await page.evaluate(() => {
-      document.querySelector('ubc-chat')!.history = 'last'
+      const signals: AbortSignal[] = []
+      const real = window.addEventListener.bind(window)
+      window.addEventListener = ((name: string, listener: EventListener, options?: AddEventListenerOptions) => {
+        if ((name === 'scroll' || name === 'resize') && options?.signal) signals.push(options.signal)
+        real(name, listener, options)
+      }) as typeof window.addEventListener
+      const chat = document.querySelector('ubc-chat')!
+      chat.parentElement!.append(chat) // it moves, so it leaves and comes back
+      Object.assign(window, { chat, signals })
     })
-    await give(page, many(41))
-    const button = page.locator('[part="history"]')
-    await page.evaluate(() => scrollTo(0, 60))
+    const open = () =>
+      page.evaluate(
+        () => (window as unknown as { signals: AbortSignal[] }).signals.filter((signal) => !signal.aborted).length,
+      )
+    expect(await open()).toBe(2)
+    await pass(page, 100) // the first drawing, or the list is no news
+    await give(page, many(2))
+    await pass(page, 1500)
+    expect(await heard(page)).toEqual(['Priya: Message 1. A street is safe when people look at it.'])
+    await give(page, many(4)) // the next news waits for 5 s
+    await page.evaluate(() => (window as unknown as { chat: Element }).chat.remove())
+    await pass(page, 7000)
+    expect(await open()).toBe(0)
+    expect(await heard(page)).toEqual([])
+  })
+
+  test('at the very top, the page scrolls down when older messages come in above', async ({ page }) => {
+    await start(page)
+    await give(page, many(40, 100))
+    await page.evaluate(() => scrollTo(0, 0))
     await settle(page)
-    const place = () => button.evaluate((each) => Math.round(each.getBoundingClientRect().top))
+    await give(page, [...many(10, 50), ...many(40, 100)])
+    // It does not say how far: the new messages grow a little after the page scrolled.
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200)
+  })
+
+  test('at the end, a message above that gets shorter does not move the reader', async ({ page }) => {
+    await start(page)
+    await give(page, many(40))
+    const setHeight = (height: number) =>
+      page.evaluate((height) => {
+        document.querySelector<HTMLElement>('#x3 p')!.style.minHeight = `${height}px`
+      }, height)
+    await setHeight(400)
+    await settle(page)
+    await page.evaluate(() => scrollTo(0, 1e6))
+    await settle(page)
+    await settle(page)
+    const place = () => page.locator('#x39').evaluate((each) => each.getBoundingClientRect().top)
     const before = await place()
+    await setHeight(40)
+    await settle(page)
+    await settle(page)
+    expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1)
+  })
+
+  test('Try again does not move the page', async ({ page }) => {
+    await start(page)
+    await give(page, [...many(40), ...broken])
+    await page.evaluate(() => scrollTo(0, 1e6))
+    await settle(page)
+    const button = page.locator('#a').getByRole('button', { name: 'Try again' })
+    await expect(button).toBeInViewport()
+    const before = await page.evaluate(() => scrollY)
     await button.evaluate((each: HTMLElement) => each.click())
     await settle(page)
     await settle(page)
-    await expect(page.locator('ubc-turn').first()).toBeVisible()
-    expect(await place()).toBe(before)
+    expect(await sent(page)).toHaveLength(1)
+    expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(100) // the button goes, so the page is a little shorter
   })
 
   test('the focus stays on the button of the newest message when the page is at the end', async ({ page }) => {
