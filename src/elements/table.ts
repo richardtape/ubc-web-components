@@ -200,17 +200,7 @@ export class UbcTable extends UbcElement {
     complete(table)
     giveRoles(table)
     const columns = columnsOf(table)
-    const isOnStage = this.closest('ubc-stage') !== null
-    const isMerged = isMergedDown(table)
-    const wantsSort = this.isOn('sortable') && !isOnStage
-    const wantsFilter = this.isOn('filter') && !isOnStage
-    if (isMerged)
-      this.warn(
-        'has a body cell with rowspan, so it cannot sort, filter or show rows as blocks. Write the value in each row.',
-      )
-    // With no rows yet, the headings can still come from a script that is late.
-    if (wantsSort && !columns.some(Boolean) && [...table.tBodies].some((body) => body.rows.length))
-      this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
+    const { isOnStage, isMerged, wantsSort, wantsFilter } = this.#readWishes(table, columns)
     const grids = [...table.tBodies].map(gridOf)
     nameCells(table, columns, grids)
 
@@ -231,6 +221,22 @@ export class UbcTable extends UbcElement {
     if (hadOrders ? tools.orders.disabled : focused?.matches('.ubc-sort') && !focused.isConnected) fit.keepFocus(table)
     this.#sizes.observe(table)
     this.#tellSize(table)
+  }
+
+  /** What the settings ask of this table. On a stage nobody can press a control. The developer hears why a table cannot do it. */
+  #readWishes(table: HTMLTableElement, columns: unknown[]) {
+    const isOnStage = this.closest('ubc-stage') !== null
+    const isMerged = isMergedDown(table)
+    const wantsSort = this.isOn('sortable') && !isOnStage
+    const wantsFilter = this.isOn('filter') && !isOnStage
+    if (isMerged)
+      this.warn(
+        'has a body cell with rowspan, so it cannot sort, filter or show rows as blocks. Write the value in each row.',
+      )
+    // With no rows yet, the headings can still come from a script that is late.
+    if (wantsSort && !columns.some(Boolean) && [...table.tBodies].some((body) => body.rows.length))
+      this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
+    return { isOnStage, isMerged, wantsSort, wantsFilter }
   }
 
   /** Tells the stage around it when the table needs more or less space than before. */
