@@ -1,6 +1,6 @@
 // The look of ubc-table in a small space: each row as a block, or a box that scrolls sideways. The focus and the names of the rows stay in view.
 import { wordsIn } from '../table.ts'
-import { setAttribute } from './complete.ts'
+import { setAttribute } from './write.ts'
 import type { Desk, Fit } from './desk.ts'
 import { columnsOf } from './grid.ts'
 

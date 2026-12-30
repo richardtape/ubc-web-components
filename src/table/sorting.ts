@@ -4,7 +4,7 @@ import { arrange, drawEach, setText } from '../base.ts'
 import { languageOf, setWords } from '../language.ts'
 import { orderOf, type Cell, type Value } from '../order.ts'
 import { isBroken, wordsIn } from '../table.ts'
-import { setAttribute, wrap } from './complete.ts'
+import { setAttribute, wrap } from './write.ts'
 import type { Desk, Sorting } from './desk.ts'
 import { columnsOf, type Column, type Line } from './grid.ts'
 

@@ -1,17 +1,6 @@
-// Writes in the table of a page what its author can leave out: the head, the scopes, the roles, the names for the blocks, and the cells that stay in place.
-import { gridOf, kindOf, type Column, type Line } from './grid.ts'
-
-/** Sets an attribute only when it is new, so the page and a screen reader see no change that is not one. */
-export function setAttribute(part: Element, name: string, value: string | undefined): void {
-  if (value === undefined) part.removeAttribute(name)
-  else if (part.getAttribute(name) !== value) part.setAttribute(name, value)
-}
-
-/** Puts all that is in a cell into a part, and the part into the cell. */
-export function wrap(cell: Element, part: Element): void {
-  part.append(...cell.childNodes)
-  cell.append(part)
-}
+// Writes in the table of a page what its author can leave out: the head, the scopes, the roles and the names for the blocks.
+import { gridOf, kindOf, type Column } from './grid.ts'
+import { setAttribute } from './write.ts'
 
 function roleOf(cell: HTMLTableCellElement): string {
   if (cell.localName === 'td') return 'cell'
@@ -70,24 +59,4 @@ export function nameCells(
         setAttribute(cell, 'data-ubc-label', (hasNames && names.join(', ')) || undefined)
         setAttribute(cell, 'data-number', columns[at]?.heading.hasAttribute('data-number') ? '' : undefined)
       }
-}
-
-/** Marks the cells that stay in place while the table scrolls: the column that names the rows, with its heading and its foot. `width` is the number of columns. */
-export function markNames(table: HTMLTableElement, lines: Line[], width: number, scrolls: boolean): void {
-  const isName = (cell: HTMLTableCellElement | undefined) => cell?.scope === 'row' && cell.colSpan === 1
-  const rows = [table.tHead, ...table.tBodies, table.tFoot].flatMap((part) =>
-    part && scrolls ? [...gridOf(part)] : [],
-  )
-  const nameAt = lines.find(([, cells]) => scrolls && cells.some(isName))?.[1].findIndex(isName) ?? -1
-  // A cell over the whole table stays in view by its words. A cell over the names and some other columns would let the next one cover the names.
-  const isWhole = (cell: HTMLTableCellElement) => cell.colSpan > 1 && cell.colSpan >= width
-  const canStay =
-    nameAt >= 0 && rows.every(([, cells]) => !cells[nameAt] || cells[nameAt].colSpan === 1 || isWhole(cells[nameAt]))
-  for (const cell of table.querySelectorAll('[data-ubc-name]')) if (!canStay) cell.removeAttribute('data-ubc-name')
-  for (const [row, cells] of rows)
-    for (const cell of row.cells) {
-      cell.toggleAttribute('data-ubc-name', canStay && cell === cells[nameAt] && cell.colSpan === 1)
-      if (canStay && isWhole(cell) && !cell.querySelector(':scope > .ubc-stay'))
-        wrap(cell, Object.assign(document.createElement('span'), { className: 'ubc-stay' }))
-    }
 }

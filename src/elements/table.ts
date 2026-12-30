@@ -1,5 +1,7 @@
 import { UbcElement, setText, type Setting } from '../base.ts'
-import { complete, giveRoles, markNames, nameCells, setAttribute } from '../table/complete.ts'
+import { complete, giveRoles, nameCells } from '../table/complete.ts'
+import { markNames } from '../table/names.ts'
+import { setAttribute } from '../table/write.ts'
 import { makeData, type TableColumn, type TableRow } from '../table/data.ts'
 import type { Desk, Host } from '../table/desk.ts'
 import { makeDrawData } from '../table/draw.ts'

@@ -1,6 +1,7 @@
 // What the parts of ubc-table give to each other. The element makes the parts, and gives each one the desk: all of them
 // together. A part reads another part only when it works, and never imports its file. So this page is the map of who owns what.
-// grid.ts reads a table and complete.ts completes one. They have no state, so each part can call them.
+// grid.ts reads a table, complete.ts completes one, names.ts keeps the names in place, and write.ts makes small changes.
+// These four have no state, so each part can call them.
 import type { Shown, TableColumn, TableRow } from './data.ts'
 import type { Column, Line } from './grid.ts'
 import type { Tools } from './tools.ts'

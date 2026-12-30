@@ -1,7 +1,7 @@
 // Puts the data of the app into the table of the page. What is its own: which table it filled.
 import { childrenFor, drawEach, setText } from '../base.ts'
 import { setLanguage } from '../language.ts'
-import { setAttribute } from './complete.ts'
+import { setAttribute } from './write.ts'
 import { cellOf, type Shown, type TableColumn, type TableRow } from './data.ts'
 
 /** Draws data in the table inside `host`, or in a new one. It returns the rows of the table in the order of the data. */
