@@ -1445,3 +1445,103 @@ test('a field that the page disabled keeps what it has', async ({ page }) => {
   await expect(face(page).getByRole('button', { name: 'No answer' })).toHaveCount(0)
   expect(await axe(page)).toEqual([])
 })
+
+test('number: a screen reader hears the number with its unit, and that the unit is gone', async ({ page }) => {
+  await put(page, html('map').replace(' required>', '>'), { map: ['3.2', ''] })
+  await hear(page)
+  await press(page, 'km')
+  await expect.poll(() => said(page)).toEqual(['3.2 km'])
+  await press(page, 'No answer')
+  await expect.poll(() => said(page)).toEqual(['3.2 km', 'No unit.'])
+})
+
+test('two questions on a page keep their own turn, their own old answer and their own field', async ({ page }) => {
+  await put(page, html('french') + html('french'), { one: all.french!, two: ['est allé', 'a acheté'] })
+  const [one, two] = [0, 1].map((i) => page.locator('ubc-question').nth(i).locator('.ubc-face'))
+  const fields = () =>
+    page.locator('ubc-question input[name]').evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value))
+  await one!.getByRole('button', { name: /^sommes allés/ }).click()
+  await two!.getByRole('button', { name: /^a acheté/ }).click()
+  await one!.getByRole('textbox').fill('avons')
+  await two!.getByRole('textbox').fill('avait')
+  expect(await fields()).toEqual(['avons', 'ai acheté', 'est allé', 'avait'])
+  // New HTML in the first is no news for the second.
+  await renew(page)
+  await expect(one!.getByRole('textbox')).toHaveAccessibleName('Blank 1 of 2')
+  await expect(two!.getByRole('textbox')).toHaveAccessibleName('Blank 2 of 2')
+  await one!.getByRole('textbox').press('Escape')
+  expect(await fields()).toEqual([...all.french!, 'est allé', 'avait'])
+  await two!.getByRole('textbox').press('Escape')
+  expect(await fields()).toEqual([...all.french!, 'est allé', 'a acheté'])
+})
+
+test('blank: words that a script writes show in the large field, and it stays the same field', async ({ page }) => {
+  await ask(page, 'french')
+  const field = face(page).getByRole('textbox')
+  await field.pressSequentially('som')
+  await field.evaluate((el) => Object.assign(window, { field: el }))
+  await page.locator('input[name="v1"]').evaluate((el: HTMLInputElement) => {
+    el.value = 'sommes allés'
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await expect(field).toHaveValue('sommes allés')
+  await expect(field).toBeFocused()
+  expect(await field.evaluate((el) => (window as unknown as { field: Element }).field === el)).toBe(true)
+})
+
+test('blank: the app hears each letter once, from the field of the page, and the large field is in no form', async ({
+  page,
+}) => {
+  await ask(page, 'french')
+  await page.evaluate(() => {
+    const heard: string[] = []
+    Object.assign(window, { heard })
+    document.addEventListener('input', ({ target }) => heard.push((target as HTMLInputElement).name))
+  })
+  const field = face(page).getByRole('textbox')
+  await field.pressSequentially('so')
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(['v1', 'v1'])
+  expect(await field.evaluate((el: HTMLInputElement) => el.form)).toBeNull()
+})
+
+test('order: a screen reader hears that other lines moved, and that no line has a place', async ({ page }) => {
+  await put(page, html('water').replace(' required>', '>'), { water: all.water! })
+  await hear(page)
+  await press(page, /Condensation/)
+  await press(page, /Runoff/)
+  expect(await values(page)).toEqual(['3', '2', '1', '4'])
+  await expect.poll(() => said(page)).toEqual(['Runoff, now 2 of 4. Other lines moved.'])
+  await press(page, /Runoff/)
+  await press(page, 'No answer')
+  await expect.poll(() => said(page)).toEqual(['Runoff, now 2 of 4. Other lines moved.', 'No line has a place now.'])
+})
+
+test('the question of the next turn is in sight, also when that turn is far above', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 560 })
+  await ask(page, 'cell')
+  await press(page, /Mitochondrion/)
+  await face(page).getByRole('button', { name: 'Captures light' }).focus()
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await press(page, 'Captures light')
+  await expect(face(page).getByRole('group')).toHaveAccessibleName('Ribosome 1 of 4')
+  await expect(face(page).locator('.ubc-ask')).toBeInViewport({ ratio: 1 })
+  await expect(face(page).locator('.ubc-pick').first()).toBeFocused()
+})
+
+test('a turn that is open closes when the page disables its field', async ({ page }) => {
+  await ask(page, 'cell', all.cell)
+  await press(page, /Chloroplast/)
+  await page.getByRole('button', { name: 'Send' }).focus()
+  await page
+    .locator('select')
+    .nth(2)
+    .evaluate((field: HTMLSelectElement) => {
+      field.disabled = true
+    })
+  await settle(page)
+  await expect(face(page).getByRole('group')).toHaveCount(0)
+  await expect(face(page).getByRole('button', { name: /Chloroplast/ })).toHaveCount(0)
+  await expect(face(page).locator('.ubc-row').nth(2)).toHaveText(/Chloroplast\s+Captures light/)
+  expect(await values(page)).toEqual(all.cell)
+})

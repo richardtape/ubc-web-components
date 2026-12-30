@@ -27,7 +27,7 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 | <a id="check-ubc-pick"></a>[Long list](ubc-pick.md) `ubc-pick` | ↻ Changed since 0.5.3 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-plot"></a>[Plot](ubc-plot.md) `ubc-plot` | ✓ Passed 0.5.3 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
 | <a id="check-ubc-prose"></a>[AI text](ubc-prose.md) `ubc-prose` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-question"></a>[Question](ubc-question.md) `ubc-question` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-question"></a>[Question](ubc-question.md) `ubc-question` | ↻ Changed since 0.5.3 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-record"></a>[Spoken answer](ubc-record.md) `ubc-record` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-sources"></a>[Sources](ubc-sources.md) `ubc-sources` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-speak"></a>[Dictation](ubc-speak.md) `ubc-speak` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
