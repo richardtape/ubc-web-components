@@ -2,7 +2,7 @@
 import { plain, setWords, type Words } from '../language.ts'
 import { make, makeList } from './draw.ts'
 import { makeInput, makeTie, nameOf } from './lines-parts.ts'
-import type { Field, Look, Part, Question } from './model.ts'
+import { isLocked, type Field, type Look, type Part, type Question } from './model.ts'
 
 /** How many groups of open choices this page has. One for the page, because two groups with one name would be one group for the browser. */
 let groups = 0
@@ -119,16 +119,20 @@ export const match: Look = (question, face) => {
 
   return {
     draw() {
-      for (const [{ field }, { group, inputs }] of open) {
+      for (const [part, { group, inputs }] of open) {
+        const { field } = part
         for (const input of inputs) {
           input.checked = input.value === field.value
-          input.disabled = field.matches(':disabled')
+          input.disabled = isLocked(part)
         }
         tie(group, inputs, !field.validity.valid)
       }
       if (!shared) showDoubles()
     },
-    focus(part) {
+    focus(wanted) {
+      // A line that the page disabled takes no answer, so the focus goes on to the next one that does.
+      const after = [...parts.slice(parts.indexOf(wanted)), ...parts]
+      const part = after.find((each) => !isLocked(each)) ?? wanted
       const inputs = open.get(part)?.inputs
       ;(inputs?.find(({ checked }) => checked) ?? inputs?.[0] ?? part.field).focus()
     },

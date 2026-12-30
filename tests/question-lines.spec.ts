@@ -1354,6 +1354,52 @@ test('match: the open choices of a disabled field take no answer', async ({ page
   await expect(choices('Graph A').nth(1)).toBeChecked()
 })
 
+test('an app that opens one line at a time: the line that it opens takes an answer, and the one that it locks does not', async ({
+  page,
+}) => {
+  /** The first line closes, and the second opens, at the same moment. */
+  const swap = async (name: string) => {
+    await page.evaluate((name) => {
+      const field = (n: number) => document.querySelector<HTMLSelectElement>(`[name="${name}${n}"]`)!
+      field(1).disabled = true
+      field(2).disabled = false
+    }, name)
+    await settle(page)
+  }
+  await put(page, question('match', graphs))
+  await lock(page, 'c2', 'c3', 'c4')
+  await swap('c')
+  const first = (name: string) => page.getByRole('radiogroup', { name }).getByRole('radio').first()
+  await expect(first('Graph A')).toBeDisabled()
+  await first('Graph B').check()
+  expect(await posts(page)).toBe('c2=1')
+
+  await put(page, question('order', order(water, { picked: ['1', '2', '3', '4'] })))
+  await lock(page, 'w2')
+  await swap('w')
+  await expect(button(page, 'Condensation', 'down')).toHaveAttribute('aria-disabled', 'true')
+  await expect(button(page, 'Runoff', 'down')).toHaveAttribute('aria-disabled', 'false')
+})
+
+test('match: an app that locks each answer sends the focus on to the next line', async ({ page }) => {
+  await put(page, question('match', graphs))
+  const choices = (name: string) => page.getByRole('radiogroup', { name }).getByRole('radio')
+  await choices('Graph B').first().focus() // Safari gives a radio no focus at a click
+  await page.keyboard.press('Space')
+  await expect(choices('Graph B').first()).toBeChecked()
+  await lock(page, 'c2')
+  await expect(choices('Graph C').first()).toBeFocused()
+})
+
+test('order: beside a disabled line at an end, the voice says that a line cannot go on', async ({ page }) => {
+  await put(page, question('order', order(water, { picked: ['1', '2', '3', '4'] })))
+  await lock(page, 'w1')
+  await hear(page)
+  await button(page, 'Runoff', 'down').focus()
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(() => log(page)).toEqual(['Runoff cannot go further up'])
+})
+
 test('match: a screen reader hears of a double once, and not again at each other answer', async ({ page }) => {
   await put(page, question('match', match(cell, jobs)))
   await hear(page)

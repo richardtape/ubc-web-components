@@ -217,8 +217,11 @@ export class Turns {
 
   /** Goes to the control of a part. A part that the page disabled takes no answer, so the focus goes on to one that does. */
   focus(part: Part): void {
-    if (isLocked(part)) reveal(this.control() ?? this.#find('button'))
-    else this.#focusOn(part)
+    if (!isLocked(part)) return this.#focusOn(part)
+    const { kind, parts } = this.question
+    // The fields of a number stay in the page, and those of the other kinds are hidden.
+    const field = kind === 'number' ? parts.find((each) => !isLocked(each))?.field : undefined
+    reveal(this.control() ?? field ?? this.#find('button'))
   }
 
   /** The part needs an answer, or it had the focus in the look before this one. */

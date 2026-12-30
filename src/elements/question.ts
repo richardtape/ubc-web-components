@@ -319,9 +319,9 @@ export class UbcQuestion extends UbcAnswer {
     return [
       ...UbcQuestion.observedAttributes.map((name) => this.getAttribute(name)),
       this.#question?.source.textContent,
-      this.#open().length,
       ...fieldsIn(this).flatMap((field) => [
         field,
+        field.matches(':disabled'),
         field.closest('li')?.dataset.name,
         ...('options' in field ? [...field.options].flatMap((option) => [option, option.text]) : []),
       ]),

@@ -166,7 +166,13 @@ export class Lines {
       from = free.indexOf(part),
       to = Math.max(0, Math.min(free.length - 1, from + by))
     if (isLocked(part)) return this.#question.say(() => [nameOf(part), ' stays at its place'])
-    if (to === from) return this.#question.say(() => [nameOf(part), ` is ${from ? 'last' : 'first'} already`])
+    if (to === from) {
+      const isAtEnd = part === (by < 0 ? this.#now[0] : this.#now.at(-1))
+      const words = isAtEnd
+        ? ` is ${by < 0 ? 'first' : 'last'} already`
+        : ` cannot go further ${by < 0 ? 'up' : 'down'}`
+      return this.#question.say(() => [nameOf(part), words])
+    }
     this.#moveFree(part, to)
     this.#isKey = isKey
     this.write()

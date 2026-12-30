@@ -1559,6 +1559,23 @@ test('a turn closes when the page disables its field while the person is in it, 
   await expect(face(page).locator('.ubc-row:focus')).toHaveCount(1)
 })
 
+for (const [locked, goesTo] of [
+  [0, 1],
+  [1, 0],
+] as const)
+  test(`a number and its unit are typed, and the page disables field ${locked + 1}: the focus goes to the other`, async ({
+    page,
+  }) => {
+    await ask(page, 'photon')
+    const field = (n: number) => page.locator('ubc-question input[name]').nth(n)
+    await field(locked).click()
+    await field(locked).evaluate((each: HTMLInputElement) => {
+      each.disabled = true
+    })
+    await settle(page)
+    await expect(field(goesTo)).toBeFocused()
+  })
+
 test('a change by the app while a person types is no error, and the words and the focus stay', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
