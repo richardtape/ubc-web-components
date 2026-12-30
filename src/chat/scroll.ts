@@ -11,6 +11,16 @@ type Needs = Pick<Desk, 'host' | 'bar' | 'draw'>
 /** The space above a message that goes to the top of the window, in px. */
 const air = 16
 
+/** A part of the page, and its place when we looked last. */
+type Anchor = {
+  part: Element
+  top: number
+  scrolled: number
+  height: number
+  /** The page keeps to this part until the person scrolls. */
+  isFixed: boolean
+}
+
 class ScrollOfChat implements Scroll {
   #chat: HTMLElement
   #desk: Needs
@@ -20,7 +30,7 @@ class ScrollOfChat implements Scroll {
   /** This message goes to the top of the window after the next drawing. */
   #goTo: Turn | undefined
   /** A part near the top of the window, and its place in the page. */
-  #anchor: { part: Element; top: number; scrolled: number; height: number } | undefined
+  #anchor: Anchor | undefined
   #sizes = new ResizeObserver(() => {
     this.hold()
     // The bar can change its size here, and it is measured itself. So that comes in the next frame.
@@ -69,12 +79,14 @@ class ScrollOfChat implements Scroll {
     const { turns } = this.#desk.draw
     if (this.#goTo) this.#scrollTo(this.#goTo, isLastOnly)
     else if (!isFirst) {
-      // Older messages can come in above, also when the person is at the very top.
-      this.#keep(!!wasFirst && turns[0] !== wasFirst && turns.includes(wasFirst))
+      // Older messages can come in above, also when the person is at the very top. They still grow after this, as a script draws their
+      // words. So the page keeps to the same part until the person scrolls.
+      if (this.#anchor && wasFirst && turns[0] !== wasFirst && turns.includes(wasFirst)) this.#anchor.isFixed = true
+      this.#keep()
       if (wasAtEnd && this.#fresh.length) this.#showNews()
     }
     this.#goTo = undefined
-    this.#mark()
+    if (!this.#anchor?.isFixed || this.#anchor.scrolled !== scrollY) this.#mark()
     this.onResize()
   }
 
@@ -85,33 +97,30 @@ class ScrollOfChat implements Scroll {
   }
 
   hold(): void {
-    this.#keep(false)
+    if (this.#anchor) this.#keep() // with no place to keep, the next drawing marks one
   }
 
   /** The first block that starts in the window. When none does, it is the one that fills the window. */
-  #mark(): void {
-    const part = topPartOf(this.#desk.draw.turns.filter((turn) => !turn.hidden))
+  #mark(fixed?: Element): void {
+    const part = fixed ?? topPartOf(this.#desk.draw.turns.filter((turn) => !turn.hidden))
     this.#anchor = part && {
       part,
       top: part.getBoundingClientRect().top,
       scrolled: scrollY,
       height: document.documentElement.scrollHeight,
+      isFixed: !!fixed,
     }
   }
 
   /** When something above the reader changed its height, the page scrolls by the difference. Then the words stay in their place. */
-  #keep(isAlsoAtTop: boolean): void {
+  #keep(): void {
     const anchor = this.#anchor
-    if (anchor?.part.isConnected && anchor.part.getClientRects().length && (scrollY > 0 || isAlsoAtTop)) {
-      // The person scrolled since then, so the part may be somewhere else. But when the page got shorter, the browser itself cut the scroll
-      // position at the new end, and that is nobody's wish.
-      const { scrollHeight } = document.documentElement
-      const isCut =
-        scrollHeight < anchor.height && scrollY < anchor.scrolled && scrollY >= scrollHeight - innerHeight - 1
-      const moved = anchor.part.getBoundingClientRect().top - anchor.top + (isCut ? 0 : scrollY - anchor.scrolled)
-      if (Math.abs(moved) >= 1) scrollBy({ top: moved, behavior: 'instant' })
-    }
-    this.#mark()
+    const isThere = !!anchor?.part.isConnected && anchor.part.getClientRects().length > 0
+    if (!anchor || !isThere) return this.#mark()
+    const isStill = scrollY === anchor.scrolled
+    const moved = movedSince(anchor)
+    if ((scrollY > 0 || anchor.isFixed) && Math.abs(moved) >= 1) scrollBy({ top: moved, behavior: 'instant' })
+    this.#mark(isStill && anchor.isFixed ? anchor.part : undefined)
   }
 
   /** The message goes to the top of the window. When it is long, its last lines do. The reply grows below it, in room that is there already. */
@@ -185,6 +194,14 @@ class ScrollOfChat implements Scroll {
     const by = Math.min(bottom + 8 - innerHeight + bar.cover(), top - 8)
     if (by > 0 && bar.cover()) scrollBy({ top: by, behavior: 'instant' })
   }
+}
+
+/** How far a part moved by itself, in px: not because the person scrolled. */
+function movedSince({ part, top, scrolled, height }: Anchor): number {
+  // When the page got shorter, the browser itself cut the scroll position at the new end, and that is nobody's wish.
+  const { scrollHeight } = document.documentElement
+  const isCut = scrollHeight < height && scrollY < scrolled && scrollY >= scrollHeight - innerHeight - 1
+  return part.getBoundingClientRect().top - top + (isCut ? 0 : scrollY - scrolled)
 }
 
 /** The message, or the block in it, that is first in the window. Each message is below the one before it. */

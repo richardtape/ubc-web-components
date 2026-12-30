@@ -12,6 +12,9 @@ const few = 40
 /** The time between two sentences about the messages of others, in ms. */
 const newsGap = 5000
 
+/** How long the end of a reply waits for the script that draws its words, in ms. */
+const longestWait = 5000
+
 /** The parts that the voice talks to. */
 type Needs = Pick<Desk, 'host' | 'draw'>
 
@@ -29,6 +32,9 @@ class VoicesOfChat implements Voices {
   #news: Turn[] = []
   #newsTimer: ReturnType<typeof setTimeout> | undefined
   #newsNext = 0
+  /** The end of this reply waits for its words. */
+  #ending: Turn | undefined
+  #endTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(chat: HTMLElement, desk: Needs) {
     this.#chat = chat
@@ -44,6 +50,7 @@ class VoicesOfChat implements Voices {
   }
 
   sent(reply?: Turn): void {
+    this.#forgetEnd()
     this.#say('sent', () => (reply ? ['Sent. ', ...byOf(reply), ' is writing.'] : ['Sent.']))
   }
 
@@ -60,6 +67,28 @@ class VoicesOfChat implements Voices {
   }
 
   finished(reply: Turn): void {
+    if (customElements.get('ubc-prose')) return this.#sayFinished(reply)
+    // The first reply of a page can be over before prose.js is there. Its words are not in the page yet, and `text` has the signs of Markdown.
+    this.#forgetEnd()
+    this.#ending = reply
+    const end = (say: () => void) => {
+      if (this.#ending !== reply) return
+      this.#forgetEnd()
+      say()
+    }
+    void customElements.whenDefined('ubc-prose').then(() => end(() => this.#sayFinished(reply)))
+    this.#endTimer = setTimeout(
+      () => end(() => this.#say('end', () => [...byOf(reply), ' has finished.'])),
+      longestWait,
+    )
+  }
+
+  #forgetEnd(): void {
+    clearTimeout(this.#endTimer)
+    this.#ending = undefined
+  }
+
+  #sayFinished(reply: Turn): void {
     this.#say('end', () => {
       const turn = this.#desk.draw.turnOf(reply)
       const text = inOneLine(turn?.prose ? wordsOf(turn.prose) : reply.text)
@@ -76,6 +105,7 @@ class VoicesOfChat implements Voices {
   }
 
   broke(talk: Talk, state: keyof typeof endings): void {
+    this.#forgetEnd()
     this.#say('end', () => [
       talk.say && talk.isTaken ? { theirs: talk.say } : (talk.say ?? endings[state]),
       ' Try again is after the message.',
@@ -96,6 +126,7 @@ class VoicesOfChat implements Voices {
 
   stop(): void {
     this.#voice.stop()
+    this.#forgetEnd()
     clearTimeout(this.#newsTimer)
     this.#newsTimer = undefined
   }

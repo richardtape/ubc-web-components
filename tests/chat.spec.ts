@@ -1569,6 +1569,40 @@ test.describe('what a change of the code must not break', () => {
     expect((await heard(page)).join(' ')).toBe('Sent. Climate tutor is writing. Climate tutor has finished. 3 words.')
   })
 
+  test('the first reply is over before the script that draws it comes: it is read out when it is there', async ({
+    page,
+  }) => {
+    await start(page)
+    let come = () => {}
+    const wait = new Promise<void>((resolve) => {
+      come = resolve
+    })
+    await page.route('**/ui/prose.js', async (route) => {
+      await wait
+      await route.fallback()
+    })
+    await ask(page)
+    await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+    await rig(page, 'line', { add: 'It is the *share* of light.' }, { end: 'done' })
+    await page.waitForTimeout(1500) // longer than the voice waits between two sentences
+    const said = await heard(page)
+    expect(said.join(' ')).not.toMatch(/AI:|words/)
+    come()
+    await expect.poll(async () => said.push(...(await heard(page))) && said.join(' ')).toContain('Climate tutor, AI:')
+    expect(said.join(' ')).toContain('Climate tutor, AI: It is the share of light.')
+  })
+
+  test('the script that draws a reply never comes: the end of the reply is said, with no number', async ({ page }) => {
+    await stopClock(page)
+    await start(page)
+    await page.route('**/ui/prose.js', (route) => route.abort())
+    await ask(page)
+    await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+    await rig(page, 'line', { add: 'It is the *share* of light.' }, { end: 'done' })
+    await pass(page, 9000)
+    expect((await heard(page)).join(' ')).toMatch(/Climate tutor has finished\.$/)
+  })
+
   test('older messages and those of this person are no news', async ({ page }) => {
     await stopClock(page)
     await start(page)
@@ -1618,6 +1652,45 @@ test.describe('what a change of the code must not break', () => {
     await give(page, [...many(10, 50), ...many(40, 100)])
     // It does not say how far: the new messages grow a little after the page scrolled.
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200)
+  })
+
+  for (const from of ['person', 'model'] as const)
+    test(`at the very top, older messages above do not move the reader: from a ${from}`, async ({ page }) => {
+      await start(page)
+      await give(page, many(40, 100))
+      await page.evaluate(() => scrollTo(0, 0))
+      await settle(page)
+      const place = () => page.locator('#x100').evaluate((each) => each.getBoundingClientRect().top)
+      const before = await place()
+      const older = many(10, 50).map((turn, n): Turn => (n % 2 ? { ...turn, from } : turn))
+      await give(page, [...older, ...many(40, 100)])
+      if (from === 'model') await expect(page.locator('#x59 ubc-prose p')).toBeVisible()
+      await settle(page)
+      await settle(page)
+      expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1)
+    })
+
+  test('the button of the earlier messages stays in its place, on a page that is scrolled a little', async ({
+    page,
+  }) => {
+    await start(page, 'smallest', 1280, 300)
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.history = 'last'
+    })
+    await give(page, many(40))
+    await page.evaluate(() => scrollTo(0, 60))
+    await settle(page)
+    const button = page.locator('[part="history"]')
+    const place = () => button.evaluate((each) => each.getBoundingClientRect().top)
+    const before = await place()
+    expect(await page.evaluate(() => scrollY)).toBe(60)
+    for (const isOpen of ['true', 'false']) {
+      await button.evaluate((each: HTMLElement) => each.click())
+      await settle(page)
+      await settle(page)
+      await expect(button).toHaveAttribute('aria-expanded', isOpen)
+      expect(Math.abs((await place()) - before), isOpen).toBeLessThanOrEqual(1)
+    }
   })
 
   test('at the end, a message above that gets shorter does not move the reader', async ({ page }) => {
