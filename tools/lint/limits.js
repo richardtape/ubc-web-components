@@ -17,7 +17,6 @@ export const limits = {
     lines: 1204,
     reason: 'The places of the atoms, the check of the result and the drawing are together.',
   },
-  'content/src/words.ts': { lines: 824, reason: 'The words for each of the five kinds of diagram are in one file.' },
   'src/elements/app.ts': {
     lines: 592,
     reason: 'The choice of a bar, the menu of a phone and the name of the person are together.',

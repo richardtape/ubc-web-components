@@ -146,6 +146,7 @@ With no script, or before it, nothing does this. So a server that writes maths i
 | `src/diagram-marks.ts` | Finds a free place for the number of a box, "Here" and "!" |
 | `src/diagram.ts` | Makes up to three drawings, and the classes that show one of them at each width |
 | `src/words.ts` | Writes the list |
+| `src/words/` | The parts of `words.ts`: one file for each kind of diagram, and what they share |
 
 - 16 units of a drawing are 1em. The styles must draw words in Arimo, Arial, Liberation Sans or Helvetica at 16 units, because Mermaid measures those.
 - Each line has room for the text spacing of WCAG 1.4.12.
