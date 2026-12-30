@@ -133,6 +133,10 @@ test.beforeEach(async ({ page, browserName }) => {
         const end = context.createMediaStreamDestination()
         tone.connect(end)
         tone.start()
+        // Its context starts with the sound output of the computer, and that can take half a second. A real microphone
+        // comes with its sound. So the stand-in waits for its own, or a short recording is empty.
+        for (let waited = 0; !context.currentTime && waited < 2000; waited += 10)
+          await new Promise((done) => setTimeout(done, 10))
         stream = end.stream
       } else stream = await real(asked)
       rig.streams.push(stream)
@@ -1004,6 +1008,20 @@ test('an app gets the sound in pieces while the person speaks, and the browser l
     page.evaluate(
       () => (window as unknown as { got: { samples: number; sizes: number[]; loud: number; end: string } }).got,
     )
+  // The pieces are the sound while the element listens. The recording begins before that, when the microphone comes, and a
+  // busy computer needs a second to start the thread of the sound. So the page measures how long the element listened.
+  await page.evaluate(() => {
+    const speak = document.querySelector('ubc-speak')!
+    const listened = { from: 0, to: 0 }
+    Object.assign(window, { listened })
+    const look = () => {
+      const isOn = speak.matches(':state(listening)')
+      if (isOn && !listened.from) listened.from = performance.now()
+      if (!isOn && listened.from) listened.to = performance.now()
+      else requestAnimationFrame(look)
+    }
+    look()
+  })
   await listening(page)
   await expect.poll(async () => (await got()).sizes.length).toBeGreaterThan(12)
   expect((await got()).sizes[0]).toBe(2400) // 100 ms
@@ -1012,7 +1030,11 @@ test('an app gets the sound in pieces while the person speaks, and the browser l
   await expect.poll(() => contexts(page)).toEqual(['closed', 'closed']) // the level, and the pieces
   const first = await got()
   const seconds = await page.evaluate(async () => (await window.speaking.heard[0]!.recording).seconds)
-  expect(Math.abs(first.samples / 24_000 - seconds)).toBeLessThan(0.5)
+  const { from, to } = await page.evaluate(
+    () => (window as unknown as { listened: { from: number; to: number } }).listened,
+  )
+  expect(Math.abs(first.samples / 24_000 - (to - from) / 1000)).toBeLessThan(0.5)
+  expect(first.samples / 24_000).toBeLessThan(seconds + 0.1) // never more than the recording has
   expect(first.loud).toBeGreaterThan(500)
 
   await page.getByRole('button', { name: 'Try again' }).click() // the same sound, from the file
@@ -1030,6 +1052,26 @@ test('an app gets the sound in pieces while the person speaks, and the browser l
   await expect
     .poll(async () => [...new Set([...(await contexts(page)), ...(await states(page))])].sort())
     .toEqual(['closed', 'ended'])
+})
+
+test('the stand-in for the microphone has sound from its first moment, also when the sound output of the computer wakes slowly', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'webkit', 'only WebKit has the stand-in, a tone in place of a microphone')
+  // The tone holds its context for 700 ms, as a sound output that sleeps does: a display with speakers took 470 ms.
+  await page.addInitScript(() => {
+    const { start } = OscillatorNode.prototype
+    OscillatorNode.prototype.start = function (this: OscillatorNode, when?: number) {
+      const context = this.context as AudioContext
+      void context.suspend().then(() => setTimeout(() => void context.resume(), 700))
+      return start.call(this, when)
+    }
+  })
+  await start(page, answer)
+  await own(page)
+  await say(page)
+  expect(await sound(page)).toBeGreaterThan(0)
 })
 
 test('with a sound device that wakes slowly, it says "Listening" only when the pieces come', async ({ page }) => {
