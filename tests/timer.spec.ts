@@ -2043,6 +2043,27 @@ test.describe('the strip', () => {
     expect(await stay()).toEqual([true, true])
   })
 
+  test('the first timer takes its place again when it leaves and comes back', async ({ page }) => {
+    await openQuiz(page)
+    await page.evaluate((time) => {
+      const next = document.createElement('ubc-timer')
+      Object.assign(next, { id: 'next', exception: 'open', time })
+      document.querySelector('h1')!.after(next)
+    }, runs(900))
+    await pass(page, 100)
+    const stay = () => timer(page).evaluateAll((all) => all.map((el) => !!el.shadowRoot!.querySelector('.stays')))
+    expect(await stay()).toEqual([true, false])
+    await change(page, () => {
+      const first = document.querySelector('ubc-timer')!
+      const place = document.createComment('')
+      first.replaceWith(place)
+      Object.assign(window, { comeBack: () => place.replaceWith(first) })
+    })
+    expect(await stay()).toEqual([true])
+    await change(page, () => (window as unknown as { comeBack(): void }).comeBack())
+    expect(await stay()).toEqual([true, false])
+  })
+
   test('a hidden timer keeps no room', async ({ page }) => {
     await openQuiz(page)
     await change(page, () => {
