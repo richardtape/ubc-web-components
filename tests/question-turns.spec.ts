@@ -1529,6 +1529,52 @@ test('the question of the next turn is in sight, also when that turn is far abov
   await expect(face(page).locator('.ubc-pick').first()).toBeFocused()
 })
 
+test('a turn closes when the page disables its field while the person is in it, and the focus goes on', async ({
+  page,
+}) => {
+  await ask(page, 'cell', [all.cell![0]!, all.cell![1]!, all.cell![2]!, ''])
+  await press(page, /^Chloroplast/)
+  await expect(face(page).getByRole('group')).toHaveAccessibleName(/Chloroplast/)
+  await page
+    .locator('select')
+    .nth(2)
+    .evaluate((field: HTMLSelectElement) => {
+      field.disabled = true
+    })
+  await settle(page)
+  await expect(face(page).getByRole('group')).toHaveAccessibleName(/Mitochondrion/)
+  await expect(face(page).locator('.ubc-picks > :focus')).toHaveCount(1)
+  expect(await values(page)).toEqual([all.cell![0], all.cell![1], all.cell![2], ''])
+  // With no other line to answer, no turn is open.
+  await ask(page, 'cell', all.cell)
+  await press(page, /^Chloroplast/)
+  await page
+    .locator('select')
+    .nth(2)
+    .evaluate((field: HTMLSelectElement) => {
+      field.disabled = true
+    })
+  await settle(page)
+  await expect(face(page).getByRole('group')).toHaveCount(0)
+  await expect(face(page).locator('.ubc-row:focus')).toHaveCount(1)
+})
+
+test('a change by the app while a person types is no error, and the words and the focus stay', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await ask(page, 'french')
+  await face(page).getByRole('textbox').click()
+  await page.keyboard.type('som')
+  await page.locator('ubc-question').evaluate((each) => each.removeAttribute('required'))
+  await settle(page)
+  await page.keyboard.type('mes')
+  expect(await values(page)).toEqual(['sommes', ''])
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.reset())
+  await settle(page)
+  expect(await values(page)).toEqual(['', ''])
+  expect(errors).toEqual([])
+})
+
 test('a turn that is open closes when the page disables its field', async ({ page }) => {
   await ask(page, 'cell', all.cell)
   await press(page, /Chloroplast/)

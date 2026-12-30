@@ -2,15 +2,13 @@
 import { languageOf, type Words } from '../language.ts'
 import { drawClosed } from './closed.ts'
 import { glide, make, show } from './draw.ts'
-import type { Part, Question } from './model.ts'
+import { isLocked, type Part, type Question } from './model.ts'
 import type { Place } from './turns-place.ts'
 
 const turnControls = '.ubc-picks > :enabled, .ubc-write > input'
 
 /** The key of the row of a part. */
 export const lineKey = (part: Part): string => `l${part.key}`
-/** The page can disable one field. It keeps what it has. */
-export const isLocked = ({ field }: Part): boolean => field.matches(':disabled')
 
 /** Brings the focus to a part, and the part into the window. */
 export const reveal = (part: HTMLElement | null | undefined): void => {
@@ -217,8 +215,14 @@ export class Turns {
     this.#isMoving = false
   }
 
-  /** Goes to the control of a part that needs an answer, or that had the focus in the look before this one. */
+  /** Goes to the control of a part. A part that the page disabled takes no answer, so the focus goes on to one that does. */
   focus(part: Part): void {
+    if (isLocked(part)) reveal(this.control() ?? this.#find('button'))
+    else this.#focusOn(part)
+  }
+
+  /** The part needs an answer, or it had the focus in the look before this one. */
+  #focusOn(part: Part): void {
     const { question } = this,
       isOrder = question.kind === 'order',
       { was } = this.#here

@@ -57,6 +57,9 @@ export type Question = {
  * has `data-field` with the `key` of the part for which it stands: a field to type in, a choice, and a button such as *Change*. */
 export type Look = (question: Question, face: HTMLElement) => { draw(): void; focus(part: Part): void }
 
+/** The page can disable one field. It keeps what it has. */
+export const isLocked = ({ field }: Part): boolean => field.matches(':disabled')
+
 /** The fields of the page. A field that a look makes must have `form=""`: then no form posts it, and it is not one of these. */
 export const fieldsIn = (part: ParentNode): Field[] =>
   [...part.querySelectorAll<Field>('input, select')].filter(

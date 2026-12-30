@@ -1,9 +1,9 @@
 // The look "turns": one small question after another. The answer grows above it, and a press on a part of the answer opens that part again.
 // `turns-go.ts` holds the state of one question, and each kind has a file that draws it. This file listens to the person and to the form.
 import { show } from './draw.ts'
-import type { Kind, Look } from './model.ts'
+import { isLocked, type Kind, type Look } from './model.ts'
 import { drawBlank } from './turns-blank.ts'
-import { isLocked, reveal, Turns, type Drawing } from './turns-go.ts'
+import { reveal, Turns, type Drawing } from './turns-go.ts'
 import { drawMatch } from './turns-match.ts'
 import { drawNumber } from './turns-number.ts'
 import { drawOrder } from './turns-order.ts'

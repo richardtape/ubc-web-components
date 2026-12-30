@@ -1,6 +1,6 @@
 // The drag of a line by its number. It is only an addition. The words stay free, so a person can select them.
 import type { Lines } from './lines-order.ts'
-import type { Part } from './model.ts'
+import { isLocked, type Part } from './model.ts'
 
 /** How near to an edge the page begins to move, in px. */
 const zone = 64
@@ -61,12 +61,14 @@ export class Drag {
     const grip = (event.target as Element).closest('.ubc-place'),
       { clientY: y, pointerId: id } = event
     if (!grip || event.button || this.#drag) return
+    const row = grip.closest('li')!,
+      part = this.#lines.partOf(row)
+    if (isLocked(part)) return
     event.preventDefault()
-    const row = grip.closest('li')!
     this.#drag = {
       id,
       row,
-      part: this.#lines.partOf(row),
+      part,
       start: y,
       y,
       hold: y - row.getBoundingClientRect().top,

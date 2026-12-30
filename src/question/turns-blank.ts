@@ -1,8 +1,8 @@
 // The turns of the blanks. The sentence stays, and shows which blank is open. Below it are the choices, or one large field.
 import { describe } from '../answer.ts'
 import { make, sentenceOf } from './draw.ts'
-import { copyOf, fieldsIn, type Part } from './model.ts'
-import { isLocked, type Turns } from './turns-go.ts'
+import { copyOf, fieldsIn, isLocked, type Part } from './model.ts'
+import { type Turns } from './turns-go.ts'
 import { button, picks, picksOf, rowOf, say, turnOf } from './turns-parts.ts'
 
 /** The class of a short field, such as one for a number in a formula. */

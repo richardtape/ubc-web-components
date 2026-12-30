@@ -1281,6 +1281,79 @@ test('match: open choices show an answer that a script writes, and new HTML give
   await expect(choice(2)).toBeFocused()
 })
 
+/** The page disables these fields, as an app does that keeps a part of an answer. */
+const lock = async (page: Page, ...names: string[]) => {
+  await page.evaluate((names) => {
+    for (const name of names) document.querySelector<HTMLSelectElement>(`[name="${name}"]`)!.disabled = true
+  }, names)
+  await settle(page)
+}
+/** The places of the four steps of the water, also of those that are disabled. */
+const placesOfWater = (page: Page) =>
+  page.locator('select[name^="w"]').evaluateAll((all) => all.map((each) => (each as HTMLSelectElement).value))
+
+test('order: a line whose field the page disabled keeps its place, and the others move around it', async ({ page }) => {
+  await put(page, question('order', order(water, { picked: ['1', '2', '3', '4'] })))
+  await lock(page, 'w2')
+  const row = (name: string) => page.locator('.ubc-face li').filter({ hasText: name })
+  const names = () => page.locator('.ubc-face .ubc-words').allTextContents()
+  for (const button of await row('Runoff').getByRole('button').all())
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await row('Runoff')
+    .getByRole('button', { name: /up/ })
+    .evaluate((each: HTMLElement) => each.click())
+  expect(await placesOfWater(page)).toEqual(['1', '2', '3', '4'])
+  await row('Condensation').getByRole('button', { name: /down/ }).click()
+  expect(await names()).toEqual(['Evaporation', 'Runoff', 'Condensation', 'Precipitation'])
+  expect(await placesOfWater(page)).toEqual(['3', '2', '1', '4'])
+  await row('Precipitation').getByRole('button', { name: /up/ }).focus()
+  await page.keyboard.press('Home')
+  expect(await names()).toEqual(['Precipitation', 'Runoff', 'Evaporation', 'Condensation'])
+  expect(await placesOfWater(page)).toEqual(['4', '2', '3', '1'])
+})
+
+test('order: a drag does not move a line whose field is disabled, and goes around it', async ({ page }) => {
+  await put(page, question('order', order(water, { picked: ['1', '2', '3', '4'] })))
+  await lock(page, 'w2')
+  const drag = async (name: string, to: string) => {
+    const grip = async (each: string) =>
+      (await page.locator('.ubc-face li').filter({ hasText: each }).locator('.ubc-place').boundingBox())!
+    const [from, end] = [await grip(name), await grip(to)]
+    await page.mouse.move(from.x + 5, from.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 5, from.y + 20 * Math.sign(end.y - from.y))
+    await page.mouse.move(end.x + 5, end.y + 5 + 10 * Math.sign(end.y - from.y), { steps: 5 })
+    await page.mouse.up()
+    await settle(page)
+  }
+  await drag('Runoff', 'Precipitation')
+  expect(await placesOfWater(page)).toEqual(['1', '2', '3', '4'])
+  await drag('Condensation', 'Evaporation')
+  expect(await placesOfWater(page)).toEqual(['3', '2', '1', '4'])
+})
+
+test('order: with a disabled line, the tick still says that the order is the answer', async ({ page }) => {
+  await put(page, question('order', order(water, { picked: ['', '1', '', ''] })))
+  await lock(page, 'w2')
+  const tick = page.getByRole('checkbox', { name: 'This order is my answer' })
+  await tick.check()
+  await expect(tick).toBeChecked()
+  expect(await placesOfWater(page)).toEqual(['2', '1', '3', '4'])
+  await tick.uncheck()
+  expect(await placesOfWater(page)).toEqual(['', '1', '', ''])
+})
+
+test('match: the open choices of a disabled field take no answer', async ({ page }) => {
+  await put(page, question('match', graphs))
+  const choices = (name: string) => page.getByRole('radiogroup', { name }).getByRole('radio')
+  await choices('Graph B').first().check()
+  await lock(page, 'c2')
+  for (const choice of await choices('Graph B').all()) await expect(choice).toBeDisabled()
+  await expect(choices('Graph B').first()).toBeChecked()
+  await choices('Graph A').nth(1).check()
+  await expect(choices('Graph A').nth(1)).toBeChecked()
+})
+
 test('match: a screen reader hears of a double once, and not again at each other answer', async ({ page }) => {
   await put(page, question('match', match(cell, jobs)))
   await hear(page)

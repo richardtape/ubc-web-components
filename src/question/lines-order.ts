@@ -5,7 +5,7 @@ import { glide, make, makeList } from './draw.ts'
 import { Drag } from './lines-drag.ts'
 import { makeInput, makeTie, nameOf, type Tie } from './lines-parts.ts'
 import { hearPresses } from './lines-press.ts'
-import type { Look, Part, Question } from './model.ts'
+import { isLocked, type Look, type Part, type Question } from './model.ts'
 
 /** A line: its number, its words, and the buttons that move it. */
 const makeRow = (part: Part): HTMLElement =>
@@ -80,8 +80,22 @@ export class Lines {
   /** Reads the order from the fields. A line with no place stays where it is, below the others. */
   read(): void {
     const placed = this.#question.placed()
-    this.#now = [...placed, ...this.#now.filter((part) => !placed.includes(part))]
+    this.#arrange([...placed, ...this.#now.filter((part) => !placed.includes(part))].filter((part) => !isLocked(part)))
     this.show()
+  }
+
+  /** The lines that a person can move, in their order. */
+  get #free(): Part[] {
+    return this.#now.filter((part) => !isLocked(part))
+  }
+
+  /** Puts these lines in their order, around the ones that the page disabled. Each of those stays at the place that its field says. */
+  #arrange(free: readonly Part[]): void {
+    const placeOf = (part: Part) => (Number(part.field.value) || this.#now.indexOf(part) + 1) - 1
+    const all = [...free]
+    for (const part of this.#now.filter(isLocked).sort((a, b) => placeOf(a) - placeOf(b)))
+      all.splice(placeOf(part), 0, part)
+    this.#now = all
   }
 
   /** Shows the lines in their order, with their numbers. */
@@ -90,15 +104,16 @@ export class Lines {
       all = now.map((part) => this.#rows.get(part)!),
       box = this.#box
     if (all.some((row, i) => row !== this.list.children[i])) this.#place(all)
-    box.checked = now.every(({ field }, i) => field.value === `${i + 1}`)
+    box.checked = now.every((part, i) => isLocked(part) || part.field.value === `${i + 1}`)
     this.#help.textContent = box.checked
       ? 'You can still move a line.'
       : 'No answer yet. Move a line, or tick this if the order is right.'
-    now.forEach(({ field }, i) => {
-      all[i]!.firstChild!.textContent = this.#drag.row ? `${i + 1}` : field.value
+    const free = this.#free
+    now.forEach((part, i) => {
+      all[i]!.firstChild!.textContent = this.#drag.row ? `${i + 1}` : part.field.value
       const [up, down] = all[i]!.querySelectorAll('button')
-      up!.ariaDisabled = `${!i}`
-      down!.ariaDisabled = `${i === now.length - 1}`
+      up!.ariaDisabled = `${isLocked(part) || part === free[0]}`
+      down!.ariaDisabled = `${isLocked(part) || part === free.at(-1)}`
     })
     this.#tie(box, [box], true)
   }
@@ -120,15 +135,23 @@ export class Lines {
     })
   }
 
-  /** Changes the order, but not what is in sight. */
+  /** Changes the order, but not what is in sight. `to` is how many of the other lines are above it. */
   move(part: Part, to: number): void {
-    this.#now = this.#now.filter((each) => each !== part)
-    this.#now.splice(to, 0, part)
+    const above = this.#now.filter((each) => each !== part).slice(0, to)
+    this.#moveFree(part, above.filter((each) => !isLocked(each)).length)
+  }
+
+  /** Moves a line among those that a person can move. */
+  #moveFree(part: Part, to: number): void {
+    const free = this.#free.filter((each) => each !== part)
+    free.splice(to, 0, part)
+    this.#arrange(free)
   }
 
   /** The order in sight is the answer, or there is none. */
   write(isAnswer = true): void {
-    this.#question.set(new Map(this.#now.map((part, i) => [part, isAnswer ? `${i + 1}` : ''])))
+    const places = this.#now.map((part, i): [Part, string] => [part, isAnswer ? `${i + 1}` : ''])
+    this.#question.set(new Map(places.filter(([part]) => !isLocked(part))))
   }
 
   /** Says the new place of a line. */
@@ -139,10 +162,12 @@ export class Lines {
   /** Moves a line by a press or a key. `by` is how many places down. */
   step(row: Element, by: number, isKey: boolean): void {
     const part = this.partOf(row),
-      from = this.#now.indexOf(part),
-      to = Math.max(0, Math.min(this.#now.length - 1, from + by))
+      free = this.#free,
+      from = free.indexOf(part),
+      to = Math.max(0, Math.min(free.length - 1, from + by))
+    if (isLocked(part)) return this.#question.say(() => [nameOf(part), ' stays at its place'])
     if (to === from) return this.#question.say(() => [nameOf(part), ` is ${from ? 'last' : 'first'} already`])
-    this.move(part, to)
+    this.#moveFree(part, to)
     this.#isKey = isKey
     this.write()
     this.#isKey = false

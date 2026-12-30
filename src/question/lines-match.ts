@@ -120,7 +120,10 @@ export const match: Look = (question, face) => {
   return {
     draw() {
       for (const [{ field }, { group, inputs }] of open) {
-        for (const input of inputs) input.checked = input.value === field.value
+        for (const input of inputs) {
+          input.checked = input.value === field.value
+          input.disabled = field.matches(':disabled')
+        }
         tie(group, inputs, !field.validity.valid)
       }
       if (!shared) showDoubles()

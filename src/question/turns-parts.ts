@@ -2,8 +2,8 @@
 import { describe, makeNote } from '../answer.ts'
 import { setWords, type Words } from '../language.ts'
 import { make } from './draw.ts'
-import type { Part, Question } from './model.ts'
-import { isLocked, lineKey, type Turns } from './turns-go.ts'
+import { isLocked, type Part, type Question } from './model.ts'
+import { lineKey, type Turns } from './turns-go.ts'
 
 /** Our own words, in English. */
 export function say<T extends HTMLElement>(part: T, ...words: Words): T {

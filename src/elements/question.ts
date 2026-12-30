@@ -172,6 +172,8 @@ export class UbcQuestion extends UbcAnswer {
   #control: Element | null = null
   /** The key of its part. It is read before the old parts go. */
   #key: string | undefined
+  /** The parts of a look go now. A browser can send `change` for a field that goes, and that must not start a second reading in the first. */
+  #isRestoring = false
   /** The styles of the look. */
   #styles = ''
   /**
@@ -295,6 +297,7 @@ export class UbcQuestion extends UbcAnswer {
   }
 
   protected override refresh(): void {
+    if (this.#isRestoring) return // the reading that goes on ends with a drawing
     this.#read()
     super.refresh()
     this.#draw()
@@ -348,7 +351,12 @@ export class UbcQuestion extends UbcAnswer {
       this.#question?.parts.find(({ field }) => field === this.#control)?.key ??
       this.#control?.closest<HTMLElement>('[data-field]')?.dataset.field
     for (const field of this.controls()) setProblem(field, '')
-    restore(this)
+    this.#isRestoring = true
+    try {
+      restore(this)
+    } finally {
+      this.#isRestoring = false
+    }
     this.#look = this.#face = this.#question = undefined
 
     const kind = this.getAttribute('kind') as Kind

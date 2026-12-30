@@ -1,8 +1,8 @@
 // The turns of a match. The lines stay in their order, and the one that is open has its partners.
 import type { Words } from '../language.ts'
 import { make, makeList } from './draw.ts'
-import type { Part } from './model.ts'
-import { isLocked, lineKey, type Turns } from './turns-go.ts'
+import { isLocked, type Part } from './model.ts'
+import { lineKey, type Turns } from './turns-go.ts'
 import { count, picks, picksOf, rowOf, say, shown, turnOf } from './turns-parts.ts'
 
 /** The words of a line, for its row and for its turn. */

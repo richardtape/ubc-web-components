@@ -1,8 +1,8 @@
 // The turns of an order. The chosen lines have the number that is sent. The turn stands at its place, and the other lines are its choices.
 import type { Words } from '../language.ts'
 import { make, makeList } from './draw.ts'
-import type { Part, Question } from './model.ts'
-import { isLocked, lineKey, type Turns } from './turns-go.ts'
+import { isLocked, type Part, type Question } from './model.ts'
+import { lineKey, type Turns } from './turns-go.ts'
 import { canClear, count, pick, pickNone, picks, rowOf, say, shown, turnOf } from './turns-parts.ts'
 
 const nth = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
