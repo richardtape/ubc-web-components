@@ -1,6 +1,6 @@
 // What the parts of ubc-chat give to each other. The element makes the parts, and gives each one the desk: all of them together.
-// A part reads another part only when it works, and never imports its file. So this page is the map of who owns what.
-// merge.ts, data.ts, words.ts and looks.ts need no other part.
+// A part on this page reads another one only when it works, and never imports its file. So this page is the map of who owns what.
+// The other files are helpers that a part may import: data.ts, looks.ts, make.ts, merge.ts, reading.ts (only for talks.ts) and words.ts.
 import type { Send } from '../elements/chat.ts'
 import type { Look, UbcTurn } from '../elements/turn.ts'
 import type { endings } from '../read-reply.ts'
