@@ -38,10 +38,6 @@ export const limits = {
     lines: 758,
     reason: 'The microphone, the words that come back and the tools in the box are together.',
   },
-  'src/elements/table.ts': {
-    lines: 844,
-    reason: 'The data, the sorting, the search and the look on a phone are together.',
-  },
   'src/elements/timer.ts': {
     lines: 876,
     reason: 'The clock, the three looks and what keeps the page still are together.',
