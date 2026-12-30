@@ -96,6 +96,7 @@ function makeDoubles(question: Question, note: HTMLElement): () => void {
   }
 }
 
+/** The lines of a question that matches: each has its choices, or a field that opens them. */
 export const match: Look = (question, face) => {
   const { parts, shared, host } = question,
     tie = makeTie(question)

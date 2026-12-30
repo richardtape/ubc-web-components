@@ -1,6 +1,7 @@
 // Where a person is in a question of the look "turns". New HTML of the same question makes a new look, and that one goes on from here.
 import type { Question } from './model.ts'
 
+/** The place of a person, to go on from there. */
 export type Place = {
   /** The kind and the keys of the parts. */
   parts: string

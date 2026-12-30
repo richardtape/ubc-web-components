@@ -106,6 +106,7 @@ export function turnOf(
   return turn
 }
 
+/** The choices of one turn, in a group. */
 export function picks(choices: HTMLElement[], className = ''): HTMLElement {
   const group = make('div', `ubc-picks ${className}`, ...choices)
   group.role = 'group'
@@ -116,6 +117,7 @@ export function picks(choices: HTMLElement[], className = ''): HTMLElement {
 export const count = ({ parts }: Question, place: number): HTMLElement =>
   say(make('small', ''), `${place} of ${parts.length}`)
 
+/** The choice that takes an answer away. */
 export const pickNone = (question: Question, part: Part, press: () => void): HTMLButtonElement =>
   pick(question, 'c', part, say(make('span', ''), 'No answer'), press, false)
 

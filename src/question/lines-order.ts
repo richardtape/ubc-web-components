@@ -165,6 +165,7 @@ export class Lines {
   }
 }
 
+/** The lines of a question that orders. A person drags a line, or moves it with the keys. */
 export const order: Look = (question, face) => {
   const lines = new Lines(question, face)
   return {
