@@ -309,3 +309,110 @@ test('an unknown layout warns and gives the default, and a wrong name is put rig
   expect(said).toHaveLength(3)
   await expect(page.locator('[value="ice"]')).toHaveAttribute('name', 'topic')
 })
+
+/** Keeps each sentence that a screen reader gets from the element, in order. */
+const hear = async (page: Page) => {
+  await page.evaluate(() => {
+    const heard: string[] = []
+    const region = document.querySelector('ubc-pick')!.shadowRoot.querySelector('[role="status"]')!
+    Object.assign(window, { heard })
+    new MutationObserver(() => {
+      if (region.textContent) heard.push(region.textContent)
+    }).observe(region, { childList: true })
+  })
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard)
+}
+
+test('a screen reader hears the limit once, and no old count after it', async ({ page }) => {
+  const server = await start(page, pick('max="2"'))
+  await box(page, 'Water').check()
+  const heard = await hear(page)
+  // The person stops typing, and chooses before the count is said.
+  await page.getByRole('searchbox').fill('i')
+  await box(page, 'Ice').check()
+  await expect(page.getByRole('status')).toHaveText(/^You have 2, the most/)
+  await page.waitForTimeout(700)
+  await page.evaluate(() => document.querySelector('ubc-pick')!.setAttribute('unit', 'things')) // it draws again
+  await page.waitForTimeout(300)
+  expect(await heard()).toEqual(['You have 2, the most. Remove one to choose another.'])
+  await server.close()
+})
+
+test('a new search takes the place of the old count, and each count is said once', async ({ page }) => {
+  const server = await start(page, pick())
+  const heard = await hear(page)
+  const search = page.getByRole('searchbox')
+  await search.fill('i')
+  await search.fill('ic')
+  await expect(page.getByRole('status')).toHaveText('1 found')
+  await search.fill('ice')
+  await page.waitForTimeout(800)
+  expect(await heard(), 'the same words are said again for a new search').toEqual(['1 found', '1 found'])
+  await search.fill('nobody')
+  await page.getByRole('button', { name: 'Clear the search' }).click()
+  await page.waitForTimeout(800)
+  expect(await heard(), 'a search that the person cleared says nothing').toEqual(['1 found', '1 found'])
+  await search.fill('water')
+  await page.evaluate(() => {
+    const pick = document.querySelector('ubc-pick')!
+    const form = pick.parentElement!
+    pick.remove()
+    setTimeout(() => form.prepend(pick), 800)
+  })
+  await expect(search).toHaveValue('water')
+  await page.waitForTimeout(300)
+  expect(await heard(), 'an element that left the page says nothing').toEqual(['1 found', '1 found'])
+  await server.close()
+})
+
+test('Back with radio buttons: the choice of the person stays, and not the one that the app wrote', async ({
+  page,
+}) => {
+  const radios = boxes('radio').replace('value="cities"', 'value="cities" checked')
+  const server = await start(page, pick('', `<fieldset><legend>Topic</legend>${radios}</fieldset>`))
+  await page.getByRole('radio', { name: 'Ice' }).check()
+  await save(page)
+  await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+  // The app writes another default now, below the choice of the person.
+  await page.route('**/choose', async (route) => {
+    const response = await route.fetch()
+    const html = (await response.text()).replace(' checked', '').replace('value="carbon"', 'value="carbon" checked')
+    await route.fulfill({ response, body: html })
+  })
+  await page.goBack()
+  await extrasReady(page)
+  await settle(page)
+  await expect(page.locator('input[value="carbon"]')).toHaveAttribute('checked')
+  await same(page, ['Ice'])
+  await server.close()
+})
+
+test('the limit counts only what will post, and a script has room at once after it took a choice away', async ({
+  page,
+}) => {
+  const closed = boxes().replace('value="water"', 'value="water" checked disabled')
+  const server = await start(page, pick('max="1"', `<fieldset><legend>Topics</legend>${closed}</fieldset>`))
+  await expect(box(page, 'Ice')).not.toHaveAttribute('aria-disabled')
+  await box(page, 'Ice').check()
+  await expect(box(page, 'Carbon')).toHaveAttribute('aria-disabled', 'true')
+  const taken = await page.evaluate(() => {
+    const pick = document.querySelector('ubc-pick')!
+    const input = (value: string) => pick.querySelector<HTMLInputElement>(`[value="${value}"]`)!
+    const isRefused = pick.set(input('carbon'), true)
+    input('ice').checked = false
+    return [isRefused, pick.set(input('carbon'), true), pick.set(input('water'), false)]
+  })
+  expect(taken).toEqual([false, true, false])
+  expect(await page.evaluate(() => new FormData(document.querySelector('form')!).getAll('topic'))).toEqual(['carbon'])
+  await server.close()
+})
+
+test('what is chosen shows in the order in which the person chose', async ({ page }) => {
+  const server = await start(page, pick())
+  for (const name of ['Oceans', 'Water', 'Cities']) await box(page, name).check()
+  await expect(chosen(page).locator('.name')).toHaveText(['Oceans', 'Water', 'Cities'])
+  await remove(page, 'Water').click()
+  await box(page, 'Ice').check()
+  await expect(chosen(page).locator('.name')).toHaveText(['Oceans', 'Cities', 'Ice'])
+  await server.close()
+})

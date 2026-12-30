@@ -555,6 +555,149 @@ test('before the first answer, the page does not say that there is nothing', asy
   await server.close()
 })
 
+/** Keeps each sentence that a screen reader gets from the element, in order. */
+const hear = async (page: Page) => {
+  await page.evaluate(() => {
+    const heard: string[] = []
+    Object.assign(window, { heard })
+    const region = document.querySelector('ubc-pick')!.shadowRoot.querySelector('[role="status"]')!
+    new MutationObserver(() => {
+      if (region.textContent) heard.push(region.textContent)
+    }).observe(region, { childList: true })
+  })
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard)
+}
+
+test('an old search that fails late says nothing, and the newer answer stays', async ({ page }) => {
+  const said = listen(page)
+  const server = await start(page)
+  await search(page).fill('a')
+  await waitFor(page, 1)
+  await search(page).fill('an')
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'new', label: 'Ana New' }])
+  await expect(status(page)).toHaveText('1 found')
+  await give(page, 0)
+  await page.waitForTimeout(300)
+  await expect(status(page)).toHaveText('1 found')
+  await expect(box(page, 'Ana New')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  expect(said).toEqual([])
+  await server.close()
+})
+
+test('no answer for 15 seconds is a failed search. Its late answer changes nothing, and the next one counts', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const server = await start(page)
+  await search(page).fill('lee')
+  await waitFor(page, 1)
+  await expect(status(page)).toHaveText('Searching…')
+  await page.clock.runFor(15_200)
+  await expect(status(page)).toHaveText('The search did not work.')
+  expect(await asked(page)).toEqual([['lee', true]])
+  await give(page, 0, [{ value: 'late', label: 'Late Lee' }])
+  await settle(page)
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(page.locator('input[value="late"]')).toHaveCount(0)
+  expect(await posts(page)).toEqual(['ada'])
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'sam', label: 'Sam Lee' }])
+  await expect(status(page)).toHaveText('1 found')
+  await page.clock.runFor(20_000) // the timers of an answered search are gone
+  await settle(page)
+  await expect(box(page, 'Sam Lee')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await server.close()
+})
+
+test('a fast answer is said once, and nobody hears "Searching…" after it', async ({ page }) => {
+  const server = await start(page)
+  await page.evaluate(() =>
+    document.addEventListener(
+      'ubc-pick-find',
+      (event) => {
+        event.stopImmediatePropagation()
+        ;(event as CustomEvent).detail.answer([{ value: 'ana', label: 'Ana Lee' }])
+      },
+      true,
+    ),
+  )
+  const heard = await hear(page)
+  await search(page).fill('lee')
+  await expect(status(page)).toHaveText('1 found')
+  await page.waitForTimeout(700)
+  expect(await heard()).toEqual(['1 found'])
+  await server.close()
+})
+
+test('the element leaves the page during a search: the late answer adds nothing, and it asks again when it comes back', async ({
+  page,
+}) => {
+  const server = await start(page)
+  await search(page).fill('lee')
+  await waitFor(page, 1)
+  await page.evaluate(() => {
+    const pick = document.querySelector('ubc-pick')!
+    Object.assign(window, { pick })
+    pick.remove()
+  })
+  expect(await asked(page)).toEqual([['lee', true]])
+  await give(page, 0, [{ value: 'late', label: 'Late Lee' }])
+  await page.waitForTimeout(400)
+  expect(
+    await page.evaluate(() => {
+      const { pick } = window as unknown as { pick: HTMLElement }
+      const values = [...pick.querySelectorAll('input')].map((each) => each.value)
+      const words = pick.shadowRoot!.querySelector('[role="status"]')!.textContent
+      document.querySelector('form')!.prepend(pick)
+      return { values, words }
+    }),
+  ).toEqual({ values: ['ada', 'sam'], words: '' })
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'ana', label: 'Ana Lee' }])
+  await expect(box(page, 'Ana Lee')).toBeVisible()
+  await expect(boxes(page)).toHaveCount(1)
+  await page.waitForTimeout(400)
+  expect(await asked(page)).toEqual([
+    ['lee', true],
+    ['lee', false],
+  ])
+  expect(await posts(page)).toEqual(['ada'])
+  await server.close()
+})
+
+test('two lists on one page: a search, a choice and a limit of one change nothing in the other', async ({ page }) => {
+  const other = `<ubc-pick name="other" layout="list" max="1">${people.replaceAll('"who"', '"other"')}</ubc-pick>`
+  const server = await start(
+    page,
+    '',
+    `${people}</ubc-pick>${other}<ubc-pick hidden>${people.replaceAll('"who"', '"none"')}`,
+  )
+  const [first, second] = [page.locator('ubc-pick[name="who"]'), page.locator('ubc-pick[name="other"]')]
+  await first.getByRole('searchbox').fill('lee')
+  await waitFor(page, 1)
+  await second.getByRole('searchbox').fill('kim')
+  await waitFor(page, 2)
+  expect(await asked(page)).toEqual([
+    ['lee', false],
+    ['kim', false],
+  ])
+  await give(page, 1)
+  await expect(second.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await give(page, 0, [{ value: 'ana', label: 'Ana Lee' }])
+  await first.getByRole('checkbox', { name: 'Ana Lee' }).check()
+  await expect(first.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await expect(second.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(first.locator('input[aria-disabled]')).toHaveCount(0)
+  await expect(second.locator('input[aria-disabled]')).toHaveCount(1)
+  expect(await posts(page)).toEqual(['ada', 'ana'])
+  expect(await posts(page, 'other')).toEqual(['ada'])
+  await server.close()
+})
+
 /** The whole server of the example, on a free port. */
 async function startExample(saved: Record<string, string[]> = {}) {
   const groups = example.makeGroups(saved)
