@@ -21,8 +21,19 @@ const chosen = (page: Page) => page.getByRole('list', { name: 'Chosen' }).getByR
 const posts = (page: Page, name = 'who') =>
   page.evaluate((name) => new FormData(document.querySelector('form')!).getAll(name), name)
 
-type Choice = { value: string; label: string; group?: string; note?: string; lang?: string }
-type Asked = { words: string; signal: AbortSignal; give: (choices: Choice[]) => void; fail: () => void }
+type Choice = {
+  value: string
+  label: string
+  group?: string
+  note?: string
+  lang?: string
+}
+type Asked = {
+  words: string
+  signal: AbortSignal
+  give: (choices: Choice[]) => void
+  fail: () => void
+}
 const people =
   '<fieldset><legend>People in this group</legend><label><input type="checkbox" name="who" value="ada" checked> Ada Park</label><label><input type="checkbox" name="who" value="sam"> Sam Lee <small>Physics</small></label></fieldset>'
 const noScript =
@@ -48,7 +59,12 @@ async function start(page: Page, attributes = '', inside = people) {
     document.addEventListener('ubc-pick-find', ({ detail: { words, signal, answer } }: CustomEventInit) => {
       answer(
         new Promise<Choice[]>((give, fail) => {
-          asked.push({ words, signal, give, fail: () => fail(new Error('The network is away')) })
+          asked.push({
+            words,
+            signal,
+            give,
+            fail: () => fail(new Error('The network is away')),
+          })
         }),
       )
     })
@@ -85,7 +101,12 @@ test('a person types, and the answer of the app becomes real boxes of the form, 
     { value: 'sam', label: 'Sam Lee', note: 'Physics' }, // it is in the page already
     { value: 'ana', label: 'Ana Lee', group: 'Teachers', note: 'Geography' },
     { value: 'li', label: '李雷', group: 'Teachers', lang: 'zh' },
-    { value: 'bad', label: '<img src=x onerror=alert(1)>', note: '<b>note</b>', group: '<i>group</i>' },
+    {
+      value: 'bad',
+      label: '<img src=x onerror=alert(1)>',
+      note: '<b>note</b>',
+      group: '<i>group</i>',
+    },
   ])
   await expect(boxes(page)).toHaveCount(4)
   await expect(status(page)).toHaveText('4 found')
@@ -247,7 +268,13 @@ for (const inside of ['', noScript])
     <fieldset><legend>Students</legend><label><input type="checkbox" name="who" value="ada"> Ada Park</label></fieldset>
     <fieldset><legend>Teachers</legend><label><input type="checkbox" name="who" value="tom"> Tom Ito</label></fieldset></fieldset></ubc-pick><button>Save</button></form></main>`
     const found = [
-      { value: 'bea', label: 'Bea <img src=x onerror=alert(1)>', group: 'Students', note: 'Physics', lang: 'fr' },
+      {
+        value: 'bea',
+        label: 'Bea <img src=x onerror=alert(1)>',
+        group: 'Students',
+        note: 'Physics',
+        lang: 'fr',
+      },
     ]
     const server = await startClass({
       routes: {
@@ -259,7 +286,10 @@ for (const inside of ['', noScript])
         'GET /late.js': async ({ response }) => {
           await new Promise((done) => setTimeout(done, late))
           response
-            .writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' })
+            .writeHead(200, {
+              'content-type': 'text/javascript',
+              'cache-control': 'no-store',
+            })
             .end("import '/ui/ubc.js'")
         },
         'GET /app.js': ({ response }) => {
@@ -555,6 +585,152 @@ test('before the first answer, the page does not say that there is nothing', asy
   await server.close()
 })
 
+/** Keeps each sentence that a screen reader gets from an element, in order. */
+const hear = async (page: Page) => {
+  await page.evaluate(() => {
+    const heard: string[] = []
+    Object.assign(window, { heard })
+    for (const pick of document.querySelectorAll('ubc-pick'))
+      new MutationObserver(() => {
+        const words = pick.shadowRoot!.querySelector('[role="status"]')!.textContent!
+        if (words) heard.push(words)
+      }).observe(pick.shadowRoot!.querySelector('[role="status"]')!, {
+        childList: true,
+      })
+  })
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard)
+}
+
+test('an old search that fails late says nothing, and the newer answer stays', async ({ page }) => {
+  const said = listen(page)
+  const server = await start(page)
+  await search(page).fill('a')
+  await waitFor(page, 1)
+  await search(page).fill('an')
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'new', label: 'Ana New' }])
+  await expect(status(page)).toHaveText('1 found')
+  await give(page, 0)
+  await page.waitForTimeout(300)
+  await expect(status(page)).toHaveText('1 found')
+  await expect(box(page, 'Ana New')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  expect(said).toEqual([])
+  await server.close()
+})
+
+test('no answer for 15 seconds is a failed search. Its late answer changes nothing, and the next one counts', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const server = await start(page)
+  await search(page).fill('lee')
+  await waitFor(page, 1)
+  await expect(status(page)).toHaveText('Searching…')
+  await page.clock.runFor(15_200)
+  await expect(status(page)).toHaveText('The search did not work.')
+  expect(await asked(page)).toEqual([['lee', true]])
+  await give(page, 0, [{ value: 'late', label: 'Late Lee' }])
+  await settle(page)
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(page.locator('input[value="late"]')).toHaveCount(0)
+  expect(await posts(page)).toEqual(['ada'])
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'sam', label: 'Sam Lee' }])
+  await expect(status(page)).toHaveText('1 found')
+  await page.clock.runFor(20_000) // the timers of an answered search are gone
+  await settle(page)
+  await expect(box(page, 'Sam Lee')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await server.close()
+})
+
+test('a fast answer is said once, and nobody hears "Searching…" after it', async ({ page }) => {
+  const server = await start(page)
+  await page.evaluate(() =>
+    document.addEventListener(
+      'ubc-pick-find',
+      (event) => {
+        event.stopImmediatePropagation()
+        ;(event as CustomEvent).detail.answer([{ value: 'ana', label: 'Ana Lee' }])
+      },
+      true,
+    ),
+  )
+  const heard = await hear(page)
+  await search(page).fill('lee')
+  await expect(status(page)).toHaveText('1 found')
+  await page.waitForTimeout(700)
+  expect(await heard()).toEqual(['1 found'])
+  await server.close()
+})
+
+test('the element leaves the page during a search: the late answer adds nothing, and it asks again when it comes back', async ({
+  page,
+}) => {
+  const server = await start(page)
+  await search(page).fill('lee')
+  await waitFor(page, 1)
+  await page.evaluate(() => {
+    const pick = document.querySelector('ubc-pick')!
+    Object.assign(window, { pick })
+    pick.remove()
+  })
+  expect(await asked(page)).toEqual([['lee', true]])
+  await give(page, 0, [{ value: 'late', label: 'Late Lee' }])
+  await page.waitForTimeout(400)
+  expect(
+    await page.evaluate(() => {
+      const { pick } = window as unknown as { pick: HTMLElement }
+      const values = [...pick.querySelectorAll('input')].map((each) => each.value)
+      const words = pick.shadowRoot!.querySelector('[role="status"]')!.textContent
+      document.querySelector('form')!.prepend(pick)
+      return { values, words }
+    }),
+  ).toEqual({ values: ['ada', 'sam'], words: '' })
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'ana', label: 'Ana Lee' }])
+  await expect(box(page, 'Ana Lee')).toBeVisible()
+  await expect(boxes(page)).toHaveCount(1)
+  await page.waitForTimeout(400)
+  expect(await asked(page)).toEqual([
+    ['lee', true],
+    ['lee', false],
+  ])
+  expect(await posts(page)).toEqual(['ada'])
+  await server.close()
+})
+
+test('two lists on one page: a search, a choice and a limit of one change nothing in the other', async ({ page }) => {
+  const other = `<ubc-pick name="other" layout="list" max="1">${people.replaceAll('"who"', '"other"')}</ubc-pick>`
+  const server = await start(
+    page,
+    '',
+    `${people}</ubc-pick>${other}<ubc-pick hidden>${people.replaceAll('"who"', '"none"')}`,
+  )
+  const [first, second] = [page.locator('ubc-pick[name="who"]'), page.locator('ubc-pick[name="other"]')]
+  await first.getByRole('searchbox').fill('lee')
+  await waitFor(page, 1)
+  await second.getByRole('searchbox').fill('kim')
+  await waitFor(page, 2)
+  expect(await asked(page)).toEqual([
+    ['lee', false],
+    ['kim', false],
+  ])
+  await give(page, 1)
+  await expect(second.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await give(page, 0, [{ value: 'ana', label: 'Ana Lee' }])
+  await first.getByRole('checkbox', { name: 'Ana Lee' }).check()
+  await expect(first.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await expect(second.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(first.locator('input[aria-disabled]')).toHaveCount(0)
+  await expect(second.locator('input[aria-disabled]')).toHaveCount(1)
+  expect(await posts(page)).toEqual(['ada', 'ana'])
+  expect(await posts(page, 'other')).toEqual(['ada'])
+  await server.close()
+})
+
 /** The whole server of the example, on a free port. */
 async function startExample(saved: Record<string, string[]> = {}) {
   const groups = example.makeGroups(saved)
@@ -653,7 +829,9 @@ test.describe('the server of the example', () => {
       expect(await answer.text()).not.toMatch(aName)
     }
     // The same question of someone who is signed in has names, so the test above proves something.
-    const real = await fetch(`${server.url}/people/find?words=sam+lee`, { headers: { cookie: 'person=ada' } })
+    const real = await fetch(`${server.url}/people/find?words=sam+lee`, {
+      headers: { cookie: 'person=ada' },
+    })
     expect(await real.json()).toEqual([{ value: 'p1941', label: 'Sam Lee', note: 'Chemistry, year 1' }])
     expect(real.headers.get('cache-control')).toBe('no-store')
     await server.close()
@@ -673,7 +851,13 @@ test.describe('the server of the example', () => {
       expect(html).toContain(words)
       expect(html).not.toContain('<img')
     }
-    expect((await server.post('ada', 'person=p1037', { 'sec-fetch-site': 'cross-site' })).status).toBe(403)
+    expect(
+      (
+        await server.post('ada', 'person=p1037', {
+          'sec-fetch-site': 'cross-site',
+        })
+      ).status,
+    ).toBe(403)
     expect(server.groups.of('ada')).toEqual(['p1037'])
     expect((await server.post('ada', 'person=p1037&person=p1037&person=p1941')).status).toBe(303)
     expect(server.groups.of('ada')).toEqual(['p1037', 'p1941'])
