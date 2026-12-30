@@ -30,8 +30,7 @@ function entry({ file, name, tag, find }: Entry, page: Page): string {
   const parts = isOverview
     ? `\n<ul class="parts">\n${page
         .family!.parts.map(
-          (part) =>
-            `<li><a href="${part.file}"${part.file === page.file ? current : ''} data-ids="${part.ids.join(' ')}">${part.name}</a></li>`,
+          (part) => `<li><a href="${part.file}"${part.file === page.file ? current : ''}>${part.name}</a></li>`,
         )
         .join('\n')}\n</ul>\n`
     : ''
@@ -62,14 +61,27 @@ ${html}${isInner ? '</li>\n</ul>\n' : ''}</li>
 `
 }
 
+/**
+ * Where the parts of the other pages of this element are, for moved.js: `file:id id;file:id id`.
+ * A part that this page has too is not in it, so a link to it stays here.
+ */
+function movedOf(page: Page): string {
+  if (!page.family) return ''
+  const own = page.family.parts.find(({ file }) => file === page.file)?.ids ?? []
+  const others = page.family.parts
+    .filter(({ file }) => file !== page.file)
+    .map(({ file, ids }) => `${file}:${ids.filter((id) => !own.includes(id)).join(' ')}`)
+  return ` data-moved="${others.join(';')}"`
+}
+
 /** The ids of the frame. A page that has one of them in its content would send a link to the wrong place. */
 export const frameIds = ['content', 'find-page', 'find-count', 'all-pages']
 
 /** A whole page. The search is hidden until docs.js is there, because it does nothing without it. */
 export const frame = (page: Page): string => `<!doctype html>
-<html lang="en">
+<html lang="en"${movedOf(page)}>
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8">${page.family ? '\n  <script src="moved.js"></script>' : ''}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${page.title}, UBC Web Components</title>
   <link rel="alternate" type="text/markdown" href="${page.file.replace(/\.html$/, '.md')}">

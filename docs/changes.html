@@ -14,7 +14,7 @@
 <a class="skip" href="#content">Skip to the content</a>
 <div class="bench">
 <header class="side">
-<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.1</small></p>
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.5.2</small></p>
 <div class="find" role="search" hidden>
 <label for="find-page">Find</label>
 <input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
@@ -89,6 +89,7 @@
 <li><a href="#what-we-promise">What we promise</a></li>
 </ul>
 </li>
+<li><a href="#v0-5-2">0.5.2</a></li>
 <li><a href="#v0-5-1">0.5.1</a></li>
 <li><a href="#v0-5-0">0.5.0</a></li>
 <li><a href="#v0-4-0">0.4.0</a></li>
@@ -138,6 +139,38 @@
 <p>From 0.2.0 on, the notes of each release say that no page needs a change.</p>
 <p>npm helps here. When <code>package.json</code> asks for <code>^0.5.0</code>, the command <code>npm update</code> takes 0.5.1, and never 0.6.0. So you choose the day for a new middle number.</p>
 <p>The second package, <code>ubc-web-components-content</code>, has a version of its own. The same rules hold for it.</p>
+<h2 id="v0-5-2">0.5.2</h2>
+<p>Released on 2026-12-30. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.2">The notes on GitHub</a>.</p>
+<p>New documentation. No page needs a change for this version, and no script of the elements changed.</p>
+<p><strong>New in the documentation</strong></p>
+<ul>
+<li><strong>A list of all pages and a search</strong> at the side of each page. The search takes a name, a tag, or a word such as &quot;homework&quot; or &quot;poll&quot;.</li>
+<li><strong>Three pages for each element:</strong> an overview, &quot;Build with it&quot; and the reference. &quot;Build with it&quot; has the same eight headings for each element. An old link to a part of a page leads to its new place.</li>
+<li><strong>Accessibility:</strong> a page shows what was checked for each element, and in which version. A check shows as old when the code of its element changed since.</li>
+<li><strong>For an AI agent:</strong> each page has a copy as Markdown beside it, and <code>docs/llms.txt</code> names each copy.</li>
+<li><strong>Changes:</strong> this text is a page of the docs now, with what a version number means.</li>
+<li>The reference names each word that an app can change, for <code>ubc-notes</code>, <code>ubc-record</code> and <code>ubc-upload</code>.</li>
+</ul>
+<p><strong>Good to know</strong></p>
+<ul>
+<li>The page of <code>ubc-speak</code> says to ask a person before their voice goes to another service. The page of <code>ubc-record</code> said so before.</li>
+<li>The package is larger: about 1.5 MB as a file, and 1.1 MB before. The new pages and their copies are the reason.</li>
+<li>In the package, one type file of <code>ubc-upload</code> has a new name. No app can import it.</li>
+<li><code>CREATING.md</code>: a new extra brings three pages, with the eight headings.</li>
+<li>For people who change the code: <code>CONTRIBUTING.md</code>, <code>ARCHITECTURE.md</code> and <code>SECURITY.md</code> are new. The tests no longer depend on the sound output of the computer, or on its load.</li>
+</ul>
+<p><strong>Tested</strong></p>
+<ul>
+<li>The whole suite, in Chromium, Firefox and WebKit.</li>
+<li>A fresh AI agent built a small app with only the new docs. A fresh reader checked the new pages against the code.</li>
+</ul>
+<p><strong>Not tested</strong></p>
+<ul>
+<li>The new pages with a real screen reader, on a real phone, or in the real Safari.</li>
+<li>A developer who builds a page with only the docs. That comes after this release.</li>
+<li>We make no claim of accessibility conformance.</li>
+</ul>
+<p><code>ubc-web-components-content</code> stays at 0.1.0.</p>
 <h2 id="v0-5-1">0.5.1</h2>
 <p>Released on 2026-12-30. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.1">The notes on GitHub</a>.</p>
 <p>Three mended faults. No page needs a change for this version.</p>
@@ -157,7 +190,12 @@
 </ul>
 <p><strong>Tested</strong></p>
 <ul>
-<li>The whole suite, in Chromium, Firefox and WebKit.</li>
+<li>The whole suite, in Chromium, Firefox and WebKit. All of it passed but two things, and both are the same in 0.5.0.</li>
+</ul>
+<p><strong>Known, and the same in 0.5.0</strong></p>
+<ul>
+<li>In WebKit, about a quarter of the tests of <code>ubc-speak</code> fail on our test computer since 29 December: the element says &quot;We heard nothing.&quot; The tests use a tone and no microphone. In Chromium and Firefox they pass. We do not know the cause yet, and nobody has tried a real voice in the real Safari since then.</li>
+<li>One test of <code>ubc-notes</code> fails about 1 time in 15.</li>
 </ul>
 <p><strong>Not tested</strong></p>
 <ul>

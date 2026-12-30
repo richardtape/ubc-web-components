@@ -487,7 +487,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
         files.set(`docs/examples/${kind}/${sheet}`, read(`content/examples/${kind}/${sheet}`))
     }
 
-  for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))
+  for (const name of ['docs.css', 'docs.js', 'moved.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
   const tags = Object.keys(extras)
     .sort()

@@ -1,4 +1,4 @@
-// The search at the side, old links to a part of a page, the Copy buttons, and the size of each example.
+// The search at the side, the Copy buttons, and the size of each example. moved.js sends an old link to a part on.
 // The documentation is readable without this file.
 
 const side = document.querySelector('.side')
@@ -49,16 +49,6 @@ find() // a browser can keep the word after Back
 // The list is long. So it starts where this page is, and not at its top.
 const here = side.querySelector('nav [aria-current], nav .here')
 if (here && side.scrollHeight > side.clientHeight) side.scrollTop = here.offsetTop - side.clientHeight / 2
-
-/** An old link to a part that is on another page of this element now. The list at the side knows where each part is. */
-function follow() {
-  const id = decodeURIComponent(location.hash.slice(1))
-  if (!id || document.getElementById(id)) return
-  const link = [...side.querySelectorAll('.parts a[data-ids]')].find((each) => each.dataset.ids.split(' ').includes(id))
-  if (link) location.replace(`${link.href}#${id}`)
-}
-addEventListener('hashchange', follow)
-follow()
 
 for (const button of document.querySelectorAll('[data-copy]')) {
   button.hidden = false

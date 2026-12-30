@@ -171,17 +171,22 @@ test.describe('the frame, in the files', () => {
     }
   })
 
-  test('each part that the one page of an element had is on one of its three pages, and the list at the side knows where', () => {
+  test('each part that the one page of an element had is on one of its three pages, and the other two pages know where', () => {
     for (const [tag, ids] of Object.entries(oldIds)) {
       const parts = partsOf(tag).map(({ file }) => ({ file, html: read(`docs/${file}`) }))
-      const side = parts[0]!.html.split('<ul class="parts">')[1]!.split('</ul>')[0]!
       for (const id of ids) {
         const at = parts.filter(({ html }) => articleOf(html).includes(` id="${id}"`))
         expect(
           at.map(({ file }) => file),
           `${tag}#${id}`,
         ).toHaveLength(1)
-        expect(side, `${tag}#${id}`).toMatch(new RegExp(`href="${at[0]!.file}"[^>]* data-ids="[^"]*\\b${id}\\b`))
+        // Each other page of the element says in its first tag where this part is, and loads moved.js before all else.
+        for (const other of parts.filter(({ file }) => file !== at[0]!.file)) {
+          expect(other.html, `${other.file}#${id}`).toMatch(
+            new RegExp(`<html lang="en" data-moved="[^"]*${at[0]!.file}:[^;"]*(?<![\\w-])${id}(?![\\w-])`),
+          )
+          expect(other.html, other.file).toMatch(/<meta charset="utf-8">\n {2}<script src="moved\.js"><\/script>/)
+        }
       }
     }
   })

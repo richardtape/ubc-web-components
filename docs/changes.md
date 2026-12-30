@@ -44,6 +44,42 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## 0.5.2 {#v0-5-2}
+
+Released on 2026-12-30. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.2).
+
+New documentation. No page needs a change for this version, and no script of the elements changed.
+
+**New in the documentation**
+
+- **A list of all pages and a search** at the side of each page. The search takes a name, a tag, or a word such as "homework" or "poll".
+- **Three pages for each element:** an overview, "Build with it" and the reference. "Build with it" has the same eight headings for each element. An old link to a part of a page leads to its new place.
+- **Accessibility:** a page shows what was checked for each element, and in which version. A check shows as old when the code of its element changed since.
+- **For an AI agent:** each page has a copy as Markdown beside it, and `docs/llms.txt` names each copy.
+- **Changes:** this text is a page of the docs now, with what a version number means.
+- The reference names each word that an app can change, for `ubc-notes`, `ubc-record` and `ubc-upload`.
+
+**Good to know**
+
+- The page of `ubc-speak` says to ask a person before their voice goes to another service. The page of `ubc-record` said so before.
+- The package is larger: about 1.5 MB as a file, and 1.1 MB before. The new pages and their copies are the reason.
+- In the package, one type file of `ubc-upload` has a new name. No app can import it.
+- `CREATING.md`: a new extra brings three pages, with the eight headings.
+- For people who change the code: `CONTRIBUTING.md`, `ARCHITECTURE.md` and `SECURITY.md` are new. The tests no longer depend on the sound output of the computer, or on its load.
+
+**Tested**
+
+- The whole suite, in Chromium, Firefox and WebKit.
+- A fresh AI agent built a small app with only the new docs. A fresh reader checked the new pages against the code.
+
+**Not tested**
+
+- The new pages with a real screen reader, on a real phone, or in the real Safari.
+- A developer who builds a page with only the docs. That comes after this release.
+- We make no claim of accessibility conformance.
+
+`ubc-web-components-content` stays at 0.1.0.
+
 ## 0.5.1 {#v0-5-1}
 
 Released on 2026-12-30. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.1).
@@ -66,7 +102,12 @@ Three mended faults. No page needs a change for this version.
 
 **Tested**
 
-- The whole suite, in Chromium, Firefox and WebKit.
+- The whole suite, in Chromium, Firefox and WebKit. All of it passed but two things, and both are the same in 0.5.0.
+
+**Known, and the same in 0.5.0**
+
+- In WebKit, about a quarter of the tests of `ubc-speak` fail on our test computer since 29 December: the element says "We heard nothing." The tests use a tone and no microphone. In Chromium and Firefox they pass. We do not know the cause yet, and nobody has tried a real voice in the real Safari since then.
+- One test of `ubc-notes` fails about 1 time in 15.
 
 **Not tested**
 
