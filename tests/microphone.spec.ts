@@ -24,6 +24,8 @@ type Tools = {
   /** Opens a microphone that must work. */
   mic(options?: { maxSeconds?: number; signal?: AbortSignal }): Promise<Microphone>
   wait(ms: number): Promise<void>
+  /** Waits until it is true, for 5 s at most. A sound output of a computer can take half a second to start, so no test gives it a fixed time. */
+  until(isTrue: () => boolean): Promise<void>
   states(): string[]
   /** Each stream that the browser gave, and each AudioContext of the page. */
   streams: MediaStream[]
@@ -66,6 +68,10 @@ test.beforeEach(async ({ page, browserName }) => {
         const end = context.createMediaStreamDestination()
         tone.connect(end)
         tone.start()
+        // Its context starts with the sound output of the computer, and that can take half a second. A real microphone
+        // comes with its sound. So the stand-in waits for its own, or a short recording is empty.
+        for (let waited = 0; !context.currentTime && waited < 2000; waited += 10)
+          await new Promise((done) => setTimeout(done, 10))
         stream = end.stream
       } else stream = await real(asked)
       t.streams.push(stream)
@@ -88,6 +94,9 @@ const load = (page: Page | Frame) =>
         return mic
       },
       wait: (ms) => new Promise((done) => setTimeout(done, ms)),
+      until: async (isTrue) => {
+        for (let waited = 0; !isTrue() && waited < 5000; waited += 20) await window.t.wait(20)
+      },
       states: () => window.t.streams.flatMap((stream) => stream.getTracks()).map((track) => track.readyState),
     } satisfies Partial<Tools>)
   })
@@ -115,7 +124,7 @@ test('a person records, and listens to it, under the strict policy', async ({ pa
     const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await file.arrayBuffer())
     const player = await t.makePlayer(file)
     const playing = player.play()
-    await t.wait(700)
+    await t.until(() => player.at() > 0.2)
     const at = player.at()
     await playing
     return {
@@ -273,7 +282,7 @@ test('a person stops the sound, and goes on from there. No sound stays open', as
     const first = player.play().then(() => {
       ended = true
     })
-    await t.wait(600)
+    await t.until(() => player.at() > 0.1)
     const early = ended
     player.pause()
     await first

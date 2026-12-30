@@ -34,6 +34,10 @@ test.beforeEach(({ page }) =>
         const tone = context.createOscillator()
         tone.connect(end)
         tone.start()
+        // Its context starts with the sound output of the computer, and that can take half a second. A real microphone
+        // comes with its sound. So the stand-in waits for its own, or a short recording is empty.
+        for (let waited = 0; !context.currentTime && waited < 2000; waited += 10)
+          await new Promise((done) => setTimeout(done, 10))
         window.tracks.push(...end.stream.getTracks())
         return end.stream
       }

@@ -78,6 +78,10 @@ test.beforeEach(async ({ page, browserName }) => {
         loud.gain.value = window.gives === 'silence' ? 0 : 0.5
         tone.connect(loud).connect(end)
         tone.start()
+        // Its context starts with the sound output of the computer, and that can take half a second. A real microphone
+        // comes with its sound. So the stand-in waits for its own, or a short recording is empty.
+        for (let waited = 0; !context.currentTime && waited < 2000; waited += 10)
+          await new Promise((done) => setTimeout(done, 10))
         stream = end.stream
       } else stream = await real(asked)
       window.given.push(stream)
