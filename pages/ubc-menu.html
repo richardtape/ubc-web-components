@@ -37,7 +37,7 @@
 <!-- live menu/smallest.html phone | The actions of one file -->
 <ul>
 <li>Write the form, the <code>&lt;details&gt;</code> and the list yourself.</li>
-<li><code>about</code> is the name of the thing. A screen reader then says “Actions for Ice core data”. Without a name, all menus sound the same, and the console says so.</li>
+<li><code>about</code> is the name of the thing. A screen reader then says “Actions for Ice core data”. Without a name, all menus sound the same, and the console warns.</li>
 <li>Put each link or button in its own <code>&lt;li&gt;</code>. The script hides other words and fields in <code>&lt;details&gt;</code>. A hidden field still goes with the form.</li>
 <li>Give each thing a form of its own, with its own address.</li>
 <li>Escape the words of people in the HTML that your server writes, also in <code>about</code> and <code>data-asks</code>. <a href="app.html#escape">The server of the whole app</a> shows how.</li>
@@ -124,7 +124,7 @@
 <li>After a yes, call <code>event.detail.go()</code>. The form goes with <code>asked=yes</code>, and your <code>submit</code> listener hears it.</li>
 <li>After a no, do nothing.</li>
 </ol>
-<p><code>go()</code> sends the form once. When the action changed or went away after the question, it sends nothing, and the console says so.</p>
+<p><code>go()</code> sends the form once. When the action changed or went away after the question, it sends nothing, and the console warns.</p>
 <!-- live menu/dialog.html wide | A dialog of the app -->
 <h3 id="words">Change the words</h3>
 <p>You can change every word:</p>
@@ -142,6 +142,7 @@
 
 <h2 id="server">What your server does</h2>
 <p><strong><code>asked=yes</code> is no proof: anyone can send it.</strong> It is there for a slip of the finger, and not for safety. The server checks each time who the person is, and what they may do.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="#smallest">The smallest example</a> says where.</p>
 <p>For each post, check in this order:</p>
 <ol>
 <li>The person is signed in. Take the person from your sign-in, and never from a field.</li>
@@ -169,8 +170,8 @@
 <li><strong>The script of the element does not load.</strong> <em>Delete</em> then comes with no <code>asked</code>. <a href="#ask">The page that asks</a> says what your server does then.</li>
 <li><strong>A person presses two times.</strong> A double press deletes nothing. <a href="#delete">Ask before Delete</a> says why.</li>
 <li><strong>The action fails on your server.</strong> The menu says nothing, because only your app knows. <a href="#script">Send it with a script</a> says what your script does.</li>
-<li><strong>The menu has no <code>about</code>.</strong> All menus then sound the same, and the console says so.</li>
-<li><strong>The <code>layout</code> is not one of the three.</strong> The console warns once, and the menu shows as <code>sheet</code>.</li>
+<li><strong>The menu has no <code>about</code>.</strong> All menus then sound the same, and the console warns.</li>
+<li><strong>The <code>layout</code> is not one of the three.</strong> The console warns, and the menu shows as <code>sheet</code>.</li>
 </ul>
 <h3 id="again">When something changes under the question</h3>
 <p>Your app can change the page while a person reads the question. Then a yes could be about another thing. So the menu compares the name, the words, the address and the fields of the form.</p>

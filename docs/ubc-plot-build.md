@@ -153,8 +153,8 @@ In panels, a box plot shows each value as a circle. It does so when the table ha
 
 ### Many lines, many values {#many}
 
-- There are four looks for a line or a group of points. With more than four, the plot uses `panels` by itself, and the console says so.
-- With more than 2,000 values, the plot can be slow, and the console says so. Give it fewer, such as the mean of each day.
+- There are four looks for a line or a group of points. With more than four, the plot uses `panels` by itself, and the console warns.
+- With more than 2,000 values, the plot can be slow, and the console warns. Give it fewer, such as the mean of each day.
 
 ### On a projector {#projector}
 
@@ -577,7 +577,7 @@ Some textbooks use another way, and get other numbers. If your course does so, w
 
 - Without a setting, the whiskers go to the lowest and the highest value.
 - `whiskers="1.5"` is Tukey’s rule. A whisker ends at the last value within 1.5 times the length of the box. Each value beyond is a point.
-- Tukey’s rule needs each value. With only five numbers it does nothing, and the console says so.
+- Tukey’s rule needs each value. With only five numbers it does nothing, and the console warns.
 
 ### Data from a script {#script}
 

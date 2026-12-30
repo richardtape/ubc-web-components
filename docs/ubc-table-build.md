@@ -489,16 +489,16 @@ document.querySelector('ubc-table').addEventListener('change', ({ target }) => {
 
 ## What your server does {#server}
 
-The table sends nothing. Your server writes the table in the HTML, or gives the rows to your script.
+This element sends nothing. Your server writes the table in the HTML, or gives the rows to your script.
 
 - Escape the words of people in the HTML that your server writes. [The server of the whole app](app.md#escape) shows how.
 - Make the file at the address of `download`. The table only adds the link.
 
 ## When things go wrong {#wrong}
 
-- **The data has the wrong shape.** The console says so once, and the last good table stays.
+- **The data has the wrong shape.** The console warns, and the last good table stays.
 - **The table cannot show a value.** Its cell is empty, and the console names it. The other rows and columns are as before.
-- **Rows come with no columns.** The console says so once.
+- **Rows come with no columns.** The console warns.
 - **The order of a column is not certain.** The column has no sort button, and the console names it. [A column with no sort button](#order) says what to write.
 - **A row has a cell with `rowspan`.** Such a table does not sort, filter or show blocks. It scrolls sideways, and the console says why.
 - **There are no rows.** The table says so, and the headings stay.

@@ -170,7 +170,7 @@
 </tbody>
 </table>
 <p>Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote. Set <code>checked</code> only when your server found the quotation in the source: <a href="ubc-cite-build.html#trust"><code>quoteIsIn</code></a> looks for it.</p>
-<p>When the address of a source is not a link, it shows only if it is a whole address, such as <code>https://ubc.ca/notes</code>. Else it is left out, and the console says so.</p>
+<p>When the address of a source is not a link, it shows only if it is a whole address, such as <code>https://ubc.ca/notes</code>. Else it is left out, and the console warns.</p>
 <h3 id="room">When there is little room</h3>
 <p>The text and its sources have one limit: 50,000 characters. The text comes first, then the titles, then writers and pages, then the quotations.</p>
 <ul>
@@ -194,7 +194,7 @@
 <li><strong>The AI names a source that you did not give.</strong> The list says “Source not found”, with the name from the AI.</li>
 <li><strong>The text is too long.</strong> It ends with “…”. This element says that the text is too long to show whole, also while it arrives.</li>
 <li><strong>A quotation has no room.</strong> The list says so. <a href="#room">When there is little room</a> has the limits.</li>
-<li><strong>The address of a source is not whole.</strong> It is left out, and the console says so.</li>
+<li><strong>The address of a source is not whole.</strong> It is left out, and the console warns.</li>
 <li><strong>The <code>ubc-prose</code> goes.</strong> The words about its text go too.</li>
 <li><strong>The page has marks and no list.</strong> <code>ubc-prose</code> warns in the console. Without the script, the marks lead nowhere.</li>
 </ul>

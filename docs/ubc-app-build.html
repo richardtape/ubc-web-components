@@ -365,7 +365,7 @@
 </ul>
 <p>A long name is cut when there is a Menu, and the open menu then starts with the full name. <code>full</code> always starts with it. A screen reader always says the full name.</p>
 <p>With no links and nobody signed in, there is no Menu, and “Sign in” is in the bar. A signed-in person with no links has a Menu, with the name and “Sign out”.</p>
-<p>When your thing is so wide that little room is left for the name, it goes to a second line. The console then warns you.</p>
+<p>When your thing is so wide that little room is left for the name, it goes to a second line. The console then warns.</p>
 <p>The bar scrolls away with the page. Its least height is <code>--ubc-header-height</code>: 4rem, and 3.5rem for the bar of a phone.</p>
 <p>On a phone, your links in the header take its colour, whatever your stylesheet says about links. Set <code>--ubc-header-text</code> to change it. If one link has its own background, set this value on that link, and not only <code>color</code>. Else its words can be white on white on a phone. The menu <code>full</code> has the colours of the page.</p>
 <p>To change your own thing on a phone only, write <code>ubc-app:state(phone) > [slot="bar"]</code> in your stylesheet.</p>
@@ -961,7 +961,7 @@ main:focus { outline: none }</code></pre>
 
 
 <h2 id="server">What your server does</h2>
-<p>The frame sends nothing. Your server writes the settings of the frame in each page, and it does the sign-in.</p>
+<p>This element sends nothing. Your server writes the settings of the frame in each page, and it does the sign-in.</p>
 <h3 id="person">Who is signed in</h3>
 <p>Your server writes the name of the person in <code>person</code>. With no <code>person</code>, the frame shows the link to sign in, when the page has <code>sign-in</code>.</p>
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
@@ -1045,12 +1045,12 @@ main:focus { outline: none }</code></pre>
 <h2 id="wrong">When things go wrong</h2>
 <ul>
 <li><strong>The links do not fit.</strong> The frame puts them behind a Menu button.</li>
-<li><strong>There is too much in the bar.</strong> On a phone, your thing goes to a second line. The console warns you once, on a laptop too.</li>
-<li><strong>A setting has a value that the frame does not know, or an empty one.</strong> The console says so, and the default applies. These are <code>layout</code>, <code>menu</code>, <code>bar-place</code> and <code>bar-look</code>.</li>
-<li><strong>Something in <code>slot="nav"</code> holds no link.</strong> The console says so.</li>
+<li><strong>There is too much in the bar.</strong> On a phone, your thing goes to a second line. The console warns, on a laptop too.</li>
+<li><strong>A setting has a value that the frame does not know, or an empty one.</strong> The console warns, and the default applies. These are <code>layout</code>, <code>menu</code>, <code>bar-place</code> and <code>bar-look</code>.</li>
+<li><strong>Something in <code>slot="nav"</code> holds no link.</strong> The console warns.</li>
 <li><strong>A person is signed in, and the page has no <code>sign-out</code>.</strong> The frame shows the name, and no link that goes nowhere.</li>
 <li><strong>A band is inside a form or a grid.</strong> It is a plain box. <a href="#bands">Parts that run from edge to edge</a> says where to put it.</li>
-<li><strong>A <a href="ubc-stage.html">ubc-stage</a> is inside the frame.</strong> It does not work there, and the console says so.</li>
+<li><strong>A <a href="ubc-stage.html">ubc-stage</a> is inside the frame.</strong> It does not work there, and the console warns.</li>
 </ul>
 
 <h2 id="keyboard">Keyboard and screen reader</h2>

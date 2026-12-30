@@ -149,6 +149,28 @@ test.describe('the frame, in the files', () => {
     }
   })
 
+  test('the pages of the elements say the same things in the same words', () => {
+    const first =
+      '<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>'
+    const last = '<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>'
+    for (const tag of inThree) {
+      const build = articleOf(read(`docs/${tag}-build.html`))
+      // “Keyboard and screen reader” starts with what a program tests and what no person tried, and ends with where to read more.
+      const keyboard = build
+        .split('<h2 id="keyboard">Keyboard and screen reader</h2>')[1]!
+        .split('<h2 id="no-script">')[0]!
+        .trim()
+      expect(keyboard.startsWith(first), `${tag}: the first words of the keyboard part`).toBe(true)
+      expect(keyboard.endsWith(last), `${tag}: the last words of the keyboard part`).toBe(true)
+      // One word for one meaning: the console warns, and an element that posts nothing is “this element”.
+      const words = read(`pages/${tag}.html`)
+      expect(words, tag).not.toMatch(/console says so|console (?:then )?warns you|warns once|tells the developer/)
+      expect(words.match(/[A-Z][a-z]+ [a-z]+ sends nothing\./g) ?? [], tag).toEqual(
+        (words.match(/This element sends nothing\./g) ?? []).map(() => 'This element sends nothing.'),
+      )
+    }
+  })
+
   test('each part that the one page of an element had is on one of its three pages, and the list at the side knows where', () => {
     for (const [tag, ids] of Object.entries(oldIds)) {
       const parts = partsOf(tag).map(({ file }) => ({ file, html: read(`docs/${file}`) }))

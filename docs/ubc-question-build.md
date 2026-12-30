@@ -180,7 +180,7 @@ Write `layout` on the element. The HTML inside stays the same, so you can change
 - `layout="lines"`: a form with everything in sight. Use it for exams, long texts, and many questions on a page.
 - `layout="pieces"`: a person presses a piece, and it goes to the next empty place. Use it for short words, formulas and pictures.
 
-Each look takes all four kinds, so a quiz can have one look for all. Two pairs look the same as another one:
+Each layout takes all four kinds, so a quiz can have one layout for all. Two pairs look the same as another one:
 
 ### Which pairs look the same {#pairs}
 
@@ -193,7 +193,7 @@ Each look takes all four kinds, so a quiz can have one look for all. Two pairs l
 
 When one blank of a sentence is an `<input>`, `pieces` shows the whole sentence as `lines`.
 
-No look needs a drag. In `lines`, a mouse or a finger can also drag a line by its number. In `pieces`, only a mouse can drag, because a finger scrolls there.
+No layout needs a drag. In `lines`, a mouse or a finger can also drag a line by its number. In `pieces`, only a mouse can drag, because a finger scrolls there.
 
 ### The look lines, with all four kinds
 
@@ -460,7 +460,7 @@ projector.html:
 
 The answer is in the fields, and the form posts them under their names. [The four kinds](#kinds) says what each kind posts.
 
-The element has one event, `ubc-refit`. It comes when the question needs more or less space than before, and it is for `ubc-stage`.
+The element has one event, `ubc-refit`. It comes when the question needs more or less space than before, and `ubc-stage` uses it.
 
 ### What is required {#settings}
 
@@ -837,7 +837,7 @@ If the marks come before `disabled`, the question is still open. Then the elemen
 - **Two lines of a match have the same partner.** The form stops. [A partner for more than one line](#shared) says how to allow it.
 - **A number is unclear, or is not a number.** The form stops. [How a number is read](#number) has each case.
 - **A mark, an answer or an explanation comes in an open question.** The element closes that question, empties those parts, and warns in the console. [That is no protection.](#secret)
-- **The `kind` or the `layout` is unknown.** The console warns once, and the form still works.
+- **The `kind` or the `layout` is unknown.** The console warns, and the form still works.
 - **A line with a picture has no name.** The console warns. [Formulas and pictures](#formulas) says how to name it.
 - **The script does not load.** The form still posts. [Without the script](#no-script) says more.
 
@@ -847,10 +847,10 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 <a id="tested"></a>
 
-The program tests the four kinds in the three looks. It uses the keyboard, a mouse, and the window of a phone, a laptop and a projector. It runs the axe checker on the examples.
+The program tests the four kinds in the three layouts. It uses the keyboard, a mouse, and the window of a phone, a laptop and a projector. It runs the axe checker on the examples.
 
 - A keyboard alone answers each kind in each look, and the focus is always in sight.
-- No look needs a drag.
+- No layout needs a drag.
 - When a line moves, the element says its new place once, such as “Condensation, now 2 of 4”.
 - Each button has a name in words, also for a formula and a picture.
 - When a part is missing, the focus goes to the first part with no answer.

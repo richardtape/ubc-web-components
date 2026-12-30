@@ -66,7 +66,7 @@ This element has no event, and no data of its own. Its words come from the `sour
 
 Set `known` only for a source that your app found itself, and never from what the AI wrote. Set `checked` only when your server found the quotation in the source: [`quoteIsIn`](ubc-cite-build.md#trust) looks for it.
 
-When the address of a source is not a link, it shows only if it is a whole address, such as `https://ubc.ca/notes`. Else it is left out, and the console says so.
+When the address of a source is not a link, it shows only if it is a whole address, such as `https://ubc.ca/notes`. Else it is left out, and the console warns.
 
 ### When there is little room {#room}
 
@@ -92,7 +92,7 @@ This element sends nothing. Your server finds the sources, checks the quotations
 - **The AI names a source that you did not give.** The list says “Source not found”, with the name from the AI.
 - **The text is too long.** It ends with “…”. This element says that the text is too long to show whole, also while it arrives.
 - **A quotation has no room.** The list says so. [When there is little room](#room) has the limits.
-- **The address of a source is not whole.** It is left out, and the console says so.
+- **The address of a source is not whole.** It is left out, and the console warns.
 - **The `ubc-prose` goes.** The words about its text go too.
 - **The page has marks and no list.** `ubc-prose` warns in the console. Without the script, the marks lead nowhere.
 

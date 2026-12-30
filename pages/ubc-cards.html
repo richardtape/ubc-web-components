@@ -52,7 +52,7 @@
 
 <h2 id="data">Data and events</h2>
 <p>Set <code>items</code> to the cards, in the order to show them. Each one has <code>id</code> and <code>text</code>, and can have <code>by</code>, <code>lang</code> and <code>hidden</code>.</p>
-<p><code>ubc-moderate</code> comes when a person pressed Hide or Show. <code>ubc-refit</code> is for <code>ubc-stage</code>.</p>
+<p><code>ubc-moderate</code> comes when a person pressed Hide or Show. <code>ubc-stage</code> uses <code>ubc-refit</code>.</p>
 <h3 id="hide">Hide a card</h3>
 <p>Write <code>moderate</code> only on the page of the presenter. Each card then has a Hide or a Show button.</p>
 <ol>
@@ -71,7 +71,7 @@
 <p><a href="#projector">The live example</a> has both.</p>
 
 <h2 id="server">What your server does</h2>
-<p>The element sends nothing. Your server gives the list of the cards, and takes each change that your script sends.</p>
+<p>This element sends nothing. Your server gives the list of the cards, and takes each change that your script sends.</p>
 <ul>
 <li>Never send a hidden card to the projector page. Remove it on the server, because people can read the data of a page.</li>
 <li>Refuse very long answers on the server. For a card, 500 characters is enough. A very long text of strange signs can stop the page of everyone who sees it.</li>
@@ -80,9 +80,9 @@
 
 <h2 id="wrong">When things go wrong</h2>
 <ul>
-<li><strong>An item is not right.</strong> The element leaves it out, and draws the others. The console says so.</li>
-<li><strong><code>items</code> is not a list.</strong> The element draws no cards, and the console says so.</li>
-<li><strong>A hidden card comes to a page without <code>moderate</code>.</strong> The element does not draw it, and the console tells the developer.</li>
+<li><strong>An item is not right.</strong> The element leaves it out, and draws the others. The console warns.</li>
+<li><strong><code>items</code> is not a list.</strong> The element draws no cards, and the console warns.</li>
+<li><strong>A hidden card comes to a page without <code>moderate</code>.</strong> The element does not draw it, and the console warns.</li>
 <li><strong>Your server is slow to answer a Hide.</strong> The card does not change until <code>items</code> says so. A later tap then sends the same event again.</li>
 <li><strong>A person presses two times by mistake.</strong> A quick double-click on one card, or a held key, sends one event.</li>
 <li><strong>A card has no words.</strong> The card says so.</li>

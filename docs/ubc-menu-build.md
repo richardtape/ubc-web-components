@@ -40,7 +40,7 @@ smallest.html:
 ```
 
 - Write the form, the `<details>` and the list yourself.
-- `about` is the name of the thing. A screen reader then says “Actions for Ice core data”. Without a name, all menus sound the same, and the console says so.
+- `about` is the name of the thing. A screen reader then says “Actions for Ice core data”. Without a name, all menus sound the same, and the console warns.
 - Put each link or button in its own `<li>`. The script hides other words and fields in `<details>`. A hidden field still goes with the form.
 - Give each thing a form of its own, with its own address.
 - Escape the words of people in the HTML that your server writes, also in `about` and `data-asks`. [The server of the whole app](app.md#escape) shows how.
@@ -1111,7 +1111,7 @@ Before the question, the element sends `ubc-menu-ask`. Its `event.detail` has `a
 3. After a yes, call `event.detail.go()`. The form goes with `asked=yes`, and your `submit` listener hears it.
 4. After a no, do nothing.
 
-`go()` sends the form once. When the action changed or went away after the question, it sends nothing, and the console says so.
+`go()` sends the form once. When the action changed or went away after the question, it sends nothing, and the console warns.
 
 ### A dialog of the app
 
@@ -1270,6 +1270,8 @@ french.html:
 ## What your server does {#server}
 
 **`asked=yes` is no proof: anyone can send it.** It is there for a slip of the finger, and not for safety. The server checks each time who the person is, and what they may do.
+
+Escape the words of people in the HTML that your server writes. [The smallest example](#smallest) says where.
 
 For each post, check in this order:
 
@@ -1566,8 +1568,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) s
 - **The script of the element does not load.** *Delete* then comes with no `asked`. [The page that asks](#ask) says what your server does then.
 - **A person presses two times.** A double press deletes nothing. [Ask before Delete](#delete) says why.
 - **The action fails on your server.** The menu says nothing, because only your app knows. [Send it with a script](#script) says what your script does.
-- **The menu has no `about`.** All menus then sound the same, and the console says so.
-- **The `layout` is not one of the three.** The console warns once, and the menu shows as `sheet`.
+- **The menu has no `about`.** All menus then sound the same, and the console warns.
+- **The `layout` is not one of the three.** The console warns, and the menu shows as `sheet`.
 
 ### When something changes under the question {#again}
 

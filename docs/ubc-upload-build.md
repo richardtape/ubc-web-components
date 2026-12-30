@@ -230,8 +230,8 @@ Write one `<div>` for each place, with its own label, input and list.
 - `data-choose` and `data-more` are the words of the button of one place, before and after the first file.
 - A `<div>` with no input and no list is an introduction. It shows above the places. A `<p>` does the same.
 - A `<div>` with a heading and a `<ul>`, and no input, is a place that is closed. With an empty list, it says “Nothing yet.”
-- If `max-files` is smaller than the number of required places, nobody can fill them all. The console says so.
-- More than one place always gives the layout `places`. If you write another one, the console says so.
+- If `max-files` is smaller than the number of required places, nobody can fill them all. The console warns.
+- More than one place always gives the layout `places`. If you write another one, the console warns.
 
 ### Change how it looks {#change}
 

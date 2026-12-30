@@ -245,7 +245,7 @@ pause.addEventListener('click', () => {
 
 Set `items` to the cards, in the order to show them. Each one has `id` and `text`, and can have `by`, `lang` and `hidden`.
 
-`ubc-moderate` comes when a person pressed Hide or Show. `ubc-refit` is for `ubc-stage`.
+`ubc-moderate` comes when a person pressed Hide or Show. `ubc-stage` uses `ubc-refit`.
 
 ### Hide a card {#hide}
 
@@ -327,7 +327,7 @@ The element then says “No answers yet.” `unit` changes the word “answers�
 
 ## What your server does {#server}
 
-The element sends nothing. Your server gives the list of the cards, and takes each change that your script sends.
+This element sends nothing. Your server gives the list of the cards, and takes each change that your script sends.
 
 - Never send a hidden card to the projector page. Remove it on the server, because people can read the data of a page.
 - Refuse very long answers on the server. For a card, 500 characters is enough. A very long text of strange signs can stop the page of everyone who sees it.
@@ -335,9 +335,9 @@ The element sends nothing. Your server gives the list of the cards, and takes ea
 
 ## When things go wrong {#wrong}
 
-- **An item is not right.** The element leaves it out, and draws the others. The console says so.
-- **`items` is not a list.** The element draws no cards, and the console says so.
-- **A hidden card comes to a page without `moderate`.** The element does not draw it, and the console tells the developer.
+- **An item is not right.** The element leaves it out, and draws the others. The console warns.
+- **`items` is not a list.** The element draws no cards, and the console warns.
+- **A hidden card comes to a page without `moderate`.** The element does not draw it, and the console warns.
 - **Your server is slow to answer a Hide.** The card does not change until `items` says so. A later tap then sends the same event again.
 - **A person presses two times by mistake.** A quick double-click on one card, or a held key, sends one event.
 - **A card has no words.** The card says so.

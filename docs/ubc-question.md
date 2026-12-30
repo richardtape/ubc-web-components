@@ -1,6 +1,6 @@
 # Question `ubc-question`
 
-More than a choice: put in order, match, fill the blank, or write a number with its unit. It has three looks, and your server marks the answer.
+More than a choice: put in order, match, fill the blank, or write a number with its unit. It has three layouts, and your server marks the answer.
 
 Accessibility checks:
 
@@ -40,7 +40,7 @@ The fields inside stay ordinary fields. The form posts them, with the script and
 
 - A person puts lines in order, matches them, fills a blank or writes a number.
 - A quiz or an exam has such questions, and your server marks them.
-- The same question is for a phone, an exam or a projector. Its three looks take the same HTML.
+- The same question is for a phone, an exam or a projector. Its three layouts take the same HTML.
 
 ## Use something else when {#not}
 

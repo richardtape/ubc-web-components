@@ -339,7 +339,7 @@ Set `notes` to show notes from a script. It is the whole list each time:
 - `before`, `after` and `at` keep the place.
 - `by` is who wrote it, and `kind` is a word such as “Question”. `lang` is the language of `text`.
 
-All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console says so, and the last notes stay.
+All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console warns, and the last notes stay.
 
 In the `<li>` of a note that is there already, `notes` writes only the `<blockquote>` and the `<p>` that are its direct children. Your other parts stay, such as a form or a menu. So do not put a `<p>` of your own there. Put it in a `<div>`.
 
@@ -488,6 +488,8 @@ The element fills in a name in `{}`. Your own `count` is the same for one note a
 ## What your server does {#server}
 
 **Your app decides who sees which note. The element shows every note that it gets.** A note that you hide with a style or a script is still in the page. So leave it out on the server.
+
+Escape the words of people in the HTML that your server writes. [The smallest example](#smallest) says where.
 
 This is the rule of the example server. Change it for your class:
 
@@ -811,7 +813,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) s
 - **The text changes.** A note finds its words again, or it stands under “Words that are gone”. [How the words are found again](#find) has the rules.
 - **Your server refuses a note.** [When you refuse a note](#refused) says what to send.
 - **A script cannot save a note.** [Send a new note with a script](#send) says how the words of the person stay.
-- **The list in `notes` is wrong.** The console says so, and the last notes stay.
+- **The list in `notes` is wrong.** The console warns, and the last notes stay.
 - **The HTML has a mistake.** An unknown `layout` warns, and gives `margin`. A note with no `data-note` warns, and still has its place.
 - **A name in `words` is wrong.** The console warns.
 - **The script does not load.** [Without the script](#no-script) says what a person sees, and what your server gets.
@@ -872,6 +874,10 @@ In rare cases, a note stands on the same words in another place. This happens mo
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
+<a id="tested"></a>
+
+The tests cover the keyboard, the mouse, large text, light and dark, forced colours and paper. They cover the width of a phone and of a laptop, and run the axe checker. In the tests of a phone, a script selects the words, and only in Chromium and WebKit.
+
 <a id="access"></a>
 
 - Each number is a button with a name, such as “Note 3, on: reflect only a small part”.
@@ -885,10 +891,6 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 - “Open all notes” opens each one, and then closes each one, by keyboard.
 - In forced colours, the words have an underline, and the open number differs from the others.
 - With text of 200% at 320 px, nothing goes off the side.
-
-### What we tested, and what not {#tested}
-
-The tests cover the keyboard, the mouse, large text, light and dark, forced colours and paper. They cover the width of a phone and of a laptop, and run the axe checker. In the tests of a phone, a script selects the words, and only in Chromium and WebKit.
 
 One person tried it on a real phone. We also did not test it on a projector, with React, or with a page that reads from right to left. Try your page there before a class depends on it.
 

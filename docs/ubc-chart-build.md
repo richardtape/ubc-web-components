@@ -403,16 +403,16 @@ long-answers.html:
 
 ## What your server does {#server}
 
-The chart sends nothing. Your server gives the numbers, in one of the [two ways](#rows).
+This element sends nothing. Your server gives the numbers, in one of the [two ways](#rows).
 
 Escape the words of people in the HTML that your server writes. [The server of the whole app](app.md#escape) shows how.
 
 ## When things go wrong {#wrong}
 
 - **A row is wrong.** The chart keeps its last good rows. The console names the first wrong row.
-- **The chart cannot read its table.** The console says so. When the chart has no good rows yet, the table itself shows.
-- **A count is above the `total`.** The chart draws a full bar, and the console says so once.
-- **The `total` is not a number, or is below zero.** The console says so, and a full bar is all of the answers together.
+- **The chart cannot read its table.** The console warns. When the chart has no good rows yet, the table itself shows.
+- **A count is above the `total`.** The chart draws a full bar, and the console warns.
+- **The `total` is not a number, or is below zero.** The console warns, and a full bar is all of the answers together.
 
 ## Keyboard and screen reader {#keyboard}
 

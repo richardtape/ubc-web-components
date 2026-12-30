@@ -1,6 +1,6 @@
 <h1>Question <code>ubc-question</code></h1>
 <!-- find quiz exam match order blank number sort rank fill unit formula -->
-<p class="lead">More than a choice: put in order, match, fill the blank, or write a number with its unit. It has three looks, and your server marks the answer.</p>
+<p class="lead">More than a choice: put in order, match, fill the blank, or write a number with its unit. It has three layouts, and your server marks the answer.</p>
 <!-- pair question/order.html phone | Put in order | <form | </form> -->
 <p>The fields inside stay ordinary fields. The form posts them, with the script and without it.</p>
 <div class="two">
@@ -9,7 +9,7 @@
 <ul>
 <li>A person puts lines in order, matches them, fills a blank or writes a number.</li>
 <li>A quiz or an exam has such questions, and your server marks them.</li>
-<li>The same question is for a phone, an exam or a projector. Its three looks take the same HTML.</li>
+<li>The same question is for a phone, an exam or a projector. Its three layouts take the same HTML.</li>
 </ul>
 </div>
 <div>
@@ -65,7 +65,7 @@
 <li><code>layout="lines"</code>: a form with everything in sight. Use it for exams, long texts, and many questions on a page.</li>
 <li><code>layout="pieces"</code>: a person presses a piece, and it goes to the next empty place. Use it for short words, formulas and pictures.</li>
 </ul>
-<p>Each look takes all four kinds, so a quiz can have one look for all. Two pairs look the same as another one:</p>
+<p>Each layout takes all four kinds, so a quiz can have one layout for all. Two pairs look the same as another one:</p>
 <h3 id="pairs">Which pairs look the same</h3>
 <ubc-table><table aria-labelledby="pairs">
 <thead><tr><th scope="col">Kind</th><th scope="col"><code>turns</code></th><th scope="col"><code>lines</code></th><th scope="col"><code>pieces</code></th></tr></thead>
@@ -77,7 +77,7 @@
 </tbody>
 </table></ubc-table>
 <p>When one blank of a sentence is an <code>&lt;input&gt;</code>, <code>pieces</code> shows the whole sentence as <code>lines</code>.</p>
-<p>No look needs a drag. In <code>lines</code>, a mouse or a finger can also drag a line by its number. In <code>pieces</code>, only a mouse can drag, because a finger scrolls there.</p>
+<p>No layout needs a drag. In <code>lines</code>, a mouse or a finger can also drag a line by its number. In <code>pieces</code>, only a mouse can drag, because a finger scrolls there.</p>
 <!-- live question/lines.html laptop | The look lines, with all four kinds -->
 <!-- live question/pieces.html laptop | The look pieces, with all four kinds -->
 <!-- live question/long.html laptop | Long texts, in the look turns -->
@@ -87,7 +87,7 @@
 
 <h2 id="data">Data and events</h2>
 <p>The answer is in the fields, and the form posts them under their names. <a href="#kinds">The four kinds</a> says what each kind posts.</p>
-<p>The element has one event, <code>ubc-refit</code>. It comes when the question needs more or less space than before, and it is for <code>ubc-stage</code>.</p>
+<p>The element has one event, <code>ubc-refit</code>. It comes when the question needs more or less space than before, and <code>ubc-stage</code> uses it.</p>
 <h3 id="settings">What is required</h3>
 <p>Write <code>required</code> on the element when the form needs a whole answer. The element does not say this to the person. So say it before the first question, such as “Answer all four questions.”</p>
 <ul>
@@ -184,17 +184,17 @@
 <li><strong>Two lines of a match have the same partner.</strong> The form stops. <a href="#shared">A partner for more than one line</a> says how to allow it.</li>
 <li><strong>A number is unclear, or is not a number.</strong> The form stops. <a href="#number">How a number is read</a> has each case.</li>
 <li><strong>A mark, an answer or an explanation comes in an open question.</strong> The element closes that question, empties those parts, and warns in the console. <a href="#secret">That is no protection.</a></li>
-<li><strong>The <code>kind</code> or the <code>layout</code> is unknown.</strong> The console warns once, and the form still works.</li>
+<li><strong>The <code>kind</code> or the <code>layout</code> is unknown.</strong> The console warns, and the form still works.</li>
 <li><strong>A line with a picture has no name.</strong> The console warns. <a href="#formulas">Formulas and pictures</a> says how to name it.</li>
 <li><strong>The script does not load.</strong> The form still posts. <a href="#no-script">Without the script</a> says more.</li>
 </ul>
 
 <h2 id="keyboard">Keyboard and screen reader</h2>
 <p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
-<p id="tested">The program tests the four kinds in the three looks. It uses the keyboard, a mouse, and the window of a phone, a laptop and a projector. It runs the axe checker on the examples.</p>
+<p id="tested">The program tests the four kinds in the three layouts. It uses the keyboard, a mouse, and the window of a phone, a laptop and a projector. It runs the axe checker on the examples.</p>
 <ul>
 <li>A keyboard alone answers each kind in each look, and the focus is always in sight.</li>
-<li>No look needs a drag.</li>
+<li>No layout needs a drag.</li>
 <li>When a line moves, the element says its new place once, such as “Condensation, now 2 of 4”.</li>
 <li>Each button has a name in words, also for a formula and a picture.</li>
 <li>When a part is missing, the focus goes to the first part with no answer.</li>

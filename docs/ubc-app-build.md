@@ -248,7 +248,7 @@ A long name is cut when there is a Menu, and the open menu then starts with the 
 
 With no links and nobody signed in, there is no Menu, and “Sign in” is in the bar. A signed-in person with no links has a Menu, with the name and “Sign out”.
 
-When your thing is so wide that little room is left for the name, it goes to a second line. The console then warns you.
+When your thing is so wide that little room is left for the name, it goes to a second line. The console then warns.
 
 The bar scrolls away with the page. Its least height is `--ubc-header-height`: 4rem, and 3.5rem for the bar of a phone.
 
@@ -848,7 +848,7 @@ many-links.html:
 
 ## What your server does {#server}
 
-The frame sends nothing. Your server writes the settings of the frame in each page, and it does the sign-in.
+This element sends nothing. Your server writes the settings of the frame in each page, and it does the sign-in.
 
 ### Who is signed in {#person}
 
@@ -931,12 +931,12 @@ signed-out.html:
 ## When things go wrong {#wrong}
 
 - **The links do not fit.** The frame puts them behind a Menu button.
-- **There is too much in the bar.** On a phone, your thing goes to a second line. The console warns you once, on a laptop too.
-- **A setting has a value that the frame does not know, or an empty one.** The console says so, and the default applies. These are `layout`, `menu`, `bar-place` and `bar-look`.
-- **Something in `slot="nav"` holds no link.** The console says so.
+- **There is too much in the bar.** On a phone, your thing goes to a second line. The console warns, on a laptop too.
+- **A setting has a value that the frame does not know, or an empty one.** The console warns, and the default applies. These are `layout`, `menu`, `bar-place` and `bar-look`.
+- **Something in `slot="nav"` holds no link.** The console warns.
 - **A person is signed in, and the page has no `sign-out`.** The frame shows the name, and no link that goes nowhere.
 - **A band is inside a form or a grid.** It is a plain box. [Parts that run from edge to edge](#bands) says where to put it.
-- **A [ubc-stage](ubc-stage.md) is inside the frame.** It does not work there, and the console says so.
+- **A [ubc-stage](ubc-stage.md) is inside the frame.** It does not work there, and the console warns.
 
 ## Keyboard and screen reader {#keyboard}
 

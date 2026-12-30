@@ -104,7 +104,7 @@
 <li><code>before</code>, <code>after</code> and <code>at</code> keep the place.</li>
 <li><code>by</code> is who wrote it, and <code>kind</code> is a word such as “Question”. <code>lang</code> is the language of <code>text</code>.</li>
 </ul>
-<p>All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console says so, and the last notes stay.</p>
+<p>All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console warns, and the last notes stay.</p>
 <p>In the <code>&lt;li&gt;</code> of a note that is there already, <code>notes</code> writes only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its direct children. Your other parts stay, such as a form or a menu. So do not put a <code>&lt;p&gt;</code> of your own there. Put it in a <code>&lt;div&gt;</code>.</p>
 <p>For a part of your own in a new note, such as a menu, make its <code>&lt;li&gt;</code> first. Give it <code>data-note</code> with the id, put your part in it, and append it to the <code>&lt;ol&gt;</code>. Then set <code>notes</code>.</p>
 <p><strong>Do not draw the <code>&lt;li&gt;</code> with a framework, such as React.</strong> A layout moves an <code>&lt;li&gt;</code> out of the <code>&lt;ol&gt;</code>, and then the framework cannot remove it. Set <code>notes</code>.</p>
@@ -132,6 +132,7 @@
 
 <h2 id="server">What your server does</h2>
 <p><strong>Your app decides who sees which note. The element shows every note that it gets.</strong> A note that you hide with a style or a script is still in the page. So leave it out on the server.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="#smallest">The smallest example</a> says where.</p>
 <p>This is the rule of the example server. Change it for your class:</p>
 <!-- part notes/server.js | function maySee | return person -->
 <p>For each new note, check in this order:</p>
@@ -160,7 +161,7 @@
 <li><strong>The text changes.</strong> A note finds its words again, or it stands under “Words that are gone”. <a href="#find">How the words are found again</a> has the rules.</li>
 <li><strong>Your server refuses a note.</strong> <a href="#refused">When you refuse a note</a> says what to send.</li>
 <li><strong>A script cannot save a note.</strong> <a href="#send">Send a new note with a script</a> says how the words of the person stay.</li>
-<li><strong>The list in <code>notes</code> is wrong.</strong> The console says so, and the last notes stay.</li>
+<li><strong>The list in <code>notes</code> is wrong.</strong> The console warns, and the last notes stay.</li>
 <li><strong>The HTML has a mistake.</strong> An unknown <code>layout</code> warns, and gives <code>margin</code>. A note with no <code>data-note</code> warns, and still has its place.</li>
 <li><strong>A name in <code>words</code> is wrong.</strong> The console warns.</li>
 <li><strong>The script does not load.</strong> <a href="#no-script">Without the script</a> says what a person sees, and what your server gets.</li>
@@ -177,6 +178,7 @@
 
 <h2 id="keyboard">Keyboard and screen reader</h2>
 <p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<p id="tested">The tests cover the keyboard, the mouse, large text, light and dark, forced colours and paper. They cover the width of a phone and of a laptop, and run the axe checker. In the tests of a phone, a script selects the words, and only in Chromium and WebKit.</p>
 <ul id="access">
 <li>Each number is a button with a name, such as “Note 3, on: reflect only a small part”.</li>
 <li>A press on it opens the note, and the focus goes there. Escape or <em>Close</em> closes it, and the focus goes back to the number.</li>
@@ -190,8 +192,6 @@
 <li>In forced colours, the words have an underline, and the open number differs from the others.</li>
 <li>With text of 200% at 320 px, nothing goes off the side.</li>
 </ul>
-<h3 id="tested">What we tested, and what not</h3>
-<p>The tests cover the keyboard, the mouse, large text, light and dark, forced colours and paper. They cover the width of a phone and of a laptop, and run the axe checker. In the tests of a phone, a script selects the words, and only in Chromium and WebKit.</p>
 <p>One person tried it on a real phone. We also did not test it on a projector, with React, or with a page that reads from right to left. Try your page there before a class depends on it.</p>
 <p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
 

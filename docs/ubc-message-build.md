@@ -209,7 +209,7 @@ Your server can write a message in the page that it makes. The element then give
 
 ## When things go wrong {#wrong}
 
-- **The `kind` is a word that the element does not know.** The console says so, and the message shows as `info`.
+- **The `kind` is a word that the element does not know.** The console warns, and the message shows as `info`.
 - **The message has no words.** It does not show. It shows when words come.
 - **Your app hid the message.** New words do not show it. Set `message.hidden = false`.
 - **A try fails again.** A `failed` message that still shows is not said again. So hide it before each new try, as [above](#show).

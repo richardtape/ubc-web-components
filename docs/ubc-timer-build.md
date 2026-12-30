@@ -54,7 +54,7 @@ When something does close, one of these six must be true. They come from [WCAG 2
 
 “It is simpler” and “it is fairer” are not reasons for an exception. A weekly quiz at home is not a live event.
 
-Off a stage, a timer with no form, no `data-ubc-more` button and no `exception` warns you in the console. Write `exception="open"` when nothing closes.
+Off a stage, a timer with no form, no `data-ubc-more` button and no `exception` warns in the console. Write `exception="open"` when nothing closes.
 
 ## Layouts {#layouts}
 
@@ -453,7 +453,7 @@ The server writes the time in the attributes, or a script sets `time`. The timer
 
 - `ubc-time-ask` asks your script for the time of the server. [Pages that are open](#open) says when it comes.
 - `ubc-time-up` comes when the time ends while the page is open.
-- `ubc-refit` is for `ubc-stage`.
+- `ubc-stage` uses `ubc-refit`.
 
 ### Pause, and add a minute {#pause}
 
@@ -942,7 +942,7 @@ question.html:
 
 ## What your server does {#server}
 
-The timer sends nothing. Your forms post to the server, and the server changes the time and decides what still counts.
+This element sends nothing. Your forms post to the server, and the server changes the time and decides what still counts.
 
 Send each page that has `now` in it with `Cache-Control: no-store`. A kept copy shows an old time.
 
@@ -1181,10 +1181,10 @@ This is the work of your app. Staff set it on a page that is never on the projec
 - **The page, the script or an answer is slow.** It gives no time back. Only a new `ends` gives more time.
 - **The computer wakes, or the network is back.** The timer sends `ubc-time-ask`. With no answer, it goes on alone.
 - **Your server fails.** The lines of [Pages that are open](#open) ask less and less often.
-- **A time is wrong.** The console says so, and the timer keeps the last good time.
-- **The timer has no time at all.** The console says so, and only what is inside the timer shows.
-- **`look`, `finish` or `exception` has another word.** The console says so.
-- **A limit has no button for more time, no form and no `exception`.** Off a stage, the console warns you. [First ask: does anything close?](#closes) says what to write.
+- **A time is wrong.** The console warns, and the timer keeps the last good time.
+- **The timer has no time at all.** The console warns, and only what is inside the timer shows.
+- **`look`, `finish` or `exception` has another word.** The console warns.
+- **A limit has no button for more time, no form and no `exception`.** Off a stage, the console warns. [First ask: does anything close?](#closes) says what to write.
 - **The page opens after the end.** A page that opens after the end can move once, when the script arrives. The page cannot know the end before that.
 
 ### When total is missing {#total}

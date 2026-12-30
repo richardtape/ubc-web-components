@@ -90,7 +90,7 @@
 <!-- live table/orders.html wide | Dates, grades, inputs, groups and a total -->
 
 <h2 id="server">What your server does</h2>
-<p>The table sends nothing. Your server writes the table in the HTML, or gives the rows to your script.</p>
+<p>This element sends nothing. Your server writes the table in the HTML, or gives the rows to your script.</p>
 <ul>
 <li>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</li>
 <li>Make the file at the address of <code>download</code>. The table only adds the link.</li>
@@ -98,9 +98,9 @@
 
 <h2 id="wrong">When things go wrong</h2>
 <ul>
-<li><strong>The data has the wrong shape.</strong> The console says so once, and the last good table stays.</li>
+<li><strong>The data has the wrong shape.</strong> The console warns, and the last good table stays.</li>
 <li><strong>The table cannot show a value.</strong> Its cell is empty, and the console names it. The other rows and columns are as before.</li>
-<li><strong>Rows come with no columns.</strong> The console says so once.</li>
+<li><strong>Rows come with no columns.</strong> The console warns.</li>
 <li><strong>The order of a column is not certain.</strong> The column has no sort button, and the console names it. <a href="#order">A column with no sort button</a> says what to write.</li>
 <li><strong>A row has a cell with <code>rowspan</code>.</strong> Such a table does not sort, filter or show blocks. It scrolls sideways, and the console says why.</li>
 <li><strong>There are no rows.</strong> The table says so, and the headings stay.</li>

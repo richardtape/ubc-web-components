@@ -359,8 +359,8 @@ Write the public address of the app, the one that a phone can open. Do not read 
 
 ## When things go wrong {#wrong}
 
-- **The stage is inside `ubc-app`.** It does not work there. The console says so once.
-- **`scheme` is not `light` or `dark`.** The console says so.
+- **The stage is inside `ubc-app`.** It does not work there. The console warns.
+- **`scheme` is not `light` or `dark`.** The console warns.
 - **The content cannot fit at 24 px.** The content scrolls alone, and words say how much more there is.
 - **The question is very long.** It scrolls in its own part, and its answers stay.
 - **The line at the bottom is too long.** It scrolls in its own part.

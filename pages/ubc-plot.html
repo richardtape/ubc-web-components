@@ -54,8 +54,8 @@
 <p>In panels, a box plot shows each value as a circle. It does so when the table has each value, and no group has more than 40.</p>
 <h3 id="many">Many lines, many values</h3>
 <ul>
-<li>There are four looks for a line or a group of points. With more than four, the plot uses <code>panels</code> by itself, and the console says so.</li>
-<li>With more than 2,000 values, the plot can be slow, and the console says so. Give it fewer, such as the mean of each day.</li>
+<li>There are four looks for a line or a group of points. With more than four, the plot uses <code>panels</code> by itself, and the console warns.</li>
+<li>With more than 2,000 values, the plot can be slow, and the console warns. Give it fewer, such as the mean of each day.</li>
 </ul>
 <h3 id="projector">On a projector</h3>
 <p>Put the plot in <a href="ubc-stage.html">ubc-stage</a>. It fills the space, and its words become large. The caption goes below the picture.</p>
@@ -181,7 +181,7 @@
 <ul>
 <li>Without a setting, the whiskers go to the lowest and the highest value.</li>
 <li><code>whiskers="1.5"</code> is Tukey’s rule. A whisker ends at the last value within 1.5 times the length of the box. Each value beyond is a point.</li>
-<li>Tukey’s rule needs each value. With only five numbers it does nothing, and the console says so.</li>
+<li>Tukey’s rule needs each value. With only five numbers it does nothing, and the console warns.</li>
 </ul>
 <h3 id="script">Data from a script</h3>
 <p>A script sets <code>data</code>. Then the plot does not read the rows of a table, and makes the table under “The numbers” itself.</p>

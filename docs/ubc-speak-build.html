@@ -351,7 +351,7 @@ document.addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDow
 <li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound or leaves, and when the element waits no more.</li>
 </ol>
 <p>The form waits for the words. A <code>type="button"</code> that sends with your own script does not. So in its listener, send nothing while the textarea is <code>readOnly</code>.</p>
-<p>When nobody calls <code>answer</code>, the console says so, and the microphone goes off.</p>
+<p>When nobody calls <code>answer</code>, the console warns, and the microphone goes off.</p>
 <h3 id="more">More than one box</h3>
 <p>Listen on the <code>document</code>, as the examples do. Then one listener answers each <code>ubc-speak</code> of the page. <code>event.target</code> says which one it is.</p>
 <p>A person speaks in one box at a time. When a person starts in another box, the first recording ends as with Stop, and its words come into the first box.</p>
@@ -497,7 +497,7 @@ document.addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(listen(d
 
 <h2 id="server">What your server does</h2>
 <p>The page connects to your own server, and your server connects to the service. Never put the key of the service in a page. On your server, check who opens the socket, and set a limit for its time.</p>
-<p>The element sends nothing. So your app decides the address, and what your server answers. In the examples, the server answers with <code>text</code> and <code>unsure</code>.</p>
+<p>This element sends nothing. So your app decides the address, and what your server answers. In the examples, the server answers with <code>text</code> and <code>unsure</code>.</p>
 <h3 id="safe">The voice of a person is private</h3>
 <p>Always ask before a voice goes to another service, such as one that writes the words. Do not send the name of the person with it.</p>
 <p>Tell the person where the voice goes, before the first press. Write one short sentence near the box, with <code>slot="below"</code>:</p>
@@ -801,7 +801,7 @@ export function accept(request, line, { most, all, heard, gone }) {
 
 <h2 id="keyboard">Keyboard and screen reader</h2>
 <p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
-<p id="tested">The program has a pretend microphone and made-up words. One person tried it with a real microphone on a laptop. We did not test it with a real service, or with a real voice on a phone.</p>
+<p id="tested">The program has a pretend microphone and made-up words.</p>
 <ul>
 <li>A person speaks with the keyboard: one button starts and stops.</li>
 <li>Escape drops nothing, and only the drop button drops.</li>
@@ -813,6 +813,7 @@ export function accept(request, line, { most, all, heard, gone }) {
 <li>Each state fits a phone of 320 px with large text.</li>
 <li>The newest words and the button to stop stay in view on a phone, with a long text.</li>
 </ul>
+<p>One person tried it with a real microphone on a laptop. We did not test it with a real service, or with a real voice on a phone.</p>
 <p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
 
 <h2 id="no-script">Without the script</h2>

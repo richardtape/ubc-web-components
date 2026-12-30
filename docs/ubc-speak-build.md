@@ -239,7 +239,7 @@ document.addEventListener('ubc-speak', ({ detail }) => detail.answer(writeDown(d
 
 The form waits for the words. A `type="button"` that sends with your own script does not. So in its listener, send nothing while the textarea is `readOnly`.
 
-When nobody calls `answer`, the console says so, and the microphone goes off.
+When nobody calls `answer`, the console warns, and the microphone goes off.
 
 ### More than one box {#more}
 
@@ -394,7 +394,7 @@ The browser loads `speak-pieces.js` for this, from the folder of `ubc.js`. So se
 
 The page connects to your own server, and your server connects to the service. Never put the key of the service in a page. On your server, check who opens the socket, and set a limit for its time.
 
-The element sends nothing. So your app decides the address, and what your server answers. In the examples, the server answers with `text` and `unsure`.
+This element sends nothing. So your app decides the address, and what your server answers. In the examples, the server answers with `text` and `unsure`.
 
 ### The voice of a person is private {#safe}
 
@@ -709,7 +709,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 <a id="tested"></a>
 
-The program has a pretend microphone and made-up words. One person tried it with a real microphone on a laptop. We did not test it with a real service, or with a real voice on a phone.
+The program has a pretend microphone and made-up words.
 
 - A person speaks with the keyboard: one button starts and stops.
 - Escape drops nothing, and only the drop button drops.
@@ -720,6 +720,8 @@ The program has a pretend microphone and made-up words. One person tried it with
 - Without a microphone, words say why and what to do. The person can type, and try again.
 - Each state fits a phone of 320 px with large text.
 - The newest words and the button to stop stay in view on a phone, with a long text.
+
+One person tried it with a real microphone on a laptop. We did not test it with a real service, or with a real voice on a phone.
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 

@@ -181,7 +181,7 @@
 </tbody>
 </table></ubc-table>
 <p>“It is simpler” and “it is fairer” are not reasons for an exception. A weekly quiz at home is not a live event.</p>
-<p>Off a stage, a timer with no form, no <code>data-ubc-more</code> button and no <code>exception</code> warns you in the console. Write <code>exception="open"</code> when nothing closes.</p>
+<p>Off a stage, a timer with no form, no <code>data-ubc-more</code> button and no <code>exception</code> warns in the console. Write <code>exception="open"</code> when nothing closes.</p>
 
 <h2 id="layouts">Layouts</h2>
 <p id="looks">The timer has three looks. Choose with <code>look</code>. The HTML inside stays the same.</p>
@@ -583,7 +583,7 @@ setInterval(() =&gt; {
 <ul>
 <li><code>ubc-time-ask</code> asks your script for the time of the server. <a href="#open">Pages that are open</a> says when it comes.</li>
 <li><code>ubc-time-up</code> comes when the time ends while the page is open.</li>
-<li><code>ubc-refit</code> is for <code>ubc-stage</code>.</li>
+<li><code>ubc-stage</code> uses <code>ubc-refit</code>.</li>
 </ul>
 <h3 id="pause">Pause, and add a minute</h3>
 <p>The buttons are yours. Each one posts a form, and the server changes the time. The timer cannot pause itself.</p>
@@ -1052,7 +1052,7 @@ if (place !== null) {
 
 
 <h2 id="server">What your server does</h2>
-<p>The timer sends nothing. Your forms post to the server, and the server changes the time and decides what still counts.</p>
+<p>This element sends nothing. Your forms post to the server, and the server changes the time and decides what still counts.</p>
 <p>Send each page that has <code>now</code> in it with <code>Cache-Control: no-store</code>. A kept copy shows an old time.</p>
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>These Express routes follow each rule. They keep everything in memory, so use your database in their place.</p>
@@ -1287,10 +1287,10 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <li><strong>The page, the script or an answer is slow.</strong> It gives no time back. Only a new <code>ends</code> gives more time.</li>
 <li><strong>The computer wakes, or the network is back.</strong> The timer sends <code>ubc-time-ask</code>. With no answer, it goes on alone.</li>
 <li><strong>Your server fails.</strong> The lines of <a href="#open">Pages that are open</a> ask less and less often.</li>
-<li><strong>A time is wrong.</strong> The console says so, and the timer keeps the last good time.</li>
-<li><strong>The timer has no time at all.</strong> The console says so, and only what is inside the timer shows.</li>
-<li><strong><code>look</code>, <code>finish</code> or <code>exception</code> has another word.</strong> The console says so.</li>
-<li><strong>A limit has no button for more time, no form and no <code>exception</code>.</strong> Off a stage, the console warns you. <a href="#closes">First ask: does anything close?</a> says what to write.</li>
+<li><strong>A time is wrong.</strong> The console warns, and the timer keeps the last good time.</li>
+<li><strong>The timer has no time at all.</strong> The console warns, and only what is inside the timer shows.</li>
+<li><strong><code>look</code>, <code>finish</code> or <code>exception</code> has another word.</strong> The console warns.</li>
+<li><strong>A limit has no button for more time, no form and no <code>exception</code>.</strong> Off a stage, the console warns. <a href="#closes">First ask: does anything close?</a> says what to write.</li>
 <li><strong>The page opens after the end.</strong> A page that opens after the end can move once, when the script arrives. The page cannot know the end before that.</li>
 </ul>
 <h3 id="total">When total is missing</h3>
