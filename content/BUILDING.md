@@ -162,7 +162,7 @@ With no script, or before it, nothing does this. So a server that writes maths i
 | Other parts in `src/molecule/` | What it does |
 |---|---|
 | `try-out.ts` | One try: takes the places, lets the library draw, and runs the checks |
-| `decided.ts` | Reads the bonds, the letters of `stereo` and the small rings from the library |
+| `from-library.ts` | Reads the bonds, the letters of `stereo` and the small rings from the library |
 | `clear.ts` | Finds hidden bonds, crossed bonds, and atoms or letters that stand on others |
 | `svg.ts` | Writes the SVG again, with no style |
 | `charges.ts`, `stereo.ts`, `band.ts`, `outline.ts` | The signs of charges, the letters of `stereo`, the band of `mark` and the line around it |

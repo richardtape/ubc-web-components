@@ -10,7 +10,6 @@ function gapsOf(at: readonly Point[], around: readonly number[], atom: number): 
   const angles = around
     .map((other) => Math.atan2(at[other]![1] - at[atom]![1], at[other]![0] - at[atom]![0]))
     .sort((a, b) => a - b)
-  // The middle of each gap between bonds, the widest first.
   const gaps = angles
     .map((angle, i) => {
       const next = angles[i + 1] ?? angles[0]! + 2 * Math.PI

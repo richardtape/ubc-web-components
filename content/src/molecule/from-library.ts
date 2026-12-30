@@ -1,4 +1,4 @@
-// What the library decided about a molecule: its bonds, its letters and its small rings.
+// What the library says about a molecule: its bonds, its small rings, and which atoms are (R) or (S).
 import { Molecule } from 'openchemlib'
 import type { Joined } from '../molecule-words.ts'
 import { readSmiles, type Smiles } from '../smiles.ts'

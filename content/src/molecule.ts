@@ -7,7 +7,7 @@
 export { styles } from './molecule-styles.ts'
 import type { Drawing, Mistake, Renderer } from './draw.ts'
 import { formulaOf, noteOf, wordsOf, type Shown } from './molecule-words.ts'
-import { lettersOf, ringsOf } from './molecule/decided.ts'
+import { lettersOf, ringsOf } from './molecule/from-library.ts'
 import { layOut, withAll } from './molecule/layout.ts'
 import { markOf } from './molecule/mark.ts'
 import { makePlaces, type FindPlaces } from './molecule/places.ts'
@@ -48,7 +48,7 @@ function draw(
   const { atoms } = smiles
   const findPlaces = makePlaces(source, smiles)
   const warnings: string[] = []
-  const layout = withHydrogens(findPlaces, smiles, layOut(findPlaces, smiles), hydrogens, warnings)
+  const layout = addHydrogens(findPlaces, smiles, layOut(findPlaces, smiles), hydrogens, warnings)
   const { molecule, raw, labels, dots, joined, hydrogenOf } = layout
   warnings.push(...layout.warnings)
   warnOfShape(atoms, layout, warnings)
@@ -81,7 +81,7 @@ function draw(
 }
 
 /** The drawing with all hydrogens when `hydrogens` asks for it and it can, and else the one that it has, with a warning. */
-function withHydrogens(
+function addHydrogens(
   findPlaces: FindPlaces,
   smiles: Smiles,
   layout: Layout,
