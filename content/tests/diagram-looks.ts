@@ -12,7 +12,9 @@ const marked = (way: string) => `flowchart ${way}
   E --> F[Send the page]`
 /** `flow` has two drawings. In `wide` the written one is over 60em. In `three` each of the three has its own widths. */
 export const drawn = {
-  flow: marked('TD'), wide: marked('LR'), three: 'flowchart LR\n  A[Read] --> B{Is it good?}\n  B --> C[Send it]',
+  flow: marked('TD'),
+  wide: marked('LR'),
+  three: 'flowchart LR\n  A[Read] --> B{Is it good?}\n  B --> C[Send it]',
   sequence: `sequenceDiagram
   participant S as Student
   participant P as Server
@@ -78,21 +80,49 @@ export const kinds = Object.keys(drawn) as Is[]
 const here: Partial<Record<Is, string>> = { flow: 'C', wide: 'C', shapes: 'E' }
 
 export const optionsOf = (is: Is) => ({ block: false, brief: false, direction: '' as const, current: here[is] ?? '' })
-const made = Object.fromEntries(await Promise.all(kinds.map(async (is) => {
-  const drawing = await diagram(drawn[is], optionsOf(is))
-  if ('mistake' in drawing) throw new Error(`${is}: ${drawing.mistake}`)
-  return [is, drawing] as const
-}))) as Record<Is, Drawing>
+const made = Object.fromEntries(
+  await Promise.all(
+    kinds.map(async (is) => {
+      const drawing = await diagram(drawn[is], optionsOf(is))
+      if ('mistake' in drawing) throw new Error(`${is}: ${drawing.mistake}`)
+      return [is, drawing] as const
+    }),
+  ),
+) as Record<Is, Drawing>
 export const drawingOf = (is: Is) => made[is]
 
 export const name = 'How a request is answered'
-export type Settings = { id?: string; is?: Is; look?: string; fit?: string; caption?: boolean; first?: boolean; brief?: boolean; words?: 'open' | 'closed' | 'none'; describe?: string }
+export type Settings = {
+  id?: string
+  is?: Is
+  look?: string
+  fit?: string
+  caption?: boolean
+  first?: boolean
+  brief?: boolean
+  words?: 'open' | 'closed' | 'none'
+  describe?: string
+}
 
 /** What `draw` puts in the element. A test compares the two. */
-export function insideOf({ is = 'flow', caption = true, first = false, brief = false, words = 'open', describe = '' }: Settings = {}): string {
+export function insideOf({
+  is = 'flow',
+  caption = true,
+  first = false,
+  brief = false,
+  words = 'open',
+  describe = '',
+}: Settings = {}): string {
   const scroll = `<div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="${name}">${made[is].html}</div></div>`
-  const details = words === 'none' ? '' : `<details class="ubc-words"${words === 'open' ? ' open=""' : ''}><summary><span lang="en">Read as text:</span> ${name}</summary><p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>${made[is].words}</details>`
-  const side = brief ? `<div class="ubc-voice">${describe || `<p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>${made[is].words}`}</div>` : details || describe ? `<div class="ubc-side">${describe && `<p class="ubc-describe">${describe}</p>`}${details}</div>` : ''
+  const details =
+    words === 'none'
+      ? ''
+      : `<details class="ubc-words"${words === 'open' ? ' open=""' : ''}><summary><span lang="en">Read as text:</span> ${name}</summary><p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>${made[is].words}</details>`
+  const side = brief
+    ? `<div class="ubc-voice">${describe || `<p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>${made[is].words}`}</div>`
+    : details || describe
+      ? `<div class="ubc-side">${describe && `<p class="ubc-describe">${describe}</p>`}${details}</div>`
+      : ''
   return `<div class="ubc-diagram-all">${caption ? `<p class="ubc-caption">${name}</p>` : ''}${first ? side + scroll : scroll + side}</div>`
 }
 /** The element, as the server writes it. */

@@ -6,18 +6,23 @@ import { smallStyles, smallTheme } from '../scripts/styles.ts'
 import { quietButton } from '../src/quiet.ts'
 
 /** The styles that a file has in one more place: the words of a source are in the list and in the card. */
-const sourceStyles = /sourceStyles = `([^`]*)`/.exec(readFileSync(join(import.meta.dirname, '../src/elements/sources.ts'), 'utf8'))![1]!
+const sourceStyles = /sourceStyles =\s+`([^`]*)`/.exec(
+  readFileSync(join(import.meta.dirname, '../src/elements/sources.ts'), 'utf8'),
+)![1]!
 
 const root = join(import.meta.dirname, '..')
 /** The styles in a file, as the script has them when it runs. */
-const stylesIn = (source: string) => [...source.matchAll(/(?:[sS]tyles|quietButton) = (`[^`]*`)/g)]
-  .map((match) => new Function('quietButton', 'sourceStyles', `return ${match[1]}`)(quietButton, sourceStyles) as string)
+const stylesIn = (source: string) =>
+  [...source.matchAll(/(?:[sS]tyles|quietButton) =\s+(`[^`]*`)/g)].map(
+    (match) => new Function('quietButton', 'sourceStyles', `return ${match[1]}`)(quietButton, sourceStyles) as string,
+  )
 /** What the browser reads. */
-const rules = (page: Page, css: string) => page.evaluate((css) => {
-  const sheet = new CSSStyleSheet()
-  sheet.replaceSync(css)
-  return [...sheet.cssRules].map((rule) => rule.cssText)
-}, css)
+const rules = (page: Page, css: string) =>
+  page.evaluate((css) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    return [...sheet.cssRules].map((rule) => rule.cssText)
+  }, css)
 const small = (css: string) => smallStyles(`static styles = \`${css}\``, 'made-up.ts')
 
 test('each file of styles gives the same rules, and no comment or line end stays', async ({ page }) => {
@@ -31,7 +36,8 @@ test('each file of styles gives the same rules, and no comment or line end stays
       expect(await rules(page, after[i]!), path).toEqual(found)
       count += found.length
     }
-    for (const [, css] of smallStyles(source, path).matchAll(/(?:[sS]tyles|quietButton) = `([^`]*)`/g)) expect(css, path).not.toMatch(/\/\*|\n/)
+    for (const [, css] of smallStyles(source, path).matchAll(/(?:[sS]tyles|quietButton) =\s+`([^`]*)`/g))
+      expect(css, path).not.toMatch(/\/\*|\n/)
   }
   expect(count).toBeGreaterThan(100)
 })
@@ -41,7 +47,7 @@ for (const [what, css] of Object.entries({
   'the marks of a comment in a url': 'a { background: url(data:image/svg+xml,/*x*/y) }\n b { color: red }',
   'a bracket in a string in a url': 'a { background: url("a)/*b*/c") }\n b { color: red }',
   'a line in a string': 'a::before { content: "x\\\\\n  y" }',
-  'apostrophes in comments': '/* don\'t */ a { color: red } /* can\'t */ b { color: blue }',
+  'apostrophes in comments': "/* don't */ a { color: red } /* can't */ b { color: blue }",
   'a comment about url(': '/* url( */ a { color: red }',
   'a comment and a line end between two values': 'a { margin: 1px/* x */\n2px }',
   'a comment after a brace': 'a {/* x */color: red;/* y */margin: 0 }',
@@ -52,14 +58,29 @@ for (const [what, css] of Object.entries({
     expect(await rules(page, stylesIn(small(css))[0]!)).toEqual(found)
   })
 
+test('styles that begin on the line after the = get as small as the others', () => {
+  const css = '\n  a { color: red }\n  /* why */\n  b { color: blue }\n'
+  const [near, far] = ['static styles = ', 'static styles =\n    '].map((start) =>
+    smallStyles(`${start}\`${css}\``, 'made-up.ts'),
+  )
+  expect(near).toBe('static styles = ` a { color: red } b { color: blue } `')
+  expect(far).toBe('static styles =\n    ` a { color: red } b { color: blue } `')
+  expect(stylesIn(`static styles =\n    \`${css}\``)).toEqual([css])
+})
+
 test('code in the styles stays as it is', () => {
   const css = 'a { color: ${on // a remark\n ? 1 : 2} }'
   expect(small(css)).toBe(`static styles = \`${css}\``)
 })
 
 test('the build stops, with the file and the place, at styles that it could damage', () => {
-  for (const css of ['a/**/.b { color: red }', 'a/* x */b { color: red }', 'a { margin: 1px/**/2px }']) expect(() => small(css), css).toThrow(/^made-up\.ts: a comment in the styles touches the words on both sides\. .*Near: a/)
-  expect(() => smallStyles('static styles = `a { ${on ? `b: c` : ""} }`', 'made-up.ts')).toThrow(/^made-up\.ts: the styles have a backtick in them/)
+  for (const css of ['a/**/.b { color: red }', 'a/* x */b { color: red }', 'a { margin: 1px/**/2px }'])
+    expect(() => small(css), css).toThrow(
+      /^made-up\.ts: a comment in the styles touches the words on both sides\. .*Near: a/,
+    )
+  expect(() => smallStyles('static styles = `a { ${on ? `b: c` : ""} }`', 'made-up.ts')).toThrow(
+    /^made-up\.ts: the styles have a backtick in them/,
+  )
   expect(() => smallStyles('static styles = `a::before { content: "\\`" }`', 'made-up.ts')).toThrow(/backtick/)
 })
 
@@ -82,8 +103,12 @@ test('theme.css in dist/ gives the same rules, and keeps what an app reads', asy
 test('theme.css: what looks like a comment in a string or an address stays, and a comment never joins two words', () => {
   const list = '/* --ubc-a | 1 | The first. */\n'
   const theme = (css: string) => smallTheme(list + css).slice(list.length)
-  expect(theme('a { content: "/* no */"; background: url(x/*y*/z) }')).toBe('a { content: "/* no */"; background: url(x/*y*/z) }')
+  expect(theme('a { content: "/* no */"; background: url(x/*y*/z) }')).toBe(
+    'a { content: "/* no */"; background: url(x/*y*/z) }',
+  )
   expect(theme('a/* one */b { color: red }')).toBe('a b { color: red }')
-  expect(theme("/* it's a quotation mark */\na { color: red } /* and \"another */\nb { color: blue }")).toBe('a { color: red }\nb { color: blue }')
+  expect(theme('/* it\'s a quotation mark */\na { color: red } /* and "another */\nb { color: blue }')).toBe(
+    'a { color: red }\nb { color: blue }',
+  )
   expect(() => smallTheme('a { color: red }')).toThrow('must begin with the comment')
 })

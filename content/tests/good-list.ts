@@ -273,20 +273,49 @@ a<b>c
 \ce{H2O2 ->T[MnO2 as catalyst] H2O + O2}
 \ce{^{235}_{92}U + ^{1}_{0}n -> ^{141}_{56}Ba + ^{92}_{36}Kr + 3^{1}_{0}n}
 \ce{^{238}_{92}U -> ^{234}_{90}Th -> ^{234}_{91}Pa -> ^{234}_{92}U}
-\frac{\cancel{(x-1)}(x+2)}{\cancel{(x-1)}}`.split('\n').filter(Boolean)
+\frac{\cancel{(x-1)}(x+2)}{\cancel{(x-1)}}`
+  .split('\n')
+  .filter(Boolean)
 
 export const drawings: Record<string, string> = {
- 'benzene':`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"><line x1="60" y1="10" x2="103.3" y2="35"/><path d="M103.3 35V85L60 110 16.7 85V35Z"/><circle cx="60" cy="60" r="28"/></g><text x="60" y="8" text-anchor="middle" dominant-baseline="central" font-size="14" fill="currentColor">OH</text></svg>`,
- 'wedge and charge':`<svg width="80" height="60" viewBox="0 0 80 60"><polygon points="10,10 40,28 38,32" fill="currentColor"/><text x="42" y="34" fill="#c00">N<tspan dy="-6" font-size="9">+</tspan></text></svg>`,
- 'flowchart':`<svg width="300" height="200" viewBox="-8 -8 300 200"><defs><marker id="ubc-3f9a-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ubc-color-text, currentColor)"/></marker></defs><g class="ubc-node" transform="translate(60, 20)"><rect x="-40" y="-15" width="80" height="30" rx="4" ry="4" fill="var(--ubc-color-surface, Canvas)" stroke="currentColor"/><text text-anchor="middle" dominant-baseline="middle"><tspan x="0" dy="0">Start &amp; go</tspan></text></g><path d="M60 35C60 60,60 60,60 85" fill="none" stroke="currentColor" stroke-dasharray="3, 3" marker-end="url(#ubc-3f9a-arrow)"/></svg>`,
- 'orient reverse':'<svg width="9" height="9"><defs><marker id="ubc-a" orient="auto-start-reverse" preserveAspectRatio="xMidYMid meet"><path d="M0 0"/></marker></defs><path d="M0 0" marker-start="url(#ubc-a)"/></svg>',
- 'scientific number':'<svg width="9" height="9"><path d="M1e-15 0L-3.5E+2 4"/></svg>','font size px':'<svg width="9" height="9"><text font-size="12px" font-weight="bold" font-style="italic">x</text></svg>',
- 'negative dy em':'<svg width="9" height="9"><text dy="-0.35em">x</text></svg>','rotate':'<svg width="9" height="9"><g transform="rotate(-45 10 10) translate(3,4)"><text>x</text></g></svg>',
- 'width px decimal':'<svg width="123.4567px" height="45.5px"><path d="M0 0"/></svg>','max width style':'<svg width="100%" viewBox="0 0 100 50"><path d="M0 0"/></svg>',
- 'width em':'<svg width="12em" height="3em"><path d="M0 0"/></svg>','width sci':'<svg width="1e2" height="10"><path d="M0 0"/></svg>','wide 12000':'<svg width="12000" height="200"><path d="M0 0"/></svg>',
- 'color-mix':'<svg width="9" height="9"><rect fill="color-mix(in srgb, var(--ubc-color-text, CanvasText) 12%, transparent)" width="1" height="1"/></svg>','oklch':'<svg width="9" height="9"><rect fill="oklch(0.7 0.1 200)" width="1" height="1"/></svg>',
- 'title':'<svg width="9" height="9"><title>Water</title><path d="M0 0"/></svg>','paint-order':'<svg width="9" height="9"><text paint-order="stroke" stroke="white">x</text></svg>','letter':'<svg width="9" height="9"><text font-family="sans-serif">x</text></svg>','opacity':'<svg width="9" height="9"><g opacity=".5"><path stroke-miterlimit="10" d="M0 0"/></g></svg>','vector-effect':'<svg width="9" height="9"><path vector-effect="non-scaling-stroke" d="M0 0"/></svg>','marker-mid':'<svg width="9" height="9"><path marker-mid="url(#ubc-a)" d="M0 0"/></svg>','clip':'<svg width="9" height="9"><clipPath id="ubc-c"><rect width="1" height="1"/></clipPath></svg>',
- 'four markers of 13 parts':'<svg width="9" height="9"><defs>'+Array.from({length:12},(_,i)=>`<marker id="ubc-${i}"><g><path d="M0 0"/><path d="M0 0"/><circle r="2"/><path d="M0 0"/></g></marker>`).join('')+'</defs><path d="M0 0"/></svg>',
- 'emoji flag':'<svg width="9" height="9"><text>🏳️‍🌈 👩‍🔬 🇨🇦 🏴󠁧󠁢󠁳󠁣󠁴󠁿</text></svg>','Thai, Hindi, Arabic':'<svg width="9" height="9"><text>น้ำ ที่ปรึกษา हिन्दी में العَرَبِيَّةُ नमस्ते</text></svg>','hebrew niqqud':'<svg width="9" height="9"><text>בְּרֵאשִׁ֖ית בָּרָ֣א</text></svg>','split tspans accents':'<svg width="9" height="9"><text>é ô</text></svg>',
- 'words':'<ol><li><strong>Step 1</strong>: a <code>b</code><ul><li>goes to <em>c</em></li></ul></li></ol>','words p in li':'<ol><li><p>a</p></li></ol>','dl':'<dl><dt>C1</dt><dd>bonded to C2</dd></dl>','table':'<table><tr><td>a</td></tr></table>',
+  benzene: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"><line x1="60" y1="10" x2="103.3" y2="35"/><path d="M103.3 35V85L60 110 16.7 85V35Z"/><circle cx="60" cy="60" r="28"/></g><text x="60" y="8" text-anchor="middle" dominant-baseline="central" font-size="14" fill="currentColor">OH</text></svg>`,
+  'wedge and charge': `<svg width="80" height="60" viewBox="0 0 80 60"><polygon points="10,10 40,28 38,32" fill="currentColor"/><text x="42" y="34" fill="#c00">N<tspan dy="-6" font-size="9">+</tspan></text></svg>`,
+  flowchart: `<svg width="300" height="200" viewBox="-8 -8 300 200"><defs><marker id="ubc-3f9a-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ubc-color-text, currentColor)"/></marker></defs><g class="ubc-node" transform="translate(60, 20)"><rect x="-40" y="-15" width="80" height="30" rx="4" ry="4" fill="var(--ubc-color-surface, Canvas)" stroke="currentColor"/><text text-anchor="middle" dominant-baseline="middle"><tspan x="0" dy="0">Start &amp; go</tspan></text></g><path d="M60 35C60 60,60 60,60 85" fill="none" stroke="currentColor" stroke-dasharray="3, 3" marker-end="url(#ubc-3f9a-arrow)"/></svg>`,
+  'orient reverse':
+    '<svg width="9" height="9"><defs><marker id="ubc-a" orient="auto-start-reverse" preserveAspectRatio="xMidYMid meet"><path d="M0 0"/></marker></defs><path d="M0 0" marker-start="url(#ubc-a)"/></svg>',
+  'scientific number': '<svg width="9" height="9"><path d="M1e-15 0L-3.5E+2 4"/></svg>',
+  'font size px':
+    '<svg width="9" height="9"><text font-size="12px" font-weight="bold" font-style="italic">x</text></svg>',
+  'negative dy em': '<svg width="9" height="9"><text dy="-0.35em">x</text></svg>',
+  rotate: '<svg width="9" height="9"><g transform="rotate(-45 10 10) translate(3,4)"><text>x</text></g></svg>',
+  'width px decimal': '<svg width="123.4567px" height="45.5px"><path d="M0 0"/></svg>',
+  'max width style': '<svg width="100%" viewBox="0 0 100 50"><path d="M0 0"/></svg>',
+  'width em': '<svg width="12em" height="3em"><path d="M0 0"/></svg>',
+  'width sci': '<svg width="1e2" height="10"><path d="M0 0"/></svg>',
+  'wide 12000': '<svg width="12000" height="200"><path d="M0 0"/></svg>',
+  'color-mix':
+    '<svg width="9" height="9"><rect fill="color-mix(in srgb, var(--ubc-color-text, CanvasText) 12%, transparent)" width="1" height="1"/></svg>',
+  oklch: '<svg width="9" height="9"><rect fill="oklch(0.7 0.1 200)" width="1" height="1"/></svg>',
+  title: '<svg width="9" height="9"><title>Water</title><path d="M0 0"/></svg>',
+  'paint-order': '<svg width="9" height="9"><text paint-order="stroke" stroke="white">x</text></svg>',
+  letter: '<svg width="9" height="9"><text font-family="sans-serif">x</text></svg>',
+  opacity: '<svg width="9" height="9"><g opacity=".5"><path stroke-miterlimit="10" d="M0 0"/></g></svg>',
+  'vector-effect': '<svg width="9" height="9"><path vector-effect="non-scaling-stroke" d="M0 0"/></svg>',
+  'marker-mid': '<svg width="9" height="9"><path marker-mid="url(#ubc-a)" d="M0 0"/></svg>',
+  clip: '<svg width="9" height="9"><clipPath id="ubc-c"><rect width="1" height="1"/></clipPath></svg>',
+  'four markers of 13 parts':
+    '<svg width="9" height="9"><defs>' +
+    Array.from(
+      { length: 12 },
+      (_, i) => `<marker id="ubc-${i}"><g><path d="M0 0"/><path d="M0 0"/><circle r="2"/><path d="M0 0"/></g></marker>`,
+    ).join('') +
+    '</defs><path d="M0 0"/></svg>',
+  'emoji flag': '<svg width="9" height="9"><text>🏳️‍🌈 👩‍🔬 🇨🇦 🏴󠁧󠁢󠁳󠁣󠁴󠁿</text></svg>',
+  'Thai, Hindi, Arabic': '<svg width="9" height="9"><text>น้ำ ที่ปรึกษา हिन्दी में العَرَبِيَّةُ नमस्ते</text></svg>',
+  'hebrew niqqud': '<svg width="9" height="9"><text>בְּרֵאשִׁ֖ית בָּרָ֣א</text></svg>',
+  'split tspans accents': '<svg width="9" height="9"><text>é ô</text></svg>',
+  words: '<ol><li><strong>Step 1</strong>: a <code>b</code><ul><li>goes to <em>c</em></li></ul></li></ol>',
+  'words p in li': '<ol><li><p>a</p></li></ol>',
+  dl: '<dl><dt>C1</dt><dd>bonded to C2</dd></dl>',
+  table: '<table><tr><td>a</td></tr></table>',
 }

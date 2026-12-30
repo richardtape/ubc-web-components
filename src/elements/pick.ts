@@ -77,14 +77,17 @@ const layouts: Record<string, { layout: Layout; styles: string; pageStyles?: str
 }
 const all = [...new Set(Object.values(layouts))]
 
-const pageStyles = `
+const pageStyles =
+  `
   /* The title in the shadow root has the same words. A screen reader still says the legend, for the group. */
   ubc-pick > fieldset { position: relative }
   ubc-pick > fieldset > legend { position: absolute; inline-size: 100%; block-size: 1px; overflow: hidden; clip-path: inset(50%) }
   ubc-pick label:has(> input[aria-disabled="true"]) { color: var(--ubc-color-muted); cursor: not-allowed }
   ubc-pick input[aria-disabled="true"] { border-style: dashed }
   .ubc-pick-out { display: none !important }
-` + markStyles + all.map((each) => each.pageStyles ?? '').join('')
+` +
+  markStyles +
+  all.map((each) => each.pageStyles ?? '').join('')
 
 /** A person presses a button of the page now, so the form can move the focus. A script can also check the form at each key, and then the person stays. */
 let isSending = false
@@ -104,8 +107,10 @@ function wordsOf(part: Element | null | undefined): [string, string] {
   let [words, note] = ['', '']
   const read = (node: Node, isNote: boolean) => {
     for (const child of node.childNodes)
-      if (child instanceof Text) isNote ? note += child.data : words += child.data
-      else if (child.nodeName !== 'SMALL') read(child, isNote)
+      if (child instanceof Text) {
+        if (isNote) note += child.data
+        else words += child.data
+      } else if (child.nodeName !== 'SMALL') read(child, isNote)
       else {
         read(child, true)
         note += ' '
@@ -118,7 +123,11 @@ function wordsOf(part: Element | null | undefined): [string, string] {
 const lineOf = (input: HTMLInputElement) => input.closest('label') ?? input
 const isOpen = ({ input }: Choice) => !input.matches(':disabled')
 
-function make<K extends keyof HTMLElementTagNameMap>(tag: K, name: string, ...inside: Node[]): HTMLElementTagNameMap[K] {
+function make<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  name: string,
+  ...inside: Node[]
+): HTMLElementTagNameMap[K] {
   const part = document.createElement(tag)
   part.className = name
   part.append(...inside)
@@ -166,7 +175,8 @@ export class UbcPick extends UbcAnswer {
   declare max: Setting<number>
   declare required: boolean | null | undefined
   declare unit: Setting
-  static styles = `
+  static styles =
+    `
     :host { display: block; position: relative }
     p { margin: 0 }
     .title { margin-block-end: 0.5rem; font-size: var(--ubc-text-l); font-weight: var(--ubc-subheading-weight, var(--ubc-heading-weight, 800)); letter-spacing: var(--ubc-subheading-letter-spacing, -0.01em); line-height: 1.25 }
@@ -202,18 +212,27 @@ export class UbcPick extends UbcAnswer {
 
   static {
     // The browser ticks a box before this event, and takes the tick away after it. So nothing else may hear the event: not the app, and not UbcAnswer.
-    addEventListener('click', (event) => {
-      const [box] = event.composedPath() as [Element]
-      if (box.closest?.('button, [type="submit"], [type="image"], [role="button"], a') && !(box.getRootNode() as ShadowRoot).host?.matches(this.tag)) {
-        isSending = true
-        setTimeout(() => { isSending = false }) // the browser checks the form before this
-      }
-      const element = box.ariaDisabled === 'true' && box.closest?.(`${this.tag} input`)?.closest(this.tag)
-      if (!(element instanceof UbcPick)) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      element.#say(() => element.#limitWords)
-    }, true)
+    addEventListener(
+      'click',
+      (event) => {
+        const [box] = event.composedPath() as [Element]
+        if (
+          box.closest?.('button, [type="submit"], [type="image"], [role="button"], a') &&
+          !(box.getRootNode() as ShadowRoot).host?.matches(this.tag)
+        ) {
+          isSending = true
+          setTimeout(() => {
+            isSending = false
+          }) // the browser checks the form before this
+        }
+        const element = box.ariaDisabled === 'true' && box.closest?.(`${this.tag} input`)?.closest(this.tag)
+        if (!(element instanceof UbcPick)) return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        element.#say(() => element.#limitWords)
+      },
+      true,
+    )
   }
 
   #voice = makeVoice('status')
@@ -274,7 +293,15 @@ export class UbcPick extends UbcAnswer {
       this.#isAgain = false
       this.#look()
       clearTimeout(this.#soon)
-      if (this.#typed && !this.#isLong) this.#soon = setTimeout(() => this.#say(() => { const { length } = this.#found(); return [length ? `${length} found` : 'Nothing found'] }), 500)
+      if (this.#typed && !this.#isLong)
+        this.#soon = setTimeout(
+          () =>
+            this.#say(() => {
+              const { length } = this.#found()
+              return [length ? `${length} found` : 'Nothing found']
+            }),
+          500,
+        )
     })
     Object.assign(this.#blank, { type: 'checkbox', hidden: true, autocomplete: 'off' })
     this.#help.type = 'button'
@@ -288,18 +315,27 @@ export class UbcPick extends UbcAnswer {
     })
     this.#nothing.append(this.#help)
     // The browser cannot move the focus to a box that nobody sees, and it says nothing then.
-    this.addEventListener('invalid', (event) => {
-      const input = event.target as HTMLInputElement
-      if (input.checkVisibility() || !this.checkVisibility() || !this.controls().includes(input)) return
-      event.preventDefault()
-      if (!isSending) return
-      requestAnimationFrame(() => {
-        const wrong = ([...input.form?.elements ?? []] as HTMLInputElement[]).find((each) => each.willValidate && !each.validity.valid && (each.checkVisibility() || each.closest(UbcPick.tag)?.checkVisibility()))
-        if (wrong !== input) return
-        this.#layout?.control.focus()
-        this.bringIntoView(this)
-      })
-    }, true)
+    this.addEventListener(
+      'invalid',
+      (event) => {
+        const input = event.target as HTMLInputElement
+        if (input.checkVisibility() || !this.checkVisibility() || !this.controls().includes(input)) return
+        event.preventDefault()
+        if (!isSending) return
+        requestAnimationFrame(() => {
+          const wrong = ([...(input.form?.elements ?? [])] as HTMLInputElement[]).find(
+            (each) =>
+              each.willValidate &&
+              !each.validity.valid &&
+              (each.checkVisibility() || each.closest(UbcPick.tag)?.checkVisibility()),
+          )
+          if (wrong !== input) return
+          this.#layout?.control.focus()
+          this.bringIntoView(this)
+        })
+      },
+      true,
+    )
   }
 
   connectedCallback(): void {
@@ -328,7 +364,10 @@ export class UbcPick extends UbcAnswer {
       const was = input.matches(':disabled') ? undefined : list.find(({ value }) => value === input.value)
       input.checked = was?.on ?? (input.defaultChecked && !isTaken)
     }
-    this.#make(list.filter(({ on, again }) => on && again), true) // the app took the others off its list
+    this.#make(
+      list.filter(({ on, again }) => on && again),
+      true,
+    ) // the app took the others off its list
     this.changed()
   }
 
@@ -350,7 +389,11 @@ export class UbcPick extends UbcAnswer {
 
   /** What is chosen now, in the order in which the person chose. */
   chosen(): Choice[] {
-    const on = new Map(this.choices().filter(({ input }) => input.checked).map((choice) => [choice.input, choice]))
+    const on = new Map(
+      this.choices()
+        .filter(({ input }) => input.checked)
+        .map((choice) => [choice.input, choice]),
+    )
     this.#order = [...new Set([...this.#order.filter((input) => on.has(input)), ...on.keys()])]
     return this.#order.map((input) => on.get(input)!)
   }
@@ -360,8 +403,10 @@ export class UbcPick extends UbcAnswer {
     if (input.checked === on) return true
     if (input.matches(':disabled')) return false
     if (input.ariaDisabled === 'true') this.refresh() // a script can have made room a moment ago
-    if (on || input.type === 'checkbox') input.click() // React hears only this
-    else { // no press takes a radio button away
+    if (on || input.type === 'checkbox')
+      input.click() // React hears only this
+    else {
+      // no press takes a radio button away
       input.checked = false
       input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
       input.dispatchEvent(new Event('change', { bubbles: true }))
@@ -373,12 +418,18 @@ export class UbcPick extends UbcAnswer {
   #once(draw: () => void): void {
     const before = this.#read
     this.#read = this.choices()
-    try { draw() } finally { this.#read = before }
+    try {
+      draw()
+    } finally {
+      this.#read = before
+    }
   }
 
   /** What tells a choice from another one with the same words: its note, or its group, or both. */
   #detailOf({ input, label, group, note }: Choice): string {
-    const isTwin = this.choices().some((each) => each.input !== input && each.label === label && (!note || each.note === note))
+    const isTwin = this.choices().some(
+      (each) => each.input !== input && each.label === label && (!note || each.note === note),
+    )
     return [note, isTwin && group].filter(Boolean).join(', ')
   }
 
@@ -386,11 +437,15 @@ export class UbcPick extends UbcAnswer {
     return [...this.querySelectorAll<HTMLInputElement>('input:is([type="radio"], [type="checkbox"])')]
   }
 
-  get #boxes(): HTMLInputElement[] { return this.controls().filter((input) => input !== this.#blank) }
+  get #boxes(): HTMLInputElement[] {
+    return this.controls().filter((input) => input !== this.#blank)
+  }
 
   /** What is chosen and will post. A box that the app closed does not. */
   #sent = () => this.chosen().filter(isOpen)
-  get #isOne(): boolean { return this.controls()[0]?.type === 'radio' }
+  get #isOne(): boolean {
+    return this.controls()[0]?.type === 'radio'
+  }
 
   /** `Infinity` when there is no limit. */
   get #max(): number {
@@ -404,16 +459,30 @@ export class UbcPick extends UbcAnswer {
   }
 
   get #limitWords(): Words {
-    const max = this.#max, { length } = this.#sent()
-    return max === Infinity ? [] : [length > max ? `Choose at most ${max}. You have ${length}.` : length === max ? `You have ${max}, the most. Remove one to choose another.` : `At most ${max}.`]
+    const max = this.#max,
+      { length } = this.#sent()
+    return max === Infinity
+      ? []
+      : [
+          length > max
+            ? `Choose at most ${max}. You have ${length}.`
+            : length === max
+              ? `You have ${max}, the most. Remove one to choose another.`
+              : `At most ${max}.`,
+        ]
   }
 
-  get #typed(): string { return this.#input.value.trim() }
-  get #isLong(): boolean { return this.#serves ?? !!this.querySelector('[slot="find"]') }
+  get #typed(): string {
+    return this.#input.value.trim()
+  }
+  get #isLong(): boolean {
+    return this.#serves ?? !!this.querySelector('[slot="find"]')
+  }
 
   /** What the page shows. On a server, that is the last answer, until the next one comes or is slow. */
   #found = () => {
-    const typed = this.#typed, all = this.choices()
+    const typed = this.#typed,
+      all = this.choices()
     if (!typed || !this.#isLong) return all.filter((choice) => matches(typed, choice))
     return this.#state ? [] : all.filter(({ input }) => this.#answer?.values.has(input.value) ?? true)
   }
@@ -438,15 +507,25 @@ export class UbcPick extends UbcAnswer {
   /** Asks the app. When it does not answer, the search in the page counts. */
   #ask(): void {
     this.#stopAsking()
-    const words = this.#typed, asking = this.#asking = new AbortController(), { signal } = asking
+    const words = this.#typed,
+      asking = (this.#asking = new AbortController()),
+      { signal } = asking
     let isLate = false
     let choices: Promise<readonly FoundChoice[]> | undefined
-    this.send<PickFind>('ubc-pick-find', { words, signal, answer: (value) => {
-      if (isLate) this.warn('answer was called too late, so the element searched the page. Call it in the listener, before any await.')
-      else choices = Promise.resolve(value)
-    } })
+    this.send<PickFind>('ubc-pick-find', {
+      words,
+      signal,
+      answer: (value) => {
+        if (isLate)
+          this.warn(
+            'answer was called too late, so the element searched the page. Call it in the listener, before any await.',
+          )
+        else choices = Promise.resolve(value)
+      },
+    })
     isLate = true
-    if (!choices && this.#isLong) this.warn('sent ubc-pick-find, and no listener called answer. So it searches only the boxes in the page.')
+    if (!choices && this.#isLong)
+      this.warn('sent ubc-pick-find, and no listener called answer. So it searches only the boxes in the page.')
     this.#serves = !!choices
     if (!choices) {
       this.#state = ''
@@ -458,7 +537,15 @@ export class UbcPick extends UbcAnswer {
       this.#state = state
       this.#find()
       const { length } = this.#found()
-      this.#say(() => [state === 'slow' ? 'Searching…' : state ? 'The search did not work.' : length ? `${length} found` : 'Nothing found'])
+      this.#say(() => [
+        state === 'slow'
+          ? 'Searching…'
+          : state
+            ? 'The search did not work.'
+            : length
+              ? `${length} found`
+              : 'Nothing found',
+      ])
     }
     const fail = () => {
       turn('failed')
@@ -466,15 +553,17 @@ export class UbcPick extends UbcAnswer {
     }
     // A fast answer comes before the first of these, so the page does not flash.
     this.#waits = [setTimeout(() => turn('slow'), 200), setTimeout(fail, 15_000)]
-    choices.then((list) => {
-      if (signal.aborted) return
-      this.#take(words, list)
-      turn('')
-    }).catch((error: unknown) => {
-      if (signal.aborted) return
-      this.warn(`could not search: ${error}`)
-      fail()
-    })
+    choices
+      .then((list) => {
+        if (signal.aborted) return
+        this.#take(words, list)
+        turn('')
+      })
+      .catch((error: unknown) => {
+        if (signal.aborted) return
+        this.warn(`could not search: ${error}`)
+        fail()
+      })
   }
 
   /** Takes away the boxes that we made, and that nobody chose. */
@@ -502,11 +591,17 @@ export class UbcPick extends UbcAnswer {
     const name = this.getAttribute('name') || this.#boxes[0]?.name || ''
     const type = this.#isOne ? 'radio' : 'checkbox'
     const place = this.querySelector(':scope > fieldset') ?? this
-    const groups = new Map([...place.querySelectorAll('fieldset')].map((group) => [tidy(group.querySelector(':scope > legend')?.textContent ?? ''), group]))
+    const groups = new Map(
+      [...place.querySelectorAll('fieldset')].map((group) => [
+        tidy(group.querySelector(':scope > legend')?.textContent ?? ''),
+        group,
+      ]),
+    )
     const there = new Set(this.#boxes.map((input) => input.value))
     const values = new Set<string>()
     for (const choice of list) {
-      const { label, group, note, lang } = choice, value = String(choice.value)
+      const { label, group, note, lang } = choice,
+        value = String(choice.value)
       values.add(value)
       if (there.has(value)) continue
       // The browser gives ticks back by the order of the boxes. Ours are not there then, so another person would get the tick.
@@ -534,25 +629,47 @@ export class UbcPick extends UbcAnswer {
   }
 
   /** Hides what the search does not find. Nothing is removed or closed, so what is chosen still posts. */
-  #find = () => this.#once(() => {
-    const typed = this.#typed, found = this.#found()
-    const seen = new Set<Element>(found.map(({ input }) => lineOf(input)))
-    for (const line of seen) for (let group: Element | null | undefined = line.closest('fieldset'); group && !seen.has(group); group = group.parentElement?.closest('fieldset')) seen.add(group)
-    const focused = this.#boxes.find((input) => input === this.focused)
-    if (typed && focused && !seen.has(lineOf(focused))) this.#input.focus()
-    for (const part of [...this.#boxes.map(lineOf), ...this.querySelectorAll('fieldset')]) part.classList.toggle('ubc-pick-out', !!typed && !seen.has(part))
-    this.#marks = mark(typed, [...seen].flatMap((part) => (part.matches('fieldset') ? part.querySelector(':scope > legend') : part) ?? []), this.#marks)
-    const isLong = this.#isLong, state = typed && this.#state, { length } = this.#boxes
-    setWords(this.#label, [isLong || !length ? 'Search ' : `Search ${length} `, this.#unit])
-    // Before the first question, nobody knows who searches. On a server, only an answer can say that there is nothing.
-    this.#nothing.hidden = !state && (!typed || found.length > 0 || (isLong ? !this.#answer : this.#serves === undefined))
-    const words = isLong ? this.#answer?.words ?? typed : typed
-    setWords(this.#nobody, state === 'slow' ? ['Searching…'] : state ? ['The search did not work. What you chose is still here.']
-      : ['Nothing here has “', { theirs: words }, `”. Try ${/\s/.test(words) ? 'one' : 'another'} word.`])
-    setWords(this.#help, [state ? 'Try again' : 'Clear the search'])
-    this.#help.hidden = state === 'slow'
-    this.#layout?.searched?.(found, typed)
-  })
+  #find = () =>
+    this.#once(() => {
+      const typed = this.#typed,
+        found = this.#found()
+      const seen = new Set<Element>(found.map(({ input }) => lineOf(input)))
+      for (const line of seen)
+        for (
+          let group: Element | null | undefined = line.closest('fieldset');
+          group && !seen.has(group);
+          group = group.parentElement?.closest('fieldset')
+        )
+          seen.add(group)
+      const focused = this.#boxes.find((input) => input === this.focused)
+      if (typed && focused && !seen.has(lineOf(focused))) this.#input.focus()
+      for (const part of [...this.#boxes.map(lineOf), ...this.querySelectorAll('fieldset')])
+        part.classList.toggle('ubc-pick-out', !!typed && !seen.has(part))
+      this.#marks = mark(
+        typed,
+        [...seen].flatMap((part) => (part.matches('fieldset') ? part.querySelector(':scope > legend') : part) ?? []),
+        this.#marks,
+      )
+      const isLong = this.#isLong,
+        state = typed && this.#state,
+        { length } = this.#boxes
+      setWords(this.#label, [isLong || !length ? 'Search ' : `Search ${length} `, this.#unit])
+      // Before the first question, nobody knows who searches. On a server, only an answer can say that there is nothing.
+      this.#nothing.hidden =
+        !state && (!typed || found.length > 0 || (isLong ? !this.#answer : this.#serves === undefined))
+      const words = isLong ? (this.#answer?.words ?? typed) : typed
+      setWords(
+        this.#nobody,
+        state === 'slow'
+          ? ['Searching…']
+          : state
+            ? ['The search did not work. What you chose is still here.']
+            : ['Nothing here has “', { theirs: words }, `”. Try ${/\s/.test(words) ? 'one' : 'another'} word.`],
+      )
+      setWords(this.#help, [state ? 'Try again' : 'Clear the search'])
+      this.#help.hidden = state === 'slow'
+      this.#layout?.searched?.(found, typed)
+    })
 
   /** The same words again are news only in an empty region. */
   #say = (words: () => Words) => {
@@ -562,11 +679,22 @@ export class UbcPick extends UbcAnswer {
   }
 
   protected check(): void {
-    const controls = this.controls(), sent = this.#sent()
-    const first = this.isOn('required') && !sent.length ? controls.find((input) => !input.matches(':disabled')) : undefined
+    const controls = this.controls(),
+      sent = this.#sent()
+    const first =
+      this.isOn('required') && !sent.length ? controls.find((input) => !input.matches(':disabled')) : undefined
     const extra = sent[this.#max]?.input
     for (const input of controls)
-      setProblem(input, input === extra ? `Choose at most ${this.#max}.` : input === first ? (this.#isOne ? 'Choose one.' : 'Choose at least one.') : '')
+      setProblem(
+        input,
+        input === extra
+          ? `Choose at most ${this.#max}.`
+          : input === first
+            ? this.#isOne
+              ? 'Choose one.'
+              : 'Choose at least one.'
+            : '',
+      )
   }
 
   protected place(error: HTMLElement): void {
@@ -582,14 +710,18 @@ export class UbcPick extends UbcAnswer {
     setText(this.#title, tidy(legend?.textContent ?? ''))
     setLanguage(this.#title, legend && languageOf(legend))
     const max = this.getAttribute('max')
-    if (max !== null && !this.#isOne && this.#max === Infinity) this.warn(`has max="${max}". Write a whole number of 1 or more.`)
+    if (max !== null && !this.#isOne && this.#max === Infinity)
+      this.warn(`has max="${max}". Write a whole number of 1 or more.`)
     this.#agree()
     // The search of a page with no script posts nothing now. Its field stays in the form: the browser knows a form by its first
     // names, and gives nothing back after Back when they changed. A closed button would stop Enter in the other fields, so it leaves the form.
     for (const part of this.querySelectorAll<HTMLInputElement>('[slot="find"] input:enabled')) part.disabled = true
     for (const part of this.querySelectorAll('[slot="find"] button:not([form=""])')) part.setAttribute('form', '')
     const isEmpty = this.isOn('required') && !this.#boxes.length
-    if (isEmpty !== this.#blank.isConnected) isEmpty ? this.append(this.#blank) : this.#blank.remove()
+    if (isEmpty !== this.#blank.isConnected) {
+      if (isEmpty) this.append(this.#blank)
+      else this.#blank.remove()
+    }
     // The app wrote its boxes again while a search is there. The old answer does not know them, so they show until the next one.
     const { there } = this.#answer ?? {}
     if (there && this.#boxes.some((input) => !there.has(input))) {
@@ -612,7 +744,10 @@ export class UbcPick extends UbcAnswer {
 
   #draw(): void {
     if (!this.#layout) return
-    const choices = this.choices(), chosen = this.chosen(), max = this.#max, { length } = this.#sent()
+    const choices = this.choices(),
+      chosen = this.chosen(),
+      max = this.#max,
+      { length } = this.#sent()
     const isFull = length >= max
     // Chrome knows a form by the names of its first two fields, and our boxes are not there when the page comes back. Then the whole
     // form would come back empty. It does not count a box with this attribute.
@@ -625,9 +760,22 @@ export class UbcPick extends UbcAnswer {
       if (input.form !== form) input.removeAttribute('form') // another part of the page has the same id
     }
     const isLong = this.#isLong
-    const kept = JSON.stringify(choices.filter(({ input }) => input.checked !== input.defaultChecked)
-      .map(({ input, label, group, note }): Kept => ({ value: input.value, label, group, note, lang: languageOf(input), on: input.checked, again: isLong || this.#made.has(input) })))
-    if (kept !== this.#kept) this.#internals.setFormValue(null, this.#kept = kept)
+    const kept = JSON.stringify(
+      choices
+        .filter(({ input }) => input.checked !== input.defaultChecked)
+        .map(
+          ({ input, label, group, note }): Kept => ({
+            value: input.value,
+            label,
+            group,
+            note,
+            lang: languageOf(input),
+            on: input.checked,
+            again: isLong || this.#made.has(input),
+          }),
+        ),
+    )
+    if (kept !== this.#kept) this.#internals.setFormValue(null, (this.#kept = kept))
     for (const { input } of choices) {
       const isShut = isFull && !input.checked
       if (isShut !== input.hasAttribute('aria-disabled')) input.toggleAttribute('aria-disabled', isShut)
@@ -648,20 +796,26 @@ export class UbcPick extends UbcAnswer {
     this.#list.hidden = !chosen.length
     setWords(this.#none, ['No ', this.#unit, ' chosen yet.'])
     const isClosed = !choices.some(isOpen)
-    drawEach(this.#list, chosen, ({ input }) => keyOf(input), () => this.#row(), (row, choice) => {
-      const { input, label } = choice
-      const [words, button] = row.children as unknown as [HTMLElement, HTMLElement]
-      const [name, more, why] = words.children as unknown as [HTMLElement, HTMLElement, HTMLElement]
-      const detail = this.#detailOf(choice)
-      const lang = languageOf(input)
-      setText(name, label)
-      setText(more, detail)
-      for (const part of [name, more]) setLanguage(part, lang)
-      more.hidden = !detail
-      button.hidden = !isOpen(choice)
-      setWords(why, isClosed || isOpen(choice) ? [] : ['You cannot change this one.'])
-      setWords(button.querySelector('.voice')!, [' ', { theirs: detail ? `${label}, ${detail}` : label, lang }])
-    })
+    drawEach(
+      this.#list,
+      chosen,
+      ({ input }) => keyOf(input),
+      () => this.#row(),
+      (row, choice) => {
+        const { input, label } = choice
+        const [words, button] = row.children as unknown as [HTMLElement, HTMLElement]
+        const [name, more, why] = words.children as unknown as [HTMLElement, HTMLElement, HTMLElement]
+        const detail = this.#detailOf(choice)
+        const lang = languageOf(input)
+        setText(name, label)
+        setText(more, detail)
+        for (const part of [name, more]) setLanguage(part, lang)
+        more.hidden = !detail
+        button.hidden = !isOpen(choice)
+        setWords(why, isClosed || isOpen(choice) ? [] : ['You cannot change this one.'])
+        setWords(button.querySelector('.voice')!, [' ', { theirs: detail ? `${label}, ${detail}` : label, lang }])
+      },
+    )
     this.#layout.changed?.()
   }
 
@@ -670,7 +824,12 @@ export class UbcPick extends UbcAnswer {
     const button = make('button', '', new Text('Remove'), make('span', 'voice'))
     button.type = 'button'
     button.lang = 'en'
-    const row = make('li', '', make('span', '', make('span', 'name'), make('span', 'note'), make('span', 'note')), button)
+    const row = make(
+      'li',
+      '',
+      make('span', '', make('span', 'name'), make('span', 'note'), make('span', 'note')),
+      button,
+    )
     button.addEventListener('click', () => {
       const at = [...this.#list.children].indexOf(row)
       const choice = this.chosen()[at]
@@ -681,7 +840,10 @@ export class UbcPick extends UbcAnswer {
       const next = this.#list.children[at] ?? this.#list.lastElementChild
       const to = next?.querySelector<HTMLElement>('button:not([hidden])') ?? this.#layout?.control
       to?.focus()
-      this.#say(() => [{ theirs: detail ? `${choice.label}, ${detail}` : choice.label, lang: languageOf(choice.input) }, `, removed. ${this.chosen().length} chosen.`])
+      this.#say(() => [
+        { theirs: detail ? `${choice.label}, ${detail}` : choice.label, lang: languageOf(choice.input) },
+        `, removed. ${this.chosen().length} chosen.`,
+      ])
     })
     return row
   }
@@ -697,8 +859,16 @@ export class UbcPick extends UbcAnswer {
     this.#limits = []
     this.shadowRoot.replaceChildren(this.#voice.region, this.#about)
     this.#layout = layouts[name]!.layout({
-      host: this, root: this.shadowRoot, title: this.#title, error: this.#error, chosen: this.#chosen,
-      search: this.#search, input: this.#input, nothing: this.#nothing, slot: this.#slot, region: this.#voice.region,
+      host: this,
+      root: this.shadowRoot,
+      title: this.#title,
+      error: this.#error,
+      chosen: this.#chosen,
+      search: this.#search,
+      input: this.#input,
+      nothing: this.#nothing,
+      slot: this.#slot,
+      region: this.#voice.region,
       limit: () => {
         const limit = make('p', 'limit')
         this.#limits.push(limit)
@@ -711,17 +881,25 @@ export class UbcPick extends UbcAnswer {
 
   /** Makes the boxes post what the element says, and hears when a script ticks one. */
   #agree(): void {
-    const name = this.getAttribute('name'), inputs = this.#boxes
-    if (inputs.some((input) => !input.hasAttribute('value'))) this.warn('has an input with no value, so the form posts "on". Give each input a value.')
-    const others = inputs.filter((input) => name ? input.name !== name : !input.name)
-    if (others.length) this.warn(name ? `changed ${others.length} of its ${inputs.length} inputs to name="${name}". Write that in the HTML too: without the script, the form posts what is there.`
-      : 'has an input with no name, so the form does not post it. Write name="…" on each input.')
+    const name = this.getAttribute('name'),
+      inputs = this.#boxes
+    if (inputs.some((input) => !input.hasAttribute('value')))
+      this.warn('has an input with no value, so the form posts "on". Give each input a value.')
+    const others = inputs.filter((input) => (name ? input.name !== name : !input.name))
+    if (others.length)
+      this.warn(
+        name
+          ? `changed ${others.length} of its ${inputs.length} inputs to name="${name}". Write that in the HTML too: without the script, the form posts what is there.`
+          : 'has an input with no name, so the form does not post it. Write name="…" on each input.',
+      )
     if (name) for (const input of others) input.name = name
     for (const input of inputs) {
       if (heard.has(input)) continue
       heard.add(input)
       // A framework can have a property of its own here, and it must go on.
-      const before = Object.getOwnPropertyDescriptor(input, 'checked') ?? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')!
+      const before =
+        Object.getOwnPropertyDescriptor(input, 'checked') ??
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')!
       Object.defineProperty(input, 'checked', {
         configurable: true,
         enumerable: true,

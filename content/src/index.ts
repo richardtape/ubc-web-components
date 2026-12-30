@@ -1,8 +1,36 @@
 // What a server imports from the package.
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { makeDraw, ownOf, type Draw, type Kind, type MoleculeOptions, type Options, type Renderer, type Result } from './draw.ts'
-import { diagramAttributes, diagramChoiceOf, diagramLookOf, exactDiagram, faultOfDiagram, faultOfLook, faultOfNumber, idOf, isOn, lookOf, moleculeLookOf, numberOf, writtenSwitch, type DiagramFit, type DiagramLook, type Direction, type Look, type MoleculeLook } from './settings.ts'
+import {
+  makeDraw,
+  ownOf,
+  type Draw,
+  type Kind,
+  type MoleculeOptions,
+  type Options,
+  type Renderer,
+  type Result,
+} from './draw.ts'
+import {
+  diagramAttributes,
+  diagramChoiceOf,
+  diagramLookOf,
+  exactDiagram,
+  faultOfDiagram,
+  faultOfLook,
+  faultOfNumber,
+  idOf,
+  isOn,
+  lookOf,
+  moleculeLookOf,
+  numberOf,
+  writtenSwitch,
+  type DiagramFit,
+  type DiagramLook,
+  type Direction,
+  type Look,
+  type MoleculeLook,
+} from './settings.ts'
 import { decode, readTags, unknownCode, wordsIn } from './read-tags.ts'
 import { clean, escape, kinds, longestName, longestWords, partsOf, textOf } from './safe.ts'
 
@@ -70,20 +98,41 @@ export type DiagramOptions = {
 const isListOpen = (open: unknown, look: unknown): boolean => writtenSwitch(open) ?? diagramLookOf(look) === 'key'
 /** The attributes of the settings that only a diagram has. */
 function attributesOfDiagram(own: Partial<Settings>): string {
-  const onOrOff = (name: string, value: boolean | undefined) => (value === undefined ? '' : ` ${name}="${value ? '' : 'false'}"`)
-  const choice = (name: 'look' | 'direction' | 'fit') => { const value = diagramChoiceOf(name, own[name]); return value && ` ${name}="${value}"` }
+  const onOrOff = (name: string, value: boolean | undefined) =>
+    value === undefined ? '' : ` ${name}="${value ? '' : 'false'}"`
+  const choice = (name: 'look' | 'direction' | 'fit') => {
+    const value = diagramChoiceOf(name, own[name])
+    return value && ` ${name}="${value}"`
+  }
   const current = clean(own.current, longestName)
-  return choice('look') + (current && ` current="${escape(current)}"`) + choice('direction') + choice('fit')
-    + onOrOff('open', writtenSwitch(own.open)) + (isOn(own.wordsFirst) ? ' words-first=""' : '') + onOrOff('caption', writtenSwitch(own.caption))
+  return (
+    choice('look') +
+    (current && ` current="${escape(current)}"`) +
+    choice('direction') +
+    choice('fit') +
+    onOrOff('open', writtenSwitch(own.open)) +
+    (isOn(own.wordsFirst) ? ' words-first=""' : '') +
+    onOrOff('caption', writtenSwitch(own.caption))
+  )
 }
 /** `draw` warns for a direction. It does not know what only the styles read. */
-const diagramFaults = (look: unknown, fit: unknown) => [faultOfDiagram('look', look), faultOfDiagram('fit', fit)].filter(Boolean)
+const diagramFaults = (look: unknown, fit: unknown) =>
+  [faultOfDiagram('look', look), faultOfDiagram('fit', fit)].filter(Boolean)
 
 /** The settings that are only on or off. */
 const switches: readonly string[] = ['block', 'brief', 'hydrogens', 'stereo', 'colors'] satisfies (keyof Options)[]
-async function element(kind: Kind, source: string, options: Settings | undefined, names: (keyof Settings)[]): Promise<string> {
+async function element(
+  kind: Kind,
+  source: string,
+  options: Settings | undefined,
+  names: (keyof Settings)[],
+): Promise<string> {
   const own = ownOf(options)
-  const { html, warnings, number } = await draw(kind, source, (kind === 'diagram' ? { ...own, open: isListOpen(own.open, own.look) } : own) as Options)
+  const { html, warnings, number } = await draw(
+    kind,
+    source,
+    (kind === 'diagram' ? { ...own, open: isListOpen(own.open, own.look) } : own) as Options,
+  )
   const isBlock = isOn(own.block)
   if (kind === 'formula') warnings.push(...[faultOfLook(own.look, isBlock)].filter(Boolean))
   if (kind === 'diagram') warnings.push(...diagramFaults(own.look, own.fit))
@@ -91,20 +140,44 @@ async function element(kind: Kind, source: string, options: Settings | undefined
   const settings = names.map((name) => {
     if (switches.includes(name)) return isOn(own[name]) ? ` ${name}=""` : ''
     if (name === 'open') return own.open == null ? '' : ` open="${isOn(own.open) ? '' : 'false'}"`
-    const words = name === 'number' ? isBlock && numberOf(own.number) : name === 'look' ? (kind === 'molecule' ? moleculeLookOf(own.look) : isBlock && lookOf(own.look))
-      : clean(own[name], name === 'name' ? longestName : longestWords)
+    const words =
+      name === 'number'
+        ? isBlock && numberOf(own.number)
+        : name === 'look'
+          ? kind === 'molecule'
+            ? moleculeLookOf(own.look)
+            : isBlock && lookOf(own.look)
+          : clean(own[name], name === 'name' ? longestName : longestWords)
     return words ? ` ${name}="${escape(words)}"` : ''
   })
   return `<ubc-${kind}${settings.join('')}${kind === 'diagram' ? attributesOfDiagram(own) : ''}${number ? idAttributes(number) : ''}>${html}</ubc-${kind}>`
 }
 
 /** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
-export const formula = (source: string, options?: { block?: boolean; describe?: string; number?: string; look?: Look }): Promise<string> => element('formula', source, options, ['block', 'describe', 'number', 'look'])
+export const formula = (
+  source: string,
+  options?: { block?: boolean; describe?: string; number?: string; look?: Look },
+): Promise<string> => element('formula', source, options, ['block', 'describe', 'number', 'look'])
 /** A molecule in SMILES, as HTML. Put it in the page as it is. Each setting is the attribute of `<ubc-molecule>` with its name. A screen reader always says `describe`, so do not write the answer of a question in it. */
-export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean; look?: MoleculeLook } & Omit<MoleculeOptions, 'look'>): Promise<string> =>
-  element('molecule', source, options, ['name', 'describe', 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open'])
+export const molecule = (
+  source: string,
+  options: { name: string; describe?: string; brief?: boolean; look?: MoleculeLook } & Omit<MoleculeOptions, 'look'>,
+): Promise<string> =>
+  element('molecule', source, options, [
+    'name',
+    'describe',
+    'brief',
+    'look',
+    'mark',
+    'hydrogens',
+    'stereo',
+    'colors',
+    'caption',
+    'open',
+  ])
 /** A diagram in Mermaid, as HTML. Put it in the page as it is. */
-export const diagram = (source: string, options: DiagramOptions): Promise<string> => element('diagram', source, options, ['name', 'describe', 'brief'])
+export const diagram = (source: string, options: DiagramOptions): Promise<string> =>
+  element('diagram', source, options, ['name', 'describe', 'brief'])
 
 /** The most tags that `drawIn` adds to one text. */
 const mostPartsInText = 20_000
@@ -114,7 +187,21 @@ const molecularWeight = 2.5
 const partsOfFailure = (kind: Kind, source: string) => (kind === 'formula' ? Math.max(10, source.length / 10) : 1000)
 
 /** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes, with a warning. */
-const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden', 'inert', 'translate', 'aria-hidden', 'aria-describedby']
+const common = [
+  'name',
+  'describe',
+  'id',
+  'class',
+  'lang',
+  'dir',
+  'title',
+  'slot',
+  'hidden',
+  'inert',
+  'translate',
+  'aria-hidden',
+  'aria-describedby',
+]
 const kept: Record<Kind, readonly string[]> = {
   formula: [...common, 'block', 'number', 'look', 'data-formulas'],
   molecule: [...common, 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open', 'data-molecules'],
@@ -124,14 +211,26 @@ const kept: Record<Kind, readonly string[]> = {
 function diagramOptions(settings: Map<string, string>): Options {
   const read = (name: string) => (settings.has(name) ? decode(settings.get(name)!) : undefined)
   return {
-    direction: read('direction') as Direction, current: read('current') ?? '', wordsFirst: isOn(read('words-first')),
-    open: isListOpen(read('open'), read('look')), caption: writtenSwitch(read('caption')),
+    direction: read('direction') as Direction,
+    current: read('current') ?? '',
+    wordsFirst: isOn(read('words-first')),
+    open: isListOpen(read('open'), read('look')),
+    caption: writtenSwitch(read('caption')),
   }
 }
 /** The settings that only a molecule has, from its attributes. `open` that is not there is not the same as `open="false"`. */
-const settingsOfMolecule = (settings: Map<string, string>, read: (name: string) => string, has: (name: string) => boolean): MoleculeOptions => ({
-  look: read('look') as MoleculeLook, mark: read('mark'), caption: read('caption'),
-  hydrogens: has('hydrogens'), stereo: has('stereo'), colors: has('colors'), ...(settings.has('open') && { open: has('open') }),
+const settingsOfMolecule = (
+  settings: Map<string, string>,
+  read: (name: string) => string,
+  has: (name: string) => boolean,
+): MoleculeOptions => ({
+  look: read('look') as MoleculeLook,
+  mark: read('mark'),
+  caption: read('caption'),
+  hydrogens: has('hydrogens'),
+  stereo: has('stereo'),
+  colors: has('colors'),
+  ...(settings.has('open') && { open: has('open') }),
 })
 /** A value goes back as it was written, so a browser reads the same words. Only what could end it gets a code. */
 const quoted = (value: string) => value.replace(/["<>]/g, escape)
@@ -159,16 +258,23 @@ export async function drawIn(html: string): Promise<string> {
     const kind = kinds.find((each) => tag.name === `ubc-${each}`)
     const close = tags[i + 1]
     const id = decode(tag.attributes.get('id') ?? '')
-    if (id && (!kind || tag.isEnd)) { if (!tag.isEnd) ids.add(id) }
+    if (id && (!kind || tag.isEnd)) {
+      if (!tag.isEnd) ids.add(id)
+    }
     if (!kind || tag.isEnd) continue
     const isPair = !!close?.isEnd && close.name === tag.name
     const written = isPair ? text.slice(tag.end, close.start) : ''
     const source = wordsIn(written)
-    const fault = tag.inside ? `is directly in <${tag.inside}>, where a browser shows no drawing. Put it around the <${tag.inside}>, or after it.`
-      : close && close.isEnd && !isPair ? 'has no end tag, so drawIn leaves it as it is.'
-      // What a server drew begins with one of these. Any other tag comes from LaTeX such as `x<y`.
-      : close && !isPair && !['span', 'div', 'math'].includes(close.name) ? `holds <${/^[\w-]{1,20}/.exec(close.name)![0]}>, so drawIn leaves it as it is. In its text, write &lt; for <.`
-      : source.trim() && parts > mostPartsInText ? 'is in a text with too many drawings, so the last ones stay as source.' : ''
+    const fault = tag.inside
+      ? `is directly in <${tag.inside}>, where a browser shows no drawing. Put it around the <${tag.inside}>, or after it.`
+      : close && close.isEnd && !isPair
+        ? 'has no end tag, so drawIn leaves it as it is.'
+        : // What a server drew begins with one of these. Any other tag comes from LaTeX such as `x<y`.
+          close && !isPair && !['span', 'div', 'math'].includes(close.name)
+          ? `holds <${/^[\w-]{1,20}/.exec(close.name)![0]}>, so drawIn leaves it as it is. In its text, write &lt; for <.`
+          : source.trim() && parts > mostPartsInText
+            ? 'is in a text with too many drawings, so the last ones stay as source.'
+            : ''
     if (fault) warn(kind, [fault], count)
     if (fault || !source.trim()) {
       if (id) ids.add(id)
@@ -178,9 +284,20 @@ export async function drawIn(html: string): Promise<string> {
     const read = (name: string) => decode(settings.get(name) ?? '')
     const has = (name: string) => settings.has(name) && isOn(read(name))
     const isBlock = has('block')
-    const { html: drawing, ok, warnings, number } = await draw(kind, source, {
-      name: read('name'), describe: read('describe'), brief: has('brief'), block: isBlock, number: read('number'), 
-      ...(kind === 'diagram' ? diagramOptions(settings) : kind === 'molecule' && settingsOfMolecule(settings, read, has)),
+    const {
+      html: drawing,
+      ok,
+      warnings,
+      number,
+    } = await draw(kind, source, {
+      name: read('name'),
+      describe: read('describe'),
+      brief: has('brief'),
+      block: isBlock,
+      number: read('number'),
+      ...(kind === 'diagram'
+        ? diagramOptions(settings)
+        : kind === 'molecule' && settingsOfMolecule(settings, read, has)),
     })
     // An element that was in a page can have an id of ours from there.
     const isOurs = kind === 'formula' && !!id && id === read('data-ubc-id')
@@ -193,7 +310,12 @@ export async function drawIn(html: string): Promise<string> {
       const look = lookOf(written)
       warnings.push(...[faultOfLook(written, isBlock)].filter(Boolean))
       if (look) settings.set('look', look)
-      if (number && (isOurs || !settings.has('id'))) places.push({ number, rank: (tag.isInNoscript ? 2 : 0) + (numberOf(read('number')) ? 0 : 1), at: done.length + 2 })
+      if (number && (isOurs || !settings.has('id')))
+        places.push({
+          number,
+          rank: (tag.isInNoscript ? 2 : 0) + (numberOf(read('number')) ? 0 : 1),
+          at: done.length + 2,
+        })
     }
     if (kind === 'diagram') {
       warnings.push(...diagramFaults(read('look'), read('fit')))
@@ -202,10 +324,15 @@ export async function drawIn(html: string): Promise<string> {
     const code = unknownCode(written)
     if (code) warnings.push(`has the code ${code}, which drawIn does not know. Write the character itself.`)
     const gone = [...settings.keys()].filter((name) => !kept[kind].includes(name))
-    if (gone.length) warnings.push(`loses ${gone.slice(0, 5).join(', ')} in drawIn, which keeps only the attributes that it knows. Put it on an element around this one.`)
+    if (gone.length)
+      warnings.push(
+        `loses ${gone.slice(0, 5).join(', ')} in drawIn, which keeps only the attributes that it knows. Put it on an element around this one.`,
+      )
     warn(kind, warnings, count)
     parts += ok ? partsOf(drawing) * (kind === 'molecule' ? molecularWeight : 1) : partsOfFailure(kind, source)
-    const attributes = [...settings].filter(([name]) => kept[kind].includes(name)).map(([name, value]) => ` ${name}${value && `="${quoted(value)}"`}`)
+    const attributes = [...settings]
+      .filter(([name]) => kept[kind].includes(name))
+      .map(([name, value]) => ` ${name}${value && `="${quoted(value)}"`}`)
     done.push(text.slice(at, tag.start), `<ubc-${kind}${attributes.join('')}`, '', '>', drawing, `</ubc-${kind}>`)
     at = close!.end
   }

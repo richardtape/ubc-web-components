@@ -1,0 +1,658 @@
+{
+  "content/src/chemistry.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "content/src/diagram.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "content/src/draw.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "content/src/elements.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "content/src/formula.ts": {
+    "complexity": {
+      "count": 6
+    },
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "no-nested-ternary": {
+      "count": 10
+    }
+  },
+  "content/src/index.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "content/src/mermaid-svg.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "content/src/mermaid.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "content/src/molecule-styles.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "content/src/molecule-words.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "content/src/molecule.ts": {
+    "complexity": {
+      "count": 8
+    },
+    "max-lines-per-function": {
+      "count": 4
+    },
+    "no-nested-ternary": {
+      "count": 6
+    }
+  },
+  "content/src/more.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "content/src/physics.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "content/src/read-tags.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "content/src/safe.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 13
+    }
+  },
+  "content/src/settings.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "content/src/smiles.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "content/src/words.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 4
+    },
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/address.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/answer.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/base.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/budget.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/elements/app.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 7
+    }
+  },
+  "src/elements/chart.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/elements/chat.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/elements/choice.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/elements/cite.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/elements/menu.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/elements/notes.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/elements/pick.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 7
+    }
+  },
+  "src/elements/plot.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 7
+    }
+  },
+  "src/elements/question.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/elements/record.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/elements/sources.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/elements/speak.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "no-nested-ternary": {
+      "count": 9
+    }
+  },
+  "src/elements/stage.ts": {
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/elements/table.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 10
+    }
+  },
+  "src/elements/timer.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 4
+    },
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/elements/turn.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/elements/upload.ts": {
+    "complexity": {
+      "count": 7
+    },
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "no-nested-ternary": {
+      "count": 16
+    }
+  },
+  "src/elements/writing.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/join.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/markdown.ts": {
+    "complexity": {
+      "count": 6
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/menu/card.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/menu/place.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/menu/sheet.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/menu/strip.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/microphone.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/notes/between.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/notes/find.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/notes/one.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/notes/panel.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/notes/write.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/number.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/order.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/part.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/pick/field.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/pick/list.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/pick/sheet.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/plot/data.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/plot/draw.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/plot/numbers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/plot/reader.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/plot/sums.ts": {
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/question/lines.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/question/model.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/question/pieces.ts": {
+    "complexity": {
+      "count": 5
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/question/turns.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 4
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/quote.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/read-reply.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/record/button.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/record/file.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/record/line.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/record/takes.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/reply.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/send-file.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/source-list.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/turns.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/upload-rows.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  }
+}

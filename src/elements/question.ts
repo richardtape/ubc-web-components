@@ -6,7 +6,18 @@ import { readNumber } from '../number.ts'
 import { closedStyles } from '../question/closed.ts'
 import { show } from '../question/draw.ts'
 import { look as lines, styles as linesStyles } from '../question/lines.ts'
-import { askAgain, fieldsIn, readQuestion, restore, setStyles, type Field, type Kind, type Look, type Part, type Question } from '../question/model.ts'
+import {
+  askAgain,
+  fieldsIn,
+  readQuestion,
+  restore,
+  setStyles,
+  type Field,
+  type Kind,
+  type Look,
+  type Part,
+  type Question,
+} from '../question/model.ts'
 import { look as pieces, styles as piecesStyles } from '../question/pieces.ts'
 import { look as turns, styles as turnsStyles } from '../question/turns.ts'
 import { addSheet } from '../sheet.ts'
@@ -17,50 +28,83 @@ type Layout = keyof typeof looks
 
 /** Some pairs of a kind and a layout look the same, and we build those once. */
 const lookOf = (layout: Layout, { kind, parts }: Question): Layout =>
-  layout !== 'pieces' ? layout : kind === 'number' ? 'turns' : kind === 'blank' && parts.some(({ choices }) => !choices.length) ? 'lines' : layout
+  layout !== 'pieces'
+    ? layout
+    : kind === 'number'
+      ? 'turns'
+      : kind === 'blank' && parts.some(({ choices }) => !choices.length)
+        ? 'lines'
+        : layout
 
 /** The first part that stops the form, and what to do, in words. */
 function problemOf(question: Question, isRequired: boolean): [Part, string] | undefined {
-  const { kind, shared } = question, empty = question.left(), parts = question.parts.filter(({ field }) => !field.matches(':disabled'))
+  const { kind, shared } = question,
+    empty = question.left(),
+    parts = question.parts.filter(({ field }) => !field.matches(':disabled'))
   // Half an order says nothing, so it stops the form always. Half of another answer can go when nothing is required.
-  const need = isRequired || (kind === 'order' && empty.length < parts.length) ? empty : empty.filter(({ field }) => field.required)
+  const need =
+    isRequired || (kind === 'order' && empty.length < parts.length)
+      ? empty
+      : empty.filter(({ field }) => field.required)
   const more = need.length === 1 ? '1 is left.' : `${need.length} are left.`
   if (kind === 'number') {
     // The first field of the page that needs something, as for the browser. The unit can stand before the number.
     for (const field of fieldsIn(question.source)) {
-      const part = parts.find((each) => each.field === field), isUnit = part !== question.parts[0]
+      const part = parts.find((each) => each.field === field),
+        isUnit = part !== question.parts[0]
       if (!part) continue
       const value = field.value.trim()
-      if (need.includes(part)) return [part, !isUnit ? 'Write a number.' : part.choices.length ? 'Choose a unit.' : 'Write the unit.']
+      if (need.includes(part))
+        return [part, !isUnit ? 'Write a number.' : part.choices.length ? 'Choose a unit.' : 'Write the unit.']
       const problem = value && !isUnit && readNumber(value).problem
       if (problem) return [part, problem === 'unclear' ? askAgain(value) : 'Write only the number.']
     }
     return
   }
-  if (need[0]) return [need[0], kind === 'order' ? `Put all ${parts.length} lines in order. ${more}`
-    : kind === 'match' ? `Choose an answer for each line. ${more}` : parts.length > 1 ? `Fill each blank. ${more}` : 'Fill the blank.']
+  if (need[0])
+    return [
+      need[0],
+      kind === 'order'
+        ? `Put all ${parts.length} lines in order. ${more}`
+        : kind === 'match'
+          ? `Choose an answer for each line. ${more}`
+          : parts.length > 1
+            ? `Fill each blank. ${more}`
+            : 'Fill the blank.',
+    ]
   if (kind === 'blank' || (kind === 'match' && shared)) return
   const same = (part: Part) => parts.filter(({ field }) => field.value && field.value === part.field.value)
   const second = parts.find((part) => same(part).indexOf(part) > 0)
   if (!second) return
-  const { value } = second.field, { length } = same(second)
+  const { value } = second.field,
+    { length } = same(second)
   if (kind === 'order') return [second, `${length === 2 ? 'Two' : length} lines have place ${value}.`]
-  const letters = [...second.choices.find((choice) => choice.value === value)?.name ?? value]
-  return [second, `You chose “${letters.length > 60 ? `${letters.slice(0, 57).join('')}…` : letters.join('')}” for ${length === 2 ? 'two' : length} lines. Choose another for ${length === 2 ? 'one' : length - 1} of them.`]
+  const letters = [...(second.choices.find((choice) => choice.value === value)?.name ?? value)]
+  return [
+    second,
+    `You chose “${letters.length > 60 ? `${letters.slice(0, 57).join('')}…` : letters.join('')}” for ${length === 2 ? 'two' : length} lines. Choose another for ${length === 2 ? 'one' : length - 1} of them.`,
+  ]
 }
 
 /** A person sends a form now, so the focus may move. `invalid` also comes when a script only checks the form, and then the person must stay. */
 let isSending = false
 const onAct = (event: Event) => {
   const { type, key, altKey, ctrlKey, metaKey } = event as KeyboardEvent
-  const isInput = type === 'input', [part] = event.composedPath() as [Element]
+  const isInput = type === 'input',
+    [part] = event.composedPath() as [Element]
   if (!event.isTrusted && !isInput) return
   // Words that change are an answer, and so is a press in a look. Any other button can send the form with a script. A key on a button makes a click too.
   // Enter sends from an <input> alone: in a textarea, the browser does not say if the app sends the form or only checks it.
-  isSending = !isInput && (type === 'click'
-    ? !!part.closest('button, a, [role="button"], [type="submit"], [type="image"], [type="button"]') && !part.closest('.ubc-face, .ubc-own')
-    : key === 'Enter' && !altKey && !ctrlKey && !metaKey && part.matches('input:not([form=""])'))
-  if (isSending) setTimeout(() => { isSending = false }) // the browser sends the form before this
+  isSending =
+    !isInput &&
+    (type === 'click'
+      ? !!part.closest('button, a, [role="button"], [type="submit"], [type="image"], [type="button"]') &&
+        !part.closest('.ubc-face, .ubc-own')
+      : key === 'Enter' && !altKey && !ctrlKey && !metaKey && part.matches('input:not([form=""])'))
+  if (isSending)
+    setTimeout(() => {
+      isSending = false
+    }) // the browser sends the form before this
 }
 for (const type of ['keydown', 'keypress', 'click', 'input']) addEventListener(type, onAct, true)
 
@@ -132,7 +176,10 @@ export class UbcQuestion extends UbcAnswer {
    * Hears what UbcAnswer does not: words that a script changes in place, these attributes, and a fieldset around the question that closes.
    * It hears new HTML too. When that took the focus from a person, the next frame is too late: each letter until then is lost.
    */
-  #watcher = new MutationObserver(() => { if (this.#lostFocus()) this.render(); else this.changed() })
+  #watcher = new MutationObserver(() => {
+    if (this.#lostFocus()) this.render()
+    else this.changed()
+  })
 
   /** A page can write a new list of sheets, and nobody hears it. But without its styles, the face has another size. */
   #sizes = new ResizeObserver(() => requestAnimationFrame(() => this.#dress()))
@@ -146,33 +193,64 @@ export class UbcQuestion extends UbcAnswer {
     this.shadowRoot.append(document.createElement('slot'), this.#voice.region)
     this.addEventListener('focusin', ({ target }) => this.#note(target as Element))
     // A field that is disabled or removed loses the focus too, but the person did not leave. A look can move the focus to another control. Look when that is done.
-    this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
-      if (!this.contains(this.focused) && (target as Element).isConnected && (target as Element).checkVisibility() && !(target as Element).matches(':disabled')) this.#hasFocus = false
-    }))
+    this.addEventListener('focusout', ({ target }) =>
+      queueMicrotask(() => {
+        if (
+          !this.contains(this.focused) &&
+          (target as Element).isConnected &&
+          (target as Element).checkVisibility() &&
+          !(target as Element).matches(':disabled')
+        )
+          this.#hasFocus = false
+      }),
+    )
     // The app hears only the fields of the page. A field of a look writes to one of those.
-    for (const name of ['input', 'change']) this.addEventListener(name, (event) => { if ((event.target as Element).matches('[form=""]')) event.stopPropagation() })
-    // The browser cannot show its message on a hidden field, and it cannot move the focus there. So the look does it.
-    this.addEventListener('invalid', (event) => {
-      const field = event.target as Field
-      if (!this.controls().includes(field) || field.checkVisibility() || !this.checkVisibility()) return
-      event.preventDefault()
-      if (!isSending) return
-      requestAnimationFrame(() => {
-        const part = this.#question?.parts.find((each) => each.field === field)
-        const all = [...field.form?.elements ?? [field]] as Field[]
-        if (!part || field !== all.find((each) => each.willValidate && !each.validity.valid && (each.checkVisibility() || each.closest(this.localName)?.checkVisibility()))) return
-        this.#look?.focus(part)
-        const now = this.focused
-        if (now && this.contains(now)) this.bringIntoView(now as HTMLElement)
+    for (const name of ['input', 'change'])
+      this.addEventListener(name, (event) => {
+        if ((event.target as Element).matches('[form=""]')) event.stopPropagation()
       })
-    }, true)
+    // The browser cannot show its message on a hidden field, and it cannot move the focus there. So the look does it.
+    this.addEventListener(
+      'invalid',
+      (event) => {
+        const field = event.target as Field
+        if (!this.controls().includes(field) || field.checkVisibility() || !this.checkVisibility()) return
+        event.preventDefault()
+        if (!isSending) return
+        requestAnimationFrame(() => {
+          const part = this.#question?.parts.find((each) => each.field === field)
+          const all = [...(field.form?.elements ?? [field])] as Field[]
+          if (
+            !part ||
+            field !==
+              all.find(
+                (each) =>
+                  each.willValidate &&
+                  !each.validity.valid &&
+                  (each.checkVisibility() || each.closest(this.localName)?.checkVisibility()),
+              )
+          )
+            return
+          this.#look?.focus(part)
+          const now = this.focused
+          if (now && this.contains(now)) this.bringIntoView(now as HTMLElement)
+        })
+      },
+      true,
+    )
   }
 
   connectedCallback(): void {
     super.connectedCallback()
     this.#isOpen = document.readyState === 'complete'
-    this.#watcher.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['data-answer', 'data-name', 'data-value', 'title', 'aria-label'] })
-    for (let part = this.parentElement?.closest('fieldset'); part; part = part.parentElement?.closest('fieldset')) this.#watcher.observe(part, { attributeFilter: ['disabled'] })
+    this.#watcher.observe(this, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['data-answer', 'data-name', 'data-value', 'title', 'aria-label'],
+    })
+    for (let part = this.parentElement?.closest('fieldset'); part; part = part.parentElement?.closest('fieldset'))
+      this.#watcher.observe(part, { attributeFilter: ['disabled'] })
   }
 
   override disconnectedCallback(): void {
@@ -180,16 +258,20 @@ export class UbcQuestion extends UbcAnswer {
     this.#watcher.disconnect()
   }
 
-  protected controls(): Field[] { return this.#question ? fieldsIn(this) : [] }
+  protected controls(): Field[] {
+    return this.#question ? fieldsIn(this) : []
+  }
 
   protected check(): void {
-    const [part, words = ''] = this.#question && !this.#question.isClosed && problemOf(this.#question, this.isOn('required')) || []
+    const [part, words = ''] =
+      (this.#question && !this.#question.isClosed && problemOf(this.#question, this.isOn('required'))) || []
     for (const field of this.controls()) setProblem(field, field === part?.field ? words : '')
   }
 
   protected place(error: HTMLElement): void {
     this.#error = error
-    const { fieldset } = this.#question!, legend = fieldset.querySelector(':scope > legend')
+    const { fieldset } = this.#question!,
+      legend = fieldset.querySelector(':scope > legend')
     if (legend) legend.after(error)
     else fieldset.prepend(error)
   }
@@ -216,42 +298,67 @@ export class UbcQuestion extends UbcAnswer {
     this.#draw()
   }
 
-  #open(): Field[] { return fieldsIn(this).filter((field) => !field.matches(':disabled')) }
+  #open(): Field[] {
+    return fieldsIn(this).filter((field) => !field.matches(':disabled'))
+  }
 
   /** Parts that the page wrote and that a person can see. The face of a closed question has copies of them. */
   #ofPage(selector: string): HTMLElement[] {
-    return [...this.querySelectorAll<HTMLElement>(selector)].filter((each) => !each.matches('[hidden]:not(.ubc-hid), .ubc-face *'))
+    return [...this.querySelectorAll<HTMLElement>(selector)].filter(
+      (each) => !each.matches('[hidden]:not(.ubc-hid), .ubc-face *'),
+    )
   }
 
   /** What the page says. A look can add its own parts, so this is asked for again after each drawing. */
   #signature(): unknown[] {
     return [
-      ...UbcQuestion.observedAttributes.map((name) => this.getAttribute(name)), this.#question?.source.textContent, this.#open().length,
-      ...fieldsIn(this).flatMap((field) => [field, field.closest('li')?.dataset.name, ...'options' in field ? [...field.options].flatMap((option) => [option, option.text]) : []]),
-      ...this.#ofPage('label, [data-partners], [data-mark], [data-answer]').flatMap((each) => [each.innerHTML, ...Object.values(each.dataset)]),
+      ...UbcQuestion.observedAttributes.map((name) => this.getAttribute(name)),
+      this.#question?.source.textContent,
+      this.#open().length,
+      ...fieldsIn(this).flatMap((field) => [
+        field,
+        field.closest('li')?.dataset.name,
+        ...('options' in field ? [...field.options].flatMap((option) => [option, option.text]) : []),
+      ]),
+      ...this.#ofPage('label, [data-partners], [data-mark], [data-answer]').flatMap((each) => [
+        each.innerHTML,
+        ...Object.values(each.dataset),
+      ]),
     ]
   }
 
   /** Reads the HTML again when it changed. */
   #read(): void {
     this.#keepClosed()
-    const now = this.#signature(), faces = this.querySelectorAll('.ubc-face')
+    const now = this.#signature(),
+      faces = this.querySelectorAll('.ubc-face')
     // A copy of an element has a face that this element did not make. A morph of the page takes our face away.
-    if (faces.length === (this.#face ? 1 : 0) && faces[0] === this.#face && this.#seen?.length === now.length && now.every((each, i) => each === this.#seen![i])) return
+    if (
+      faces.length === (this.#face ? 1 : 0) &&
+      faces[0] === this.#face &&
+      this.#seen?.length === now.length &&
+      now.every((each, i) => each === this.#seen![i])
+    )
+      return
     const { focused } = this
     if (this.contains(focused)) this.#note(focused!)
-    this.#key ??= this.#question?.parts.find(({ field }) => field === this.#control)?.key ?? this.#control?.closest<HTMLElement>('[data-field]')?.dataset.field
+    this.#key ??=
+      this.#question?.parts.find(({ field }) => field === this.#control)?.key ??
+      this.#control?.closest<HTMLElement>('[data-field]')?.dataset.field
     for (const field of this.controls()) setProblem(field, '')
     restore(this)
     this.#look = this.#face = this.#question = undefined
 
     const kind = this.getAttribute('kind') as Kind
-    if (kinds.includes(kind)) this.#question = readQuestion(this, kind, this.isOn('shared'), {
-      warn: (message) => this.warn(message),
-      say: (words) => this.#voice.say(words),
-      refit: () => { this.send('ubc-refit', null) },
-      error: () => this.asked ? this.#error : undefined,
-    })
+    if (kinds.includes(kind))
+      this.#question = readQuestion(this, kind, this.isOn('shared'), {
+        warn: (message) => this.warn(message),
+        say: (words) => this.#voice.say(words),
+        refit: () => {
+          this.send('ubc-refit', null)
+        },
+        error: () => (this.asked ? this.#error : undefined),
+      })
     else this.warn(`has kind="${kind ?? ''}". Write order, match, blank or number.`)
     this.#seen = this.#signature()
   }
@@ -265,21 +372,31 @@ export class UbcQuestion extends UbcAnswer {
    */
   #keepClosed(): void {
     const fieldset = this.querySelector('fieldset') ?? this
-    const secrets = [...this.querySelectorAll('[data-mark], [data-answer], [data-explains]')].filter((each) => !each.closest('.ubc-face'))
+    const secrets = [...this.querySelectorAll('[data-mark], [data-answer], [data-explains]')].filter(
+      (each) => !each.closest('.ubc-face'),
+    )
     const isAsking = this.#open().length > 0
     if (isAsking) this.#shut = secrets.every((each) => this.#old.has(each)) ? undefined : fieldset
     for (const each of secrets) this.#old.add(each)
     if (this.#shut === fieldset) {
-      this.warn('has a mark, an answer or an explanation in a question that is still open, so a student can read it. Send it later, with <fieldset disabled>.')
+      this.warn(
+        'has a mark, an answer or an explanation in a question that is still open, so a student can read it. Send it later, with <fieldset disabled>.',
+      )
       if ('disabled' in fieldset && !fieldset.disabled) fieldset.disabled = true
       // Those with no fieldset around them. The others open again with their fieldset.
       for (const field of this.#open()) field.disabled = true
     } else if (!isAsking) return
     for (const each of secrets) {
       // These are the question itself, so only the mark goes: a field, its label, a choice, a drawing, and a line with its field.
-      const isPart = each.matches('input, select, option, label, legend, [data-partners] > *') || fieldsIn(each).length > 0
+      const isPart =
+        each.matches('input, select, option, label, legend, [data-partners] > *') || fieldsIn(each).length > 0
       for (const name of each.getAttributeNames())
-        if (isPart ? /^data-(mark|answer|explains)$/.test(name) : !/^(id|class|hidden|data-(mark|answer|explains))$/.test(name)) each.removeAttribute(name)
+        if (
+          isPart
+            ? /^data-(mark|answer|explains)$/.test(name)
+            : !/^(id|class|hidden|data-(mark|answer|explains))$/.test(name)
+        )
+          each.removeAttribute(name)
       if (isPart) continue
       if (each.getAttribute('data-answer')) each.setAttribute('data-answer', '')
       if (each.hasChildNodes()) each.replaceChildren()
@@ -343,19 +460,27 @@ export class UbcQuestion extends UbcAnswer {
     this.#look!.focus(same ?? left()[0] ?? parts[0]!)
     const now = this.focused as HTMLInputElement | null
     // Only a field with words has a place in them. For others it is null, or not there.
-    if (same && selectionStart != null && now?.selectionStart != null) now.setSelectionRange(selectionStart, selectionEnd)
+    if (same && selectionStart != null && now?.selectionStart != null)
+      now.setSelectionRange(selectionStart, selectionEnd)
   }
 
   /** The person was in this question, and what had the focus is gone. */
   #lostFocus(): boolean {
     const { focused } = this
-    return this.#hasFocus && (!focused || focused === document.body || (this.contains(focused) && (!focused.checkVisibility() || focused.matches(':disabled'))))
+    return (
+      this.#hasFocus &&
+      (!focused ||
+        focused === document.body ||
+        (this.contains(focused) && (!focused.checkVisibility() || focused.matches(':disabled'))))
+    )
   }
 
   /** Tells a person about a result that arrives in an open page. The focus does it, or an announcement, but not both. */
   #tell(): void {
     const isClosed = this.#question?.isClosed
-    const whole = isClosed ? this.#ofPage('[data-mark]').find((each) => !this.#question!.source.contains(each)) : undefined
+    const whole = isClosed
+      ? this.#ofPage('[data-mark]').find((each) => !this.#question!.source.contains(each))
+      : undefined
     const result = whole?.textContent!.trim() ?? ''
     if (!result && this.#result) this.#voice.stop()
     const isNews = this.#isOpen && result !== '' && result !== this.#result

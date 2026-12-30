@@ -6,39 +6,152 @@ import { axe, settle, sideways, tooSmall } from './pages.ts'
 // The look "pieces" of ubc-question: pieces in a tray, and places that they go to. It draws an order, a match and a blank to choose.
 type Texts = readonly string[]
 type Marks = Record<string, [mark: string, answer?: string]>
-type Item = { kind: 'order' | 'match' | 'blank'; ask: string; lines?: Texts; names?: Texts; partners?: Texts; drawings?: Texts; text?: string; from?: Texts[]; shared?: boolean }
+type Item = {
+  kind: 'order' | 'match' | 'blank'
+  ask: string
+  lines?: Texts
+  names?: Texts
+  partners?: Texts
+  drawings?: Texts
+  text?: string
+  from?: Texts[]
+  shared?: boolean
+}
 const formula = (inside: string) => `<math>${inside}</math>`
-const graph = (path: string, label: string) => `<svg viewBox="-50 -50 100 100" role="img" aria-label="${label}" width="96" height="96"><path d="${path}" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>`
+const graph = (path: string, label: string) =>
+  `<svg viewBox="-50 -50 100 100" role="img" aria-label="${label}" width="96" height="96"><path d="${path}" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>`
 
 /** The eight questions of the quiz that this look draws. In the page, a server shuffled the lines and the partners. */
 const quiz = {
-  water: { kind: 'order', ask: 'Water leaves the sea and comes back to it. Put the steps in order.', lines: ['Condensation', 'Runoff', 'Evaporation', 'Precipitation'] },
-  canada: { kind: 'order', ask: 'Put these events in order.', lines: ['The federal government forces Japanese Canadians to leave their homes on the coast of British Columbia', 'The Constitution Act recognizes and affirms existing Aboriginal and treaty rights', 'British Columbia joins Confederation, with the promise of a railway to the rest of Canada', 'First Nations people with status can vote in federal elections and keep that status', 'The Chinese Immigration Act stops almost all immigration from China'] },
-  growth: { kind: 'order', ask: 'Which of these grows slowest?', names: ['n squared', 'log n', '2 to the n', 'n', 'n log n'], lines: [formula('<msup><mi>n</mi><mn>2</mn></msup>'), formula('<mi>log</mi><mi>n</mi>'), formula('<msup><mn>2</mn><mi>n</mi></msup>'), formula('<mi>n</mi>'), formula('<mi>n</mi><mi>log</mi><mi>n</mi>')] },
-  cell: { kind: 'match', ask: 'Match each part of a cell to its main job.', lines: ['Ribosome', 'Nucleus', 'Chloroplast', 'Mitochondrion'], partners: ['Stores the DNA', 'Releases energy from sugar', 'Breaks down waste', 'Builds proteins', 'Captures light'] },
-  graphs: {
-    kind: 'match', ask: 'Match each graph to its function.', names: ['Graph A', 'Graph B', 'Graph C', 'Graph D'], partners: ['y = x squared', 'y = sin x', 'y = 1 over x', 'y = e to the x'],
-    lines: [graph('M-44 2L-2 50M2 -50L44 -2', 'Two curves'), graph('M-44 0L0 -10L16 -49', 'It rises'), graph('M-22 -48L0 0L22 -48', 'Down and up'), graph('M-44 -9L-16 10L16 -10L44 9', 'A wave')],
-    drawings: [formula('<mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup>'), formula('<mi>y</mi><mo>=</mo><mi>sin</mi><mi>x</mi>'), formula('<mi>y</mi><mo>=</mo><mfrac><mn>1</mn><mi>x</mi></mfrac>'), formula('<mi>y</mi><mo>=</mo><msup><mi>e</mi><mi>x</mi></msup>')],
+  water: {
+    kind: 'order',
+    ask: 'Water leaves the sea and comes back to it. Put the steps in order.',
+    lines: ['Condensation', 'Runoff', 'Evaporation', 'Precipitation'],
   },
-  ethics: { kind: 'match', ask: 'Which theory fits each statement best?', shared: true, lines: ['Act only on a rule that you could want everyone to follow.', 'The right act is the one that brings the most happiness to the most people.', 'It is wrong to lie, even when a lie would help more people than the truth.', 'Ask what a person of good character would do here.'], partners: ['Virtue ethics', 'Kantian ethics', 'Utilitarianism'] },
-  price: { kind: 'blank', ask: 'Complete the sentence.', text: 'When the price of coffee rises and nothing else changes, people usually buy {0} coffee, and the demand for tea, a substitute, usually {1}.', from: [['the same amount of', 'less', 'more'], ['falls', 'stays the same', 'rises']] },
-  pvalue: { kind: 'blank', ask: 'Complete the report.', text: 'We compared the sleep of 40 students before and after the exams. The test gave a p-value of 0.03, so at the 5% level we {0} the null hypothesis. This p-value is the probability of a difference at least this large when the null hypothesis is {1}. It {2} the probability that the null hypothesis is true.', from: [['accept', 'reject', 'do not reject'], ['false', 'true'], ['is', 'is not']] },
+  canada: {
+    kind: 'order',
+    ask: 'Put these events in order.',
+    lines: [
+      'The federal government forces Japanese Canadians to leave their homes on the coast of British Columbia',
+      'The Constitution Act recognizes and affirms existing Aboriginal and treaty rights',
+      'British Columbia joins Confederation, with the promise of a railway to the rest of Canada',
+      'First Nations people with status can vote in federal elections and keep that status',
+      'The Chinese Immigration Act stops almost all immigration from China',
+    ],
+  },
+  growth: {
+    kind: 'order',
+    ask: 'Which of these grows slowest?',
+    names: ['n squared', 'log n', '2 to the n', 'n', 'n log n'],
+    lines: [
+      formula('<msup><mi>n</mi><mn>2</mn></msup>'),
+      formula('<mi>log</mi><mi>n</mi>'),
+      formula('<msup><mn>2</mn><mi>n</mi></msup>'),
+      formula('<mi>n</mi>'),
+      formula('<mi>n</mi><mi>log</mi><mi>n</mi>'),
+    ],
+  },
+  cell: {
+    kind: 'match',
+    ask: 'Match each part of a cell to its main job.',
+    lines: ['Ribosome', 'Nucleus', 'Chloroplast', 'Mitochondrion'],
+    partners: [
+      'Stores the DNA',
+      'Releases energy from sugar',
+      'Breaks down waste',
+      'Builds proteins',
+      'Captures light',
+    ],
+  },
+  graphs: {
+    kind: 'match',
+    ask: 'Match each graph to its function.',
+    names: ['Graph A', 'Graph B', 'Graph C', 'Graph D'],
+    partners: ['y = x squared', 'y = sin x', 'y = 1 over x', 'y = e to the x'],
+    lines: [
+      graph('M-44 2L-2 50M2 -50L44 -2', 'Two curves'),
+      graph('M-44 0L0 -10L16 -49', 'It rises'),
+      graph('M-22 -48L0 0L22 -48', 'Down and up'),
+      graph('M-44 -9L-16 10L16 -10L44 9', 'A wave'),
+    ],
+    drawings: [
+      formula('<mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup>'),
+      formula('<mi>y</mi><mo>=</mo><mi>sin</mi><mi>x</mi>'),
+      formula('<mi>y</mi><mo>=</mo><mfrac><mn>1</mn><mi>x</mi></mfrac>'),
+      formula('<mi>y</mi><mo>=</mo><msup><mi>e</mi><mi>x</mi></msup>'),
+    ],
+  },
+  ethics: {
+    kind: 'match',
+    ask: 'Which theory fits each statement best?',
+    shared: true,
+    lines: [
+      'Act only on a rule that you could want everyone to follow.',
+      'The right act is the one that brings the most happiness to the most people.',
+      'It is wrong to lie, even when a lie would help more people than the truth.',
+      'Ask what a person of good character would do here.',
+    ],
+    partners: ['Virtue ethics', 'Kantian ethics', 'Utilitarianism'],
+  },
+  price: {
+    kind: 'blank',
+    ask: 'Complete the sentence.',
+    text: 'When the price of coffee rises and nothing else changes, people usually buy {0} coffee, and the demand for tea, a substitute, usually {1}.',
+    from: [
+      ['the same amount of', 'less', 'more'],
+      ['falls', 'stays the same', 'rises'],
+    ],
+  },
+  pvalue: {
+    kind: 'blank',
+    ask: 'Complete the report.',
+    text: 'We compared the sleep of 40 students before and after the exams. The test gave a p-value of 0.03, so at the 5% level we {0} the null hypothesis. This p-value is the probability of a difference at least this large when the null hypothesis is {1}. It {2} the probability that the null hypothesis is true.',
+    from: [
+      ['accept', 'reject', 'do not reject'],
+      ['false', 'true'],
+      ['is', 'is not'],
+    ],
+  },
 } satisfies Record<string, Item>
 type Id = keyof typeof quiz
 const ids = Object.keys(quiz) as Id[]
 
 /** The HTML of a server. `values` and `marks` have the number of a field, from 1. */
-function html(id: Id, { values = {}, marks = {}, shut = false, whole = '', stage = false, why = false }: { values?: Record<string, string>; marks?: Marks; shut?: boolean; whole?: string; stage?: boolean; why?: boolean } = {}): string {
+function html(
+  id: Id,
+  {
+    values = {},
+    marks = {},
+    shut = false,
+    whole = '',
+    stage = false,
+    why = false,
+  }: {
+    values?: Record<string, string>
+    marks?: Marks
+    shut?: boolean
+    whole?: string
+    stage?: boolean
+    why?: boolean
+  } = {},
+): string {
   const { kind, ask, lines = [], names, partners = [], drawings, text = '', from = [], shared }: Item = quiz[id]
   const field = (i: number, list: Texts, more = '') => {
-    const name = `${id}${i + 1}`, [mark, answer] = marks[i + 1] ?? []
-    return `<select id="${name}" name="${name}" ${more}><option value="">Choose</option>${list.map((words, n) => `<option value="${n + 1}" ${values[i + 1] === `${n + 1}` ? 'selected' : ''}>${words}</option>`).join('')}</select>`
-      + (mark ? ` <small data-mark="${mark}">${mark === 'right' ? 'Right.' : 'Not right.'}</small>` : '') + (answer ? ` <small data-answer="${answer}">The answer is ${answer}.</small>` : '')
+    const name = `${id}${i + 1}`,
+      [mark, answer] = marks[i + 1] ?? []
+    return (
+      `<select id="${name}" name="${name}" ${more}><option value="">Choose</option>${list.map((words, n) => `<option value="${n + 1}" ${values[i + 1] === `${n + 1}` ? 'selected' : ''}>${words}</option>`).join('')}</select>` +
+      (mark ? ` <small data-mark="${mark}">${mark === 'right' ? 'Right.' : 'Not right.'}</small>` : '') +
+      (answer ? ` <small data-answer="${answer}">The answer is ${answer}.</small>` : '')
+    )
   }
-  const body = kind === 'blank' ? `<p>${text.replace(/\{(\d)\}/g, (_, i: string) => field(+i, from[+i]!, `aria-label="Blank ${+i + 1} of ${from.length}"`))}</p>`
-    : `<${kind === 'order' ? 'ol' : 'ul'}>${lines.map((words, i) => `<li ${names ? `data-name="${names[i]}"` : ''}><label for="${id}${i + 1}">${words}</label> ${field(i, kind === 'order' ? lines.map((_, n) => `${n + 1}`) : partners)}</li>`).join('')}</${kind === 'order' ? 'ol' : 'ul'}>`
-      + (drawings ? `<ul data-partners>${drawings.map((each, i) => `<li data-value="${i + 1}">${each}</li>`).join('')}</ul>` : '')
+  const body =
+    kind === 'blank'
+      ? `<p>${text.replace(/\{(\d)\}/g, (_, i: string) => field(+i, from[+i]!, `aria-label="Blank ${+i + 1} of ${from.length}"`))}</p>`
+      : `<${kind === 'order' ? 'ol' : 'ul'}>${lines.map((words, i) => `<li ${names ? `data-name="${names[i]}"` : ''}><label for="${id}${i + 1}">${words}</label> ${field(i, kind === 'order' ? lines.map((_, n) => `${n + 1}`) : partners)}</li>`).join('')}</${kind === 'order' ? 'ol' : 'ul'}>` +
+        (drawings
+          ? `<ul data-partners>${drawings.map((each, i) => `<li data-value="${i + 1}">${each}</li>`).join('')}</ul>`
+          : '')
   return `<ubc-question kind="${kind}" layout="pieces" required ${shared ? 'shared' : ''}><fieldset ${shut ? 'disabled' : ''}>${stage ? '' : `<legend><h2>${ask}</h2></legend>`}${whole}${body}${why ? '<div data-explains="question"><p>This is why.</p></div>' : ''}</fieldset></ubc-question>`
 }
 
@@ -49,7 +162,10 @@ async function put(page: Page, inside: string, width = 1280, height = 900) {
   await page.evaluate((inside) => {
     document.body.innerHTML = `<main><h1>Quiz</h1><form>${inside}<button>Send</button> <button type="reset">Start again</button></form></main>`
     Object.assign(window, { sent: 0 })
-    document.addEventListener('submit', (event) => { event.preventDefault(); (window as unknown as { sent: number }).sent++ })
+    document.addEventListener('submit', (event) => {
+      event.preventDefault()
+      ;(window as unknown as { sent: number }).sent++
+    })
   }, inside)
   await extrasReady(page)
   await settle(page)
@@ -62,9 +178,12 @@ const place = (page: Page, n: number) => places(page).nth(n - 1)
 const shown = (page: Page) => page.locator('.ubc-place > span:not(.ubc-hear)').allTextContents()
 const posts = (page: Page) => page.evaluate(() => [...new FormData(document.querySelector('form')!).values()].join())
 const heightOf = (part: Locator) => part.evaluate((el) => el.getBoundingClientRect().height)
-const press = async (page: Page, ...names: string[]) => { for (const name of names) await piece(page, name).click() }
+const press = async (page: Page, ...names: string[]) => {
+  for (const name of names) await piece(page, name).click()
+}
 /** The name of a place. A browser can put a space between its parts. */
-const named = async (each: Locator, words: string) => expect(each).toHaveAccessibleName(new RegExp(`^${words.replace(/[.]/g, '\\.').replace(/ /g, ' *')}$`))
+const named = async (each: Locator, words: string) =>
+  expect(each).toHaveAccessibleName(new RegExp(`^${words.replace(/[.]/g, '\\.').replace(/ /g, ' *')}$`))
 const voice = (page: Page) => page.locator('ubc-question').first().getByRole('status')
 const drag = async (page: Page, from: Locator, to: Locator) => {
   await from.hover()
@@ -75,38 +194,44 @@ const drag = async (page: Page, from: Locator, to: Locator) => {
   await expect(page.locator('.ubc-moving, .ubc-over')).toHaveCount(0)
 }
 /** Nothing covers the lower part of it, such as the tray. */
-const isUncovered = (part: Locator) => part.evaluate((el) => {
-  const { left, bottom } = el.getBoundingClientRect()
-  return el.contains(document.elementFromPoint(left + 20, bottom - 8))
-})
+const isUncovered = (part: Locator) =>
+  part.evaluate((el) => {
+    const { left, bottom } = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(left + 20, bottom - 8))
+  })
 /** An order of many short lines, so that its tray is higher than a part of a phone. */
 const long = (count: number) => {
   const all = Array.from({ length: count }, (_, i) => `${i + 1}`)
   return `<ubc-question kind="order" layout="pieces"><fieldset><legend>Put the steps in order.</legend><ol>${all.map((n) => `<li><label for="s${n}">Do step number ${n} of it</label> <select id="s${n}" name="s${n}"><option value="">Place</option>${all.map((place) => `<option>${place}</option>`).join('')}</select></li>`).join('')}</ol></fieldset></ubc-question>`
 }
-const inOrder = ['Evaporation', 'Condensation', 'Precipitation', 'Runoff']
 
 test('a press sends a piece to the next empty place, and the tray keeps its height', async ({ page }) => {
   for (const width of [1280, 390]) {
     await put(page, html('water'), width)
-    const tray = page.locator('.ubc-pieces'), before = await heightOf(tray), all = await heightOf(page.locator('ubc-question'))
+    const tray = page.locator('.ubc-pieces'),
+      before = await heightOf(tray),
+      all = await heightOf(page.locator('ubc-question'))
     await named(place(page, 1), 'Place 1 of 4: Goes here next')
     await press(page, 'Condensation')
     await named(place(page, 1), 'Place 1 of 4: Condensation Press to take it back.')
     await expect(piece(page, 'Condensation')).toBeDisabled()
-    expect(await piece(page, 'Condensation').evaluate((el) => getComputedStyle(el).borderTopColor), 'a hole, also under the mouse').toBe('rgba(0, 0, 0, 0)')
+    expect(
+      await piece(page, 'Condensation').evaluate((el) => getComputedStyle(el).borderTopColor),
+      'a hole, also under the mouse',
+    ).toBe('rgba(0, 0, 0, 0)')
     await expect(page.locator('.ubc-tray p')).toHaveText('Press one for place 2')
     expect(await heightOf(tray)).toBe(before)
     await press(page, 'Runoff', 'Evaporation', 'Precipitation')
     expect(await shown(page)).toEqual(['Condensation', 'Runoff', 'Evaporation', 'Precipitation'])
     expect(await posts(page)).toBe('1,2,3,4')
     expect(await heightOf(tray)).toBe(before)
-    expect(Math.abs(await heightOf(page.locator('ubc-question')) - all)).toBeLessThan(2)
+    expect(Math.abs((await heightOf(page.locator('ubc-question'))) - all)).toBeLessThan(2)
     await page.getByRole('button', { name: 'Send' }).click()
     expect(await page.evaluate(() => (window as unknown as { sent: number }).sent)).toBe(1)
   }
   await put(page, html('price'))
-  const widths = () => places(page).evaluateAll((all) => all.map((each) => (each as HTMLElement).offsetWidth)), empty = await widths()
+  const widths = () => places(page).evaluateAll((all) => all.map((each) => (each as HTMLElement).offsetWidth)),
+    empty = await widths()
   await press(page, 'rises', 'less')
   expect(await widths(), 'the sentence does not move').toEqual(empty)
   expect(await posts(page), 'each blank has its own pieces').toBe('2,3')
@@ -152,7 +277,11 @@ test('a shared partner stays in the tray', async ({ page }) => {
   await press(page, 'Kantian ethics', 'Utilitarianism')
   await press(page, 'Kantian ethics', 'Virtue ethics')
   expect(await posts(page)).toBe('2,3,2,1')
-  expect(await pieces(page).evaluateAll((all) => all.map((each) => (each as HTMLButtonElement).disabled))).toEqual([false, false, false])
+  expect(await pieces(page).evaluateAll((all) => all.map((each) => (each as HTMLButtonElement).disabled))).toEqual([
+    false,
+    false,
+    false,
+  ])
   // The same partner again, in the place that has it.
   await page.waitForTimeout(350) // not a double tap
   await press(page, 'Virtue ethics')
@@ -179,11 +308,19 @@ test('arrow keys on a filled place of an order move the piece, and the focus fol
 
 test('on a phone the tray is in sight while places are empty', async ({ page }) => {
   await put(page, html('growth') + html('cell'), 390, 700)
-  const tray = page.locator('.ubc-tray').last(), work = page.locator('.ubc-work').last()
+  const tray = page.locator('.ubc-tray').last(),
+    work = page.locator('.ubc-work').last()
   await work.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 330))
   await expect(work).toHaveClass(/ubc-stays/)
-  const inSight = () => tray.evaluate((el) => { const { top, bottom } = el.getBoundingClientRect(); return top >= 0 && bottom <= innerHeight + 1 })
-  expect(await work.evaluate((el) => el.getBoundingClientRect().bottom > innerHeight), 'its own place is below the window').toBe(true)
+  const inSight = () =>
+    tray.evaluate((el) => {
+      const { top, bottom } = el.getBoundingClientRect()
+      return top >= 0 && bottom <= innerHeight + 1
+    })
+  expect(
+    await work.evaluate((el) => el.getBoundingClientRect().bottom > innerHeight),
+    'its own place is below the window',
+  ).toBe(true)
   expect(await inSight()).toBe(true)
   await press(page, 'Builds proteins', 'Stores the DNA')
   expect(await inSight()).toBe(true)
@@ -199,15 +336,27 @@ test('on a phone the tray is in sight while places are empty', async ({ page }) 
 })
 
 test('a finger scrolls over the tray and moves nothing', async ({ browser }) => {
-  const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 640 } }), page = await context.newPage()
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 640 } }),
+    page = await context.newPage()
   await put(page, html('cell'), 390, 640)
-  const touch = (type: string, y: number) => piece(page, 'Stores the DNA').dispatchEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: 60, clientY: y, button: 0 })
+  const touch = (type: string, y: number) =>
+    piece(page, 'Stores the DNA').dispatchEvent(type, {
+      pointerType: 'touch',
+      isPrimary: true,
+      bubbles: true,
+      clientX: 60,
+      clientY: y,
+      button: 0,
+    })
   await touch('pointerdown', 500)
   for (const y of [470, 300, 200]) await touch('pointermove', y)
   await expect(page.locator('.ubc-moving')).toHaveCount(0)
   await touch('pointercancel', 200)
   expect(await posts(page)).toBe(',,,')
-  expect(await piece(page, 'Stores the DNA').evaluate((el) => getComputedStyle(el).touchAction), 'the browser scrolls').toBe('manipulation')
+  expect(
+    await piece(page, 'Stores the DNA').evaluate((el) => getComputedStyle(el).touchAction),
+    'the browser scrolls',
+  ).toBe('manipulation')
   await piece(page, 'Stores the DNA').tap()
   expect(await posts(page)).toBe('1,,,')
   await context.close()
@@ -225,7 +374,13 @@ test('a mouse can drag a piece to a place, to another place and out', async ({ p
   // A short drag that ends on the piece, and a drag to nowhere, are not a press.
   await piece(page, 'Evaporation').hover()
   await page.mouse.down()
-  await page.mouse.move(...await piece(page, 'Evaporation').evaluate((el): [number, number] => { const { x, y } = el.getBoundingClientRect(); return [x + 40, y + 20] }), { steps: 4 })
+  await page.mouse.move(
+    ...(await piece(page, 'Evaporation').evaluate((el): [number, number] => {
+      const { x, y } = el.getBoundingClientRect()
+      return [x + 40, y + 20]
+    })),
+    { steps: 4 },
+  )
   await page.mouse.up()
   expect(await posts(page)).toBe('3,,,')
   await piece(page, 'Evaporation').hover()
@@ -251,9 +406,19 @@ test('a piece that is a formula or a picture has the name of data-name', async (
 })
 
 test('a keyboard alone answers each kind, and the focus is always in sight', async ({ page }) => {
-  for (const [id, values] of [['water', '1,2,3,4'], ['canada', '1,2,3,4,5'], ['cell', '1,2,3,4'], ['price', '1,1']] as const) {
+  for (const [id, values] of [
+    ['water', '1,2,3,4'],
+    ['canada', '1,2,3,4,5'],
+    ['cell', '1,2,3,4'],
+    ['price', '1,1'],
+  ] as const) {
     await put(page, html(id), 390, 640)
-    await pieces(page).first().evaluate((el) => { el.focus(); el.scrollIntoView({ block: 'nearest' }) })
+    await pieces(page)
+      .first()
+      .evaluate((el) => {
+        el.focus()
+        el.scrollIntoView({ block: 'nearest' })
+      })
     for (const _ of values.split(',')) {
       await expect(page.locator(':focus')).toBeInViewport({ ratio: 0.9 })
       await page.keyboard.press('Enter')
@@ -276,13 +441,18 @@ test('a screen reader hears "Condensation, now 2 of 4", once', async ({ page }) 
   await voice(page).evaluate((el) => {
     const heard: string[] = []
     Object.assign(window, { heard })
-    new MutationObserver(() => { if (el.textContent) heard.push(el.textContent) }).observe(el, { childList: true, characterData: true, subtree: true })
+    new MutationObserver(() => {
+      if (el.textContent) heard.push(el.textContent)
+    }).observe(el, { childList: true, characterData: true, subtree: true })
   })
   await press(page, 'Evaporation')
   await page.waitForTimeout(250)
   await press(page, 'Condensation')
   await page.waitForTimeout(400)
-  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(['Evaporation, now 1 of 4', 'Condensation, now 2 of 4'])
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([
+    'Evaporation, now 1 of 4',
+    'Condensation, now 2 of 4',
+  ])
   await put(page, html('cell') + html('price'))
   await press(page, 'Builds proteins')
   await expect(voice(page)).toHaveText('Builds proteins, now with Ribosome')
@@ -291,15 +461,27 @@ test('a screen reader hears "Condensation, now 2 of 4", once', async ({ page }) 
 })
 
 test('a question in another language keeps it, and the arrows follow its direction', async ({ page }) => {
-  await put(page, html('price').replace('<p>', '<p lang="ar" dir="rtl">') + `<div dir="rtl" lang="ar">${html('water')}</div>`)
+  await put(
+    page,
+    html('price').replace('<p>', '<p lang="ar" dir="rtl">') + `<div dir="rtl" lang="ar">${html('water')}</div>`,
+  )
   await press(page, 'less')
-  const spoken = (part: Locator) => part.evaluate((el) => {
-    const found: string[] = []
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-    while (walker.nextNode()) found.push(`${walker.currentNode.parentElement!.closest('[lang]')!.getAttribute('lang')}: ${walker.currentNode.textContent}`)
-    return found
-  })
-  expect((await spoken(place(page, 1))).slice(0, 4)).toEqual(['ar: Blank 1 of 2', 'en: : ', 'ar: less', 'en: Press to take it back.'])
+  const spoken = (part: Locator) =>
+    part.evaluate((el) => {
+      const found: string[] = []
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode())
+        found.push(
+          `${walker.currentNode.parentElement!.closest('[lang]')!.getAttribute('lang')}: ${walker.currentNode.textContent}`,
+        )
+      return found
+    })
+  expect((await spoken(place(page, 1))).slice(0, 4)).toEqual([
+    'ar: Blank 1 of 2',
+    'en: : ',
+    'ar: less',
+    'en: Press to take it back.',
+  ])
   expect(await spoken(piece(page, 'rises'))).toEqual(['ar: rises'])
   await piece(page, 'Condensation').focus()
   await page.keyboard.press('ArrowLeft')
@@ -311,17 +493,27 @@ test('a question in another language keeps it, and the arrows follow its directi
 test('an answer that comes back with no event shows, and new HTML in the middle keeps the focus', async ({ page }) => {
   await put(page, html('cell') + html('water'))
   await page.evaluate(() => {
-    for (const [name, value] of [['cell1', '4'], ['water2', '3']]) document.querySelector<HTMLSelectElement>(`[name="${name}"]`)!.value = value!
+    for (const [name, value] of [
+      ['cell1', '4'],
+      ['water2', '3'],
+    ])
+      document.querySelector<HTMLSelectElement>(`[name="${name}"]`)!.value = value!
     dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
   })
   await settle(page)
   expect(await shown(page)).toEqual(['Builds proteins', 'Goes here next', '', '', 'Goes here next', '', 'Runoff', ''])
   await piece(page, 'Captures light').focus()
-  await page.locator('ubc-question').first().evaluate((el, inside) => {
-    const box = document.createElement('div')
-    box.innerHTML = inside
-    el.replaceChildren(...box.firstElementChild!.childNodes)
-  }, html('cell', { values: { 1: '4' } }))
+  await page
+    .locator('ubc-question')
+    .first()
+    .evaluate(
+      (el, inside) => {
+        const box = document.createElement('div')
+        box.innerHTML = inside
+        el.replaceChildren(...box.firstElementChild!.childNodes)
+      },
+      html('cell', { values: { 1: '4' } }),
+    )
   await settle(page)
   await expect(page.locator('ubc-question').first().locator('.ubc-face')).toHaveCount(1)
   await expect(page.locator('ubc-question').first().locator(':focus')).toHaveCount(1)
@@ -335,7 +527,9 @@ test('a double tap gives one answer', async ({ page }) => {
   expect(await posts(page)).toBe('2,,,')
   // On a phone the next long piece comes under the finger.
   await put(page, html('canada'), 390)
-  await pieces(page).first().dblclick({ position: { x: 100, y: 20 } })
+  await pieces(page)
+    .first()
+    .dblclick({ position: { x: 100, y: 20 } })
   expect(await posts(page)).toBe('1,,,,')
   // Two pieces, one after the other, are two answers, also when a person is fast.
   await put(page, html('ethics'), 390)
@@ -346,7 +540,10 @@ test('a double tap gives one answer', async ({ page }) => {
 })
 
 test('a control that stands for a field has its name', async ({ page }) => {
-  const names = () => page.locator('.ubc-face button').evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.field ?? '').join())
+  const names = () =>
+    page
+      .locator('.ubc-face button')
+      .evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.field ?? '').join())
   await put(page, html('water', { values: { 3: '1' } }))
   expect(await names(), 'a place of an order stands for the line that is in it').toBe('water3,,,,,,,')
   await press(page, 'Runoff')
@@ -370,7 +567,13 @@ test('an order with a gap or a double place shows what the form sends', async ({
 })
 
 test('a field that the page disabled keeps its answer', async ({ page }) => {
-  await put(page, html('water', { values: { 3: '2' } }).replace('name="water3"', 'name="water3" disabled') + html('cell', { values: { 1: '4' } }).replace('name="cell1"', 'name="cell1" disabled').replace('name="cell2"', 'name="cell2" disabled'))
+  await put(
+    page,
+    html('water', { values: { 3: '2' } }).replace('name="water3"', 'name="water3" disabled') +
+      html('cell', { values: { 1: '4' } })
+        .replace('name="cell1"', 'name="cell1" disabled')
+        .replace('name="cell2"', 'name="cell2" disabled'),
+  )
   const value = (name: string) => page.locator(`[name="${name}"]`).inputValue()
   await expect(place(page, 2)).toBeDisabled()
   await press(page, 'Condensation')
@@ -381,7 +584,6 @@ test('a field that the page disabled keeps its answer', async ({ page }) => {
   await expect(place(page, 7)).toContainText('Goes here next')
   await press(page, 'Captures light')
   expect([await value('cell1'), await value('cell2'), await value('cell3')]).toEqual(['4', '', '5'])
-
 })
 
 test('every state is as in the drawing', async ({ page }) => {
@@ -403,23 +605,74 @@ test('every state is as in the drawing', async ({ page }) => {
   // Sent: only the answer.
   const some = { 1: '1', 2: '4', 3: '5', 4: '2' }
   await put(page, html('cell', { values: some, shut: true }))
-  expect(await shown(page)).toEqual(['Stores the DNA', 'Builds proteins', 'Captures light', 'Releases energy from sugar'])
+  expect(await shown(page)).toEqual([
+    'Stores the DNA',
+    'Builds proteins',
+    'Captures light',
+    'Releases energy from sugar',
+  ])
   await expect(page.locator('.ubc-face :is(button, small, .ubc-tray)')).toHaveCount(0)
 
   // Marked, with the right answer and without it.
-  const rows = () => page.locator('.ubc-places > li').evaluateAll((all) => all.map((each) => [...each.querySelectorAll('.ubc-place')].map((part) => [...part.children].map((words) => words.textContent).join(': '))))
-  await put(page, html('cell', { values: some, shut: true, marks: { 1: ['wrong', '4'], 2: ['wrong', '1'], 3: ['right'], 4: ['right'] } }))
-  expect(await rows()).toEqual([['Stores the DNA: Not right.', 'Builds proteins: Right answer'], ['Builds proteins: Not right.', 'Stores the DNA: Right answer'], ['Captures light: Right.'], ['Releases energy from sugar: Right.']])
+  const rows = () =>
+    page
+      .locator('.ubc-places > li')
+      .evaluateAll((all) =>
+        all.map((each) =>
+          [...each.querySelectorAll('.ubc-place')].map((part) =>
+            [...part.children].map((words) => words.textContent).join(': '),
+          ),
+        ),
+      )
+  await put(
+    page,
+    html('cell', {
+      values: some,
+      shut: true,
+      marks: { 1: ['wrong', '4'], 2: ['wrong', '1'], 3: ['right'], 4: ['right'] },
+    }),
+  )
+  expect(await rows()).toEqual([
+    ['Stores the DNA: Not right.', 'Builds proteins: Right answer'],
+    ['Builds proteins: Not right.', 'Stores the DNA: Right answer'],
+    ['Captures light: Right.'],
+    ['Releases energy from sugar: Right.'],
+  ])
   await expect(page.getByText('Right answer').first()).toHaveAttribute('lang', 'en')
-  await put(page, html('cell', { values: some, shut: true, marks: { 1: ['wrong'], 2: ['wrong'], 3: ['right'], 4: ['right'] } }))
-  expect(await rows()).toEqual([['Stores the DNA: Not right.'], ['Builds proteins: Not right.'], ['Captures light: Right.'], ['Releases energy from sugar: Right.']])
-  await put(page, html('water', { values: { 3: '1', 1: '2', 2: '3', 4: '4' }, shut: true, marks: { 3: ['right'], 1: ['right'], 2: ['wrong', '4'], 4: ['wrong', '3'] } }))
-  expect(await rows()).toEqual([['Evaporation: Right.'], ['Condensation: Right.'], ['Runoff: Not right.', 'Precipitation: Right answer'], ['Precipitation: Not right.', 'Runoff: Right answer']])
+  await put(
+    page,
+    html('cell', { values: some, shut: true, marks: { 1: ['wrong'], 2: ['wrong'], 3: ['right'], 4: ['right'] } }),
+  )
+  expect(await rows()).toEqual([
+    ['Stores the DNA: Not right.'],
+    ['Builds proteins: Not right.'],
+    ['Captures light: Right.'],
+    ['Releases energy from sugar: Right.'],
+  ])
+  await put(
+    page,
+    html('water', {
+      values: { 3: '1', 1: '2', 2: '3', 4: '4' },
+      shut: true,
+      marks: { 3: ['right'], 1: ['right'], 2: ['wrong', '4'], 4: ['wrong', '3'] },
+    }),
+  )
+  expect(await rows()).toEqual([
+    ['Evaporation: Right.'],
+    ['Condensation: Right.'],
+    ['Runoff: Not right.', 'Precipitation: Right answer'],
+    ['Precipitation: Not right.', 'Runoff: Right answer'],
+  ])
   await put(page, html('price', { values: { 1: '3', 2: '3' }, shut: true, marks: { 1: ['wrong', '2'], 2: ['right'] } }))
-  await expect(page.locator('.ubc-sentence')).toHaveText(/buy moreNot right\. lessRight answer coffee, .* usually risesRight\.\.$/)
+  await expect(page.locator('.ubc-sentence')).toHaveText(
+    /buy moreNot right\. lessRight answer coffee, .* usually risesRight\.\.$/,
+  )
 
   // A script can put the answer in later.
-  for (const [value, words] of [['1', 'the same amount of'], ['2', 'less']] as const) {
+  for (const [value, words] of [
+    ['1', 'the same amount of'],
+    ['2', 'less'],
+  ] as const) {
     await page.locator('ubc-question').evaluate((el, value) => {
       el.querySelector('select')!.value = value
       dispatchEvent(new PageTransitionEvent('pageshow'))
@@ -447,31 +700,49 @@ test('an app can write its own answer words, and a place shows them', async ({ p
 test('320 px, 200% text, wide spacing, forced colours, dark: nothing is cut, 44 px', async ({ page }) => {
   test.slow()
   const marks: Marks = { 1: ['wrong', '2'], 2: ['wrong', '1'] }
-  const all = ids.map((id) => html(id, { values: { 1: '3' } })).join('') + html('cell', { values: { 1: '1', 2: '2', 3: '3', 4: '4' }, marks, shut: true }) + html('canada', { values: { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' }, marks, shut: true })
-  const add = (css: string) => page.evaluate((css) => { // the list has the sheet of the look too
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync(css)
-    document.adoptedStyleSheets.push(sheet)
-  }, css)
-  const cut = () => page.locator('.ubc-piece, .ubc-place, .ubc-line, .ubc-tray p:not(.ubc-next)').evaluateAll((parts) => {
-    const heard = [...document.querySelectorAll<HTMLElement>('.ubc-hear')] // only a screen reader has these words
-    for (const each of heard) each.style.display = 'none'
-    const found = parts.filter((part) => {
-      const { left, right, top, bottom } = part.getBoundingClientRect(), range = document.createRange()
-      range.selectNodeContents(part)
-      const words = range.getBoundingClientRect()
-      return left < 0 || right > innerWidth || part.scrollWidth > part.clientWidth + 1 || (words.height && (words.top < top - 1 || words.bottom > bottom + 1))
-    }).map((part) => part.outerHTML.slice(0, 200))
-    for (const each of heard) each.style.display = ''
-    return found
-  })
+  const all =
+    ids.map((id) => html(id, { values: { 1: '3' } })).join('') +
+    html('cell', { values: { 1: '1', 2: '2', 3: '3', 4: '4' }, marks, shut: true }) +
+    html('canada', { values: { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' }, marks, shut: true })
+  const add = (css: string) =>
+    page.evaluate((css) => {
+      // the list has the sheet of the look too
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync(css)
+      document.adoptedStyleSheets.push(sheet)
+    }, css)
+  const cut = () =>
+    page.locator('.ubc-piece, .ubc-place, .ubc-line, .ubc-tray p:not(.ubc-next)').evaluateAll((parts) => {
+      const heard = [...document.querySelectorAll<HTMLElement>('.ubc-hear')] // only a screen reader has these words
+      for (const each of heard) each.style.display = 'none'
+      const found = parts
+        .filter((part) => {
+          const { left, right, top, bottom } = part.getBoundingClientRect(),
+            range = document.createRange()
+          range.selectNodeContents(part)
+          const words = range.getBoundingClientRect()
+          return (
+            left < 0 ||
+            right > innerWidth ||
+            part.scrollWidth > part.clientWidth + 1 ||
+            (words.height && (words.top < top - 1 || words.bottom > bottom + 1))
+          )
+        })
+        .map((part) => part.outerHTML.slice(0, 200))
+      for (const each of heard) each.style.display = ''
+      return found
+    })
   const check = async (what: string) => {
     await settle(page)
     expect(await sideways(page), what).toBe(0)
     expect(await cut(), what).toEqual([])
     expect(await tooSmall(page), what).toEqual([])
   }
-  for (const css of ['', ':root { font-size: 200% }', '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }'])
+  for (const css of [
+    '',
+    ':root { font-size: 200% }',
+    '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }',
+  ])
     for (const width of [320, 1280]) {
       await put(page, all, width)
       if (css) await add(css)
@@ -490,53 +761,104 @@ test('on a stage the questions fit in 1280 x 720 or scroll inside', async ({ pag
   for (const id of ids)
     for (const shut of [false, true]) {
       await put(page, '', 1280, 720)
-      await page.evaluate(([ask, inside]) => { document.body.innerHTML = `<ubc-stage><h1 slot="title">${ask}</h1><p slot="title">A hint.</p>${inside}</ubc-stage>` },
-        [quiz[id].ask, html(id, { stage: true, shut, why: shut, values: shut ? { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' } : {}, marks: shut ? { 1: ['wrong', '2'], 2: ['wrong', '1'] } : {} })])
+      await page.evaluate(
+        ([ask, inside]) => {
+          document.body.innerHTML = `<ubc-stage><h1 slot="title">${ask}</h1><p slot="title">A hint.</p>${inside}</ubc-stage>`
+        },
+        [
+          quiz[id].ask,
+          html(id, {
+            stage: true,
+            shut,
+            why: shut,
+            values: shut ? { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' } : {},
+            marks: shut ? { 1: ['wrong', '2'], 2: ['wrong', '1'] } : {},
+          }),
+        ],
+      )
       await extrasReady(page)
       await settle(page)
       await settle(page)
       expect(await sideways(page), id).toBe(0)
-      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 'the stage allows 1 px, for rounding').toBeLessThanOrEqual(1)
-      expect(await page.locator('ubc-question').evaluate((el) => getComputedStyle(el).margin), 'the stage gives the space').toBe('0px')
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight - innerHeight),
+        'the stage allows 1 px, for rounding',
+      ).toBeLessThanOrEqual(1)
+      expect(
+        await page.locator('ubc-question').evaluate((el) => getComputedStyle(el).margin),
+        'the stage gives the space',
+      ).toBe('0px')
       for (const part of [page.locator('.ubc-place').last(), page.locator('.ubc-place, .ubc-piece').last()]) {
         await part.scrollIntoViewIfNeeded()
-        await expect(part, id).toBeInViewport({ ratio: 1 })
+        await expect(part, id).toBeInViewport({ ratio: 0.99 }) // it scrolls by whole pixels
       }
-      expect(await page.locator('.ubc-face, [data-explains]').evaluateAll((all) => Math.min(...all.map((el) => parseFloat(getComputedStyle(el).fontSize)))), id).toBeGreaterThanOrEqual(24)
+      expect(
+        await page
+          .locator('.ubc-face, [data-explains]')
+          .evaluateAll((all) => Math.min(...all.map((el) => parseFloat(getComputedStyle(el).fontSize)))),
+        id,
+      ).toBeGreaterThanOrEqual(24)
     }
 })
 
 test('the page above does not move when the script comes', async ({ page }) => {
   const held: (() => void)[] = []
-  const path = 'examples/question/pieces.html', text = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  const path = 'examples/question/pieces.html',
+    text = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
   expect(text).toContain('layout="pieces"')
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     await open(page, path)
-    await page.route('**/ui/question.js', async (route) => { await new Promise<void>((go) => held.push(go)); await route.fallback() })
+    await page.route('**/ui/question.js', async (route) => {
+      await new Promise<void>((go) => held.push(go))
+      await route.fallback()
+    })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expect.poll(() => held.length).toBe(1)
     await settle(page)
-    const tops = () => page.locator('h1, form > p, ubc-question, form > button').evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top + scrollY))
-    const legends = () => page.locator('legend').evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top - each.closest('ubc-question')!.getBoundingClientRect().top + each.getBoundingClientRect().height))
+    const tops = () =>
+      page
+        .locator('h1, form > p, ubc-question, form > button')
+        .evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top + scrollY))
+    const legends = () =>
+      page
+        .locator('legend')
+        .evaluateAll((all) =>
+          all.map(
+            (each) =>
+              each.getBoundingClientRect().top -
+              each.closest('ubc-question')!.getBoundingClientRect().top +
+              each.getBoundingClientRect().height,
+          ),
+        )
     const [top, legend] = [await tops(), await legends()]
     held.pop()!()
     await expect(page.locator('.ubc-face')).toHaveCount(4)
     await settle(page)
     const now = await tops()
     expect(now.slice(0, 2)).toEqual(top.slice(0, 2))
-    for (const [i, bottom] of (await legends()).entries()) expect(bottom, 'the question and its top stay').toBeCloseTo(legend[i]!, 1)
+    for (const [i, bottom] of (await legends()).entries())
+      expect(bottom, 'the question and its top stay').toBeCloseTo(legend[i]!, 1)
     await page.unroute('**/ui/question.js')
   }
   // The look is wider than the form before it, and a long question must break at the same words.
-  await put(page, html('water').replace('Put the steps', 'Think of the whole way from the sea to the clouds and the land. Put the steps'))
+  await put(
+    page,
+    html('water').replace(
+      'Put the steps',
+      'Think of the whole way from the sea to the clouds and the land. Put the steps',
+    ),
+  )
   expect(await page.locator('legend').evaluate((el) => (el as HTMLElement).offsetWidth)).toBeLessThanOrEqual(704)
   expect(await page.locator('.ubc-face').evaluate((el) => (el as HTMLElement).offsetWidth)).toBeGreaterThan(704)
 })
 
 /** The last question of the page, with the top of its work at this height in the window. */
 const bringTo = async (page: Page, top: number) => {
-  await page.locator('.ubc-work').last().evaluate((el, top) => scrollBy(0, el.getBoundingClientRect().top - top), top)
+  await page
+    .locator('.ubc-work')
+    .last()
+    .evaluate((el, top) => scrollBy(0, el.getBoundingClientRect().top - top), top)
   await expect(page.locator('.ubc-work').last()).toHaveClass(/ubc-stays/)
 }
 /** After the slide of a piece. While it moves, it can be in sight for a moment. */
@@ -574,7 +896,7 @@ test('the focus stays in sight, and the page does not move with no need', async 
 })
 
 test('the tray never covers the place that is next', async ({ page }) => {
-  await put(page, html('growth') + html('cell') , 390, 664)
+  await put(page, html('growth') + html('cell'), 390, 664)
   await bringTo(page, 310)
   const cell = page.locator('ubc-question').last().locator('button.ubc-place')
   expect(await isUncovered(cell.nth(3)), 'before').toBe(false)
@@ -588,10 +910,15 @@ test('the tray never covers the place that is next', async ({ page }) => {
 })
 
 test('when the places are out of sight, the words by the tray say where a piece went', async ({ page }) => {
-  for (const [width, height] of [[390, 664], [844, 390]] as const) {
+  for (const [width, height] of [
+    [390, 664],
+    [844, 390],
+  ] as const) {
     await put(page, long(12), width, height)
     const words = page.locator('.ubc-went')
-    await pieces(page).nth(9).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await pieces(page)
+      .nth(9)
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }))
     const before = await page.evaluate(() => scrollY)
     // Not click(): in WebKit it scrolls the page again before it presses.
     const { x, y } = (await pieces(page).nth(9).boundingBox())!
@@ -631,7 +958,15 @@ test('a tray that becomes low enough stays in sight', async ({ page }) => {
 test('a marked match with no answer has the right pieces beside the places, and no tray', async ({ page }) => {
   await put(page, html('cell', { shut: true, marks: { 1: ['wrong', '4'], 2: ['wrong', '1'] } }))
   await expect(page.locator('.ubc-tray')).toHaveCount(0)
-  const row = page.locator('.ubc-places > li').first(), box = (n: number) => row.locator('> *').nth(n).evaluate((el) => { const { left, top } = el.getBoundingClientRect(); return { left, top } })
+  const row = page.locator('.ubc-places > li').first(),
+    box = (n: number) =>
+      row
+        .locator('> *')
+        .nth(n)
+        .evaluate((el) => {
+          const { left, top } = el.getBoundingClientRect()
+          return { left, top }
+        })
   const [line, given, right] = [await box(0), await box(1), await box(2)]
   expect(right.left).toBeGreaterThan(given.left)
   expect(given.left).toBeGreaterThan(line.left)
@@ -678,14 +1013,22 @@ test('a drag that the browser stops, or that ends outside the window, leaves not
   expect(await posts(page)).toBe(',,,')
   await start()
   // The window did not hear the end. The next move has no button.
-  await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', buttons: 0, clientX: 40, clientY: 40 })))
+  await page.evaluate(() =>
+    dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', buttons: 0, clientX: 40, clientY: 40 })),
+  )
   await expect(page.locator('.ubc-moving, .ubc-over')).toHaveCount(0)
   await page.mouse.up()
   expect(await posts(page)).toBe(',,,')
 })
 
 test('a piece with a picture of a file can be dragged', async ({ page }) => {
-  await put(page, html('graphs').replace(/<li data-value="1">.*?<\/li>/, '<li data-value="1"><img src="/examples/look/shots/a-phone.png" alt="" width="60" height="40"></li>'))
+  await put(
+    page,
+    html('graphs').replace(
+      /<li data-value="1">.*?<\/li>/,
+      '<li data-value="1"><img src="/examples/look/shots/a-phone.png" alt="" width="60" height="40"></li>',
+    ),
+  )
   await drag(page, page.locator('.ubc-tray img'), place(page, 2))
   expect(await posts(page)).toBe(',1,,')
 })
@@ -693,16 +1036,34 @@ test('a piece with a picture of a file can be dragged', async ({ page }) => {
 test('a key with Alt, Ctrl or Meta belongs to the browser', async ({ page }) => {
   await put(page, html('water', { values: { 1: '1' } }))
   await place(page, 1).focus()
-  const stopped = await place(page, 1).evaluate((el) => ['altKey', 'ctrlKey', 'metaKey'].map((key) => !el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', [key]: true, bubbles: true, cancelable: true }))))
+  const stopped = await place(page, 1).evaluate((el) =>
+    ['altKey', 'ctrlKey', 'metaKey'].map(
+      (key) =>
+        !el.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', [key]: true, bubbles: true, cancelable: true }),
+        ),
+    ),
+  )
   expect(stopped).toEqual([false, false, false])
   expect(await posts(page)).toBe('1,,,')
 })
 
-test('the face has the language and the direction of the list, and a mark has the language around it', async ({ page }) => {
-  await put(page, html('cell', { values: { 1: '1' }, marks: { 1: ['wrong', 'none'] }, shut: true }).replace('<ul>', '<ul dir="rtl" lang="ar">').replace('<li ', '<li lang="fr" '))
+test('the face has the language and the direction of the list, and a mark has the language around it', async ({
+  page,
+}) => {
+  await put(
+    page,
+    html('cell', { values: { 1: '1' }, marks: { 1: ['wrong', 'none'] }, shut: true })
+      .replace('<ul>', '<ul dir="rtl" lang="ar">')
+      .replace('<li ', '<li lang="fr" '),
+  )
   await expect(page.locator('.ubc-face')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('.ubc-face')).toHaveAttribute('lang', 'ar')
-  for (const note of ['[data-mark]', '[data-answer]']) expect(await page.locator(`.ubc-face ${note}`).evaluate((el) => el.closest('[lang]')!.getAttribute('lang')), note).toBe('fr')
+  for (const note of ['[data-mark]', '[data-answer]'])
+    expect(
+      await page.locator(`.ubc-face ${note}`).evaluate((el) => el.closest('[lang]')!.getAttribute('lang')),
+      note,
+    ).toBe('fr')
   await put(page, html('water').replace('<ol>', '<ol dir="rtl" lang="ar">'))
   await piece(page, 'Condensation').focus()
   await page.keyboard.press('ArrowLeft')

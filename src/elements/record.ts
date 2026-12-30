@@ -14,7 +14,8 @@ import { clock, defaults, spoken, type RecordWords, type WordName } from '../rec
 const looks: Record<string, Look> = { line, button, takes }
 
 /** What can be known before a person presses. */
-const early = (): MicProblem | undefined => !isSecureContext ? 'insecure' : window.MediaRecorder && navigator.mediaDevices ? undefined : 'cannot'
+const early = (): MicProblem | undefined =>
+  !isSecureContext ? 'insecure' : window.MediaRecorder && navigator.mediaDevices ? undefined : 'cannot'
 
 /** The one that records or plays now, or did so last. */
 let active: UbcRecord | undefined
@@ -22,11 +23,17 @@ let active: UbcRecord | undefined
 /** A person sends a form now, so the focus may move. A script can check the form at each key too, and then the person must stay. */
 let isSending = false
 for (const type of ['click', 'keydown', 'keypress'])
-  addEventListener(type, (event) => {
-    if (type !== 'click' && (event as KeyboardEvent).key !== 'Enter') return
-    isSending = true
-    setTimeout(() => { isSending = false })
-  }, true)
+  addEventListener(
+    type,
+    (event) => {
+      if (type !== 'click' && (event as KeyboardEvent).key !== 'Enter') return
+      isSending = true
+      setTimeout(() => {
+        isSending = false
+      })
+    },
+    true,
+  )
 
 /**
  * A spoken answer. A student records, listens, records again, and sends it with your form.
@@ -65,7 +72,8 @@ export class UbcRecord extends UbcAnswer {
   declare maxSeconds: Setting<number>
   declare maxTakes: Setting<number>
   declare required: boolean | null | undefined
-  static styles = `
+  static styles =
+    `
     :host { display: block; position: relative }
     ${quietButton}
     button:hover:enabled { border-color: var(--ubc-color-text) }
@@ -91,7 +99,11 @@ export class UbcRecord extends UbcAnswer {
     h2 { margin: 1.5rem 0 0.75rem; font-size: var(--ubc-text-l); line-height: 1.15 }
     section p { margin: 0.75rem 0 0 }
     @media (prefers-reduced-motion: reduce) { .bars { display: none } }
-  ` + fileStyles + lineStyles + buttonStyles + takesStyles
+  ` +
+    fileStyles +
+    lineStyles +
+    buttonStyles +
+    takesStyles
 
   #words: RecordWords = {}
   #input: HTMLInputElement | null = null
@@ -138,8 +150,22 @@ export class UbcRecord extends UbcAnswer {
   #title = make('h2')
   #wrong = make('p', 'muted')
   #heard = make('section', '', this.#title, Object.assign(make('slot'), { name: 'heard' }), this.#wrong)
-  #file = filePart((part, name) => this.#write(part, name), (stop) => this.#claim(stop))
-  #all = make('div', '', make('slot'), this.#limit, this.#face, this.#note, Object.assign(make('slot'), { name: 'wrong' }), this.#again, this.#file.all, this.#heard)
+  #file = filePart(
+    (part, name) => this.#write(part, name),
+    (stop) => this.#claim(stop),
+  )
+  #all = make(
+    'div',
+    '',
+    make('slot'),
+    this.#limit,
+    this.#face,
+    this.#note,
+    Object.assign(make('slot'), { name: 'wrong' }),
+    this.#again,
+    this.#file.all,
+    this.#heard,
+  )
   #desk: Desk
   #look: Look | undefined
   #draw = () => {}
@@ -150,20 +176,39 @@ export class UbcRecord extends UbcAnswer {
     const hint = Object.assign(make('slot', '', this.#none), { name: 'error' })
     const self = this
     this.#desk = {
-      get isOn() { return Boolean(self.#mic) },
-      get take() { return self.#take },
-      get max() { return self.#max },
-      get most() { return self.#number('max-takes', 5) },
+      get isOn() {
+        return Boolean(self.#mic)
+      },
+      get take() {
+        return self.#take
+      },
+      get max() {
+        return self.#max
+      },
+      get most() {
+        return self.#number('max-takes', 5)
+      },
       add: undefined,
       use: (take) => {
         if (this.#said.includes('chosen')) this.#said = [] // these words name another take
         this.#use(take)
       },
-      main, hint,
+      main,
+      hint,
       meter: make('div', 'meter', this.#bars, this.#recording, this.#clock),
       player: (take, number) => {
         let player = this.#players.get(take)
-        if (!player) this.#players.set(take, player = playerOf(take, this.#write, (stop) => this.#claim(stop), () => this.#say('noSound'), number))
+        if (!player)
+          this.#players.set(
+            take,
+            (player = playerOf(
+              take,
+              this.#write,
+              (stop) => this.#claim(stop),
+              () => this.#say('noSound'),
+              number,
+            )),
+          )
         queueMicrotask(player.draw) // it is in its place then, and the words can look for their language
         return player.all
       },
@@ -173,7 +218,7 @@ export class UbcRecord extends UbcAnswer {
         this.#problem = undefined
         this.#time = amount
         this.#pick = chosen
-        this.#say(name, ...chosen ? ['chosen' as const] : [])
+        this.#say(name, ...(chosen ? ['chosen' as const] : []))
       },
     }
     this.#bars.ariaHidden = 'true' // the words say the same
@@ -188,17 +233,25 @@ export class UbcRecord extends UbcAnswer {
     }
     this.shadowRoot.append(this.#all)
     // The browser cannot show its message at a field that nobody sees, and it would hold the form with no word.
-    this.addEventListener('invalid', (event) => {
-      const input = event.target as HTMLInputElement
-      if (input !== this.#input || !input.hidden) return
-      event.preventDefault()
-      const button = this.#file.all.hidden ? main : this.#file.choose
-      const first = ([...input.form?.elements ?? []] as HTMLInputElement[]).find((each) => each.willValidate && !each.validity.valid && (each.checkVisibility() || each.closest(this.localName)))
-      if (isSending && first === input) requestAnimationFrame(() => {
-        button.focus()
-        this.bringIntoView(this)
-      })
-    }, true)
+    this.addEventListener(
+      'invalid',
+      (event) => {
+        const input = event.target as HTMLInputElement
+        if (input !== this.#input || !input.hidden) return
+        event.preventDefault()
+        const button = this.#file.all.hidden ? main : this.#file.choose
+        const first = ([...(input.form?.elements ?? [])] as HTMLInputElement[]).find(
+          (each) =>
+            each.willValidate && !each.validity.valid && (each.checkVisibility() || each.closest(this.localName)),
+        )
+        if (isSending && first === input)
+          requestAnimationFrame(() => {
+            button.focus()
+            this.bringIntoView(this)
+          })
+      },
+      true,
+    )
     // The label of a hidden field would open the window to choose a file.
     this.addEventListener('click', (event) => {
       if (!this.#file.all.hidden || !(event.target as Element).closest('a, button, label')?.matches('label')) return
@@ -217,7 +270,9 @@ export class UbcRecord extends UbcAnswer {
   }
 
   /** A fieldset around it is disabled, or enabled again. */
-  formDisabledCallback(): void { this.changed() }
+  formDisabledCallback(): void {
+    this.changed()
+  }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback()
@@ -228,11 +283,14 @@ export class UbcRecord extends UbcAnswer {
   }
 
   /** The app's own words, by name. Without a name, the English words stay. */
-  get words(): RecordWords { return this.#words }
+  get words(): RecordWords {
+    return this.#words
+  }
   set words(words: RecordWords | null | undefined) {
     const now: RecordWords = {}
     for (const [name, text] of Object.entries(words ?? {})) {
-      if (!Object.hasOwn(defaults, name)) this.warn(`has no words with the name "${name}". It has: ${Object.keys(defaults).join(', ')}.`)
+      if (!Object.hasOwn(defaults, name))
+        this.warn(`has no words with the name "${name}". It has: ${Object.keys(defaults).join(', ')}.`)
       else if (typeof text !== 'string') this.warn(`has words.${name}, and it is not text.`)
       else now[name as WordName] = text
     }
@@ -244,11 +302,15 @@ export class UbcRecord extends UbcAnswer {
 
   #word(name: WordName, amount = 0): string | Theirs {
     const own = this.#words[name]
-    const text = (own ?? defaults[name]).replace('{time}', () => own === undefined && name !== 'of' ? spoken(amount) : clock(amount)).replace('{number}', String(amount)).replace('{button}', () => this.#press)
+    const text = (own ?? defaults[name])
+      .replace('{time}', () => (own === undefined && name !== 'of' ? spoken(amount) : clock(amount)))
+      .replace('{number}', String(amount))
+      .replace('{button}', () => this.#press)
     return own === undefined ? text : { theirs: text }
   }
 
-  #write = (part: HTMLElement, name: WordName | '', amount?: number): void => setWords(part, name ? [this.#word(name, amount)] : [])
+  #write = (part: HTMLElement, name: WordName | '', amount?: number): void =>
+    setWords(part, name ? [this.#word(name, amount)] : [])
 
   #say(...names: WordName[]): void {
     this.#said = names
@@ -257,7 +319,9 @@ export class UbcRecord extends UbcAnswer {
 
   // ---- Recording ----
 
-  get #max(): number { return this.#number('max-seconds', 300) }
+  get #max(): number {
+    return this.#number('max-seconds', 300)
+  }
 
   #number(setting: string, standard: number): number {
     const text = this.getAttribute(setting) ?? standard
@@ -296,12 +360,17 @@ export class UbcRecord extends UbcAnswer {
   async #record(): Promise<boolean> {
     this.#takeOver()
     this.#say()
-    const asking = this.#asking = new AbortController()
-    const mic = await openMicrophone({ maxSeconds: this.#max, name: this.#input?.name || 'recording', signal: asking.signal }).catch(() => undefined)
+    const asking = (this.#asking = new AbortController())
+    const mic = await openMicrophone({
+      maxSeconds: this.#max,
+      name: this.#input?.name || 'recording',
+      signal: asking.signal,
+    }).catch(() => undefined)
     // The words below are empty for a moment. So a screen reader hears the same problem again.
     if (typeof mic === 'string') await new Promise((done) => setTimeout(done, 100))
     this.#asking = undefined
-    if (!mic) { // the person left, or something else let go
+    if (!mic) {
+      // the person left, or something else let go
       this.changed()
       return false
     }
@@ -326,7 +395,7 @@ export class UbcRecord extends UbcAnswer {
       this.#say(why === 'limit' ? 'full' : why === 'lost' ? why : 'stopped')
       this.send('ubc-recorded', { ...take })
     } else if (why === 'dropped') this.#say()
-    else this.#say('short', ...this.#take ? ['kept' as const] : [])
+    else this.#say('short', ...(this.#take ? ['kept' as const] : []))
     return isGood
   }
 
@@ -361,10 +430,14 @@ export class UbcRecord extends UbcAnswer {
   }
 
   /** There is no microphone and no recording, so the person can only choose a file. */
-  get #isOff(): boolean { return Boolean(this.#input && this.#problem && !this.#take) }
+  get #isOff(): boolean {
+    return Boolean(this.#input && this.#problem && !this.#take)
+  }
 
   /** The file that a person chose. The form posts it until there is a recording. */
-  get #chosen(): File | undefined { return this.#take ? undefined : this.#input?.files![0] }
+  get #chosen(): File | undefined {
+    return this.#take ? undefined : this.#input?.files![0]
+  }
 
   protected check(): void {
     const [input] = this.controls()
@@ -412,7 +485,7 @@ export class UbcRecord extends UbcAnswer {
 
   /** The form posts the recording as a chosen file. */
   #fill(): void {
-    const input = this.#filled = this.#input
+    const input = (this.#filled = this.#input)
     const take = this.#take
     this.#length.remove()
     if (!input) return
@@ -425,10 +498,15 @@ export class UbcRecord extends UbcAnswer {
     input.after(this.#length)
   }
 
-  #onSubmit = async (event: Event): Promise<void> => {
+  #onSubmit = (event: Event): void => {
     const form = this.#input?.form
     const { submitter } = event as SubmitEvent
-    if (!form || event.target !== form || ((submitter as HTMLButtonElement | null)?.formMethod || form.method) === 'dialog') return
+    if (
+      !form ||
+      event.target !== form ||
+      ((submitter as HTMLButtonElement | null)?.formMethod || form.method) === 'dialog'
+    )
+      return
     if (!this.#mic) {
       this.#halt()
       this.#sent = event
@@ -439,6 +517,11 @@ export class UbcRecord extends UbcAnswer {
     if (this.#isHeld) return
     this.#isHeld = true
     void this.#mic.stop()
+    void this.#sendAfter(form, submitter)
+  }
+
+  /** Sends the form when the recording is in it. It rejects only when the app took the button out of the form. The console says so, and the next press sends. */
+  async #sendAfter(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
     const isKept = await this.#run
     this.#isHeld = false
     if (isKept || form.noValidate) form.requestSubmit(submitter) // with no checks, such as when the time is up, the other answers go too
@@ -509,24 +592,35 @@ export class UbcRecord extends UbcAnswer {
     this.#again.hidden = !isOff || problem === 'insecure' || problem === 'cannot'
     this.#press = (isOff ? this.#again : main).textContent
     const name = problem === 'none' ? 'noMicrophone' : problem
-    const said = !problem ? this.#said : [`${name!}Help` as const, isOff ? 'file' as const : 'kept' as const]
+    const said = !problem ? this.#said : [`${name!}Help` as const, isOff ? ('file' as const) : ('kept' as const)]
     const isAsking = Boolean(this.#asking)
-    if (isAsking && isOff) this.#note.style.minBlockSize ||= `${this.#note.offsetHeight}px` // Try again stays in its place
+    if (isAsking && isOff)
+      this.#note.style.minBlockSize ||= `${this.#note.offsetHeight}px` // Try again stays in its place
     else this.#note.style.minBlockSize = ''
     this.#write(this.#what, problem && input && !isAsking ? name! : '')
-    setWords(this.#help, input && !isAsking ? said.flatMap((each) => [this.#word(each, each === 'chosen' ? this.#pick : this.#time), ' ']) : [])
+    setWords(
+      this.#help,
+      input && !isAsking
+        ? said.flatMap((each) => [this.#word(each, each === 'chosen' ? this.#pick : this.#time), ' '])
+        : [],
+    )
     if (this.#error) {
       // It is beside the button that a person needs.
       this.#error.slot = isFile ? 'file' : this.#take || this.#mic ? 'wrong' : 'error'
-      for (const each of [main, this.#file.choose]) each.ariaDescribedByElements = this.#error.isConnected ? [this.#error] : null
+      for (const each of [main, this.#file.choose])
+        each.ariaDescribedByElements = this.#error.isConnected ? [this.#error] : null
     }
 
     const heard = this.querySelector<HTMLElement>(':scope > [data-heard]')
     if (heard) heard.slot = 'heard'
     this.#heard.hidden = !heard
     this.#write(this.#title, 'heardTitle')
-    setWords(this.#wrong, [this.#word('computer'), ...heard?.querySelector('[data-unsure]') ? [' ', this.#word('unsure')] : []])
+    setWords(this.#wrong, [
+      this.#word('computer'),
+      ...(heard?.querySelector('[data-unsure]') ? [' ', this.#word('unsure')] : []),
+    ])
 
-    if (had && !this.shadowRoot.activeElement?.checkVisibility()) [main, this.#again, this.#file.choose].find((each) => each.checkVisibility())?.focus()
+    if (had && !this.shadowRoot.activeElement?.checkVisibility())
+      [main, this.#again, this.#file.choose].find((each) => each.checkVisibility())?.focus()
   }
 }

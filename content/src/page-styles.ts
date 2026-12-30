@@ -15,7 +15,8 @@ const blocks: Record<Kind, Block> = {
 export function pageStyles(font: string): string {
   const kinds = Object.keys(blocks) as Kind[]
   const all = `:where(${kinds.map((kind) => `ubc-${kind}`).join(', ')})`
-  const hostOf = (rules: string, tag: string) => rules.replace(/:host\(([^{]*)\)(?=\s*\{)/g, `${tag}$1`).replaceAll(':host', tag)
+  const hostOf = (rules: string, tag: string) =>
+    rules.replace(/:host\(([^{]*)\)(?=\s*\{)/g, `${tag}$1`).replaceAll(':host', tag)
   return `/* Made by scripts/build.ts, from src/page-styles.ts. Do not edit it. */
 @layer ubc {
   /* A browser asks for the file only when maths uses it. Until it comes, the maths shows in another font. */

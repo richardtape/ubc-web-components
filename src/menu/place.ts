@@ -31,7 +31,16 @@ export function inSight(tell: (part: Part) => void, host: Element): () => void {
   // In the top layer, no part around the menu can move it or cut it.
   const probe = document.createElement('div')
   if (window !== window.parent) {
-    Object.assign(probe.style, { position: 'fixed', inset: '0', width: 'auto', height: 'auto', margin: '0', border: '0', padding: '0', visibility: 'hidden' })
+    Object.assign(probe.style, {
+      position: 'fixed',
+      inset: '0',
+      width: 'auto',
+      height: 'auto',
+      margin: '0',
+      border: '0',
+      padding: '0',
+      visibility: 'hidden',
+    })
     probe.popover = 'manual'
     host.shadowRoot!.append(probe)
     probe.showPopover()
@@ -108,9 +117,18 @@ export function follow(button: Element, panel: HTMLElement, lost: () => void): {
     const starts = [at.left, at.right - w]
     if (getComputedStyle(button).direction === 'rtl') starts.reverse()
     const inside = (from: number, first: number, last: number) => Math.max(first + edge, Math.min(from, last - edge))
-    x = side === 'beside' ? (at.left - left >= w + gap + edge ? at.left - w - gap : at.right + gap)
-      : starts.find((from) => from >= left + edge && from + w <= right - edge) ?? inside(at.left, left, right - w)
-    y = side === 'below' ? at.bottom + gap : side === 'above' ? at.top - gap - height : inside(at.top, top, bottom - height)
+    x =
+      side === 'beside'
+        ? at.left - left >= w + gap + edge
+          ? at.left - w - gap
+          : at.right + gap
+        : (starts.find((from) => from >= left + edge && from + w <= right - edge) ?? inside(at.left, left, right - w))
+    y =
+      side === 'below'
+        ? at.bottom + gap
+        : side === 'above'
+          ? at.top - gap - height
+          : inside(at.top, top, bottom - height)
     x -= at.left
     y -= at.top
     panel.dataset.side = side

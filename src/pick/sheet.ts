@@ -52,9 +52,12 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     part.append(...inside)
     return part
   }
-  const words = make('span', ''), count = make('span', 'voice')
+  const words = make('span', ''),
+    count = make('span', 'voice')
   const button = make('button', 'open', words, count)
-  const name = make('h2', ''), number = make('span', ''), done = make('button', '')
+  const name = make('h2', ''),
+    number = make('span', ''),
+    done = make('button', '')
   button.type = done.type = 'button'
   button.ariaHasPopup = 'dialog'
   button.setAttribute('aria-describedby', 'about')
@@ -64,7 +67,13 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const group = make('div', '', title, limit(), error, chosen, button)
   group.role = 'group'
   group.setAttribute('aria-labelledby', 'title')
-  const dialog = make('dialog', '', make('div', 'head', name, search, limit()), make('div', 'scroll', nothing, slot), make('div', 'foot', number, done))
+  const dialog = make(
+    'dialog',
+    '',
+    make('div', 'head', name, search, limit()),
+    make('div', 'scroll', nothing, slot),
+    make('div', 'foot', number, done),
+  )
   dialog.setAttribute('aria-labelledby', 'name')
   root.append(make('div', 'sheet', group, dialog))
 
@@ -76,11 +85,15 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     dialog.style.setProperty('--_pick-room', `${Math.ceil(height * scale)}px`) // a person who makes the page larger still has all the room
   }
   /** The app can hide the form, or close a dialog around it. An open dialog that nobody sees still holds the whole page. */
-  const watcher = new ResizeObserver(() => { if (!dialog.checkVisibility()) close() })
+  const watcher = new ResizeObserver(() => {
+    if (!dialog.checkVisibility()) close()
+  })
   const open = () => {
-    const page = document.documentElement, { style, clientWidth } = page
+    const page = document.documentElement,
+      { style, clientWidth } = page
     const { overflow, scrollbarGutter, paddingInlineEnd } = style
-    const wide = () => page.getBoundingClientRect().width, before = wide()
+    const wide = () => page.getBoundingClientRect().width,
+      before = wide()
     back = () => {
       visualViewport!.removeEventListener('resize', fit)
       Object.assign(style, { overflow, scrollbarGutter, paddingInlineEnd })
@@ -111,11 +124,14 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   }
   button.addEventListener('click', open)
   done.addEventListener('click', close)
-  dialog.addEventListener('cancel', (event) => { // the Back button of Android
+  dialog.addEventListener('cancel', (event) => {
+    // the Back button of Android
     event.preventDefault()
     close()
   })
-  dialog.addEventListener('close', () => { if (!dialog.open) close() }) // a browser can close it without asking
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) close()
+  }) // a browser can close it without asking
   dialog.addEventListener('keydown', (event) => {
     if (event.isComposing) return
     if (event.key === 'Escape') {
@@ -127,9 +143,14 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   return {
     control: button,
     changed() {
-      const { length } = host.chosen(), { unit } = host
+      const { length } = host.chosen(),
+        { unit } = host
       const isOne = !!host.querySelector('input[type="radio"]')
-      const first: Words = isOne ? ['Choose one'] : unit ? ['Choose ', { theirs: String(unit) }] : ['Choose from the list']
+      const first: Words = isOne
+        ? ['Choose one']
+        : unit
+          ? ['Choose ', { theirs: String(unit) }]
+          : ['Choose from the list']
       setWords(name, first)
       setWords(words, !length ? first : [isOne ? 'Choose another' : 'Add or change'])
       setWords(count, [` (${length || 'none'} chosen)`])

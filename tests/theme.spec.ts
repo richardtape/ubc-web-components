@@ -11,7 +11,21 @@ const theme = read('src/theme.css')
 const example = 'examples/theme/index.html'
 
 const names = [
-  ...['brand', 'page', 'surface', 'text', 'muted', 'line', 'control', 'focus', 'action', 'on-action', 'good', 'warn', 'bad'].map((n) => `color-${n}`),
+  ...[
+    'brand',
+    'page',
+    'surface',
+    'text',
+    'muted',
+    'line',
+    'control',
+    'focus',
+    'action',
+    'on-action',
+    'good',
+    'warn',
+    'bad',
+  ].map((n) => `color-${n}`),
   'font',
   ...['s', 'm', 'l', 'xl', 'stage'].map((n) => `text-${n}`),
   ...[1, 2, 3, 4, 5, 6].map((n) => `space-${n}`),
@@ -27,7 +41,10 @@ const adjust = (page: Page, css: string) =>
   }, css)
 
 const style = (page: Page, selector: string, property: string) =>
-  page.locator(selector).first().evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property)
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property)
 
 const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -35,15 +52,24 @@ const sideways = (page: Page) =>
 test.describe('the named values', () => {
   test('theme.css declares each base value and no other', () => {
     // A name that begins with --_ is for one rule and the elements inside it. An app does not read it or set it.
-    expect([...new Set(declared(theme))].filter((name) => !name.startsWith('--_')).sort(), 'theme.css sets only the base values. Read any other one with a fallback, and put it in the list of the first comment').toEqual([...names].sort())
+    expect(
+      [...new Set(declared(theme))].filter((name) => !name.startsWith('--_')).sort(),
+      'theme.css sets only the base values. Read any other one with a fallback, and put it in the list of the first comment',
+    ).toEqual([...names].sort())
   })
 
   test('every value used anywhere is defined', () => {
     const base = new Set(names)
     // The check itself must find a value that nothing defines, at any depth.
-    expect(undefinedUses('a{color:var(--ubc-x);top:var(--ubc-y, calc(1px + var(--ubc-z)));left:var(--ubc-w, var(--ubc-radius))}', base))
-      .toEqual(['--ubc-x', '--ubc-z'])
-    const files = ['src/**/*.{css,ts}', 'scripts/*.ts', 'examples/**/*.{css,html}'].flatMap((g) => globSync(g, { cwd: root }))
+    expect(
+      undefinedUses(
+        'a{color:var(--ubc-x);top:var(--ubc-y, calc(1px + var(--ubc-z)));left:var(--ubc-w, var(--ubc-radius))}',
+        base,
+      ),
+    ).toEqual(['--ubc-x', '--ubc-z'])
+    const files = ['src/**/*.{css,ts}', 'scripts/*.ts', 'examples/**/*.{css,html}'].flatMap((g) =>
+      globSync(g, { cwd: root }),
+    )
     expect(files).toContain('src/theme.css')
     for (const file of files) expect(undefinedUses(read(file), base), file).toEqual([])
   })
@@ -52,17 +78,25 @@ test.describe('the named values', () => {
     const list = documented(theme)
     expect(list.size).toBeGreaterThan(0)
     // A layout can have a fallback of its own, when the list says so. Then each of its rules reads the value with that one.
-    const own = [...theme.matchAll(/^\s*(--ubc-[\w-]+) \| .* In layout="(\w+)" the fallback is (.+)\.$/gm)].map(([, name, layout, fallback]) => ({ name, layout, fallback }))
-    const rest = theme.replace(/^ *ubc-choice\[layout="(\w+)"\][^{}]*\{[^{}]*\}/gm, (rule, layout) => {
-      for (const { name, fallback } of uses(rule))
-        if (!names.includes(name)) expect(fallback, `${name} in ${layout}`).toBe(own.find((each) => each.name === name && each.layout === layout)?.fallback ?? list.get(name))
-      return ''
-    }).replace(/ In layout="\w+" the fallback is .+$/gm, '')
+    const own = [...theme.matchAll(/^\s*(--ubc-[\w-]+) \| .* In layout="(\w+)" the fallback is (.+)\.$/gm)].map(
+      ([, name, layout, fallback]) => ({ name, layout, fallback }),
+    )
+    const rest = theme
+      .replace(/^ *ubc-choice\[layout="(\w+)"\][^{}]*\{[^{}]*\}/gm, (rule, layout) => {
+        for (const { name, fallback } of uses(rule))
+          if (!names.includes(name))
+            expect(fallback, `${name} in ${layout}`).toBe(
+              own.find((each) => each.name === name && each.layout === layout)?.fallback ?? list.get(name),
+            )
+        return ''
+      })
+      .replace(/ In layout="\w+" the fallback is .+$/gm, '')
     expect(rest).not.toBe(theme)
+    // The header has two defaults: the list gives the first, and says the one for a phone.
     for (const file of ['src/**/*.{css,ts}', 'scripts/*.ts'].flatMap((g) => globSync(g, { cwd: root })))
       for (const { name, fallback } of uses(file === 'src/theme.css' ? rest : read(file)))
-        // The header has two defaults: the list gives the first, and says the one for a phone.
-        if (!names.includes(name) && !(name === '--ubc-header-height' && fallback === '3.5rem')) expect(fallback, `${name} in ${file}`).toBe(list.get(name))
+        if (!names.includes(name) && !(name === '--ubc-header-height' && fallback === '3.5rem'))
+          expect(fallback, `${name} in ${file}`).toBe(list.get(name))
   })
 
   test('an ordinary rule in an app wins, whatever the order', async ({ page }) => {
@@ -70,7 +104,8 @@ test.describe('the named values', () => {
     await page.evaluate(() => {
       const sheet = [...document.styleSheets].find((s) => s.href?.endsWith('theme.css'))!
       const rules = [...sheet.cssRules]
-      if (!rules.every((rule) => rule instanceof CSSLayerBlockRule && rule.name === 'ubc')) throw new Error('a rule is outside @layer ubc')
+      if (!rules.every((rule) => rule instanceof CSSLayerBlockRule && rule.name === 'ubc'))
+        throw new Error('a rule is outside @layer ubc')
     })
     await adjust(page, ':where(button) { background-color: rgb(1, 2, 3) }')
     expect(await style(page, 'button', 'background-color')).toBe('rgb(1, 2, 3)')
@@ -81,7 +116,8 @@ test.describe('the named values', () => {
     await adjust(page, ':root { --ubc-color-action: rgb(1, 2, 3); --ubc-radius: 9px }')
     expect(await style(page, 'button', 'background-color')).toBe('rgb(1, 2, 3)')
     expect(await style(page, 'main a, p a', 'color')).toBe('rgb(1, 2, 3)')
-    for (const each of ['button', 'input[type=text]', 'dialog']) expect(await style(page, each, 'border-top-left-radius'), each).toBe('9px')
+    for (const each of ['button', 'input[type=text]', 'dialog'])
+      expect(await style(page, each, 'border-top-left-radius'), each).toBe('9px')
   })
 
   test('a part value changes only its part', async ({ page }) => {
@@ -114,7 +150,8 @@ for (const scheme of ['light', 'dark'] as const)
     })
 
     test('axe finds nothing, with the dialog closed and open', async ({ page }) => {
-      const check = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      const check = () =>
+        new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
       expect((await check()).violations).toEqual([])
       await page.locator('dialog').evaluate((d: HTMLDialogElement) => d.showModal())
       expect((await check()).violations).toEqual([])
@@ -153,7 +190,22 @@ test.describe('a page of plain HTML', () => {
     const problems: string[] = []
     page.on('console', (message) => problems.push(message.text()))
     await open(page, example)
-    for (const each of ['h1', 'h2', 'h3', 'p', 'a[href]', 'button', 'button.quiet', 'button.danger', 'input', 'select', 'textarea', 'fieldset', 'table', 'dialog'])
+    for (const each of [
+      'h1',
+      'h2',
+      'h3',
+      'p',
+      'a[href]',
+      'button',
+      'button.quiet',
+      'button.danger',
+      'input',
+      'select',
+      'textarea',
+      'fieldset',
+      'table',
+      'dialog',
+    ])
       expect(await page.locator(each).count(), each).toBeGreaterThan(0)
     expect(await page.locator('[style], style, script:not([src])').count()).toBe(0)
     expect(problems).toEqual([])
@@ -163,60 +215,110 @@ test.describe('a page of plain HTML', () => {
     await page.setViewportSize({ width: 320, height: 640 })
     await open(page, example)
     expect(await sideways(page)).toBe(0)
-    await adjust(page, `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }
-      p { margin-block-end: 2em !important }`)
+    await adjust(
+      page,
+      `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }
+      p { margin-block-end: 2em !important }`,
+    )
     expect(await sideways(page)).toBe(0)
-    const cut = await page.locator('button:visible, h1, h2, h3, p, label, legend, td, th, a').evaluateAll((all) =>
-      all.filter((el) => el.clientWidth > 0 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)).map((el) => el.outerHTML))
+    const cut = await page
+      .locator('button:visible, h1, h2, h3, p, label, legend, td, th, a')
+      .evaluateAll((all) =>
+        all
+          .filter(
+            (el) =>
+              el.clientWidth > 0 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1),
+          )
+          .map((el) => el.outerHTML),
+      )
     expect(cut).toEqual([])
   })
 
   test('`hidden` hides every styled element', async ({ page }) => {
     await open(page, example)
     const seen = await page.evaluate(() => {
-      const inputs = ['text', 'file', 'range', 'radio', 'checkbox', 'submit', 'button', 'reset'].map((type) => Object.assign(document.createElement('input'), { type }))
-      const others = ['h1', 'h2', 'h3', 'p', 'a', 'button', 'label', 'select', 'textarea', 'fieldset', 'legend', 'table', 'caption', 'tr', 'th', 'td', 'dialog', 'div']
-        .map((tag) => document.createElement(tag))
+      const inputs = ['text', 'file', 'range', 'radio', 'checkbox', 'submit', 'button', 'reset'].map((type) =>
+        Object.assign(document.createElement('input'), { type }),
+      )
+      const others = [
+        'h1',
+        'h2',
+        'h3',
+        'p',
+        'a',
+        'button',
+        'label',
+        'select',
+        'textarea',
+        'fieldset',
+        'legend',
+        'table',
+        'caption',
+        'tr',
+        'th',
+        'td',
+        'dialog',
+        'div',
+      ].map((tag) => document.createElement(tag))
       const row = document.createElement('label')
       row.innerHTML = '<input type="radio"> One'
       const wrapper = Object.assign(document.createElement('div'), { className: 'table-scroll' })
       const dialog = Object.assign(document.createElement('dialog'), { open: true })
-      return [...inputs, ...others, row, wrapper, dialog].filter((el) => {
-        el.hidden = true
-        document.body.append(el)
-        return getComputedStyle(el).display !== 'none'
-      }).map((el) => el.outerHTML)
+      return [...inputs, ...others, row, wrapper, dialog]
+        .filter((el) => {
+          el.hidden = true
+          document.body.append(el)
+          return getComputedStyle(el).display !== 'none'
+        })
+        .map((el) => el.outerHTML)
     })
     expect(seen).toEqual([])
     // The browser must be able to find these words, so they are not display: none.
-    expect(await page.evaluate(() => {
-      const p = document.createElement('p')
-      p.setAttribute('hidden', 'until-found')
-      document.body.append(p)
-      return getComputedStyle(p).display
-    })).toBe('block')
+    expect(
+      await page.evaluate(() => {
+        const p = document.createElement('p')
+        p.setAttribute('hidden', 'until-found')
+        document.body.append(p)
+        return getComputedStyle(p).display
+      }),
+    ).toBe('block')
   })
 
-  test('a table keeps short words whole at 320 px, and scrolls in its own box by keyboard', async ({ page, browserName }) => {
+  test('a table keeps short words whole at 320 px, and scrolls in its own box by keyboard', async ({
+    page,
+    browserName,
+  }) => {
     await page.setViewportSize({ width: 320, height: 640 })
     await open(page, example)
     const box = page.locator('.table-scroll', { has: page.getByRole('columnheader', { name: 'Submitted' }) })
     await expect(box).toHaveAttribute('role', 'region')
     await expect(box).toHaveAccessibleName(/./)
-    const broken = () => page.locator('th, td').evaluateAll((cells) => cells.flatMap((cell) => {
-      const text = cell.firstChild as Text
-      return [...text.data.matchAll(/\S+/g)].filter((word) => {
-        const range = document.createRange()
-        range.setStart(text, word.index)
-        range.setEnd(text, word.index + word[0].length)
-        return range.getClientRects().length > 1
-      }).map((word) => word[0])
-    }))
-    expect(await page.locator('thead th').allTextContents()).toEqual(expect.arrayContaining(['Student', 'Submitted', 'Assignment', 'Grade']))
+    const broken = () =>
+      page.locator('th, td').evaluateAll((cells) =>
+        cells.flatMap((cell) => {
+          const text = cell.firstChild as Text
+          return [...text.data.matchAll(/\S+/g)]
+            .filter((word) => {
+              const range = document.createRange()
+              range.setStart(text, word.index)
+              range.setEnd(text, word.index + word[0].length)
+              return range.getClientRects().length > 1
+            })
+            .map((word) => word[0])
+        }),
+      )
+    expect(await page.locator('thead th').allTextContents()).toEqual(
+      expect.arrayContaining(['Student', 'Submitted', 'Assignment', 'Grade']),
+    )
     expect(await broken()).toEqual([])
     expect(await sideways(page)).toBe(0)
 
-    await box.locator('td').first().evaluate((cell) => { cell.textContent = 'w'.repeat(2000) })
+    await box
+      .locator('td')
+      .first()
+      .evaluate((cell) => {
+        cell.textContent = 'w'.repeat(2000)
+      })
     expect(await sideways(page)).toBe(0)
     expect(await box.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
     await page.keyboard.press('Tab')
@@ -234,11 +336,13 @@ test.describe('a page of plain HTML', () => {
 
   test('a radio button or a checkbox with no label around it is at least 24 px', async ({ page }) => {
     await open(page, example)
-    const sizes = await page.evaluate(() => ['radio', 'checkbox'].flatMap((type) => {
-      const input = document.body.appendChild(Object.assign(document.createElement('input'), { type }))
-      const { width, height } = input.getBoundingClientRect()
-      return [width, height]
-    }))
+    const sizes = await page.evaluate(() =>
+      ['radio', 'checkbox'].flatMap((type) => {
+        const input = document.body.appendChild(Object.assign(document.createElement('input'), { type }))
+        const { width, height } = input.getBoundingClientRect()
+        return [width, height]
+      }),
+    )
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24)
   })
 
@@ -246,13 +350,21 @@ test.describe('a page of plain HTML', () => {
     await page.setViewportSize({ width: 320, height: 640 })
     await open(page, example)
     for (const each of ['h1', 'h2', 'h3', 'p', 'a', 'button', 'label', 'legend', 'option', 'caption', 'th', 'td']) {
-      const was = await page.locator(each).first().evaluate((el) => {
-        const html = el.innerHTML
-        el.prepend('w'.repeat(2000))
-        return html
-      })
+      const was = await page
+        .locator(each)
+        .first()
+        .evaluate((el) => {
+          const html = el.innerHTML
+          el.prepend('w'.repeat(2000))
+          return html
+        })
       expect(await sideways(page), each).toBe(0)
-      await page.locator(each).first().evaluate((el, html) => { el.innerHTML = html }, was)
+      await page
+        .locator(each)
+        .first()
+        .evaluate((el, html) => {
+          el.innerHTML = html
+        }, was)
     }
     await page.locator('dialog').evaluate((d: HTMLDialogElement) => {
       d.querySelector('p')!.textContent = 'w'.repeat(2000)
@@ -264,7 +376,10 @@ test.describe('a page of plain HTML', () => {
 
   test('a person who sets larger text gets larger text', async ({ page }) => {
     await open(page, example)
-    const sizes = () => Promise.all(['p', 'h2', 'input[type=text]', 'button'].map(async (s) => parseFloat(await style(page, s, 'font-size'))))
+    const sizes = () =>
+      Promise.all(
+        ['p', 'h2', 'input[type=text]', 'button'].map(async (s) => parseFloat(await style(page, s, 'font-size'))),
+      )
     const before = await sizes()
     await adjust(page, ':root { font-size: 200% }')
     expect(await sizes()).toEqual(before.map((size) => size * 2))
@@ -274,7 +389,10 @@ test.describe('a page of plain HTML', () => {
 
   test('each thing to press is at least 44 px high', async ({ page }) => {
     await open(page, example)
-    const small = await page.locator('button, select, textarea, input:not([type=radio], [type=checkbox]), label:has(input[type=radio], input[type=checkbox])')
+    const small = await page
+      .locator(
+        'button, select, textarea, input:not([type=radio], [type=checkbox]), label:has(input[type=radio], input[type=checkbox])',
+      )
       .evaluateAll((all) => {
         document.querySelector('dialog')!.showModal()
         return all.filter((el) => el.getBoundingClientRect().height < 44).map((el) => el.outerHTML)
@@ -300,7 +418,8 @@ test.describe('a page of plain HTML', () => {
 test('in forced colours the browser draws the controls, so their state stays visible', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   await open(page, example)
-  for (const each of ['select', 'input[type=radio]', 'input[type=checkbox]']) expect(await style(page, each, 'appearance'), each).toBe('auto')
+  for (const each of ['select', 'input[type=radio]', 'input[type=checkbox]'])
+    expect(await style(page, each, 'appearance'), each).toBe('auto')
 })
 
 test('each state of a checkbox looks different', async ({ page }) => {
@@ -308,7 +427,10 @@ test('each state of a checkbox looks different', async ({ page }) => {
   const box = page.locator('input[type=checkbox]')
   const looks = new Set<string>()
   for (const state of ['on', 'off', 'partly']) {
-    await box.evaluate((el: HTMLInputElement, s) => { el.checked = s === 'on'; el.indeterminate = s === 'partly' }, state)
+    await box.evaluate((el: HTMLInputElement, s) => {
+      el.checked = s === 'on'
+      el.indeterminate = s === 'partly'
+    }, state)
     looks.add((await box.screenshot()).toString('base64'))
   }
   expect(looks.size).toBe(3)
@@ -348,7 +470,11 @@ test.describe('check-theme', () => {
   })
 
   test('control edges, the focus ring and a bar need 3 to 1', () => {
-    const { code, out } = check(sheet(`:root { --ubc-color-control: light-dark(#949494, #8aa5c4); --ubc-color-focus: #dddddd; --ubc-chart-bar: #e6edf5 }`))
+    const { code, out } = check(
+      sheet(
+        `:root { --ubc-color-control: light-dark(#949494, #8aa5c4); --ubc-color-focus: #dddddd; --ubc-chart-bar: #e6edf5 }`,
+      ),
+    )
     expect(code).toBe(1)
     expect(out).toMatch(/--ubc-color-focus #dddddd on --ubc-color-page #ffffff is 1\.35 to 1.*3 to 1/)
     const chosen = check(sheet(':root { --ubc-control-background: light-dark(#0055b7, #8cc2ff) }'))
@@ -358,7 +484,9 @@ test.describe('check-theme', () => {
   })
 
   test('each of the four colours of a plot needs 3 to 1 on the page, in light and in dark', () => {
-    const { code, out } = check(sheet(`:root { ${[1, 2, 3, 4].map((n) => `--ubc-plot-${n}: light-dark(#aaaaaa, #2a4a70)`).join('; ')} }`))
+    const { code, out } = check(
+      sheet(`:root { ${[1, 2, 3, 4].map((n) => `--ubc-plot-${n}: light-dark(#aaaaaa, #2a4a70)`).join('; ')} }`),
+    )
     expect(code).toBe(1)
     for (const n of [1, 2, 3, 4]) {
       expect(out).toMatch(new RegExp(`FAIL light: .*--ubc-plot-${n} #aaaaaa on --ubc-color-page #ffffff .*3 to 1`))
@@ -370,7 +498,9 @@ test.describe('check-theme', () => {
     const { code, out } = check(sheet(':root { --ubc-header-background: #777777; --ubc-header-text: #888888 }'))
     expect(code).toBe(1)
     expect(out).toContain('--ubc-header-text #888888 on --ubc-header-background #777777')
-    expect(check(sheet(':root { --ubc-bar-background: #ffd24a; --ubc-bar-text: #ffffff }')).out).toContain('--ubc-bar-text #ffffff on --ubc-bar-background #ffd24a')
+    expect(check(sheet(':root { --ubc-bar-background: #ffd24a; --ubc-bar-text: #ffffff }')).out).toContain(
+      '--ubc-bar-text #ffffff on --ubc-bar-background #ffd24a',
+    )
     expect(check(sheet(':root { --ubc-bar-background: #ffd24a; --ubc-bar-text: #1c1c1c }')).code).toBe(0)
   })
 
@@ -384,7 +514,11 @@ test.describe('check-theme', () => {
   })
 
   test('a transparent value is checked against what is behind it', () => {
-    const { out } = check(sheet(':root { --ubc-choice-background: transparent; --ubc-choice-chosen-background: transparent; --ubc-choice-chosen-text: #ffffa0 }'))
+    const { out } = check(
+      sheet(
+        ':root { --ubc-choice-background: transparent; --ubc-choice-chosen-background: transparent; --ubc-choice-chosen-text: #ffffa0 }',
+      ),
+    )
     expect(out).toContain('--ubc-choice-chosen-text #ffffa0 on --ubc-choice-chosen-background #ffffff')
     expect(out).not.toContain('on --ubc-choice-background')
   })
@@ -453,8 +587,13 @@ test.describe('check-theme', () => {
 
   test('values that reach :root in one scheme, or that a later sheet replaces, count as checked', () => {
     const { code, out } = check(
-      sheet('@media (prefers-color-scheme: dark) { :root { --ubc-color-muted: #dddddd } } @layer mine { html { --ubc-radius: 0 } }'),
-      sheet('@supports (color: red) { :root { & { --ubc-radius: 4px } @media (min-width: 1px) { --ubc-space-1: 5px } } }'))
+      sheet(
+        '@media (prefers-color-scheme: dark) { :root { --ubc-color-muted: #dddddd } } @layer mine { html { --ubc-radius: 0 } }',
+      ),
+      sheet(
+        '@supports (color: red) { :root { & { --ubc-radius: 4px } @media (min-width: 1px) { --ubc-space-1: 5px } } }',
+      ),
+    )
     expect(out).toContain('Every pair passes')
     expect(code).toBe(0)
   })
@@ -467,7 +606,9 @@ test.describe('check-theme', () => {
   })
 
   test('the edge of an input with an error is checked against the background of the input', () => {
-    const { code, out } = check(sheet(':root { color-scheme: light; --ubc-control-background: #c0504a; --ubc-control-edge: #ffffff }'))
+    const { code, out } = check(
+      sheet(':root { color-scheme: light; --ubc-control-background: #c0504a; --ubc-control-edge: #ffffff }'),
+    )
     expect(code).toBe(1)
     expect(out).toMatch(/--ubc-color-bad #b3261e on --ubc-control-background #c0504a .*3 to 1/)
   })
@@ -476,7 +617,11 @@ test.describe('check-theme', () => {
     const fake = 'export const chromium = { launch: async () => { throw new Error("the disk is full") } }'
     const hook = `import { registerHooks } from 'node:module'; registerHooks({ resolve: (name, context, next) =>
       name === 'playwright-core' ? { url: ${JSON.stringify(`data:text/javascript,${encodeURIComponent(fake)}`)}, shortCircuit: true } : next(name, context) })`
-    const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(hook)}`, 'scripts/check-theme.ts'], { cwd: root, encoding: 'utf8' })
+    const run = spawnSync(
+      process.execPath,
+      ['--import', `data:text/javascript,${encodeURIComponent(hook)}`, 'scripts/check-theme.ts'],
+      { cwd: root, encoding: 'utf8' },
+    )
     expect(run.status).toBe(2)
     expect(run.stderr).toContain('the disk is full')
   })
@@ -489,10 +634,14 @@ test('in a page from right to left, the arrow of a select stands in its own room
     <ubc-table sortable><table><thead><tr><th scope="col">Name</th><th scope="col">Day</th></tr></thead><tbody><tr><th scope="row">Ada</th><td>Monday</td></tr><tr><th scope="row">Sam</th><td>Friday</td></tr></tbody></table></ubc-table></html>`)
   await page.setViewportSize({ width: 390, height: 844 })
   /** The side with the room, and the side with the arrow. */
-  const sides = (name: string | RegExp) => page.getByRole('combobox', { name }).evaluate((el) => {
-    const { paddingLeft, paddingRight, backgroundPositionX: x } = getComputedStyle(el)
-    return [parseFloat(paddingLeft) > parseFloat(paddingRight) ? 'left' : 'right', x.split(', ').every((each) => /^(?:left )?\d/.test(each)) ? 'left' : 'right']
-  })
+  const sides = (name: string | RegExp) =>
+    page.getByRole('combobox', { name }).evaluate((el) => {
+      const { paddingLeft, paddingRight, backgroundPositionX: x } = getComputedStyle(el)
+      return [
+        parseFloat(paddingLeft) > parseFloat(paddingRight) ? 'left' : 'right',
+        x.split(', ').every((each) => /^(?:left )?\d/.test(each)) ? 'left' : 'right',
+      ]
+    })
   await expect.poll(() => sides('one')).toEqual(['left', 'left'])
   await expect.poll(() => sides('two')).toEqual(['right', 'right'])
   await expect.poll(() => sides(/Sort/)).toEqual(['left', 'left'])

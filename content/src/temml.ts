@@ -21,5 +21,10 @@ export const read = (source: string, options: object): unknown => parseTree(sour
 export function make(tree: unknown, source: string, options: object): unknown {
   const settings = new Settings(options)
   const { displayMode, maxSize, strict } = settings
-  return buildMathML(tree, source, new Style({ level: displayMode ? StyleLevel.DISPLAY : StyleLevel.TEXT, maxSize, strict }), settings)
+  return buildMathML(
+    tree,
+    source,
+    new Style({ level: displayMode ? StyleLevel.DISPLAY : StyleLevel.TEXT, maxSize, strict }),
+    settings,
+  )
 }

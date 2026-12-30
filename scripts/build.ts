@@ -9,12 +9,18 @@ import { smallStyles, smallTheme } from './styles.ts'
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
-const files = (folder: string) => globSync('**/*', { cwd: folder, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
+const files = (folder: string) =>
+  globSync('**/*', { cwd: folder, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
 
 const small: Plugin = {
   name: 'small styles',
   setup(build) {
-    build.onLoad({ filter: /\/src\/.*\.ts$/ }, ({ path }) => ({ loader: 'ts', contents: smallStyles(readFileSync(path, 'utf8'), path) }))
+    build.onLoad({ filter: /\/src\/.*\.ts$/ }, ({ path }) => ({
+      loader: 'ts',
+      contents: smallStyles(readFileSync(path, 'utf8'), path),
+    }))
   },
 }
 
@@ -22,21 +28,39 @@ const small: Plugin = {
 const fresh = mkdtempSync(join(root, 'node_modules', '.build-'))
 try {
   // The types keep the documentation comments. They are for an editor, and no page loads them.
-  for (const config of [['-p', 'tsconfig.build.json'], ['-p', 'tsconfig.src.json']])
+  for (const config of [
+    ['-p', 'tsconfig.build.json'],
+    ['-p', 'tsconfig.src.json'],
+  ])
     execFileSync(join(root, 'node_modules/.bin/tsc'), [...config, '--outDir', fresh], { cwd: root, stdio: 'inherit' })
   // Each script of a page holds everything that it needs, so an old copy in a browser never asks for a file that is gone.
   // Each extra has one too: extras.ts has the list. The oldest browsers here are the ones that the README promises, or older.
   // speak-pieces is a part of ubc-speak that a browser loads as a file of its own, for the thread of the sound.
-  for (const [from, to] of [['index', 'ubc'], ...[...new Set(Object.values(extras)), 'speak-pieces'].map((file) => [file, file])])
+  for (const [from, to] of [
+    ['index', 'ubc'],
+    ...[...new Set(Object.values(extras)), 'speak-pieces'].map((file) => [file, file]),
+  ])
     await build({
       plugins: [small],
-      entryPoints: [join(root, `src/${from}.ts`)], outfile: join(fresh, `${to}.js`), bundle: true, minify: true, format: 'esm', charset: 'utf8',
-      target: ['chrome140', 'edge140', 'firefox140', 'safari18'], logLevel: 'error',
+      entryPoints: [join(root, `src/${from}.ts`)],
+      outfile: join(fresh, `${to}.js`),
+      bundle: true,
+      minify: true,
+      format: 'esm',
+      charset: 'utf8',
+      target: ['chrome140', 'edge140', 'firefox140', 'safari18'],
+      logLevel: 'error',
     })
   // The server gets one file that a person can read.
   buildSync({
-    entryPoints: [join(root, 'src/node.ts')], outfile: join(fresh, 'node.js'), bundle: true, format: 'esm', charset: 'utf8',
-    platform: 'node', target: 'node20.11', logLevel: 'error',
+    entryPoints: [join(root, 'src/node.ts')],
+    outfile: join(fresh, 'node.js'),
+    bundle: true,
+    format: 'esm',
+    charset: 'utf8',
+    platform: 'node',
+    target: 'node20.11',
+    logLevel: 'error',
   })
   writeFileSync(join(fresh, 'theme.css'), smallTheme(readFileSync(join(root, 'src/theme.css'), 'utf8')))
 

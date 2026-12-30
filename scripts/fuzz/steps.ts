@@ -15,7 +15,9 @@ type Tools = {
   settle: () => Promise<void>
 }
 type Text = { text: string; options: Options }
-const known = (quote: string, checked: boolean) => [{ id: 'week1', title: 'Ice', by: 'Ada Lee', known: true, places: [{ page: '4', quote, checked }] }]
+const known = (quote: string, checked: boolean) => [
+  { id: 'week1', title: 'Ice', by: 'Ada Lee', known: true, places: [{ page: '4', quote, checked }] },
+]
 const texts = (made: Case, text: string): Text[] => [
   { text: text.length > 2000 ? 'a[^1]' : text, options: made.options },
   { text: 'Ice is cold[^week1].', options: { sources: known('Ice is cold.', true) } },
@@ -26,11 +28,20 @@ const texts = (made: Case, text: string): Text[] => [
   { text: 'An invented one[^week9].', options: {} },
 ]
 
-export async function trySteps(live: Element, made: Case, text: string, steps: Step[], { server, shown, linesOfHtml, settle }: Tools): Promise<Fault | null> {
-  const isKey = made.options.key === undefined || (typeof made.options.key === 'string' && /^[\w-]{1,64}$/.test(made.options.key))
-  const all = texts(made, text).map((one, at) => (at === 0 && !isKey ? { ...one, options: { ...one.options, key: undefined } } : one))
+export async function trySteps(
+  live: Element,
+  made: Case,
+  text: string,
+  steps: Step[],
+  { server, shown, linesOfHtml, settle }: Tools,
+): Promise<Fault | null> {
+  const isKey =
+    made.options.key === undefined || (typeof made.options.key === 'string' && /^[\w-]{1,64}$/.test(made.options.key))
+  const all = texts(made, text).map((one, at) =>
+    at === 0 && !isKey ? { ...one, options: { ...one.options, key: undefined } } : one,
+  )
   const hosts = [0, 1].map(() => live.appendChild(document.createElement('div')))
-  const proses = [0, 1].map((at) => Object.assign(document.createElement('ubc-prose') as UbcProse, { id: `p${at}` }))
+  const proses = [0, 1].map((at) => Object.assign(document.createElement('ubc-prose'), { id: `p${at}` }))
   const places = [0, 1].map(() => document.createElement('ubc-sources'))
   hosts.forEach((host, at) => host.append(proses[at]!, places[at]!))
 
@@ -43,19 +54,33 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
   const aboutOf = (place: Element): Element | undefined => {
     const id = place.getAttribute('for')
     if (id) return [...live.querySelectorAll('ubc-prose')].find((one) => one.id === id)
-    for (let one = place.previousElementSibling; one; one = one.previousElementSibling) if (one.localName === 'ubc-prose') return one
+    for (let one = place.previousElementSibling; one; one = one.previousElementSibling)
+      if (one.localName === 'ubc-prose') return one
   }
   const give = (prose: UbcProse, now: Text) => {
     const { links, heading, from, sources } = now.options
-    prose.links = listOf(links).filter((one) => typeof one === 'string' && !/\s/.test(one)).join(' ')
+    prose.links = listOf(links)
+      .filter((one) => typeof one === 'string' && !/\s/.test(one))
+      .join(' ')
     prose.setAttribute('heading', String(heading ?? 3))
     prose.setAttribute('from', String(from ?? 'model'))
     prose.sources = listOf(sources)
   }
-  const readable = (options: Options): Options => ({ ...options, links: listOf(options.links).filter((one) => typeof one === 'string' && !/\s/.test(one)), key: 'k' })
+  const readable = (options: Options): Options => ({
+    ...options,
+    links: listOf(options.links).filter((one) => typeof one === 'string' && !/\s/.test(one)),
+    key: 'k',
+  })
   /** Words that a script gave while the element was not in the page. It draws them when it comes back, also over HTML that the app put in after them. */
   const waiting = new Map<Element, Text>()
-  const trueFor = ({ text, options }: Text, isScript: boolean) => linesOfHtml(server.notesToHtml(text, { ...options, links: listOf(options.links).filter((one) => typeof one === 'string' && !/\s/.test(one)), ...(isScript && { key: 'k' }) }))
+  const trueFor = ({ text, options }: Text, isScript: boolean) =>
+    linesOfHtml(
+      server.notesToHtml(text, {
+        ...options,
+        links: listOf(options.links).filter((one) => typeof one === 'string' && !/\s/.test(one)),
+        ...(isScript && { key: 'k' }),
+      }),
+    )
   const done: string[] = []
 
   for (const step of steps) {
@@ -83,7 +108,7 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
       must = prose
     } else if (step.do === 'server' || step.do === 'server text') {
       // The first words in an empty element are the page that arrives. What the app wrote in ubc-sources before them can be about them.
-      const since = prose.firstChild ? time : content.get(prose)?.since ?? 0
+      const since = prose.firstChild ? time : (content.get(prose)?.since ?? 0)
       prose.innerHTML = server.markdownToHtml(one.text, one.options)
       content.set(prose, { true: linesOfHtml(server.notesToHtml(one.text, one.options)), since })
       if (step.do === 'server') {
@@ -116,7 +141,11 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
       if (!live.contains(prose)) continue
       waiting.delete(prose)
       // What a person sees decides which text it is.
-      if (!content.get(prose)?.text && linesOfHtml(prose.innerHTML) === linesOfHtml(server.markdownToHtml(late.text, readable(late.options)))) content.set(prose, { true: trueFor(late, true), since: time, text: late })
+      if (
+        !content.get(prose)?.text &&
+        linesOfHtml(prose.innerHTML) === linesOfHtml(server.markdownToHtml(late.text, readable(late.options)))
+      )
+        content.set(prose, { true: trueFor(late, true), since: time, text: late })
     }
 
     for (const [at, place] of places.entries()) {
@@ -134,9 +163,18 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
       const isOwn = own != null && wrote.has(place) && own.about === about && (text?.since ?? 0) <= own.since
       const isTrue = now === '' || (text != null && now === text.true) || (isOwn && now === own.words)
       const end = `after the steps ${done.join(', ')}, the words of ubc-sources ${at}`
-      if (!isTrue) return { kind: 'steps', what: `${end} are not about the text above them: ${JSON.stringify(now.slice(0, 500))}` }
-      if (must && about === must && !isOwn && now !== text!.true) return { kind: 'steps', what: `${end} do not come: ${JSON.stringify(now.slice(0, 200))}, and not ${JSON.stringify(text!.true.slice(0, 200))}` }
-      if (step.do === 'server' && place === places[step.at] && about && about === proses[step.at] && now !== own!.words) return { kind: 'steps', what: `${end} are not the ones that the app wrote: ${JSON.stringify(now.slice(0, 200))}` }
+      if (!isTrue)
+        return { kind: 'steps', what: `${end} are not about the text above them: ${JSON.stringify(now.slice(0, 500))}` }
+      if (must && about === must && !isOwn && now !== text!.true)
+        return {
+          kind: 'steps',
+          what: `${end} do not come: ${JSON.stringify(now.slice(0, 200))}, and not ${JSON.stringify(text!.true.slice(0, 200))}`,
+        }
+      if (step.do === 'server' && place === places[step.at] && about && about === proses[step.at] && now !== own!.words)
+        return {
+          kind: 'steps',
+          what: `${end} are not the ones that the app wrote: ${JSON.stringify(now.slice(0, 200))}`,
+        }
     }
   }
   return null

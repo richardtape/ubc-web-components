@@ -2,7 +2,20 @@ import { UbcElement, setText, type Setting } from '../base.ts'
 import { setLanguage, setWords, type Theirs } from '../language.ts'
 import { wordsIn } from '../table.ts'
 import { fromData, fromTable, headsOf, isPlot, type Kind, type Plotted, type Series } from '../plot/data.ts'
-import { add, addLine, addMark, drawPanel, lookOf, move, nameOf, setAll, widthOf, type Picture, type Place, type Settings } from '../plot/draw.ts'
+import {
+  add,
+  addLine,
+  addMark,
+  drawPanel,
+  lookOf,
+  move,
+  nameOf,
+  setAll,
+  widthOf,
+  type Picture,
+  type Place,
+  type Settings,
+} from '../plot/draw.ts'
 import { fillTable } from '../plot/numbers.ts'
 import { makePart, makeReader } from '../plot/reader.ts'
 import { numberWords, tidy } from '../plot/sums.ts'
@@ -10,7 +23,12 @@ import { quietButton } from '../quiet.ts'
 
 export type PlotX = number | string
 /** `points` is for a line and a scatter, and `values` for a histogram and a box. */
-export type PlotSeries = { name: string; points?: [x: PlotX, y: number | string | null][]; values?: (number | string | null)[]; lang?: string }
+export type PlotSeries = {
+  name: string
+  points?: [x: PlotX, y: number | string | null][]
+  values?: (number | string | null)[]
+  lang?: string
+}
 export type PlotData = { series: PlotSeries[] }
 
 const kinds: readonly string[] = ['line', 'scatter', 'histogram', 'box']
@@ -161,7 +179,9 @@ export class UbcPlot extends UbcElement {
   /** What the plot read from the last data that was right. The app can change its own object. */
   #good: { kind: Kind; p: Plotted } | undefined
   /** The app set the data, so the rows of the table do not matter. */
-  get #isSet() { return this.#data !== undefined }
+  get #isSet() {
+    return this.#data !== undefined
+  }
   /** Live data can have another wrong value each second. */
   #hasWarned = false
   /** The ends, `min` or `max`, that a value went over. */
@@ -216,14 +236,32 @@ export class UbcPlot extends UbcElement {
     this.#tip.hidden = true
     this.#picture.append(this.#probe, this.#none, this.#panels, this.#tip)
     this.#details.append(summary, this.#numbers)
-    this.#all.append(this.#caption, this.#reader.read, this.#key, this.#y, this.#picture, this.#x, this.#note, this.#reader.slide, this.#details)
+    this.#all.append(
+      this.#caption,
+      this.#reader.read,
+      this.#key,
+      this.#y,
+      this.#picture,
+      this.#x,
+      this.#note,
+      this.#reader.slide,
+      this.#details,
+    )
     this.shadowRoot.append(this.#all)
-    for (const name of ['pointermove', 'pointerdown'] as const) this.#picture.addEventListener(name, (event) => {
-      if (!event.composedPath().includes(this.#tip)) this.#point(event)
-    })
+    for (const name of ['pointermove', 'pointerdown'] as const)
+      this.#picture.addEventListener(name, (event) => {
+        if (!event.composedPath().includes(this.#tip)) this.#point(event)
+      })
     // A finger leaves at the end of each tap, and the tip stays.
-    this.#picture.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType !== 'touch') this.#hide() })
-    new MutationObserver(() => this.changed()).observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden'] })
+    this.#picture.addEventListener('pointerleave', ({ pointerType }) => {
+      if (pointerType !== 'touch') this.#hide()
+    })
+    new MutationObserver(() => this.changed()).observe(this, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['hidden'],
+    })
   }
 
   connectedCallback(): void {
@@ -243,7 +281,9 @@ export class UbcPlot extends UbcElement {
    * A series can also have `lang`, the language of its name, such as "ar".
    * When a value is wrong, the plot keeps the last good data of this kind. The console names the first wrong value.
    */
-  get data(): PlotData | undefined { return this.#data }
+  get data(): PlotData | undefined {
+    return this.#data
+  }
   set data(value: PlotData | null | undefined) {
     this.#data = value ?? undefined
     this.changed()
@@ -258,18 +298,25 @@ export class UbcPlot extends UbcElement {
     const p = this.#read(kind, table)
     const cannotRead = !this.#isSet && !!table && !p
     const { series = [] } = p ?? {}
-    const count = series.reduce((sum, { points, values, bins, five }) => sum + (values ?? bins ?? five ?? points.filter(({ y }) => y !== null)).length, 0)
+    const count = series.reduce(
+      (sum, { points, values, bins, five }) =>
+        sum + (values ?? bins ?? five ?? points.filter(({ y }) => y !== null)).length,
+      0,
+    )
     const isEmpty = !count
     this.#plotted = isEmpty ? undefined : p
-    if (count > 2000) this.warn('has more than 2,000 values, so it can be slow. Give it fewer, such as the mean of each day.')
+    if (count > 2000)
+      this.warn('has more than 2,000 values, so it can be slow. Give it fewer, such as the mean of each day.')
     const isMany = isPlot(kind) && series.length > 4
-    if (isMany && layout !== 'panels') this.warn(`has ${series.length} series, and only four looks. Use layout="panels".`)
+    if (isMany && layout !== 'panels')
+      this.warn(`has ${series.length} series, and only four looks. Use layout="panels".`)
     this.#layout = isMany ? 'panels' : layout
     this.#all.className = `all ${isEmpty ? '' : this.#layout}`
     const isReader = this.#layout === 'reader'
     const isPanels = this.#layout === 'panels'
     const isTukey = this.#oneOf('whiskers', ['all', '1.5']) === '1.5'
-    if (isTukey && kind === 'box' && series.some(({ five }) => five)) this.warn('has five numbers for a group, so whiskers="1.5" does nothing. It needs each value.')
+    if (isTukey && kind === 'box' && series.some(({ five }) => five))
+      this.warn('has five numbers for a group, so whiskers="1.5" does nothing. It needs each value.')
 
     const min = this.#number('min')
     const max = this.#number('max')
@@ -290,34 +337,57 @@ export class UbcPlot extends UbcElement {
     setText(this.#caption, caption ? wordsIn(caption) : '')
     setLanguage(this.#caption, caption?.lang)
     const across = kind === 'box' // its values are on the x axis
-    const withUnit = (words: Theirs | undefined, hasUnit: boolean) => [...(words ? [words] : []), ...(hasUnit && unit ? [words ? ', ' : '', { theirs: unit }] : [])]
+    const withUnit = (words: Theirs | undefined, hasUnit: boolean) => [
+      ...(words ? [words] : []),
+      ...(hasUnit && unit ? [words ? ', ' : '', { theirs: unit }] : []),
+    ]
     setWords(this.#x, withUnit(x, across))
     setWords(this.#y, withUnit(y, !across))
     const list = (words: (string | null)[]) => words.filter(Boolean).join(', ')
-    this.#name = this.#caption.textContent || list([this.#y.textContent, this.#x.textContent]) || list(series.map(({ name }) => name)) || 'Plot'
+    this.#name =
+      this.#caption.textContent ||
+      list([this.#y.textContent, this.#x.textContent]) ||
+      list(series.map(({ name }) => name)) ||
+      'Plot'
 
     for (const part of [this.#caption, this.#x, this.#y]) part.hidden = !part.textContent || cannotRead
     this.#picture.hidden = cannotRead
-    this.#picture.style.minBlockSize = across && !isPanels ? `${isStage ? series.length + 7 : series.length * 3.4 + 3}em` : '' // each group has room for its name and its box
+    this.#picture.style.minBlockSize =
+      across && !isPanels ? `${isStage ? series.length + 7 : series.length * 3.4 + 3}em` : '' // each group has room for its name and its box
     this.#none.hidden = !isEmpty
     this.#details.hidden = isStage || cannotRead
     this.#reader.read.hidden = this.#reader.slide.hidden = !isReader || cannotRead
     // Their room stays, so the first data does not move the page.
-    for (const part of [this.#reader.read, this.#reader.slide, this.#details]) part.style.visibility = isEmpty ? 'hidden' : ''
+    for (const part of [this.#reader.read, this.#reader.slide, this.#details])
+      part.style.visibility = isEmpty ? 'hidden' : ''
     // The x axis of a box has its values, so the heading of its groups is another one.
     const place = across ? series[0]?.five && heads[0]?.name && nameOf(heads[0]) : x
-    if (isReader && !isEmpty) this.#reader.update(p!, this.#options, [place || (across ? 'Group' : 'Place')], `700 16px ${getComputedStyle(this).fontFamily}`)
+    if (isReader && !isEmpty)
+      this.#reader.update(
+        p!,
+        this.#options,
+        [place || (across ? 'Group' : 'Place')],
+        `700 16px ${getComputedStyle(this).fontFamily}`,
+      )
     // In the reader, the names of the lines are with their values.
-    this.#key.replaceChildren(...(isPlot(kind) && series.length > 1 && !isPanels && !(isReader && kind === 'line') ? series.map((each, i) => {
-      const [item, name] = [document.createElement('li'), document.createElement('bdi')]
-      const svg = add(item, 'svg', { viewBox: '0 0 34 16', class: `${kind === 'scatter' ? 'clear ' : ''}${lookOf(i)}`, 'aria-hidden': 'true' })
-      if (kind === 'line') addLine(svg, i, 'M0 8H34', 14)
-      addMark(svg, i, 17, 8, 5)
-      name.textContent = each.name
-      setLanguage(name, each.lang)
-      item.append(name)
-      return item
-    }) : []))
+    this.#key.replaceChildren(
+      ...(isPlot(kind) && series.length > 1 && !isPanels && !(isReader && kind === 'line')
+        ? series.map((each, i) => {
+            const [item, name] = [document.createElement('li'), document.createElement('bdi')]
+            const svg = add(item, 'svg', {
+              viewBox: '0 0 34 16',
+              class: `${kind === 'scatter' ? 'clear ' : ''}${lookOf(i)}`,
+              'aria-hidden': 'true',
+            })
+            if (kind === 'line') addLine(svg, i, 'M0 8H34', 14)
+            addMark(svg, i, 17, 8, 5)
+            name.textContent = each.name
+            setLanguage(name, each.lang)
+            item.append(name)
+            return item
+          })
+        : []),
+    )
 
     this.#key.hidden = !this.#key.childElementCount
 
@@ -331,7 +401,17 @@ export class UbcPlot extends UbcElement {
     if (this.#numbers.parentElement !== home) home.append(this.#numbers)
     this.#paint(true)
 
-    const size = JSON.stringify([kind, hasDots, this.#layout, cannotRead, isEmpty, this.#caption.textContent, this.#x.textContent, this.#y.textContent, series.map(({ name }) => name)])
+    const size = JSON.stringify([
+      kind,
+      hasDots,
+      this.#layout,
+      cannotRead,
+      isEmpty,
+      this.#caption.textContent,
+      this.#x.textContent,
+      this.#y.textContent,
+      series.map(({ name }) => name),
+    ])
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
   }
@@ -371,18 +451,28 @@ export class UbcPlot extends UbcElement {
   }
 
   /** The ends of the axis that the app gave. One that would hide a value does not count, because the axis always holds all values. */
-  #endsFor(series: Series[], min: number | undefined, max: number | undefined): { min?: number | undefined; max?: number | undefined } {
-    const all = series.flatMap(({ points, values, five }) => values ?? five ?? points.flatMap(({ y }) => y ?? [])).map(tidy)
+  #endsFor(
+    series: Series[],
+    min: number | undefined,
+    max: number | undefined,
+  ): { min?: number | undefined; max?: number | undefined } {
+    const all = series
+      .flatMap(({ points, values, five }) => values ?? five ?? points.flatMap(({ y }) => y ?? []))
+      .map(tidy)
     const lowest = all.reduce((a, b) => Math.min(a, b), Infinity)
     const highest = all.reduce((a, b) => Math.max(a, b), -Infinity)
     const check = (name: string, end: number | undefined, value: number, isShort: boolean) => {
       if (!isShort) return end
       // Live data can have another value beyond the end each second.
-      if (!this.#short.has(name)) this.warn(`has ${name}="${end}", and a value of ${numberWords(value)}. The axis goes on to hold it.`)
+      if (!this.#short.has(name))
+        this.warn(`has ${name}="${end}", and a value of ${numberWords(value)}. The axis goes on to hold it.`)
       this.#short.add(name)
       return undefined
     }
-    return { min: check('min', min, lowest, min !== undefined && min > lowest), max: check('max', max, highest, max !== undefined && max < highest) }
+    return {
+      min: check('min', min, lowest, min !== undefined && min > lowest),
+      max: check('max', max, highest, max !== undefined && max < highest),
+    }
   }
 
   #own(name: string): Theirs | undefined {
@@ -420,13 +510,28 @@ export class UbcPlot extends UbcElement {
     // On a stage this does not depend on the size of the words, or the key would come and go while the stage fits them.
     const isStage = this.matches(':state(stage)')
     const isWider = (letters: number) => clientWidth > (isStage ? 600 : em * letters)
-    const ends = this.#layout === 'plain' && this.#options.kind === 'line' && series.length > 1 && isWider(37)
-      && series.every(({ name }) => widthOf(name, `700 ${em}px ${look.fontFamily}`) < em * 10)
+    const ends =
+      this.#layout === 'plain' &&
+      this.#options.kind === 'line' &&
+      series.length > 1 &&
+      isWider(37) &&
+      series.every(({ name }) => widthOf(name, `700 ${em}px ${look.fontFamily}`) < em * 10)
     this.#key.hidden = ends || !this.#key.childElementCount
     const isPanels = this.#layout === 'panels'
     const rooms = isPanels ? this.#addPanels(p, isWider(50), isStage) : [this.#picture]
     this.#svgs = rooms.map((room, i) => {
-      const svg = drawPanel(p, { ...this.#options, only: isPanels ? i : undefined, at: this.#layout === 'reader' ? this.#reader.at : undefined, width: room.clientWidth, height: room.clientHeight, em, ends, isBeside: isStage && !isPanels, font: look.fontFamily, point: parseFloat(look.blockSize) })
+      const svg = drawPanel(p, {
+        ...this.#options,
+        only: isPanels ? i : undefined,
+        at: this.#layout === 'reader' ? this.#reader.at : undefined,
+        width: room.clientWidth,
+        height: room.clientHeight,
+        em,
+        ends,
+        isBeside: isStage && !isPanels,
+        font: look.fontFamily,
+        point: parseFloat(look.blockSize),
+      })
       const { name, lang } = (isPanels && series[i]) || { name: '', lang: this.#caption.lang }
       svg.ariaLabel = name || this.#name
       setLanguage(svg, lang)
@@ -444,7 +549,10 @@ export class UbcPlot extends UbcElement {
     const columns = !isWide ? 1 : length === 4 ? 2 : length % 4 ? Math.min(length, 3) : 4
     const { style } = this.#panels
     style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`
-    style.setProperty('--high', `${isStage && isWide ? 5 : this.#options.kind === 'box' ? 7.9 : isWide ? 17.9 : 12.9}em`)
+    style.setProperty(
+      '--high',
+      `${isStage && isWide ? 5 : this.#options.kind === 'box' ? 7.9 : isWide ? 17.9 : 12.9}em`,
+    )
     return series.map(({ name, lang }) => {
       const [panel, title, room] = [makePart('panel', 'div'), makePart('title'), makePart('plot', 'div')]
       title.textContent = name
@@ -501,12 +609,14 @@ export class UbcPlot extends UbcElement {
 
   /** Escape, or a press at another place. */
   #leave = (event: Event) => {
-    if (event instanceof KeyboardEvent ? event.key === 'Escape' : !event.composedPath().includes(this.#picture)) this.#hide()
+    if (event instanceof KeyboardEvent ? event.key === 'Escape' : !event.composedPath().includes(this.#picture))
+      this.#hide()
   }
 
   /** The upright lines that follow the pointer. In the reader the line marks the place, and stays. */
   #hideRules(): void {
-    if (this.#layout !== 'reader') for (const svg of this.#svgs) svg.querySelector('.rule')?.setAttribute('visibility', 'hidden')
+    if (this.#layout !== 'reader')
+      for (const svg of this.#svgs) svg.querySelector('.rule')?.setAttribute('visibility', 'hidden')
   }
 
   #hide(): void {

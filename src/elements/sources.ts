@@ -5,19 +5,24 @@ import { addPlace, drawMarks, drew, notesOf, proseOf, removePlace, versionOf } f
 import { el, kidsOf, type Part } from '../part.ts'
 
 /** An element of ours with these properties. */
-export const make = <K extends keyof HTMLElementTagNameMap>(tag: K, properties = {}) => Object.assign(document.createElement(tag), properties) as HTMLElementTagNameMap[K]
+export const make = <K extends keyof HTMLElementTagNameMap>(tag: K, properties = {}): HTMLElementTagNameMap[K] =>
+  Object.assign(document.createElement(tag), properties)
 /** The part with a slot at the start of its first line of words. Before the line, Firefox would give the empty slot a line of its own. */
 const withSlot = <P extends Part>(part: P, name: string): P => {
   if (typeof part === 'string') return part
   const [first, ...rest] = part.kids
-  return { ...part as object, kids: part.tag === 'p' || !first ? [el('slot', [], { name }), ...part.kids] : [withSlot(first, name), ...rest] } as P
+  return {
+    ...(part as object),
+    kids: part.tag === 'p' || !first ? [el('slot', [], { name }), ...part.kids] : [withSlot(first, name), ...rest],
+  } as P
 }
 /** The same parts, with a slot in each item that has an id. */
-const withSlots = <P extends Part>(parts: P[]): P[] => parts.map((part) => {
-  if (typeof part === 'string') return part
-  const { id } = part.attrs ?? {}
-  return part.tag === 'li' && id ? withSlot(part, id) : { ...part as object, kids: withSlots(kidsOf(part)) } as P
-})
+const withSlots = <P extends Part>(parts: P[]): P[] =>
+  parts.map((part) => {
+    if (typeof part === 'string') return part
+    const { id } = part.attrs ?? {}
+    return part.tag === 'li' && id ? withSlot(part, id) : ({ ...(part as object), kids: withSlots(kidsOf(part)) } as P)
+  })
 
 /** The words of a source, in the list and in the card of a mark. */
 export const sourceStyles = `
@@ -104,13 +109,15 @@ export class UbcSources extends UbcElement {
   #setTargets(): void {
     const ids = [...this.#box.querySelectorAll('li[id]')].map(({ id }) => id)
     if (!ids[0] && this.#box.firstChild) ids.push('')
-    if (this.#isWhole() && ids.length === this.#targets.length && ids.every((id, n) => id === this.#targets[n]!.slot)) return
+    if (this.#isWhole() && ids.length === this.#targets.length && ids.every((id, n) => id === this.#targets[n]!.slot))
+      return
     this.#targets = ids.map((id) => make('span', id ? { id, slot: id } : { hidden: true }))
     this.replaceChildren(...this.#targets)
   }
 
   /** Whether our empty parts, and nothing else, are inside. */
-  #isWhole = () => this.childNodes.length === this.#targets.length && this.#targets.every((each) => each.parentNode === this)
+  #isWhole = () =>
+    this.childNodes.length === this.#targets.length && this.#targets.every((each) => each.parentNode === this)
 
   #clear(): void {
     this.#box.replaceChildren()
@@ -124,7 +131,8 @@ export class UbcSources extends UbcElement {
     const notes = notesOf(prose)
     const about = this.#about
     // The words were about another text, or about one that is not there any more. A text that comes later than our words is the one of them.
-    if (about && (about.prose ? about.prose !== prose || about.version !== versionOf(prose) : this.#parts)) this.#clear()
+    if (about && (about.prose ? about.prose !== prose || about.version !== versionOf(prose) : this.#parts))
+      this.#clear()
     if (notes) {
       const parts = withSlots(notes)
       if (!this.#parts) this.#box.replaceChildren()
@@ -136,7 +144,8 @@ export class UbcSources extends UbcElement {
       if (this.#parts || !this.#isWhole()) this.#clear()
       if (content.some((each) => each.nodeType === 1 || each.textContent!.trim())) {
         this.#box.replaceChildren(...content)
-        for (const item of this.#box.querySelectorAll('li[id]')) (item.querySelector('p') ?? item).prepend(make('slot', { name: item.id }))
+        for (const item of this.#box.querySelectorAll('li[id]'))
+          (item.querySelector('p') ?? item).prepend(make('slot', { name: item.id }))
       }
     }
     this.#about = this.#box.firstChild ? { prose, version: versionOf(prose) } : undefined

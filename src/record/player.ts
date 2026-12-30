@@ -4,10 +4,23 @@ import { makePlayer, type Player } from '../play.ts'
 import { clock, type WordName } from './words.ts'
 
 /** `take` is called at a press, with the function that stops this sound. It stops all others. */
-export function playerOf({ file, seconds }: Recording, write: (part: HTMLElement, name: WordName, number?: number) => void, take: (stop: () => void) => void, fail: () => void, number?: number) {
+export function playerOf(
+  { file, seconds }: Recording,
+  write: (part: HTMLElement, name: WordName, number?: number) => void,
+  take: (stop: () => void) => void,
+  fail: () => void,
+  number?: number,
+) {
   const make = (className: string, tag = 'span') => Object.assign(document.createElement(tag), { className })
   const voice = make('voice')
-  const [all, button, words, track, fill, time] = [make('player', 'div'), make('', 'button') as HTMLButtonElement, make(''), make('track'), make('fill'), make('time')]
+  const [all, button, words, track, fill, time] = [
+    make('player', 'div'),
+    make('', 'button') as HTMLButtonElement,
+    make(''),
+    make('track'),
+    make('fill'),
+    make('time'),
+  ]
   button.type = 'button'
   button.append(words)
   if (number) {
@@ -27,9 +40,16 @@ export function playerOf({ file, seconds }: Recording, write: (part: HTMLElement
     if (stop) return stop()
     let player: Player | undefined
     let isOver = false
-    take(stop = () => { isOver = true; player?.pause() })
+    take(
+      (stop = () => {
+        isOver = true
+        player?.pause()
+      }),
+    )
     draw()
-    const timer = setInterval(() => { if (player) fill.style.inlineSize = `${100 * player.at() / player.seconds}%` }, 100)
+    const timer = setInterval(() => {
+      if (player) fill.style.inlineSize = `${(100 * player.at()) / player.seconds}%`
+    }, 100)
     try {
       player = await makePlayer(file) // in the press itself. It is large, so it goes when the sound stops
       if (!isOver) await player.play(where)

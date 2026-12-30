@@ -5,29 +5,40 @@ import { adjust, axe, checkExamples, listen, settle, sideways, tooSmall } from '
 
 // What `takes` adds. tests/record-line.spec.ts has what each layout does: the microphone, the problems, the time and the form.
 // No test opens a real microphone: each browser records a tone.
-declare global { interface Window { tracks: MediaStreamTrack[] } }
+declare global {
+  interface Window {
+    tracks: MediaStreamTrack[]
+  }
+}
 
-const pageOf = (settings = '') => `<link rel="stylesheet" href="/ui/theme.css"><main><form method="post" action="/refuse" enctype="multipart/form-data">
+const pageOf = (
+  settings = '',
+) => `<link rel="stylesheet" href="/ui/theme.css"><main><form method="post" action="/refuse" enctype="multipart/form-data">
   <ubc-record layout="takes" max-seconds="60" ${settings}><label for="morning">Describe your morning</label><input id="morning" type="file" name="morning" accept="audio/*"></ubc-record>
   <button>Send answer</button></form></main><script type="module" src="/ui/ubc.js"></script>`
 
 let server: Awaited<ReturnType<typeof serveLocal>>
-test.beforeAll(async () => { server = await serveLocal({ '/': pageOf(), '/two': pageOf('max-takes="2"'), '/required': pageOf('required') }) })
+test.beforeAll(async () => {
+  server = await serveLocal({ '/': pageOf(), '/two': pageOf('max-takes="2"'), '/required': pageOf('required') })
+})
 test.afterAll(() => server.stop())
 
-test.beforeEach(({ page }) => page.addInitScript(() => {
-  window.tracks = []
-  // On the prototype: WebKit can forget what a test put on the object itself.
-  if (navigator.mediaDevices) MediaDevices.prototype.getUserMedia = async () => {
-    const context = new AudioContext()
-    const end = context.createMediaStreamDestination()
-    const tone = context.createOscillator()
-    tone.connect(end)
-    tone.start()
-    window.tracks.push(...end.stream.getTracks())
-    return end.stream
-  }
-}))
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => {
+    window.tracks = []
+    // On the prototype: WebKit can forget what a test put on the object itself.
+    if (navigator.mediaDevices)
+      MediaDevices.prototype.getUserMedia = async () => {
+        const context = new AudioContext()
+        const end = context.createMediaStreamDestination()
+        const tone = context.createOscillator()
+        tone.connect(end)
+        tone.start()
+        window.tracks.push(...end.stream.getTracks())
+        return end.stream
+      }
+  }),
+)
 
 const start = async (page: Page, path = '/', width = 1280) => {
   await page.setViewportSize({ width, height: 844 })
@@ -51,10 +62,14 @@ const record = async (page: Page, number: number, ms?: number) => {
   await expect(take(page, number)).toBeChecked()
 }
 /** What the form would post: the size of the file, and its seconds. */
-const inForm = (page: Page) => page.evaluate(() => {
-  const data = new FormData(document.querySelector('form')!)
-  return { files: data.getAll('morning').filter((each) => (each as File).size).length, seconds: Number(data.get('morning-seconds')) }
-})
+const inForm = (page: Page) =>
+  page.evaluate(() => {
+    const data = new FormData(document.querySelector('form')!)
+    return {
+      files: data.getAll('morning').filter((each) => (each as File).size).length,
+      seconds: Number(data.get('morning-seconds')),
+    }
+  })
 
 test('a student records three takes, chooses the second, and only that one is posted', async ({ page }) => {
   const said = listen(page)
@@ -65,7 +80,9 @@ test('a student records three takes, chooses the second, and only that one is po
   await expect(page.getByText('No takes yet')).toHaveCount(0)
   await record(page, 2, 3300)
   await record(page, 3)
-  await expect(page.getByRole('group', { name: 'Your takes. Choose the one to send.' }).getByRole('radio')).toHaveCount(3)
+  await expect(page.getByRole('group', { name: 'Your takes. Choose the one to send.' }).getByRole('radio')).toHaveCount(
+    3,
+  )
   await page.getByText('Take 2', { exact: true }).click()
   await expect(take(page, 2)).toBeChecked()
   await expect(take(page, 3)).not.toBeChecked()
@@ -129,7 +146,9 @@ test('a take that is removed can come back, and the numbers stay. A reset emptie
   await expect(take(page, 2)).toBeChecked()
   await expect(note(page)).toHaveText('Take 2 is back.')
   await expect(button(page, 'Put it back')).toBeHidden()
-  expect(await page.getByRole('radio').evaluateAll((all) => all.map((each) => each.closest('label')!.textContent))).toEqual(['Take 1', 'Take 2', 'Take 3'])
+  expect(
+    await page.getByRole('radio').evaluateAll((all) => all.map((each) => each.closest('label')!.textContent)),
+  ).toEqual(['Take 1', 'Take 2', 'Take 3'])
   expect((await inForm(page)).seconds).toBeGreaterThan(3)
 
   await button(page, 'Remove take 3').click()
@@ -182,13 +201,18 @@ test('after a person chooses a take, no old words name another one', async ({ pa
 test('an error of the app shows when there are takes, and the button says it too', async ({ page }) => {
   await start(page, '/two')
   for (const number of [1, 2]) await record(page, number)
-  await page.locator('#morning').evaluate((input: HTMLInputElement) => input.setCustomValidity('This recording is too large.'))
+  await page
+    .locator('#morning')
+    .evaluate((input: HTMLInputElement) => input.setCustomValidity('This recording is too large.'))
   await button(page, 'Send answer').click()
   const main = button(page, 'Record another')
   await expect(main).toBeFocused()
   await settle(page)
   await expect(page.getByText('This recording is too large.')).toBeVisible()
-  expect(await main.evaluate((el) => el.ariaDescribedByElements!.map((each) => each.textContent))).toEqual(['This recording is too large.', 'You can keep 2 at most. Remove one to record another.'])
+  expect(await main.evaluate((el) => el.ariaDescribedByElements!.map((each) => each.textContent))).toEqual([
+    'This recording is too large.',
+    'You can keep 2 at most. Remove one to record another.',
+  ])
 })
 
 test('at the most takes, words say to remove one, and a keyboard is enough', async ({ page, browserName }) => {
@@ -211,11 +235,14 @@ test('at the most takes, words say to remove one, and a keyboard is enough', asy
   await expect(main).toBeFocused()
   await expect(main).toHaveAttribute('aria-disabled', 'true')
   await expect(page.getByText('You can keep 2 at most. Remove one to record another.')).toBeVisible()
-  expect(await main.evaluate((el) => el.ariaDescribedByElements!.map((each) => each.textContent))).toEqual(['You can keep 2 at most. Remove one to record another.'])
-  if (process.env.SHOTS) for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 844 })
-    await page.screenshot({ path: `${process.env.SHOTS}/full-${width}-light.png` })
-  }
+  expect(await main.evaluate((el) => el.ariaDescribedByElements!.map((each) => each.textContent))).toEqual([
+    'You can keep 2 at most. Remove one to record another.',
+  ])
+  if (process.env.SHOTS)
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.screenshot({ path: `${process.env.SHOTS}/full-${width}-light.png` })
+    }
   await page.keyboard.press('Enter')
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => window.tracks.length)).toBe(2)
@@ -240,7 +267,7 @@ test('the page does not jump when the script comes', async ({ page }) => {
     await page.unroute('**/*.js')
     await start(page, '/', width)
     await expect(page.getByText('No takes yet')).toBeVisible()
-    expect(Math.abs(await height() - before)).toBeLessThan(2)
+    expect(Math.abs((await height()) - before)).toBeLessThan(2)
   }
 })
 
@@ -262,12 +289,15 @@ for (const width of [390, 1280])
       for (const number of [1, 2, 3]) await record(page, number)
       await take(page, 2).check()
       await check('three')
-      const edge = (number: number) => take(page, number).evaluate((el) => getComputedStyle(el.closest('.take')!).borderTopColor)
+      const edge = (number: number) =>
+        take(page, number).evaluate((el) => getComputedStyle(el.closest('.take')!).borderTopColor)
       expect(await edge(2)).not.toBe(await edge(1))
       await page.emulateMedia({ forcedColors: 'active' })
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/forced-${width}-${colorScheme}.png` })
       // Not the app's own button: in the dark, axe reads its colour from before the browser forced it. A picture shows it clear.
-      expect((await axe(page)).flatMap(({ nodes }) => nodes).filter(({ html }) => html !== '<button>Send answer</button>')).toEqual([])
+      expect(
+        (await axe(page)).flatMap(({ nodes }) => nodes).filter(({ html }) => html !== '<button>Send answer</button>'),
+      ).toEqual([])
       expect(await edge(2)).not.toBe(await edge(1))
       await page.emulateMedia({ forcedColors: null })
       await button(page, 'Remove take 3').click()
@@ -275,7 +305,8 @@ for (const width of [390, 1280])
       await check('removed')
       await speak(page)
       await check('recording')
-      if (width === 390) { // text of 200% on a small phone
+      if (width === 390) {
+        // text of 200% on a small phone
         await page.setViewportSize({ width: 320, height: 844 })
         await adjust(page, ':root { font-size: 200% }')
         await check('recording-large')

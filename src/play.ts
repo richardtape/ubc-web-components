@@ -29,7 +29,7 @@ export async function makePlayer(file: Blob): Promise<Player> {
   let where = 0
   let now: { source: AudioBufferSourceNode; began: number; done: () => void } | undefined
 
-  const at = () => now ? Math.min(where + context!.currentTime - now.began, seconds) : where
+  const at = () => (now ? Math.min(where + context!.currentTime - now.began, seconds) : where)
   const halt = (place: number) => {
     if (!now) return
     const { source, done } = now
@@ -63,7 +63,9 @@ export async function makePlayer(file: Blob): Promise<Player> {
       source.start(0, where)
       return new Promise((done, fail) => {
         now = { source, began, done }
-        context!.resume().catch((error) => { if (now?.source === source) fail(error) })
+        context!.resume().catch((error) => {
+          if (now?.source === source) fail(error)
+        })
       })
     },
   }

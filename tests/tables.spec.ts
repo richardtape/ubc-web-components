@@ -25,39 +25,55 @@ test.beforeEach(async ({ page }) => {
 /** Puts HTML in a page that has only our stylesheet. */
 const write = async (page: Page, html: string, css = '') => {
   await open(page, example)
-  await page.evaluate((html) => { document.body.innerHTML = html }, html)
+  await page.evaluate((html) => {
+    document.body.innerHTML = html
+  }, html)
   await adjust(page, css)
 }
 
 /** A computed value of each element that the selector finds. */
 const styles = (page: Page, selector: string, property: string) =>
-  page.locator(selector).evaluateAll((all, name) => all.map((el) => getComputedStyle(el).getPropertyValue(name)), property)
+  page
+    .locator(selector)
+    .evaluateAll((all, name) => all.map((el) => getComputedStyle(el).getPropertyValue(name)), property)
 
 /** Which rows have a stripe: "-" for no and "#" for yes. */
-const stripes = async (page: Page, rows = 'tr') => (await styles(page, rows, 'background-color')).map((color) => (color === none ? '-' : '#')).join('')
+const stripes = async (page: Page, rows = 'tr') =>
+  (await styles(page, rows, 'background-color')).map((color) => (color === none ? '-' : '#')).join('')
 
 /** The line below each row, or null when it has none. */
 const lineBelow = (page: Page, rows: string) =>
-  page.locator(rows).evaluateAll((all) => all.map((el) => {
-    const { borderBottomWidth, borderBottomStyle, borderBottomColor } = getComputedStyle(el)
-    return borderBottomStyle === 'none' || borderBottomWidth === '0px' ? null : `${borderBottomWidth} ${borderBottomStyle} ${borderBottomColor}`
-  }))
+  page.locator(rows).evaluateAll((all) =>
+    all.map((el) => {
+      const { borderBottomWidth, borderBottomStyle, borderBottomColor } = getComputedStyle(el)
+      return borderBottomStyle === 'none' || borderBottomWidth === '0px'
+        ? null
+        : `${borderBottomWidth} ${borderBottomStyle} ${borderBottomColor}`
+    }),
+  )
 
 /** Whether a colour is on the screen anywhere in a small area. */
 const isDrawn = async (page: Page, color: string, area: { x: number; y: number; width: number; height: number }) => {
   const picture = (await page.screenshot({ clip: area })).toString('base64')
   const blank = await page.context().newPage() // the policy of our page blocks a picture in a data: address
-  const found = await blank.evaluate(async ([picture, color]) => {
-    const image = new Image()
-    image.src = `data:image/png;base64,${picture}`
-    await image.decode()
-    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
-    canvas.drawImage(image, 0, 0)
-    const { data } = canvas.getImageData(0, 0, image.width, image.height)
-    const wanted = color!.match(/\d+/g)!.map(Number)
-    for (let at = 0; at < data.length; at += 4) if (wanted.every((part, i) => Math.abs(part - data[at + i]!) < 12)) return true
-    return false
-  }, [picture, `rgb(${shown(color)})`])
+  const found = await blank.evaluate(
+    async ([picture, color]) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${picture}`
+      await image.decode()
+      const canvas = Object.assign(document.createElement('canvas'), {
+        width: image.width,
+        height: image.height,
+      }).getContext('2d')!
+      canvas.drawImage(image, 0, 0)
+      const { data } = canvas.getImageData(0, 0, image.width, image.height)
+      const wanted = color!.match(/\d+/g)!.map(Number)
+      for (let at = 0; at < data.length; at += 4)
+        if (wanted.every((part, i) => Math.abs(part - data[at + i]!) < 12)) return true
+      return false
+    },
+    [picture, `rgb(${shown(color)})`],
+  )
   await blank.close()
   return found
 }
@@ -73,22 +89,32 @@ const real = (page: Page, value: string) =>
   }, value)
 
 const row = '<tr><td>a</td><td>b</td></tr>'
-const headings = '<table><thead><tr><th scope="col">Name</th><th scope="col">Grade</th></tr></thead><tbody><tr><th scope="row">Ada</th><td>5</td></tr><tr><th scope="row">Bo</th><td>4</td></tr></tbody></table>'
+const headings =
+  '<table><thead><tr><th scope="col">Name</th><th scope="col">Grade</th></tr></thead><tbody><tr><th scope="row">Ada</th><td>5</td></tr><tr><th scope="row">Bo</th><td>4</td></tr></tbody></table>'
 
 test.describe('stripes', () => {
   test('every second row of a body has one, and each body starts again', async ({ page }) => {
-    await write(page, `<table><thead>${row}${row}</thead><tbody>${row.repeat(5)}</tbody><tbody>${row.repeat(3)}</tbody><tfoot>${row}${row}</tfoot></table>`)
+    await write(
+      page,
+      `<table><thead>${row}${row}</thead><tbody>${row.repeat(5)}</tbody><tbody>${row.repeat(3)}</tbody><tfoot>${row}${row}</tfoot></table>`,
+    )
     expect(await stripes(page)).toBe('---#-#--#---')
-    expect(new Set(await styles(page, 'tbody tr:nth-child(2)', 'background-color'))).toEqual(new Set([await real(page, 'var(--ubc-color-surface)')]))
+    expect(new Set(await styles(page, 'tbody tr:nth-child(2)', 'background-color'))).toEqual(
+      new Set([await real(page, 'var(--ubc-color-surface)')]),
+    )
   })
 
   test('they stay right when rows are hidden, shown and moved', async ({ page }) => {
     await write(page, `<table><tbody>${row.repeat(7)}</tbody></table>`)
-    await page.evaluate(() => { for (const at of [1, 2, 4]) document.querySelectorAll('tr')[at]!.hidden = true })
+    await page.evaluate(() => {
+      for (const at of [1, 2, 4]) document.querySelectorAll('tr')[at]!.hidden = true
+    })
     expect(await stripes(page, 'tr:not([hidden])')).toBe('-#-#')
     await page.evaluate(() => document.querySelector('tbody')!.prepend(document.querySelector('tr:last-child')!))
     expect(await stripes(page, 'tr:not([hidden])')).toBe('-#-#')
-    await page.evaluate(() => { for (const each of document.querySelectorAll('tr')) each.hidden = false })
+    await page.evaluate(() => {
+      for (const each of document.querySelectorAll('tr')) each.hidden = false
+    })
     expect(await stripes(page)).toBe('-#-#-#-')
   })
 
@@ -121,10 +147,13 @@ test.describe('the first row and the first column', () => {
     --ubc-table-first-column-line-width: 7px;
   }`
   const look = (page: Page, selector: string) =>
-    page.locator(selector).first().evaluate((el) => {
-      const { backgroundColor, color, fontWeight } = getComputedStyle(el)
-      return [backgroundColor, color, fontWeight]
-    })
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const { backgroundColor, color, fontWeight } = getComputedStyle(el)
+        return [backgroundColor, color, fontWeight]
+      })
 
   test('each has its own values, and the corner belongs to the first row', async ({ page }) => {
     await write(page, headings, looks)
@@ -137,12 +166,16 @@ test.describe('the first row and the first column', () => {
     const { x, y, width, height } = (await page.locator('tbody th').first().boundingBox())!
     const middle = Math.round(y + height / 2)
     expect(await isDrawn(page, 'rgb(2, 2, 2)', { x: x + 100, y: Math.round(y) - 6, width: 4, height: 12 })).toBe(true)
-    expect(await isDrawn(page, 'rgb(3, 3, 3)', { x: Math.round(x + width) - 8, y: middle, width: 16, height: 2 })).toBe(true)
+    expect(await isDrawn(page, 'rgb(3, 3, 3)', { x: Math.round(x + width) - 8, y: middle, width: 16, height: 2 })).toBe(
+      true,
+    )
     expect(await styles(page, 'td', 'background-color')).toEqual([none, none])
     expect(await styles(page, 'td', 'font-weight')).toEqual(['400', '400'])
   })
 
-  test('an ordinary cell in the first row has the colour of the words there, and so do its link and focus ring', async ({ page }) => {
+  test('an ordinary cell in the first row has the colour of the words there, and so do its link and focus ring', async ({
+    page,
+  }) => {
     await write(page, headings.replace('<th scope="col">Name</th>', '<td>Name <a href="#">Help</a></td>'), looks)
     await page.keyboard.press('Tab')
     expect(await styles(page, 'thead td, thead a', 'color')).toEqual(['rgb(1, 1, 1)', 'rgb(1, 1, 1)'])
@@ -159,18 +192,28 @@ test.describe('the first row and the first column', () => {
   })
 
   test('a row of column headings needs no thead', async ({ page }) => {
-    await write(page, '<table><tr><th scope="col">Name</th><th scope="col">Grade</th></tr><tr><td>Ada</td><td>5</td></tr></table>', looks)
+    await write(
+      page,
+      '<table><tr><th scope="col">Name</th><th scope="col">Grade</th></tr><tr><td>Ada</td><td>5</td></tr></table>',
+      looks,
+    )
     expect(await styles(page, 'th', 'background-color')).toEqual([red, red])
   })
 
   test('cells that are not headings get no heading style, also in the first row and column', async ({ page }) => {
     await write(page, `<table><thead>${row}</thead><tbody>${row}</tbody></table>`, looks)
-    for (const [property, value] of [['background-color', none], ['font-weight', '400'], ['color', await real(page, 'var(--ubc-color-text)')]] as const)
+    for (const [property, value] of [
+      ['background-color', none],
+      ['font-weight', '400'],
+      ['color', await real(page, 'var(--ubc-color-text)')],
+    ] as const)
       expect(new Set(await styles(page, 'td', property)), property).toEqual(new Set([value]))
     expect(new Set(await styles(page, 'td', 'border-bottom-color'))).toEqual(new Set([none]))
   })
 
-  test('the default shows that both are headings: heavier words, and a line below the first row only', async ({ page }) => {
+  test('the default shows that both are headings: heavier words, and a line below the first row only', async ({
+    page,
+  }) => {
     await write(page, headings)
     const weight = async (selector: string) => Number((await styles(page, selector, 'font-weight'))[0])
     expect(await weight('thead th')).toBeGreaterThan(await weight('tbody th'))
@@ -181,16 +224,21 @@ test.describe('the first row and the first column', () => {
   })
 
   test('a link in a heading, and its focus ring, have the colour of the words there', async ({ page }) => {
-    const linked = headings.replace('>Name<', '><a href="#">Name</a><').replace('>Ada<', '><a href="#">Ada</a><').replace('>5<', '><a href="#">5</a><')
+    const linked = headings
+      .replace('>Name<', '><a href="#">Name</a><')
+      .replace('>Ada<', '><a href="#">Ada</a><')
+      .replace('>5<', '><a href="#">5</a><')
     await write(page, linked, looks)
     await page.keyboard.press('Tab')
     const seen: string[][] = []
     for (const link of await page.locator('a').all())
-      seen.push(await link.evaluate((el) => {
-        el.focus()
-        const { color, outlineColor, outlineStyle } = getComputedStyle(el)
-        return [color, outlineColor, outlineStyle]
-      }))
+      seen.push(
+        await link.evaluate((el) => {
+          el.focus()
+          const { color, outlineColor, outlineStyle } = getComputedStyle(el)
+          return [color, outlineColor, outlineStyle]
+        }),
+      )
     expect(seen).toEqual([
       ['rgb(1, 1, 1)', 'rgb(1, 1, 1)', 'solid'],
       ['rgb(3, 3, 3)', 'rgb(3, 3, 3)', 'solid'],
@@ -200,30 +248,54 @@ test.describe('the first row and the first column', () => {
 })
 
 test.describe('a quiet button in a heading', () => {
-  const buttons = headings.replace('>Name<', '><button class="quiet">Name</button><').replace('>Ada<', '><button class="quiet">Ada</button><').replace('>5<', '><button class="quiet">5</button><')
-  const button = (page: Page) => page.locator('button').evaluateAll((all: HTMLElement[]) => all.map((el) => {
-    const { color, borderTopColor } = getComputedStyle(el)
-    el.focus()
-    const { color: focused, borderTopColor: edge, outlineColor, outlineStyle } = getComputedStyle(el)
-    return [color, borderTopColor, focused, edge, outlineColor, outlineStyle]
-  }))
+  const buttons = headings
+    .replace('>Name<', '><button class="quiet">Name</button><')
+    .replace('>Ada<', '><button class="quiet">Ada</button><')
+    .replace('>5<', '><button class="quiet">5</button><')
+  const button = (page: Page) =>
+    page.locator('button').evaluateAll((all: HTMLElement[]) =>
+      all.map((el) => {
+        const { color, borderTopColor } = getComputedStyle(el)
+        el.focus()
+        const { color: focused, borderTopColor: edge, outlineColor, outlineStyle } = getComputedStyle(el)
+        return [color, borderTopColor, focused, edge, outlineColor, outlineStyle]
+      }),
+    )
 
-  test('its words, its edge and its ring have the colour of the heading, whatever the values of a button are', async ({ page }) => {
-    await write(page, buttons, `:root { --ubc-table-first-row-text: rgb(1, 1, 1); --ubc-table-first-column-text: rgb(3, 3, 3); --ubc-button-quiet-text: ${blue}; --ubc-control-edge: ${red} }`)
+  test('its words, its edge and its ring have the colour of the heading, whatever the values of a button are', async ({
+    page,
+  }) => {
+    await write(
+      page,
+      buttons,
+      `:root { --ubc-table-first-row-text: rgb(1, 1, 1); --ubc-table-first-column-text: rgb(3, 3, 3); --ubc-button-quiet-text: ${blue}; --ubc-control-edge: ${red} }`,
+    )
     await page.keyboard.press('Tab')
     const same = (color: string) => [...Array(5).fill(color), 'solid']
-    expect(await button(page)).toEqual([same('rgb(1, 1, 1)'), same('rgb(3, 3, 3)'), [blue, red, blue, red, await real(page, 'var(--ubc-color-focus)'), 'solid']])
+    expect(await button(page)).toEqual([
+      same('rgb(1, 1, 1)'),
+      same('rgb(3, 3, 3)'),
+      [blue, red, blue, red, await real(page, 'var(--ubc-color-focus)'), 'solid'],
+    ])
     await page.locator('button').first().hover()
     expect((await styles(page, 'button', 'border-top-color'))[0]).toBe('rgb(1, 1, 1)')
   })
 
   for (const colorScheme of ['light', 'dark'] as const)
-    test(`it is readable on the strong first row and the tinted column of tables.css, ${colorScheme}`, async ({ page }) => {
+    test(`it is readable on the strong first row and the tinted column of tables.css, ${colorScheme}`, async ({
+      page,
+    }) => {
       await page.emulateMedia({ colorScheme })
-      await write(page, buttons.replace('<table>', '<table class="strong-headings">').replaceAll('class="quiet"', 'class="quiet danger"'))
+      await write(
+        page,
+        buttons
+          .replace('<table>', '<table class="strong-headings">')
+          .replaceAll('class="quiet"', 'class="quiet danger"'),
+      )
       for (const [at, cell] of ['thead th', 'tbody th'].entries()) {
         const [ground] = await styles(page, cell, 'background-color')
-        for (const color of (await button(page))[at]!.slice(0, 5)) expect(contrast(color, ground!), `${cell} ${color}`).toBeGreaterThan(4.5)
+        for (const color of (await button(page))[at]!.slice(0, 5))
+          expect(contrast(color, ground!), `${cell} ${color}`).toBeGreaterThan(4.5)
       }
     })
 })
@@ -243,11 +315,21 @@ test.describe('merged and grouped headings, and a foot', () => {
     expect(await isDrawn(page, red, area(Math.round(box.x + box.width) - 20))).toBe(true)
     // Between the two rows of headings there is none.
     const group = (await page.locator('[scope=colgroup]').boundingBox())!
-    expect(await isDrawn(page, red, { x: Math.round(group.x) + 150, y: Math.round(group.y + group.height) - 3, width: 4, height: 6 })).toBe(false)
+    expect(
+      await isDrawn(page, red, {
+        x: Math.round(group.x) + 150,
+        y: Math.round(group.y + group.height) - 3,
+        width: 4,
+        height: 6,
+      }),
+    ).toBe(false)
   })
 
   test('the same holds with no thead, and a group of columns is a heading', async ({ page }) => {
-    await write(page, '<table><tr><th scope="colgroup" colspan="2">Grades</th></tr><tr><th scope="col">1</th><th scope="col">2</th></tr><tr><td>5</td><td>6</td></tr><tr><td>4</td><td>5</td></tr></table>')
+    await write(
+      page,
+      '<table><tr><th scope="colgroup" colspan="2">Grades</th></tr><tr><th scope="col">1</th><th scope="col">2</th></tr><tr><td>5</td><td>6</td></tr><tr><td>4</td><td>5</td></tr></table>',
+    )
     expect(await stripes(page)).toBe('---#')
     expect((await lineBelow(page, 'tr')).map(Boolean)).toEqual([false, true, false, false])
     expect(await styles(page, 'th', 'font-weight')).toEqual(['800', '800', '800'])
@@ -258,7 +340,15 @@ test.describe('merged and grouped headings, and a foot', () => {
       await write(page, grouped.replace('<tr><td>Bo', '<tr hidden><td>Bo'))
       await page.emulateMedia({ media, colorScheme: 'light' })
       const foot = (await page.locator('tfoot').boundingBox())!
-      expect(await isDrawn(page, await real(page, 'var(--ubc-color-text)'), { x: foot.x + 200, y: Math.round(foot.y) - 3, width: 4, height: 6 }), media).toBe(true)
+      expect(
+        await isDrawn(page, await real(page, 'var(--ubc-color-text)'), {
+          x: foot.x + 200,
+          y: Math.round(foot.y) - 3,
+          width: 4,
+          height: 6,
+        }),
+        media,
+      ).toBe(true)
     }
   })
 })
@@ -268,7 +358,10 @@ test.describe('where a stripe can do harm', () => {
 
   test('a table in a chart has lines and no stripes, because a stripe looks like a full bar', async ({ page }) => {
     // The chart cannot read this table, so the table shows. It looks the same when the script does not load.
-    for (const html of [wide(`<table>${row.repeat(4)}</table>`), `<ubc-stage>${wide(`<table>${row.repeat(4)}</table>`)}</ubc-stage>`]) {
+    for (const html of [
+      wide(`<table>${row.repeat(4)}</table>`),
+      `<ubc-stage>${wide(`<table>${row.repeat(4)}</table>`)}</ubc-stage>`,
+    ]) {
       await write(page, html)
       await expect(page.locator('table')).toBeVisible()
       expect(await stripes(page)).toBe('----')
@@ -285,11 +378,14 @@ test.describe('where a stripe can do harm', () => {
       const [stripe] = await styles(page, 'tbody tr:nth-child(2)', 'background-color')
       const [ground] = await styles(page, 'ubc-stage', 'background-color')
       expect(contrast(stripe!, ground!)).toBeGreaterThan(1.15) // faint, but there
-      const inset = await page.locator('tbody th').first().evaluate((cell) => {
-        const range = document.createRange()
-        range.selectNodeContents(cell)
-        return range.getBoundingClientRect().left - cell.parentElement!.getBoundingClientRect().left
-      })
+      const inset = await page
+        .locator('tbody th')
+        .first()
+        .evaluate((cell) => {
+          const range = document.createRange()
+          range.selectNodeContents(cell)
+          return range.getBoundingClientRect().left - cell.parentElement!.getBoundingClientRect().left
+        })
       expect(inset).toBeGreaterThan(20)
       await expectFitted(page, scheme)
     })
@@ -299,19 +395,32 @@ test.describe('where a stripe can do harm', () => {
     expect(parseFloat((await lineBelow(page, 'thead tr'))[0]!)).toBeGreaterThanOrEqual(2)
   })
 
-  test('the focus ring of a link in a cell is whole on all four sides, also at the edges of a box that scrolls', async ({ page }) => {
+  test('the focus ring of a link in a cell is whole on all four sides, also at the edges of a box that scrolls', async ({
+    page,
+  }) => {
     const link = '<a href="#">Ada Lee</a>'
     const cells = `<td>${link}</td><td>${'word '.repeat(60)}</td><td>${link}</td>`
     for (const width of [320, 1440])
       for (const css of ['', ':root { --ubc-table-inset: 0px }']) {
         await page.setViewportSize({ width, height: 900 })
-        await write(page, `<div class="table-scroll"><table><thead><tr>${cells.replaceAll('td', 'th')}</tr></thead><tbody><tr>${cells}</tr></tbody></table></div>`, css)
-        const gaps = await page.locator('.table-scroll a').evaluateAll((links) => links.map((link) => {
-          const box = link.closest('.table-scroll')!
-          box.scrollLeft = link.closest('td, th')!.nextElementSibling ? 0 : box.scrollWidth
-          const [inner, outer] = [link.getBoundingClientRect(), box.getBoundingClientRect()]
-          return Math.min(inner.left - outer.left, inner.top - outer.top, outer.right - inner.right, outer.bottom - inner.bottom)
-        }))
+        await write(
+          page,
+          `<div class="table-scroll"><table><thead><tr>${cells.replaceAll('td', 'th')}</tr></thead><tbody><tr>${cells}</tr></tbody></table></div>`,
+          css,
+        )
+        const gaps = await page.locator('.table-scroll a').evaluateAll((links) =>
+          links.map((link) => {
+            const box = link.closest('.table-scroll')!
+            box.scrollLeft = link.closest('td, th')!.nextElementSibling ? 0 : box.scrollWidth
+            const [inner, outer] = [link.getBoundingClientRect(), box.getBoundingClientRect()]
+            return Math.min(
+              inner.left - outer.left,
+              inner.top - outer.top,
+              outer.right - inner.right,
+              outer.bottom - inner.bottom,
+            )
+          }),
+        )
         expect(gaps).toHaveLength(4)
         // 3 px of ring, 3 px away. A browser can round a position by a part of a pixel.
         for (const gap of gaps) expect(gap, `${width} ${css}`).toBeGreaterThanOrEqual(5.9)
@@ -329,19 +438,32 @@ test('in forced colours each row has a line, because the stripes are gone', asyn
 })
 
 test('on paper there are lines, not stripes, and a heading never has light words', async ({ page }) => {
-  await write(page, headings, `:root { --ubc-table-first-row-background: #002145; --ubc-table-first-row-text: #ffffff; --ubc-table-first-column-background: #002145; --ubc-table-first-column-text: #ffffff }`)
+  await write(
+    page,
+    headings,
+    `:root { --ubc-table-first-row-background: #002145; --ubc-table-first-row-text: #ffffff; --ubc-table-first-column-background: #002145; --ubc-table-first-column-text: #ffffff }`,
+  )
   await page.emulateMedia({ media: 'print' })
   expect(await stripes(page)).toBe('---')
   expect(await styles(page, 'th', 'background-color')).toEqual(Array(4).fill(none))
   expect(await styles(page, 'th', 'color')).toEqual(Array(4).fill(await real(page, 'var(--ubc-color-text)')))
-  expect(await styles(page, 'tbody td', 'border-bottom-color')).toEqual(Array(2).fill(await real(page, 'var(--ubc-color-line)')))
+  expect(await styles(page, 'tbody td', 'border-bottom-color')).toEqual(
+    Array(2).fill(await real(page, 'var(--ubc-color-line)')),
+  )
 })
 
 for (const media of ['print', 'forced colours'] as const)
-  test(`a first row with a background and no line gets a line in ${media}, where the background goes`, async ({ page, browserName }) => {
+  test(`a first row with a background and no line gets a line in ${media}, where the background goes`, async ({
+    page,
+    browserName,
+  }) => {
     test.skip(media !== 'print' && browserName === 'webkit', 'WebKit has no forced colours')
     await page.emulateMedia(media === 'print' ? { media } : { forcedColors: 'active' })
-    await write(page, headings, ':root { --ubc-table-first-row-background: #002145; --ubc-table-first-row-text: #ffffff; --ubc-table-first-row-line: #ffffff; --ubc-table-first-row-line-width: 0px }')
+    await write(
+      page,
+      headings,
+      ':root { --ubc-table-first-row-background: #002145; --ubc-table-first-row-text: #ffffff; --ubc-table-first-row-line: #ffffff; --ubc-table-first-row-line-width: 0px }',
+    )
     const [line] = await lineBelow(page, 'thead tr')
     expect(line).toMatch(/^1px solid/)
     expect(contrast(line!.replace('1px solid ', ''), 'rgb(255, 255, 255)')).toBeGreaterThan(4.5)
@@ -355,7 +477,8 @@ test.describe('the example pages', () => {
       test(`${path}, ${colorScheme}: axe finds nothing, wide and at 320 px`, async ({ page }) => {
         await page.emulateMedia({ colorScheme })
         await open(page, path)
-        if (path === stage) await page.locator('ubc-stage').evaluate((el, scheme) => el.setAttribute('scheme', scheme), colorScheme)
+        if (path === stage)
+          await page.locator('ubc-stage').evaluate((el, scheme) => el.setAttribute('scheme', scheme), colorScheme)
         for (const width of [1440, 320]) {
           await page.setViewportSize({ width, height: 900 })
           await settle(page)
@@ -398,12 +521,16 @@ test.describe('the example pages', () => {
     expect(await stripes(page, 'table:not([class]) tbody tr')).toMatch(/^(-#)+/)
   })
 
-  test('direction B is there with named values alone: white, regular weight, thin lines, no inset', async ({ page }) => {
+  test('direction B is there with named values alone: white, regular weight, thin lines, no inset', async ({
+    page,
+  }) => {
     await open(page, example)
     expect(await styles(page, '.quiet-lines tbody th', 'font-weight')).toEqual(['400', '400', '400'])
     expect((await lineBelow(page, '.quiet-lines thead tr'))[0]).toMatch(/^1px solid/)
     expect(new Set(await styles(page, '.quiet-lines tbody > tr > *', 'border-bottom-width'))).toEqual(new Set(['1px']))
-    expect((await styles(page, '.quiet-lines tbody td', 'border-bottom-color'))[0]).toBe(await real(page, 'var(--ubc-color-line)'))
+    expect((await styles(page, '.quiet-lines tbody td', 'border-bottom-color'))[0]).toBe(
+      await real(page, 'var(--ubc-color-line)'),
+    )
     expect(new Set(await styles(page, '.quiet-lines tr > :first-child', 'padding-left'))).toEqual(new Set(['0px']))
     expect(new Set(await styles(page, '.quiet-lines tr > :last-child', 'padding-right'))).toEqual(new Set(['0px']))
   })
@@ -415,7 +542,10 @@ test.describe('check-theme', () => {
   const check = (css: string) => {
     const path = test.info().outputPath(`sheet-${Math.random().toString(36).slice(2)}.css`)
     writeFileSync(path, css)
-    const { status, stdout } = spawnSync(process.execPath, ['scripts/check-theme.ts', path], { cwd: root, encoding: 'utf8' })
+    const { status, stdout } = spawnSync(process.execPath, ['scripts/check-theme.ts', path], {
+      cwd: root,
+      encoding: 'utf8',
+    })
     return { code: status, out: stdout }
   }
 
@@ -423,15 +553,21 @@ test.describe('check-theme', () => {
     const { code, out } = check(':root { color-scheme: light; --ubc-table-stripe: #7a8a9a }')
     expect(code).toBe(1)
     for (const name of ['muted', 'action', 'good', 'warn', 'bad', 'control', 'focus'])
-      expect(out, name).toMatch(new RegExp(`FAIL light: .* striped row: --ubc-color-${name} #\\w{6} on --ubc-table-stripe #7a8a9a`))
-    expect(check(':root { color-scheme: light; --ubc-table-stripe: #335577 }').out).toContain('--ubc-color-text #002145 on --ubc-table-stripe #335577')
+      expect(out, name).toMatch(
+        new RegExp(`FAIL light: .* striped row: --ubc-color-${name} #\\w{6} on --ubc-table-stripe #7a8a9a`),
+      )
+    expect(check(':root { color-scheme: light; --ubc-table-stripe: #335577 }').out).toContain(
+      '--ubc-color-text #002145 on --ubc-table-stripe #335577',
+    )
   })
 
   test('the words of each heading are checked on its background', () => {
     const first = check(':root { --ubc-table-first-row-background: #777777; --ubc-table-first-row-text: #888888 }')
     expect(first.code).toBe(1)
     expect(first.out).toMatch(/corner: --ubc-table-first-row-text #888888 on --ubc-table-first-row-background #777777/)
-    const column = check(':root { --ubc-table-first-column-background: #777777; --ubc-table-first-column-text: #888888 }')
+    const column = check(
+      ':root { --ubc-table-first-column-background: #777777; --ubc-table-first-column-text: #888888 }',
+    )
     expect(column.code).toBe(1)
     expect(column.out).toContain('--ubc-table-first-column-text #888888 on --ubc-table-first-column-background #777777')
   })
@@ -439,14 +575,19 @@ test.describe('check-theme', () => {
   test('the first column is checked with the stripe behind it, and the stripe is named', () => {
     const { code, out } = check(':root { color-scheme: light; --ubc-table-first-column-text: #6b7480; }')
     expect(code).toBe(1)
-    expect(out).toMatch(/--ubc-table-first-column-text #6b7480 on --ubc-table-first-column-background over --ubc-table-stripe #/)
+    expect(out).toMatch(
+      /--ubc-table-first-column-text #6b7480 on --ubc-table-first-column-background over --ubc-table-stripe #/,
+    )
     expect(out).not.toMatch(/on --ubc-table-first-column-background #/) // it is fine on a row with no stripe
   })
 
   test('each look in tables.css passes', () => {
-    const looks = [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{[^}]*\}/g)].map(([values]) => `:root ${values}`)
+    const looks = [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{[^}]*\}/g)].map(
+      ([values]) => `:root ${values}`,
+    )
     expect(looks).toHaveLength(3)
-    for (const each of looks) expect(check(each), each).toEqual({ code: 0, out: 'Every pair passes in light and in dark.\n' })
+    for (const each of looks)
+      expect(check(each), each).toEqual({ code: 0, out: 'Every pair passes in light and in dark.\n' })
   })
 })
 
@@ -458,7 +599,11 @@ test('`data-number` of an app on something that is not a cell changes nothing', 
       part.innerHTML = html
       return getComputedStyle(part.querySelector(find)!).textAlign
     }
-    return [at('<p data-number="4">Four</p>', 'p'), at('<table><tr><th>A</th><td data-number>4</td></tr></table>', 'td'), at('<table><tr><th data-number>A</th></tr></table>', 'th')]
+    return [
+      at('<p data-number="4">Four</p>', 'p'),
+      at('<table><tr><th>A</th><td data-number>4</td></tr></table>', 'td'),
+      at('<table><tr><th data-number>A</th></tr></table>', 'th'),
+    ]
   })
   expect(align).toEqual(['start', 'end', 'end'])
 })

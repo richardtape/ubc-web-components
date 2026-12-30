@@ -1,7 +1,11 @@
 // What the looks and the closed view share to make parts, and to move them.
 import { copyOf } from './model.ts'
 
-export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] {
+export function make<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  ...inside: (Node | string)[]
+): HTMLElementTagNameMap[K] {
   const part = document.createElement(tag)
   part.className = className
   part.append(...inside)
@@ -28,7 +32,8 @@ export function sentenceOf(source: HTMLElement): HTMLElement {
 }
 
 /** Brings a part into the window, and moves the page no more than that needs. */
-export const show = (part: Element | null | undefined): void => part?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+export const show = (part: Element | null | undefined): void =>
+  part?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
 
 /** A part that is at its new place already comes there from its old one. `x` and `y` say how far away that is, in px. */
 export function glide(part: Element, x: number, y: number, duration: number): void {

@@ -2,7 +2,17 @@
 // `--out <folder>` and `--renderers <folder>` are for the tests, which build it with renderers of their own.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { build, buildSync, type BuildOptions, type Plugin } from 'esbuild'
@@ -14,18 +24,35 @@ const root = join(import.meta.dirname, '..')
 const { values } = parseArgs({ options: { out: { type: 'string' }, renderers: { type: 'string' } } })
 const dist = resolve(values.out ?? join(root, 'dist'))
 const renderers = resolve(values.renderers ?? join(root, 'src'))
-const files = (folder: string) => globSync('**/*', { cwd: folder, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
+const files = (folder: string) =>
+  globSync('**/*', { cwd: folder, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
 
 // It builds in a folder of its own on the same disk, as the build of the core does. So a reader of dist/ always finds each file.
 mkdirSync(dirname(dist), { recursive: true })
 const fresh = mkdtempSync(join(dirname(dist), '.build-'))
 const browser: BuildOptions = {
-  bundle: true, minify: true, format: 'esm', charset: 'utf8', legalComments: 'none', logLevel: 'error',
+  bundle: true,
+  minify: true,
+  format: 'esm',
+  charset: 'utf8',
+  legalComments: 'none',
+  logLevel: 'error',
   target: ['chrome140', 'edge140', 'firefox140', 'safari18'],
 }
 /** Parts of Temml that formula.ts refuses: CD diagrams, commands of an author's own, pictures, classes, links to another equation, and rows with a number. They are 2.6 KB that nobody uses. Temml imports them itself, so only the build can leave them out. */
-const refused = ['environments/cd', 'functions/def', 'functions/includegraphics', 'functions/html', 'functions/envTag', 'functions/ref', 'functions/label']
-const isRefused = /[\\/]temml[\\/]src[\\/](?:environments[\\/]cd|functions[\\/](?:def|includegraphics|html|envTag|ref|label))\.js$/
+const refused = [
+  'environments/cd',
+  'functions/def',
+  'functions/includegraphics',
+  'functions/html',
+  'functions/envTag',
+  'functions/ref',
+  'functions/label',
+]
+const isRefused =
+  /[\\/]temml[\\/]src[\\/](?:environments[\\/]cd|functions[\\/](?:def|includegraphics|html|envTag|ref|label))\.js$/
 /** Files of Temml that do more than we use, 0.8 KB: a mistake with a picture of its place, and lines that a browser can break, for maths with no annotation. */
 const shorter: Record<string, string> = {
   ParseError: 'export default class ParseError extends Error {}',
@@ -60,39 +87,68 @@ const shorter: Record<string, string> = {
 const cut: Record<string, [RegExp, string]> = {
   mhchem: [/throw \[[^;]*;/g, 'throw 0;'], // its reasons are not in our words, so nobody sees them
   Settings: [/\n  isTrusted\([^]*?\n  \}/, ''], // only commands that we refuse ask for it
-  buildMathML: [/const glue = [^]*?\n(?=\/\*\*\n \* Takes a full parse tree)/, 'const taggedExpression = (all) => all\n'],
+  buildMathML: [
+    /const glue = [^]*?\n(?=\/\*\*\n \* Takes a full parse tree)/,
+    'const taggedExpression = (all) => all\n',
+  ],
 }
 const forPage: [RegExp, string] = [/\n  toNode\(\) \{[^]*?\n  \}/g, '']
 const withoutRefused: Plugin = {
   name: 'without-refused-parts',
   setup: ({ onLoad }) => {
-    onLoad({ filter: isRefused }, () => ({ contents: "export function parseCD() { throw new Error('CD diagrams are left out') }" }))
-    onLoad({ filter: /[\\/]temml[\\/](?:src|contrib[\\/]mhchem)[\\/](?:mhchem|ParseError|linebreaking|buildMathML|Settings|tree|domTree|mathMLTree)\.js$/ }, ({ path }) => {
-      const name = basename(path, '.js')
-      const own = readFileSync(path, 'utf8')
-      const contents = shorter[name] ?? own.replace(...(cut[name] ?? forPage))
-      if (contents === own) throw new Error(`${path} has another form. Look at what to leave out.`)
-      return { contents, resolveDir: dirname(path) }
-    })
+    onLoad({ filter: isRefused }, () => ({
+      contents: "export function parseCD() { throw new Error('CD diagrams are left out') }",
+    }))
+    onLoad(
+      {
+        filter:
+          /[\\/]temml[\\/](?:src|contrib[\\/]mhchem)[\\/](?:mhchem|ParseError|linebreaking|buildMathML|Settings|tree|domTree|mathMLTree)\.js$/,
+      },
+      ({ path }) => {
+        const name = basename(path, '.js')
+        const own = readFileSync(path, 'utf8')
+        const contents = shorter[name] ?? own.replace(...(cut[name] ?? forPage))
+        if (contents === own) throw new Error(`${path} has another form. Look at what to leave out.`)
+        return { contents, resolveDir: dirname(path) }
+      },
+    )
   },
 }
 /** Parts of Mermaid that our diagrams never load: swimlanes, two other layouts, and tables for other fonts. They would be 72 KB of files.
  * `mermaid.ts` refuses a source that asks for them. The `import()` stays in the file, and nothing calls it. */
-const unused = ['layout/swimlane', 'layout/tree', 'layout/compass', 'text/font-tables'].map((each) => `@mermaid-js/core/${each}`)
+const unused = ['layout/swimlane', 'layout/tree', 'layout/compass', 'text/font-tables'].map(
+  (each) => `@mermaid-js/core/${each}`,
+)
 try {
   // One file for each kind. The name has a hash of what is in it, so an old copy in a browser never meets a new content.js.
   // The server loads the same files. A big renderer can load parts of itself with import(), and each part is a file too.
   const libraries = new Set<string>()
   const hashed = async (from: string, chunkNames: string) => {
     const { metafile } = await build({
-      ...browser, external: unused, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true, plugins: [withoutRefused],
+      ...browser,
+      external: unused,
+      entryPoints: [from],
+      outdir: join(fresh, 'content'),
+      entryNames: '[name]-[hash]',
+      chunkNames,
+      splitting: true,
+      metafile: true,
+      plugins: [withoutRefused],
     })
     const used = Object.keys(metafile.inputs).map((file) => file.replaceAll('\\', '/'))
-    for (const file of used) for (const [, library] of file.matchAll(/node_modules\/((?:@[^/]+\/)?[^/]+)/g)) libraries.add(library!)
+    for (const file of used)
+      for (const [, library] of file.matchAll(/node_modules\/((?:@[^/]+\/)?[^/]+)/g)) libraries.add(library!)
     // Another version of Temml can have them in another place. Then they would come back, and nobody would know.
-    if (used.some((file) => file.includes('/temml/'))) for (const each of [...refused, ...Object.keys(shorter)]) if (!used.some((file) => file.endsWith(`/temml/src/${each}.js`))) throw new Error(`Temml has no src/${each}.js to change. Look for its new place.`)
+    if (used.some((file) => file.includes('/temml/')))
+      for (const each of [...refused, ...Object.keys(shorter)])
+        if (!used.some((file) => file.endsWith(`/temml/src/${each}.js`)))
+          throw new Error(`Temml has no src/${each}.js to change. Look for its new place.`)
     // Each part that comes with import() has an entryPoint too.
-    return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint && resolve(output.entryPoint) === from)![0])
+    return basename(
+      Object.entries(metafile.outputs).find(
+        ([, output]) => output.entryPoint && resolve(output.entryPoint) === from,
+      )![0],
+    )
   }
   const names: Record<string, string> = {}
   for (const kind of kinds) {
@@ -104,7 +160,11 @@ try {
   const drawFile = await hashed(join(root, 'src/draw.ts'), 'draw-part-[hash]')
   // The maths font has a hash in its name too. Its licence says that it goes with each copy.
   const fonts = join(root, 'fonts')
-  const hash = createHash('sha256').update(readFileSync(join(fonts, 'stix-two-math.woff2'))).digest('hex').slice(0, 8).toUpperCase()
+  const hash = createHash('sha256')
+    .update(readFileSync(join(fonts, 'stix-two-math.woff2')))
+    .digest('hex')
+    .slice(0, 8)
+    .toUpperCase()
   const font = `stix-two-math-${hash}.woff2`
   mkdirSync(join(fresh, 'content'), { recursive: true })
   copyFileSync(join(fonts, 'stix-two-math.woff2'), join(fresh, 'content', font))
@@ -112,10 +172,25 @@ try {
   // The licences of the libraries say that their notices go with each copy.
   writeFileSync(join(fresh, 'content/THIRD_PARTY_NOTICES.txt'), notices(libraries))
   const define = { DRAW: JSON.stringify(drawFile), RENDERERS: JSON.stringify(names), FONT: JSON.stringify(font) }
-  buildSync({ ...browser, define, entryPoints: [join(root, 'src/elements.ts')], outfile: join(fresh, 'content/content.js') })
-  buildSync({ ...browser, define, entryPoints: [join(root, 'src/index.ts')], outfile: join(fresh, 'index.js'), minify: false, platform: 'node', target: 'node20.11' })
+  buildSync({
+    ...browser,
+    define,
+    entryPoints: [join(root, 'src/elements.ts')],
+    outfile: join(fresh, 'content/content.js'),
+  })
+  buildSync({
+    ...browser,
+    define,
+    entryPoints: [join(root, 'src/index.ts')],
+    outfile: join(fresh, 'index.js'),
+    minify: false,
+    platform: 'node',
+    target: 'node20.11',
+  })
   writeFileSync(join(fresh, 'content/content.css'), pageStyles(font))
-  execFileSync(join(root, '../node_modules/.bin/tsc'), ['-p', join(root, 'tsconfig.build.json'), '--outDir', fresh], { stdio: 'inherit' })
+  execFileSync(join(root, '../node_modules/.bin/tsc'), ['-p', join(root, 'tsconfig.build.json'), '--outDir', fresh], {
+    stdio: 'inherit',
+  })
 
   const built = files(fresh)
   // content.css and content.js come last, because they name the others.

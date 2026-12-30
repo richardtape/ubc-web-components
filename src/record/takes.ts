@@ -47,7 +47,13 @@ export const takes: Look = (desk, face) => {
 
   const add = (recording: Recording): void => {
     const number = ++count
-    const [radio, name, remove, seen, voice] = [make('input'), make('span'), make('button', 'remove'), make('span'), make('span', 'voice')]
+    const [radio, name, remove, seen, voice] = [
+      make('input'),
+      make('span'),
+      make('button', 'remove'),
+      make('span'),
+      make('span', 'voice'),
+    ]
     radio.type = 'radio'
     radio.name = 'take'
     // A click comes from the keyboard too, and also on the one that is chosen already.
@@ -62,7 +68,10 @@ export const takes: Look = (desk, face) => {
     const player = desk.player(recording, number)
     const row = make('div', 'take', make('label', '', radio, name), player, remove)
     const take: Take = {
-      number, recording, row, radio,
+      number,
+      recording,
+      row,
+      radio,
       draw() {
         radio.checked = desk.take === recording
         desk.player(recording, number)
@@ -106,7 +115,13 @@ export const takes: Look = (desk, face) => {
     desk.say('isBack', take.number)
   }
   // At the most takes, a keyboard still finds the button and hears why. Its press does not reach the element.
-  foot.addEventListener('click', (event) => { if (main.ariaDisabled && event.target !== undo) event.stopPropagation() }, true)
+  foot.addEventListener(
+    'click',
+    (event) => {
+      if (main.ariaDisabled && event.target !== undo) event.stopPropagation()
+    },
+    true,
+  )
   face.append(part, foot)
 
   return () => {
@@ -114,7 +129,7 @@ export const takes: Look = (desk, face) => {
     if (isOn && !wasOn) gone = picked = undefined
     wasOn = isOn
     const now = all.length ? group : desk.hint
-    if (now !== part) part.replaceWith(part = now)
+    if (now !== part) part.replaceWith((part = now))
     if (!isOn) meter.remove()
     else if (!meter.isConnected) main.after(meter)
     for (const each of all) each.draw()
@@ -128,7 +143,9 @@ export const takes: Look = (desk, face) => {
     if (isFull) {
       desk.write(most, 'most', desk.most)
       // The element writes the error of the form first. This can come twice after one drawing.
-      queueMicrotask(() => { main.ariaDescribedByElements = [...new Set([...main.ariaDescribedByElements ?? [], most])] })
+      queueMicrotask(() => {
+        main.ariaDescribedByElements = [...new Set([...(main.ariaDescribedByElements ?? []), most])]
+      })
     } else most.textContent = ''
     next?.focus()
     next = undefined

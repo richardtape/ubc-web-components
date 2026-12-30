@@ -7,25 +7,40 @@ import { startUploads } from './upload-server.ts'
 
 type Lab = Awaited<ReturnType<typeof startUploads>> & { open(html?: string): Promise<void>; show(html: string): void }
 
-const whole = (main: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Week 3</title>
+const whole = (
+  main: string,
+) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Week 3</title>
   <link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script></head><body><ubc-app name="Lab reports"><h1>Week 3</h1>${main}</ubc-app></body></html>`
-const upload = ({ settings = 'to="/files" max-mb="9"', name = 'photo', label = 'Your photos', more = '', list = '' } = {}) =>
+const upload = ({
+  settings = 'to="/files" max-mb="9"',
+  name = 'photo',
+  label = 'Your photos',
+  more = '',
+  list = '',
+} = {}) =>
   `<ubc-upload ${settings}><label>${label} <input type="file" name="${name}" accept=".pdf" multiple ${more}></label><ul>${list}</ul></ubc-upload>`
-const form = (uploads = upload(), { action = '/answer', attributes = '' } = {}) => whole(`<form method="post" action="${action}" enctype="multipart/form-data" ${attributes}>
+const form = (uploads = upload(), { action = '/answer', attributes = '' } = {}) =>
+  whole(`<form method="post" action="${action}" enctype="multipart/form-data" ${attributes}>
   <input type="hidden" name="token" value="t1"><label>Answer <textarea name="answer" required></textarea></label>${uploads}
   <button name="step" value="2">Send answer</button> <button name="save" value="draft" formnovalidate>Save</button> <button type="reset">Start again</button></form>`)
 
 const test = base.extend<{ lab: Lab }>({
   lab: async ({ page }, use) => {
     let html = ''
-    const server = await startUploads({ routes: {
-      'POST /hang': ({ request }) => { request.resume() }, // no answer ever comes
-      'GET /lab': ({ send }) => send(200, html, { 'cache-control': 'no-store' }),
-      'GET /next': ({ send }) => send(200, '<!doctype html><title>Next</title><h1>Next</h1>'),
-    } })
+    const server = await startUploads({
+      routes: {
+        'POST /hang': ({ request }) => {
+          request.resume()
+        }, // no answer ever comes
+        'GET /lab': ({ send }) => send(200, html, { 'cache-control': 'no-store' }),
+        'GET /next': ({ send }) => send(200, '<!doctype html><title>Next</title><h1>Next</h1>'),
+      },
+    })
     await use({
       ...server,
-      show: (now) => { html = now },
+      show: (now) => {
+        html = now
+      },
       open: async (now = form()) => {
         html = now
         server.posts.length = server.stored.length = 0
@@ -38,8 +53,11 @@ const test = base.extend<{ lab: Lab }>({
   },
 })
 
-const file = (name: string, size: number | string = `words of ${name}`) =>
-  ({ name, mimeType: 'application/pdf', buffer: typeof size === 'number' ? Buffer.alloc(size, name) : Buffer.from(size) })
+const file = (name: string, size: number | string = `words of ${name}`) => ({
+  name,
+  mimeType: 'application/pdf',
+  buffer: typeof size === 'number' ? Buffer.alloc(size, name) : Buffer.from(size),
+})
 const choose = async (page: Page, files: ReturnType<typeof file>[], at = 0) => {
   await page.locator('ubc-upload input').nth(at).setInputFiles(files)
   await settle(page)
@@ -47,17 +65,32 @@ const choose = async (page: Page, files: ReturnType<typeof file>[], at = 0) => {
 const box = (page: Page) => page.getByLabel('Answer')
 const button = (page: Page, name: string) => page.getByRole('button', { name })
 const send = (page: Page) => button(page, 'Send answer').click()
-const lines = (page: Page, at = 0) => page.locator('ubc-upload').nth(at).evaluate((el) => [...el.shadowRoot!.querySelectorAll('li')].map((li) =>
-  [li.querySelector('.name')!, li.querySelector('.state')!].map((part) => part.textContent!.replace(/\s+/g, ' ').trim())))
+const lines = (page: Page, at = 0) =>
+  page
+    .locator('ubc-upload')
+    .nth(at)
+    .evaluate((el) =>
+      [...el.shadowRoot!.querySelectorAll('li')].map((li) =>
+        [li.querySelector('.name')!, li.querySelector('.state')!].map((part) =>
+          part.textContent.replace(/\s+/g, ' ').trim(),
+        ),
+      ),
+    )
 const shows = (page: Page, all: (string | RegExp)[][], at = 0) =>
-  expect.poll(() => lines(page, at)).toEqual(all.map((line) => line.map((each) => typeof each === 'string' ? each : expect.stringMatching(each))))
+  expect
+    .poll(() => lines(page, at))
+    .toEqual(all.map((line) => line.map((each) => (typeof each === 'string' ? each : expect.stringMatching(each)))))
 const answers = (lab: Lab) => lab.posts.filter(({ path }) => path === '/answer')
 const sent = (lab: Lab) => lab.posts.filter(({ path }) => path === '/files')
-const ids = (lab: Lab, ...names: string[]) => names.map((name) => ['upload-id', lab.stored.find((each) => each.name === name)!.id])
+const ids = (lab: Lab, ...names: string[]) =>
+  names.map((name) => ['upload-id', lab.stored.find((each) => each.name === name)!.id])
 const names = (lab: Lab) => lab.stored.map(({ name }) => name).sort()
 const done = (page: Page) => page.waitForURL('**/hand-in')
 
-test('one press sends three files to `to`, then the form once, with three upload-id and no file', async ({ page, lab }) => {
+test('one press sends three files to `to`, then the form once, with three upload-id and no file', async ({
+  page,
+  lab,
+}) => {
   const said = listen(page)
   await lab.open()
   await box(page).fill('Ice melts.')
@@ -68,7 +101,12 @@ test('one press sends three files to `to`, then the form once, with three upload
   const [post] = answers(lab)
   expect(post!.files).toEqual([])
   expect(post!.order).toEqual(['token', 'answer', 'step', 'upload-id', 'upload-id', 'upload-id'])
-  expect(post!.fields).toEqual([['token', 't1'], ['answer', 'Ice melts.'], ['step', '2'], ...ids(lab, '1.pdf', '2.pdf', '3.pdf')])
+  expect(post!.fields).toEqual([
+    ['token', 't1'],
+    ['answer', 'Ice melts.'],
+    ['step', '2'],
+    ...ids(lab, '1.pdf', '2.pdf', '3.pdf'),
+  ])
   expect(said).toEqual([])
 })
 
@@ -96,7 +134,10 @@ test('with no file the form goes as usual; with `required` it does not', async (
   expect(lab.posts).toEqual([])
 })
 
-test('the name and value of the pressed button arrive, also when it is disabled or gone by then', async ({ page, lab }) => {
+test('the name and value of the pressed button arrive, also when it is disabled or gone by then', async ({
+  page,
+  lab,
+}) => {
   for (const change of ['none', 'disabled', 'gone']) {
     await lab.open()
     await box(page).fill('Ice melts.')
@@ -119,7 +160,10 @@ test('two presses, or a press while files are sent: one copy each, and one post 
   lab.slow(500_000)
   await choose(page, [file('1.pdf', 3_000_000), file('2.pdf')])
   await button(page, 'Send answer').dblclick()
-  await shows(page, [['1.pdf', /^Sending/], ['2.pdf', 'Not sent yet']])
+  await shows(page, [
+    ['1.pdf', /^Sending/],
+    ['2.pdf', 'Not sent yet'],
+  ])
   await box(page).fill('Ice melts at 0 degrees.') // the last words count
   await send(page)
   await done(page)
@@ -128,17 +172,26 @@ test('two presses, or a press while files are sent: one copy each, and one post 
   expect(answers(lab).map(({ fields }) => fields[1])).toEqual([['answer', 'Ice melts at 0 degrees.']])
 })
 
-test('a file that fails holds the form; the words stay in the box; after Try again and Send the form goes', async ({ page, lab }) => {
+test('a file that fails holds the form; the words stay in the box; after Try again and Send the form goes', async ({
+  page,
+  lab,
+}) => {
   await lab.open()
   await box(page).fill('Ice melts.')
   await choose(page, [file('1.pdf'), file('2.pdf')])
   lab.next('error')
   await send(page)
-  await shows(page, [['1.pdf', /^Not stored/], ['2.pdf', 'Not sent yet']])
+  await shows(page, [
+    ['1.pdf', /^Not stored/],
+    ['2.pdf', 'Not sent yet'],
+  ])
   await expect(button(page, 'Try again 1.pdf')).toBeFocused()
   await expect(box(page)).toHaveValue('Ice melts.')
   await button(page, 'Try again 1.pdf').click()
-  await shows(page, [['1.pdf', 'Stored'], ['2.pdf', 'Stored']])
+  await shows(page, [
+    ['1.pdf', 'Stored'],
+    ['2.pdf', 'Stored'],
+  ])
   await page.waitForTimeout(300)
   expect(answers(lab)).toEqual([])
   await send(page)
@@ -165,10 +218,23 @@ test('a formnovalidate button goes at once, with no file in it', async ({ page, 
   await button(page, 'Save').click()
   await done(page)
   expect(lab.posts.map(({ path, files, fields }) => ({ path, files, fields }))).toEqual([
-    { path: '/answer', files: [], fields: [['token', 't1'], ['answer', ''], ['save', 'draft'], ['upload-id', 'a1']] }])
+    {
+      path: '/answer',
+      files: [],
+      fields: [
+        ['token', 't1'],
+        ['answer', ''],
+        ['save', 'draft'],
+        ['upload-id', 'a1'],
+      ],
+    },
+  ])
 })
 
-test('another required field that is empty: no file is sent; with novalidate on the form it is', async ({ page, lab }) => {
+test('another required field that is empty: no file is sent; with novalidate on the form it is', async ({
+  page,
+  lab,
+}) => {
   await lab.open()
   await choose(page, [file('1.pdf')])
   await send(page)
@@ -200,15 +266,24 @@ test('a field that is emptied while files are sent holds the form', async ({ pag
   expect([answers(lab).length, sent(lab).length]).toEqual([1, 1])
 })
 
-test('a submit listener of the app hears one submit, when the files are stored, and its FormData has the ids', async ({ page, lab }) => {
+test('a submit listener of the app hears one submit, when the files are stored, and its FormData has the ids', async ({
+  page,
+  lab,
+}) => {
   await lab.open()
   await page.evaluate(() => {
     const heard: unknown[] = []
     Object.assign(window, { heard })
     document.querySelector('form')!.addEventListener('submit', (event) => {
       event.preventDefault()
-      const states = [...document.querySelector('ubc-upload')!.shadowRoot!.querySelectorAll('.state')].map((each) => each.textContent!.trim())
-      heard.push({ states, button: (event.submitter as HTMLButtonElement).value, names: [...new FormData(event.target as HTMLFormElement, event.submitter)].map(([name]) => name) })
+      const states = [...document.querySelector('ubc-upload')!.shadowRoot.querySelectorAll('.state')].map((each) =>
+        each.textContent.trim(),
+      )
+      heard.push({
+        states,
+        button: (event.submitter as HTMLButtonElement).value,
+        names: [...new FormData(event.target as HTMLFormElement, event.submitter)].map(([name]) => name),
+      })
     })
   })
   await box(page).fill('Ice melts.')
@@ -216,23 +291,33 @@ test('a submit listener of the app hears one submit, when the files are stored, 
   await send(page)
   await shows(page, [['1.pdf', 'Stored']])
   await page.waitForTimeout(300)
-  expect(await page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toEqual([{ states: ['Stored'], button: '2', names: ['token', 'answer', 'step', 'upload-id'] }])
+  expect(await page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toEqual([
+    { states: ['Stored'], button: '2', names: ['token', 'answer', 'step', 'upload-id'] },
+  ])
   expect(answers(lab)).toEqual([])
 })
 
-test('a form in a dialog: the files go, then it closes; Cancel sends nothing; Escape while files are sent is Cancel too', async ({ page, lab }) => {
-  const dialog = whole(`<dialog><form method="dialog">${upload()}<button value="ok">Add</button> <button value="cancel" formmethod="dialog">Cancel</button></form></dialog>`)
+test('a form in a dialog: the files go, then it closes; Cancel sends nothing; Escape while files are sent is Cancel too', async ({
+  page,
+  lab,
+}) => {
+  const dialog = whole(
+    `<dialog><form method="dialog">${upload()}<button value="ok">Add</button> <button value="cancel" formmethod="dialog">Cancel</button></form></dialog>`,
+  )
   const start = async () => {
     await lab.open(dialog)
     await page.evaluate(() => {
       Object.assign(window, { heard: 0 })
-      document.querySelector('form')!.addEventListener('submit', () => { (window as unknown as { heard: number }).heard++ })
+      document.querySelector('form')!.addEventListener('submit', () => {
+        ;(window as unknown as { heard: number }).heard++
+      })
       document.querySelector('dialog')!.showModal()
     })
     await settle(page)
     await choose(page, [file('1.pdf', 3_000_000)])
   }
-  const result = () => page.evaluate(() => [document.querySelector('dialog')!.returnValue, (window as unknown as { heard: number }).heard])
+  const result = () =>
+    page.evaluate(() => [document.querySelector('dialog')!.returnValue, (window as unknown as { heard: number }).heard])
   await start()
   await button(page, 'Add').click()
   await expect(page.locator('dialog')).toBeHidden()
@@ -262,7 +347,10 @@ test('at-once: chosen files are sent with no press, and the page stays', async (
     await lab.open(html)
     await box(page).fill('Ice melts.')
     await choose(page, [file('1.pdf'), file('2.pdf')])
-    await shows(page, [['1.pdf', 'Stored'], ['2.pdf', 'Stored']])
+    await shows(page, [
+      ['1.pdf', 'Stored'],
+      ['2.pdf', 'Stored'],
+    ])
     await page.waitForTimeout(300)
     expect(page.url()).toContain('/lab')
     expect([names(lab), answers(lab)]).toEqual([['1.pdf', '2.pdf'], []])
@@ -275,7 +363,9 @@ test('at-once: chosen files are sent with no press, and the page stays', async (
 test('at-once: a file that is chosen before the script is there goes too', async ({ page, lab }) => {
   lab.show(form(upload({ settings: 'to="/files" at-once' })))
   let load = () => {}
-  const gate = new Promise<void>((go) => { load = go })
+  const gate = new Promise<void>((go) => {
+    load = go
+  })
   await page.route('**/ui/ubc.js', async (route) => {
     await gate
     await route.continue()
@@ -307,22 +397,39 @@ test('two uploads in one form: each has its files and problems, and the form goe
   await choose(page, [file('2.pdf'), file('empty.pdf', 0)], 1)
   await send(page)
   await shows(page, [['1.pdf', 'Stored']])
-  await shows(page, [['2.pdf', 'Stored'], ['empty.pdf', /^Not stored/]], 1)
+  await shows(
+    page,
+    [
+      ['2.pdf', 'Stored'],
+      ['empty.pdf', /^Not stored/],
+    ],
+    1,
+  )
   await expect(button(page, 'Remove empty.pdf')).toBeFocused()
   expect(answers(lab)).toEqual([])
   await button(page, 'Remove empty.pdf').click()
   await send(page)
   await done(page)
   expect(answers(lab).map(({ fields, files }) => [fields.slice(3), files])).toEqual([[ids(lab, '1.pdf', '2.pdf'), []]])
-  expect(sent(lab).map(({ order }) => order.at(-1)).sort()).toEqual(['data', 'photo'])
+  expect(
+    sent(lab)
+      .map(({ order }) => order.at(-1))
+      .sort(),
+  ).toEqual(['data', 'photo'])
 })
 
-test('two uploads in a form of its own: the files of both are sent, and the page goes on once', async ({ page, lab }) => {
-  const own = (more = '') => whole(`<form method="post" action="/files" enctype="multipart/form-data">
+test('two uploads in a form of its own: the files of both are sent, and the page goes on once', async ({
+  page,
+  lab,
+}) => {
+  const own = (more = '') =>
+    whole(`<form method="post" action="/files" enctype="multipart/form-data">
     ${upload({ settings: 'next="/next"' })}${upload({ settings: '', name: 'data', label: 'Your data', more })}<button>Send answer</button></form>`)
   await lab.open(own())
   let moves = 0
-  page.on('request', (request) => { if (request.url().endsWith('/next')) moves++ })
+  page.on('request', (request) => {
+    if (request.url().endsWith('/next')) moves++
+  })
   await send(page)
   await expect(page.getByText('Choose a file first.')).toHaveCount(1)
   lab.slow(500_000)
@@ -360,7 +467,9 @@ test('Back after Send, and a restored page: no file is shown that is not there',
   await page.goBack()
   await extrasReady(page)
   await settle(page)
-  const inInput = await page.locator('ubc-upload input').evaluate((el) => [...(el as HTMLInputElement).files!].map(({ name }) => name))
+  const inInput = await page
+    .locator('ubc-upload input')
+    .evaluate((el) => [...(el as HTMLInputElement).files!].map(({ name }) => name))
   expect(inInput).toEqual((await lines(page)).map(([name]) => name))
   await expect(page.locator('ubc-upload input')).toHaveAttribute('autocomplete', 'off') // each browser puts files back in its own way
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
@@ -385,7 +494,10 @@ test('reset takes away what is chosen, and keeps what is stored', async ({ page,
   expect(names(lab)).toEqual(['1.pdf'])
 })
 
-test('the first of two uploads leaves the page while files are sent: the form never goes by itself later', async ({ page, lab }) => {
+test('the first of two uploads leaves the page while files are sent: the form never goes by itself later', async ({
+  page,
+  lab,
+}) => {
   await lab.open(form(upload() + upload({ name: 'data', label: 'Your data' })))
   await box(page).fill('half a sen')
   lab.slow(700_000)
@@ -393,7 +505,10 @@ test('the first of two uploads leaves the page while files are sent: the form ne
   lab.next('cut')
   await send(page)
   await shows(page, [['2.pdf', /^Sending/]], 1)
-  await page.locator('ubc-upload').first().evaluate((el) => el.remove())
+  await page
+    .locator('ubc-upload')
+    .first()
+    .evaluate((el) => el.remove())
   await shows(page, [['2.pdf', /^Not stored/]])
   lab.slow()
   await page.evaluate(() => dispatchEvent(new Event('online')))
@@ -403,7 +518,9 @@ test('the first of two uploads leaves the page while files are sent: the form ne
   await box(page).fill('Half a sentence more.')
   await send(page)
   await done(page)
-  expect(answers(lab).map(({ fields }) => fields.slice(1))).toEqual([[['answer', 'Half a sentence more.'], ['step', '2'], ...ids(lab, '2.pdf')]])
+  expect(answers(lab).map(({ fields }) => fields.slice(1))).toEqual([
+    [['answer', 'Half a sentence more.'], ['step', '2'], ...ids(lab, '2.pdf')],
+  ])
 })
 
 test('a new press while the first upload is gone still sends the form', async ({ page, lab }) => {
@@ -413,7 +530,10 @@ test('a new press while the first upload is gone still sends the form', async ({
   await choose(page, [file('2.pdf', 2_500_000)], 1)
   await send(page)
   await shows(page, [['2.pdf', /^Sending/]], 1)
-  await page.locator('ubc-upload').first().evaluate((el) => el.remove())
+  await page
+    .locator('ubc-upload')
+    .first()
+    .evaluate((el) => el.remove())
   await send(page)
   await done(page)
   expect(answers(lab).map(({ fields }) => fields.slice(3))).toEqual([ids(lab, '2.pdf')])
@@ -438,20 +558,37 @@ test('a form that leaves the page and comes back waits for a new press', async (
   expect(page.url()).toContain('/lab')
 })
 
-test('at-once: a Remove that makes room, or takes a lost file away, sends the ones that wait', async ({ page, lab }) => {
+test('at-once: a Remove that makes room, or takes a lost file away, sends the ones that wait', async ({
+  page,
+  lab,
+}) => {
   await lab.open(form(upload({ settings: 'to="/files" at-once max-files="2"' })))
   await choose(page, [file('1.pdf'), file('2.pdf'), file('3.pdf')])
-  await shows(page, [['1.pdf', 'Stored'], ['2.pdf', 'Stored'], ['3.pdf', /at most 2 files/]])
+  await shows(page, [
+    ['1.pdf', 'Stored'],
+    ['2.pdf', 'Stored'],
+    ['3.pdf', /at most 2 files/],
+  ])
   await button(page, 'Remove 1.pdf').click()
-  await shows(page, [['2.pdf', 'Stored'], ['3.pdf', 'Stored']])
+  await shows(page, [
+    ['2.pdf', 'Stored'],
+    ['3.pdf', 'Stored'],
+  ])
   expect(names(lab)).toEqual(['2.pdf', '3.pdf'])
 
   await lab.open(form(upload({ settings: 'to="/files" at-once' })))
   lab.next('cut')
   await choose(page, [file('1.pdf'), file('2.pdf'), file('3.pdf')])
-  await shows(page, [['1.pdf', /^Not stored/], ['2.pdf', 'Not sent yet'], ['3.pdf', 'Not sent yet']])
+  await shows(page, [
+    ['1.pdf', /^Not stored/],
+    ['2.pdf', 'Not sent yet'],
+    ['3.pdf', 'Not sent yet'],
+  ])
   await button(page, 'Remove 1.pdf').click()
-  await shows(page, [['2.pdf', 'Stored'], ['3.pdf', 'Stored']])
+  await shows(page, [
+    ['2.pdf', 'Stored'],
+    ['3.pdf', 'Stored'],
+  ])
   expect(names(lab)).toEqual(['2.pdf', '3.pdf'])
 })
 
@@ -462,47 +599,83 @@ test('without at-once, a Remove sends nothing; and a reset with at-once sends no
     lab.next('cut')
     await choose(page, [file('1.pdf'), file('2.pdf'), file('3.pdf')])
     if (!settings.includes('at-once')) await send(page)
-    await shows(page, [['1.pdf', /^Not stored/], ['2.pdf', 'Not sent yet'], ['3.pdf', 'Not sent yet']])
+    await shows(page, [
+      ['1.pdf', /^Not stored/],
+      ['2.pdf', 'Not sent yet'],
+      ['3.pdf', 'Not sent yet'],
+    ])
     await page.waitForTimeout(200) // the start of the first sending is spoken a moment later
-    await page.locator('ubc-upload').evaluate((el) => { // from here on
+    await page.locator('ubc-upload').evaluate((el) => {
+      // from here on
       const said: string[] = []
       Object.assign(window, { said })
-      for (const region of el.shadowRoot!.querySelectorAll('[role="status"]')) new MutationObserver(() => said.push(region.textContent!)).observe(region, { childList: true, subtree: true, characterData: true })
+      for (const region of el.shadowRoot!.querySelectorAll('[role="status"]'))
+        new MutationObserver(() => said.push(region.textContent)).observe(region, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        })
     })
     await button(page, settings.includes('at-once') ? 'Start again' : 'Remove 1.pdf').click()
-    await shows(page, settings.includes('at-once') ? [] : [['2.pdf', 'Not sent yet'], ['3.pdf', 'Not sent yet']])
+    await shows(
+      page,
+      settings.includes('at-once')
+        ? []
+        : [
+            ['2.pdf', 'Not sent yet'],
+            ['3.pdf', 'Not sent yet'],
+          ],
+    )
     await page.waitForTimeout(300)
     expect(lab.stored).toEqual([])
     expect(await page.evaluate(() => (window as unknown as { said: string[] }).said.join())).not.toContain('Sending')
   }
 })
 
-for (const [how, words] of [['longer', 'other words, and more of them'], ['shorter', 'oth']] as const) test(`a file that changed on the disk, and is ${how}, is not stored, and the words help`, async ({ page, lab, browserName }, info) => {
-  const path = info.outputPath('report.pdf')
-  await writeFile(path, 'first words')
-  await lab.open()
-  await box(page).fill('Ice melts.')
-  await page.locator('ubc-upload input').setInputFiles(path)
-  await shows(page, [['report.pdf', 'Not sent yet']])
-  await page.waitForTimeout(1100) // some disks keep the time in seconds
-  await writeFile(path, words)
-  await send(page)
-  // Firefox reads a longer file, and sends a post without its end. The server cannot take it.
-  const isSent = browserName === 'firefox' && how === 'longer'
-  await shows(page, [['report.pdf', isSent ? /If this file changed, remove it, and choose it again\.$/ : 'Not stored. This file changed, or cannot be read. Remove it, and choose it again.']])
-  await expect(button(page, `${isSent ? 'Try again' : 'Remove'} report.pdf`)).toBeFocused()
-  expect([sent(lab).length > 0, lab.stored]).toEqual([isSent, []])
+for (const [how, words] of [
+  ['longer', 'other words, and more of them'],
+  ['shorter', 'oth'],
+] as const)
+  test(`a file that changed on the disk, and is ${how}, is not stored, and the words help`, async ({
+    page,
+    lab,
+    browserName,
+  }, info) => {
+    const path = info.outputPath('report.pdf')
+    await writeFile(path, 'first words')
+    await lab.open()
+    await box(page).fill('Ice melts.')
+    await page.locator('ubc-upload input').setInputFiles(path)
+    await shows(page, [['report.pdf', 'Not sent yet']])
+    await page.waitForTimeout(1100) // some disks keep the time in seconds
+    await writeFile(path, words)
+    await send(page)
+    // Firefox reads a longer file, and sends a post without its end. The server cannot take it.
+    const isSent = browserName === 'firefox' && how === 'longer'
+    await shows(page, [
+      [
+        'report.pdf',
+        isSent
+          ? /If this file changed, remove it, and choose it again\.$/
+          : 'Not stored. This file changed, or cannot be read. Remove it, and choose it again.',
+      ],
+    ])
+    await expect(button(page, `${isSent ? 'Try again' : 'Remove'} report.pdf`)).toBeFocused()
+    expect([sent(lab).length > 0, lab.stored]).toEqual([isSent, []])
 
-  if (!isSent) await expect(button(page, 'Try again report.pdf')).toBeHidden()
-  await button(page, 'Remove report.pdf').click()
-  await shows(page, [])
-  await page.locator('ubc-upload input').setInputFiles(path)
-  await send(page)
-  await done(page)
-  expect(lab.stored.map(({ bytes }) => bytes.toString())).toEqual([words])
-})
+    if (!isSent) await expect(button(page, 'Try again report.pdf')).toBeHidden()
+    await button(page, 'Remove report.pdf').click()
+    await shows(page, [])
+    await page.locator('ubc-upload input').setInputFiles(path)
+    await send(page)
+    await done(page)
+    expect(lab.stored.map(({ bytes }) => bytes.toString())).toEqual([words])
+  })
 
-test('a page that posts by script: a reset after the post takes the files that went, and only those', async ({ page, lab }) => {
+test('a page that posts by script: a reset after the post takes the files that went, and only those', async ({
+  page,
+  lab,
+}) => {
   await lab.open(form(upload({ list: '<li data-file="a1">a.pdf</li>' })))
   await page.evaluate(() => {
     const posts: unknown[] = []
@@ -516,7 +689,10 @@ test('a page that posts by script: a reset after the post takes the files that w
     await box(page).fill('Ice melts.')
     await choose(page, [file(name)])
     await send(page)
-    await shows(page, [['a.pdf', 'Stored'], [name, 'Stored']])
+    await shows(page, [
+      ['a.pdf', 'Stored'],
+      [name, 'Stored'],
+    ])
     await page.waitForTimeout(100)
     await button(page, 'Start again').click()
     await shows(page, [['a.pdf', 'Stored']])
@@ -526,13 +702,18 @@ test('a page that posts by script: a reset after the post takes the files that w
   expect(await page.evaluate(() => (window as unknown as { posts: number[] }).posts)).toEqual([2, 2])
 })
 
-test('a disabled fieldset sends no file and posts no id, and a failed file in it holds nothing', async ({ page, lab }) => {
+test('a disabled fieldset sends no file and posts no id, and a failed file in it holds nothing', async ({
+  page,
+  lab,
+}) => {
   const list = '<li data-file="a1">a.pdf</li>'
   await lab.open(form(`<fieldset>${upload({ list })}</fieldset>${upload({ name: 'data', label: 'Your data' })}`))
   await box(page).fill('Ice melts.')
   await choose(page, [file('1.pdf'), file('empty.pdf', 0)])
   await choose(page, [file('2.pdf')], 1)
-  await page.locator('fieldset').evaluate((el) => { (el as HTMLFieldSetElement).disabled = true })
+  await page.locator('fieldset').evaluate((el) => {
+    ;(el as HTMLFieldSetElement).disabled = true
+  })
   await send(page)
   await done(page)
   expect(names(lab)).toEqual(['2.pdf'])
@@ -545,17 +726,24 @@ test('`to` that goes away while files are sent: the answer still goes, with the 
   lab.slow(700_000)
   await choose(page, [file('1.pdf', 1_500_000), file('2.pdf')])
   await send(page)
-  await shows(page, [['1.pdf', /^Sending/], ['2.pdf', 'Not sent yet']])
+  await shows(page, [
+    ['1.pdf', /^Sending/],
+    ['2.pdf', 'Not sent yet'],
+  ])
   await page.locator('ubc-upload').evaluate((el) => el.removeAttribute('to'))
   await done(page)
   expect(sent(lab).map(({ files }) => files)).toEqual([['1.pdf'], ['2.pdf']])
-  expect(answers(lab).map(({ fields, files }) => [fields.slice(1), files])).toEqual([[[['answer', 'Ice melts.'], ['step', '2'], ...ids(lab, '1.pdf', '2.pdf')], []]])
+  expect(answers(lab).map(({ fields, files }) => [fields.slice(1), files])).toEqual([
+    [[['answer', 'Ice melts.'], ['step', '2'], ...ids(lab, '1.pdf', '2.pdf')], []],
+  ])
 })
 
 test('an input with form="id" gives no warning, and `to` with no form and no at-once does', async ({ page, lab }) => {
   const said = listen(page)
-  await lab.open(whole(`<form id="work" method="post" action="/files" enctype="multipart/form-data"><button>Send answer</button></form>
-    ${upload({ settings: 'next="/next"', more: 'form="work"' })}`))
+  await lab.open(
+    whole(`<form id="work" method="post" action="/files" enctype="multipart/form-data"><button>Send answer</button></form>
+    ${upload({ settings: 'next="/next"', more: 'form="work"' })}`),
+  )
   await choose(page, [file('1.pdf')])
   await send(page)
   await page.waitForURL('**/next')
@@ -566,8 +754,14 @@ test('an input with form="id" gives no warning, and `to` with no form and no at-
   expect(said).toEqual([expect.stringContaining('is not in a form')])
 })
 
-test('at-once: a fieldset that is disabled for a moment, or at the start, holds nothing for ever', async ({ page, lab }) => {
-  const lock = (isLocked: boolean) => page.locator('fieldset').evaluate((el, isLocked) => { (el as HTMLFieldSetElement).disabled = isLocked }, isLocked)
+test('at-once: a fieldset that is disabled for a moment, or at the start, holds nothing for ever', async ({
+  page,
+  lab,
+}) => {
+  const lock = (isLocked: boolean) =>
+    page.locator('fieldset').evaluate((el, isLocked) => {
+      ;(el as HTMLFieldSetElement).disabled = isLocked
+    }, isLocked)
   await lab.open(form(`<fieldset disabled>${upload({ settings: 'to="/files" at-once' })}</fieldset>`))
   await expect(button(page, 'Choose files')).toBeDisabled()
   await lock(false)
@@ -575,32 +769,64 @@ test('at-once: a fieldset that is disabled for a moment, or at the start, holds 
 
   lab.slow(700_000)
   await choose(page, [file('1.pdf', 1_500_000), file('2.pdf'), file('3.pdf')])
-  await shows(page, [['1.pdf', /^Sending/], ['2.pdf', 'Not sent yet'], ['3.pdf', 'Not sent yet']])
+  await shows(page, [
+    ['1.pdf', /^Sending/],
+    ['2.pdf', 'Not sent yet'],
+    ['3.pdf', 'Not sent yet'],
+  ])
   await lock(true)
-  await shows(page, [['1.pdf', 'Stored'], ['2.pdf', 'Not sent yet'], ['3.pdf', 'Not sent yet']])
+  await shows(page, [
+    ['1.pdf', 'Stored'],
+    ['2.pdf', 'Not sent yet'],
+    ['3.pdf', 'Not sent yet'],
+  ])
   await page.waitForTimeout(300)
   expect(names(lab)).toEqual(['1.pdf'])
   lab.slow()
   await lock(false)
-  await shows(page, [['1.pdf', 'Stored'], ['2.pdf', 'Stored'], ['3.pdf', 'Stored']])
+  await shows(page, [
+    ['1.pdf', 'Stored'],
+    ['2.pdf', 'Stored'],
+    ['3.pdf', 'Stored'],
+  ])
 
   // The browser knows the element as a part of the form now. It is no field: it posts nothing, and holds nothing.
   await box(page).fill('Ice melts.')
-  expect(await page.locator('form').evaluate((el) => [(el as HTMLFormElement).checkValidity(), [...new FormData(el as HTMLFormElement)].map(([name]) => name)]))
-    .toEqual([true, ['token', 'answer', 'upload-id', 'upload-id', 'upload-id']])
-  expect(await page.locator('ubc-upload label').evaluate((el) => (el as HTMLLabelElement).control?.localName)).toBe('input')
+  expect(
+    await page
+      .locator('form')
+      .evaluate((el) => [
+        (el as HTMLFormElement).checkValidity(),
+        [...new FormData(el as HTMLFormElement)].map(([name]) => name),
+      ]),
+  ).toEqual([true, ['token', 'answer', 'upload-id', 'upload-id', 'upload-id']])
+  expect(await page.locator('ubc-upload label').evaluate((el) => (el as HTMLLabelElement).control?.localName)).toBe(
+    'input',
+  )
 })
 
 test('at-once: a higher max-files sends the file that was one too many', async ({ page, lab }) => {
   await lab.open(form(upload({ settings: 'to="/files" at-once max-files="2"' })))
   await choose(page, [file('1.pdf'), file('2.pdf'), file('3.pdf')])
-  await shows(page, [['1.pdf', 'Stored'], ['2.pdf', 'Stored'], ['3.pdf', /at most 2 files/]])
+  await shows(page, [
+    ['1.pdf', 'Stored'],
+    ['2.pdf', 'Stored'],
+    ['3.pdf', /at most 2 files/],
+  ])
   await page.locator('ubc-upload').evaluate((el) => el.setAttribute('max-files', '3'))
-  await shows(page, [['1.pdf', 'Stored'], ['2.pdf', 'Stored'], ['3.pdf', 'Stored']])
+  await shows(page, [
+    ['1.pdf', 'Stored'],
+    ['2.pdf', 'Stored'],
+    ['3.pdf', 'Stored'],
+  ])
 })
 
-test('the upload that heard the press leaves while its Remove waits: the form never goes by itself', async ({ page, lab }) => {
-  const list = '<li data-file="a1">a.pdf <button name="remove" value="a1" formaction="/hang" formnovalidate>Remove</button></li>'
+test('the upload that heard the press leaves while its Remove waits: the form never goes by itself', async ({
+  page,
+  lab,
+}) => {
+  const list =
+    '<li data-file="a1">a.pdf <button name="remove" value="a1" formaction="/hang" formnovalidate>Remove</button></li>'
   await lab.open(form(upload({ list }) + upload({ name: 'data', label: 'Your data' })))
   await box(page).fill('half a sen')
   await choose(page, [file('2.pdf')], 1)
@@ -608,20 +834,30 @@ test('the upload that heard the press leaves while its Remove waits: the form ne
   lab.next('cut')
   await send(page)
   await shows(page, [['2.pdf', /^Not stored/]], 1)
-  await page.locator('ubc-upload').first().evaluate((el) => el.remove())
+  await page
+    .locator('ubc-upload')
+    .first()
+    .evaluate((el) => el.remove())
   await page.evaluate(() => dispatchEvent(new Event('online')))
   await shows(page, [['2.pdf', 'Stored']])
   await page.waitForTimeout(300)
   expect(answers(lab)).toEqual([])
 })
 
-test('a reset after a submit that the app refused keeps the stored files; after a draft that a script posts, it takes them', async ({ page, lab }) => {
+test('a reset after a submit that the app refused keeps the stored files; after a draft that a script posts, it takes them', async ({
+  page,
+  lab,
+}) => {
   const start = async (posts: boolean) => {
     await lab.open()
-    await page.evaluate((posts) => document.querySelector('form')!.addEventListener('submit', (event) => {
-      event.preventDefault()
-      if (posts) new FormData(event.target as HTMLFormElement)
-    }), posts)
+    await page.evaluate(
+      (posts) =>
+        document.querySelector('form')!.addEventListener('submit', (event) => {
+          event.preventDefault()
+          if (posts) new FormData(event.target as HTMLFormElement)
+        }),
+      posts,
+    )
     await box(page).fill('Ice')
     await choose(page, [file('1.pdf')])
     await send(page)
@@ -638,10 +874,12 @@ test('a reset after a submit that the app refused keeps the stored files; after 
   await shows(page, [])
 
   await lab.open(form(upload({ settings: 'to="/files" at-once' })))
-  await page.evaluate(() => document.querySelector('form')!.addEventListener('submit', (event) => {
-    event.preventDefault()
-    new FormData(event.target as HTMLFormElement)
-  }))
+  await page.evaluate(() =>
+    document.querySelector('form')!.addEventListener('submit', (event) => {
+      event.preventDefault()
+      new FormData(event.target as HTMLFormElement)
+    }),
+  )
   await choose(page, [file('1.pdf')])
   await shows(page, [['1.pdf', 'Stored']])
   await button(page, 'Save').click()
@@ -651,7 +889,11 @@ test('a reset after a submit that the app refused keeps the stored files; after 
 
 test('the form goes away while files are sent, and the upload is outside it: no error', async ({ page, lab }) => {
   const said = listen(page)
-  await lab.open(whole(`<form id="work" method="post" action="/answer"><button>Send answer</button></form>${upload({ more: 'form="work"' })}`))
+  await lab.open(
+    whole(
+      `<form id="work" method="post" action="/answer"><button>Send answer</button></form>${upload({ more: 'form="work"' })}`,
+    ),
+  )
   lab.slow(700_000)
   await choose(page, [file('1.pdf', 1_500_000)])
   await send(page)

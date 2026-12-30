@@ -9,7 +9,8 @@ export type Place = { start: number; end: number }
 export const ours = 'data-ubc-note'
 
 // A list of names, not the look: the look can be another one on a phone, and then the places would move.
-const block = /^(address|article|aside|blockquote|br|caption|center|d[dlt]|details|dialog|div|fieldset|fig(caption|ure)|footer|form|h[1-6r]|header|hgroup|legend|li|main|menu|nav|[ou]l|p|pre|search|section|summary|t(able|body|d|foot|h|head|r))$/
+const block =
+  /^(address|article|aside|blockquote|br|caption|center|d[dlt]|details|dialog|div|fieldset|fig(caption|ure)|footer|form|h[1-6r]|header|hgroup|legend|li|main|menu|nav|[ou]l|p|pre|search|section|summary|t(able|body|d|foot|h|head|r))$/
 const noWords = /^(script|style|noscript)$/
 
 /**
@@ -17,7 +18,12 @@ const noWords = /^(script|style|noscript)$/
  * `starts` are the places where a block begins, such as a paragraph.
  * `rangeOf` needs a place with at least one character. `placeOf` takes the part of a Range that is in the element.
  */
-export function textOf(root: Element): { text: string; starts: number[]; rangeOf(start: number, end: number): Range; placeOf(range: Range): Place | undefined } {
+export function textOf(root: Element): {
+  text: string
+  starts: number[]
+  rangeOf(start: number, end: number): Range
+  placeOf(range: Range): Place | undefined
+} {
   let text = ''
   let gap = false
   let isNew = true
@@ -25,7 +31,11 @@ export function textOf(root: Element): { text: string; starts: number[]; rangeOf
   // For each character: its text node, and the place just after it. A space stands just after the word before it, and has no width.
   const nodes: Text[] = []
   const ends: number[] = []
-  const add = (sign: string, node: Text, end: number) => { text += sign; nodes.push(node); ends.push(end) }
+  const add = (sign: string, node: Text, end: number) => {
+    text += sign
+    nodes.push(node)
+    ends.push(end)
+  }
   const read = (parent: Element) => {
     for (const node of parent.childNodes) {
       if (node.nodeType === 1) {
@@ -68,7 +78,8 @@ export function textOf(root: Element): { text: string; starts: number[]; rangeOf
       if (range.startContainer.getRootNode() !== root.getRootNode()) return
       /** The first character that passes. All after it pass too. */
       const first = (passes: (i: number) => boolean) => {
-        let low = 0, high = text.length
+        let low = 0,
+          high = text.length
         while (low < high) {
           const middle = (low + high) >> 1
           if (passes(middle)) high = middle
@@ -76,7 +87,11 @@ export function textOf(root: Element): { text: string; starts: number[]; rangeOf
         }
         return low
       }
-      const place = trim(text, first((i) => range.comparePoint(nodes[i]!, startOf(i)) >= 0), first((i) => range.comparePoint(nodes[i]!, ends[i]!) > 0))
+      const place = trim(
+        text,
+        first((i) => range.comparePoint(nodes[i]!, startOf(i)) >= 0),
+        first((i) => range.comparePoint(nodes[i]!, ends[i]!) > 0),
+      )
       return place.start < place.end ? place : undefined
     },
   }
@@ -100,8 +115,14 @@ function same(was: string): Same {
   let end = 0
   let gap: number | undefined
   for (const { 0: sign, index } of was.matchAll(signs)) {
-    if (/^\s/.test(sign)) { gap = index; continue }
-    if (gap !== undefined && text) { from[text.length] = gap; text += ' ' }
+    if (/^\s/.test(sign)) {
+      gap = index
+      continue
+    }
+    if (gap !== undefined && text) {
+      from[text.length] = gap
+      text += ' '
+    }
     gap = undefined
     from[text.length] = index
     text += sign.length > 32 ? sign : sign.normalize('NFC') // a pile of accents takes minutes
@@ -122,13 +143,21 @@ export const isCut = (before: string, after: string) => endsInWord.test(before) 
 
 /** The whole words of a text. */
 let splitter: Intl.Segmenter | undefined
-const wordsIn = (text: string) => [...(splitter ??= new Intl.Segmenter(undefined, { granularity: 'word' })).segment(text)].filter((each) => each.isWordLike).map((each) => each.segment)
+const wordsIn = (text: string) =>
+  [...(splitter ??= new Intl.Segmenter(undefined, { granularity: 'word' })).segment(text)]
+    .filter((each) => each.isWordLike)
+    .map((each) => each.segment)
 
 /**
  * The words that a note has on one side of its quotation, and how many of them still stand there. It counts from the quotation outward, until
  * the first word that differs. The start or the end of the text counts as a word when the note had it. `step`: -1 goes back, and 1 goes on.
  */
-function countBeside(side: string | null | undefined, now: string, step: -1 | 1, isAtEdge = false): { all: number; agree: number } {
+function countBeside(
+  side: string | null | undefined,
+  now: string,
+  step: -1 | 1,
+  isAtEdge = false,
+): { all: number; agree: number } {
   if (side == null) return { all: 0, agree: 0 }
   const known = same(side).text
   const read = (text: string) => (step < 0 ? wordsIn(text).reverse() : wordsIn(text))
@@ -137,7 +166,8 @@ function countBeside(side: string | null | undefined, now: string, step: -1 | 1,
   const there = read(step < 0 ? now.slice(-far) : now.slice(0, far))
   const hasEdge = isAtEdge || !old.length
   // `anchorFor` can cut the last word, and nobody sees it. A side that is much shorter than 32 was not cut.
-  const isLastCut = !hasEdge && side.length >= 28 && (step < 0 ? /^[\p{L}\p{M}\p{N}]/u : /[\p{L}\p{M}\p{N}]$/u).test(known)
+  const isLastCut =
+    !hasEdge && side.length >= 28 && (step < 0 ? /^[\p{L}\p{M}\p{N}]/u : /[\p{L}\p{M}\p{N}]$/u).test(known)
   let agree = 0
   while (agree < old.length && old[agree] === there[agree]) agree++
   if (agree === old.length) {
@@ -171,15 +201,20 @@ export function find(text: string, anchor: Anchor): Place | undefined {
   const cutAfter = isCut(quote, anchor.after ?? '')
   const fair = places.filter((i) => {
     const end = i + quote.length
-    return (cutBefore || !isCut(all.slice(Math.max(0, i - 2), i), quote)) && (cutAfter || !isCut(quote, all.slice(end, end + 2)))
+    return (
+      (cutBefore || !isCut(all.slice(Math.max(0, i - 2), i), quote)) &&
+      (cutAfter || !isCut(quote, all.slice(end, end + 2)))
+    )
   })
   // A server can cut the space at the ends of `before` and `after`, so the space beside the quotation does not count.
   const whole = fair.filter((i) => {
     const left = all[i - 1] === ' ' ? i - 1 : i
     const end = i + quote.length
     const right = all[end] === ' ' ? end + 1 : end
-    return (before === undefined || (before ? all.slice(Math.max(0, left - before.length), left) === before : !left))
-      && (after === undefined || (after ? all.startsWith(after, right) : right === all.length))
+    return (
+      (before === undefined || (before ? all.slice(Math.max(0, left - before.length), left) === before : !left)) &&
+      (after === undefined || (after ? all.startsWith(after, right) : right === all.length))
+    )
   })
   if (here !== undefined && whole.includes(here)) return give(here)
   if (whole.length === 1) return give(whole[0]!)

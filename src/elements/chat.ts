@@ -1,7 +1,7 @@
 import { makeVoice } from '../announce.ts'
 import { describe, makeNote } from '../answer.ts'
 import { UbcElement, adopt, arrange, childrenFor, setText, type Setting } from '../base.ts'
-import { languageOf, setWords, type Words } from '../language.ts'
+import { languageOf, type Words } from '../language.ts'
 import { quietButton } from '../quiet.ts'
 import { endings, readReply } from '../read-reply.ts'
 import type { Source } from '../source.ts'
@@ -48,13 +48,20 @@ const few = 40
 /** The space above a message that goes to the top of the window, in px. */
 const air = 16
 
-const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', properties = {}): HTMLElementTagNameMap[K] =>
-  Object.assign(document.createElement(tag), { className }, properties)
+const make = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+  properties = {},
+): HTMLElementTagNameMap[K] => Object.assign(document.createElement(tag), { className }, properties)
 
 /** The words of a text without the numbers of its sources. Two blocks have a space between them. */
 const wordsOf = (node: Node): string =>
-  node.nodeType === 3 ? node.textContent! : node.nodeName === 'UBC-CITE' ? ''
-    : [...node.childNodes].map(wordsOf).join('') + (/^(P|LI|H\d|T[DHR]|PRE|BR|BLOCKQUOTE)$/.test(node.nodeName) ? ' ' : '')
+  node.nodeType === 3
+    ? node.textContent!
+    : node.nodeName === 'UBC-CITE'
+      ? ''
+      : [...node.childNodes].map(wordsOf).join('') +
+        (/^(P|LI|H\d|T[DHR]|PRE|BR|BLOCKQUOTE)$/.test(node.nodeName) ? ' ' : '')
 /** Only letters and digits, to compare Markdown with what it became. */
 const bare = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, '')
 const inOneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
@@ -216,7 +223,9 @@ export class UbcChat extends UbcElement {
   #hint = make('span', 'hint', { lang: 'en', textContent: ' Enter sends. Shift and Enter makes a new line.' })
   /** The same hint in the page, because a box there cannot point into our shadow root. */
   #hintNote = makeNote('span')
-  #slots = new Map(['earlier', 'starters', 'box', 'note', 'top', ''].map((name) => [name, make('slot', '', name && { name })]))
+  #slots = new Map(
+    ['earlier', 'starters', 'box', 'note', 'top', ''].map((name) => [name, make('slot', '', name && { name })]),
+  )
   #voice = makeVoice('status', 1000)
 
   /** The person asked for the earlier messages. */
@@ -266,7 +275,7 @@ export class UbcChat extends UbcElement {
       this.#anchor = undefined // the messages come below the button that the person looks at
       this.changed()
     })
-    this.addEventListener('submit', (event) => this.#onSubmit(event as SubmitEvent))
+    this.addEventListener('submit', (event) => this.#onSubmit(event))
     this.addEventListener('keydown', (event) => this.#onKey(event))
     this.addEventListener('ubc-again', (event) => this.#sendAgain((event as CustomEvent<{ id: string }>).detail.id))
     this.#sizes.observe(this.#bar)
@@ -276,12 +285,31 @@ export class UbcChat extends UbcElement {
     super.connectedCallback()
     this.#life = new AbortController()
     const { signal } = this.#life
-    addEventListener('scroll', () => { this.#hold(); this.#showLatest() }, { signal, passive: true })
-    addEventListener('resize', () => { this.#fitBar(); this.#showLatest() }, { signal })
+    addEventListener(
+      'scroll',
+      () => {
+        this.#hold()
+        this.#showLatest()
+      },
+      { signal, passive: true },
+    )
+    addEventListener(
+      'resize',
+      () => {
+        this.#fitBar()
+        this.#showLatest()
+      },
+      { signal },
+    )
     // A move of the focus inside one of our elements sends no event to the page. So the key tells it too.
-    for (const name of ['focusin', 'keydown']) this.addEventListener(name, (event) => {
-      if (name === 'focusin' || (event as KeyboardEvent).key === 'Tab') requestAnimationFrame(() => this.#uncover())
-    }, { signal })
+    for (const name of ['focusin', 'keydown'])
+      this.addEventListener(
+        name,
+        (event) => {
+          if (name === 'focusin' || (event as KeyboardEvent).key === 'Tab') requestAnimationFrame(() => this.#uncover())
+        },
+        { signal },
+      )
   }
 
   disconnectedCallback(): void {
@@ -290,7 +318,9 @@ export class UbcChat extends UbcElement {
     clearTimeout(this.#newsTimer)
     this.#newsTimer = undefined
     // A page can move the element. Then it is in the page again before this runs.
-    queueMicrotask(() => { if (!this.isConnected) this.stop() })
+    queueMicrotask(() => {
+      if (!this.isConnected) this.stop()
+    })
   }
 
   /**
@@ -308,7 +338,17 @@ export class UbcChat extends UbcElement {
       this.warn(`turns is wrong, so the old messages stay: ${problem}`)
       return
     }
-    const list = value.map(({ id, from, by, text, lang, state, sources }): Turn => ({ id: String(id), from, text: text ?? '', ...(by != null && { by }), ...(lang && { lang }), ...(state && state !== 'done' && { state }), ...(sources && { sources }) }))
+    const list = value.map(
+      ({ id, from, by, text, lang, state, sources }): Turn => ({
+        id: String(id),
+        from,
+        text: text ?? '',
+        ...(by != null && { by }),
+        ...(lang && { lang }),
+        ...(state && state !== 'done' && { state }),
+        ...(sources && { sources }),
+      }),
+    )
     if (this.#hasPage) this.#findNews(list)
     this.#matchSent(list)
     const has = new Set(list.map(({ id }) => id))
@@ -350,7 +390,9 @@ export class UbcChat extends UbcElement {
   }
 
   /** Stops the reply that arrives, or the message that is on its way. The words that came stay. */
-  stop(): void { this.#now?.stop.abort() }
+  stop(): void {
+    this.#now?.stop.abort()
+  }
 
   #problemOf(value: unknown): string | undefined {
     if (!Array.isArray(value)) return 'it must be a list of { id, from, text }.'
@@ -360,9 +402,11 @@ export class UbcChat extends UbcElement {
       if (!id || /\s/.test(id)) return 'each message needs an id, as text with no spaces.'
       if (ids.has(id)) return `two messages have the id "${id}".`
       ids.add(id)
-      if (turn.from !== 'me' && turn.from !== 'person' && turn.from !== 'model') return `"${turn.id}" needs from: "me", "person" or "model".`
+      if (turn.from !== 'me' && turn.from !== 'person' && turn.from !== 'model')
+        return `"${turn.id}" needs from: "me", "person" or "model".`
       if (turn.text != null && typeof turn.text !== 'string') return `the text of "${turn.id}" must be text.`
-      if (turn.state != null && !states.includes(turn.state)) return `"${turn.id}" has a state that ubc-chat does not know.`
+      if (turn.state != null && !states.includes(turn.state))
+        return `"${turn.id}" has a state that ubc-chat does not know.`
       if (turn.sources != null && !Array.isArray(turn.sources)) return `the sources of "${turn.id}" must be a list.`
     }
     return undefined
@@ -383,7 +427,8 @@ export class UbcChat extends UbcElement {
       const talk = this.#talks.find(({ reply, old }) => reply && (reply.id === turn.id || old === turn.id))
       if (!talk) all.push(turn)
       // While a reply arrives, we have more of it than the list has. After its end, the list is right.
-      else if (turn.id === talk.reply!.id) all.push(talk.isOver && !talk.old && turn.state !== 'writing' ? turn : talk.reply!)
+      else if (turn.id === talk.reply!.id)
+        all.push(talk.isOver && !talk.old && turn.state !== 'writing' ? turn : talk.reply!)
       else if (!has.has(talk.reply!.id)) all.push(talk.reply!)
       for (const each of left) if (each.sent.id === turn.id) add(each)
     }
@@ -409,7 +454,7 @@ export class UbcChat extends UbcElement {
       const words = from === 'model' ? turn.querySelector(':scope > ubc-prose') : turn.querySelector(':scope > p')
       const text = words?.textContent ?? ''
       this.#shown.set(turn, { state: state ?? 'done', page: text, isPage: true })
-      return { id: turn.id, from, by: get('by'), text, lang: get('lang'), state } as Turn
+      return { id: turn.id, from, by: get('by'), text, lang: get('lang'), state }
     })
     adopt(this, new Map(found.map((turn) => [turn.id, turn])))
     for (const { id } of list) this.#known.add(id)
@@ -424,7 +469,8 @@ export class UbcChat extends UbcElement {
     const sources = JSON.stringify(data.sources ?? [])
     const isOfPage = before?.isPage
     if (isOfPage && !this.#isGiven && !this.#talks.some(({ reply, sent }) => reply === data || sent === data)) return
-    const set = (name: string, value: string | undefined | null) => (value == null ? turn.removeAttribute(name) : turn.getAttribute(name) !== value && turn.setAttribute(name, value))
+    const set = (name: string, value: string | undefined | null) =>
+      value == null ? turn.removeAttribute(name) : turn.getAttribute(name) !== value && turn.setAttribute(name, value)
     turn.id = data.id
     set('from', data.from)
     set('by', data.by ?? (data.from === 'model' ? this.getAttribute('by') : null))
@@ -435,16 +481,20 @@ export class UbcChat extends UbcElement {
     this.#shown.set(turn, { text: data.text, state, sources })
     if (data.from !== 'model') {
       let words = turn.querySelector(':scope > p')
-      if (!words) turn.prepend(words = document.createElement('p'))
+      if (!words) turn.prepend((words = document.createElement('p')))
       return setText(words, data.text)
     }
     // The server made this HTML from the same Markdown. To draw it again would take away a selection. After Try again, it stays until new words come.
-    if (isOfPage && (before.page === data.text || bare(data.text.replace(/\[\^[^\]]*\]|^\s*\d+[.)]/gm, '')) === bare(wordsOf(turn.prose ?? turn)))) {
+    if (
+      isOfPage &&
+      (before.page === data.text ||
+        bare(data.text.replace(/\[\^[^\]]*\]|^\s*\d+[.)]/gm, '')) === bare(wordsOf(turn.prose ?? turn)))
+    ) {
       this.#shown.set(turn, { ...before, state, sources })
       return
     }
     let { prose } = turn
-    if (!prose) turn.prepend(prose = document.createElement('ubc-prose'))
+    if (!prose) turn.prepend((prose = document.createElement('ubc-prose')))
     prose.links = this.getAttribute('links')
     prose.heading = (Number(heading) || 2) + 1
     // First what it cites. These are properties, so they wait when prose.js is not there yet.
@@ -460,12 +510,19 @@ export class UbcChat extends UbcElement {
     const layout = this.#oneOf('layout', layouts) ?? 'transcript'
     const isOpen = (this.#oneOf('sources', ['open', 'folded']) ?? (layout === 'study' ? 'open' : 'folded')) === 'open'
     const isLastOnly = (this.#oneOf('history', ['all', 'last']) ?? (layout === 'facing' ? 'last' : 'all')) === 'last'
-    if (!this.getAttribute('name')?.trim()) this.warn('needs a name. A screen reader says it: name="Questions about climate".')
+    if (!this.getAttribute('name')?.trim())
+      this.warn('needs a name. A screen reader says it: name="Questions about climate".')
 
     const all = this.#merged()
     const wasFirst = this.#turns[0]
     const wasAtEnd = !this.#now && this.#isEndSeen()
-    const turns = childrenFor(this, all, ({ id }) => this.#keys.get(id) ?? id, () => document.createElement('ubc-turn'), (turn, data) => this.#fill(turn, data))
+    const turns = childrenFor(
+      this,
+      all,
+      ({ id }) => this.#keys.get(id) ?? id,
+      () => document.createElement('ubc-turn'),
+      (turn, data) => this.#fill(turn, data),
+    )
     arrange(this, turns, this.#afterTurns())
     const start = Math.trunc(Number(this.getAttribute('start'))) || 1
     const lastOfMe = all.findLastIndex(({ from }) => from === 'me')
@@ -476,8 +533,15 @@ export class UbcChat extends UbcElement {
       const talk = this.#talks.find(({ sent, reply }) => sent.id === data.id || reply?.id === data.id)
       const next = all[n + 1]
       const look: Look = {
-        layout, number: layout === 'transcript' ? n + start : 0, isOpen, isLast: n === all.length - 1,
-        isQuestion: data.from === 'me' && (next ? next.from === 'model' : talk !== undefined && talk === this.#now && all.every(({ from }) => from !== 'person')),
+        layout,
+        number: layout === 'transcript' ? n + start : 0,
+        isOpen,
+        isLast: n === all.length - 1,
+        isQuestion:
+          data.from === 'me' &&
+          (next
+            ? next.from === 'model'
+            : talk !== undefined && talk === this.#now && all.every(({ from }) => from !== 'person')),
         // The words of the server come only after it took the message. Before that, they are ours.
         ...(talk && (talk.reply ?? talk.sent).id === data.id && { say: talk.say, isTheirs: talk.isTaken }),
         canTry: !!form && !!this.#questionOf(all, n),
@@ -492,9 +556,14 @@ export class UbcChat extends UbcElement {
 
     this.#history.hidden = !isLastOnly || lastOfMe <= 0
     this.#history.ariaExpanded = String(!isFolded)
-    setText(this.#history, isFolded ? `Show ${lastOfMe} earlier message${lastOfMe === 1 ? '' : 's'}` : 'Hide the earlier messages')
+    setText(
+      this.#history,
+      isFolded ? `Show ${lastOfMe} earlier message${lastOfMe === 1 ? '' : 's'}` : 'Hide the earlier messages',
+    )
     this.#drawBar(all)
-    this.#all.className = ['chat', layout, isFolded && 'fold', this.#boxForm && 'live', this.#isHigh && 'high'].filter(Boolean).join(' ')
+    this.#all.className = ['chat', layout, isFolded && 'fold', this.#boxForm && 'live', this.#isHigh && 'high']
+      .filter(Boolean)
+      .join(' ')
     this.#all.ariaLabel = this.getAttribute('name')
 
     if (this.#goTo) this.#scrollTo(this.#goTo, isLastOnly)
@@ -513,7 +582,8 @@ export class UbcChat extends UbcElement {
   #afterTurns(): Element | null {
     const last = this.#turns.findLast((turn) => turn.parentElement === this)
     let next = last ? last.nextElementSibling : this.firstElementChild
-    while (next && (next.localName === 'ubc-turn' || next.slot === 'top' || next.slot === 'earlier')) next = next.nextElementSibling
+    while (next && (next.localName === 'ubc-turn' || next.slot === 'top' || next.slot === 'earlier'))
+      next = next.nextElementSibling
     return next
   }
 
@@ -527,26 +597,39 @@ export class UbcChat extends UbcElement {
 
   // ---- The bar
 
-  get #boxForm(): HTMLFormElement | null { return this.querySelector<HTMLFormElement>(':scope > form[slot="box"]') }
-  get #field(): HTMLTextAreaElement | HTMLInputElement | null { return this.#boxForm?.querySelector<HTMLTextAreaElement>('textarea[name="message"], input[name="message"]') ?? null }
+  get #boxForm(): HTMLFormElement | null {
+    return this.querySelector<HTMLFormElement>(':scope > form[slot="box"]')
+  }
+  get #field(): HTMLTextAreaElement | HTMLInputElement | null {
+    return this.#boxForm?.querySelector<HTMLTextAreaElement>('textarea[name="message"], input[name="message"]') ?? null
+  }
   /** The bar is in view already. When it does not stay at the bottom, the page goes to the box. */
-  #focusBox(): void { this.#field?.focus({ preventScroll: this.#cover() > 0 }) }
+  #focusBox(): void {
+    this.#field?.focus({ preventScroll: this.#cover() > 0 })
+  }
 
   #drawBar(all: Turn[]): void {
     const form = this.#boxForm
     const field = this.#field
-    if (form && !field) this.warn('has a box with no field that is called "message". Write name="message" on the textarea, and on ubc-writing.')
+    if (form && !field)
+      this.warn(
+        'has a box with no field that is called "message". Write name="message" on the textarea, and on ubc-writing.',
+      )
     this.#bar.hidden = !form
     this.#starters.hidden = all.length > 0
     // The reply can end while a person with a keyboard is on Stop.
     if (!this.#now && !this.#stop.hidden && this.#stop.matches(':focus-visible')) this.#focusBox()
     this.#stop.hidden = !this.#now
     if (!this.#now) this.#wait.hidden = true
-    for (const button of form?.querySelectorAll<HTMLButtonElement>('button:not([type="button"], [type="reset"])') ?? []) {
+    for (const button of form?.querySelectorAll<HTMLButtonElement>('button:not([type="button"], [type="reset"])') ??
+      []) {
       if (this.#now) button.setAttribute('aria-disabled', 'true')
       else button.removeAttribute('aria-disabled')
     }
-    const sends = field?.localName === 'textarea' && this.#oneOf('enter', ['send', 'line']) !== 'line' && !matchMedia('(pointer: coarse)').matches
+    const sends =
+      field?.localName === 'textarea' &&
+      this.#oneOf('enter', ['send', 'line']) !== 'line' &&
+      !matchMedia('(pointer: coarse)').matches
     this.#hint.hidden = !sends
     if (field && form) {
       if (!form.contains(this.#hintNote)) form.append(this.#hintNote)
@@ -560,10 +643,14 @@ export class UbcChat extends UbcElement {
 
   #onKey(event: KeyboardEvent): void {
     // The Enter that accepts a word in Japanese, Chinese or Korean does not send. Safari gives it the code 229.
-    if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229 || event.defaultPrevented)
+      return
     if (event.target !== this.#field || this.#hint.hidden || this.#field?.localName !== 'textarea') return
     event.preventDefault()
-    if (!event.repeat) this.#boxForm!.requestSubmit(this.#boxForm!.querySelector<HTMLButtonElement>('button:not([type="button"], [type="reset"])'))
+    if (!event.repeat)
+      this.#boxForm!.requestSubmit(
+        this.#boxForm!.querySelector<HTMLButtonElement>('button:not([type="button"], [type="reset"])'),
+      )
   }
 
   #askToWait(): void {
@@ -576,17 +663,27 @@ export class UbcChat extends UbcElement {
 
   #onSubmit(event: SubmitEvent): void {
     const form = event.target as HTMLFormElement
-    if (form.parentElement !== this || (form.slot !== 'box' && form.slot !== 'starters') || event.defaultPrevented) return
+    if (form.parentElement !== this || (form.slot !== 'box' && form.slot !== 'starters') || event.defaultPrevented)
+      return
     if (this.#now) {
       event.preventDefault()
       return this.#askToWait()
     }
     const data = new FormData(form, event.submitter)
-    const text = String(data.get('message') ?? '').replace(/\r\n?/g, '\n').trim()
+    const text = String(data.get('message') ?? '')
+      .replace(/\r\n?/g, '\n')
+      .trim()
     if (!data.has('message')) return this.warn('sent a form with no "message", so the form posts by itself.')
     if (!text) return event.preventDefault()
     const isSeen = !!event.submitter?.matches(':focus-visible')
-    const talk: Talk = { sent: { id: this.#newId(), from: 'me', text }, stop: new AbortController(), isTaken: false, hasIds: false, isKnown: false, isOver: false }
+    const talk: Talk = {
+      sent: { id: this.#newId(), from: 'me', text },
+      stop: new AbortController(),
+      isTaken: false,
+      hasIds: false,
+      isKnown: false,
+      isOver: false,
+    }
     const how = this.#ask(talk, data, false, () => {
       if (form.slot === 'starters') {
         if (isSeen) this.#focusBox()
@@ -609,11 +706,21 @@ export class UbcChat extends UbcElement {
     if (at < 0) return
     const isMine = all[at]!.from === 'me'
     const sent = this.#questionOf(all, at)
-    if (!sent) return this.warn('has no message of this person just before the reply, so there is nothing to send again.')
+    if (!sent)
+      return this.warn('has no message of this person just before the reply, so there is nothing to send again.')
     const before = this.#talks.find((talk) => talk.sent.id === sent.id)
     // A message that never reached the server has an id that the server does not know.
     const isKnown = before ? before.isKnown || (before.isTaken && before.hasIds) : true
-    const talk: Talk = { sent, stop: new AbortController(), isTaken: false, hasIds: isKnown, isKnown, isOver: false, forget: before?.forget, ...(!isMine && { reply: { ...all[at]! }, old: id }) }
+    const talk: Talk = {
+      sent,
+      stop: new AbortController(),
+      isTaken: false,
+      hasIds: isKnown,
+      isKnown,
+      isOver: false,
+      forget: before?.forget,
+      ...(!isMine && { reply: { ...all[at]! }, old: id }),
+    }
     const data = new FormData(this.#boxForm ?? undefined)
     data.set('message', sent.text)
     if (isKnown) data.set('again', sent.id)
@@ -634,19 +741,31 @@ export class UbcChat extends UbcElement {
   #newId = (): string => `message-${Date.now().toString(36)}-${++this.#count}`
 
   /** Gives the message to the app. `begin` runs when the app takes it, and returns what to do when the server has it. */
-  #ask(talk: Talk, data: FormData, before: Talk | undefined | false, begin: () => (() => void) | undefined): 'sent' | 'nobody' | 'refused' {
+  #ask(
+    talk: Talk,
+    data: FormData,
+    before: Talk | undefined | false,
+    begin: () => (() => void) | undefined,
+  ): 'sent' | 'nobody' | 'refused' {
     const again = before !== false
     const body = new URLSearchParams()
-    for (const [name, value] of data) if (typeof value === 'string') body.append(name, name === 'message' ? talk.sent.text : value)
+    for (const [name, value] of data)
+      if (typeof value === 'string') body.append(name, name === 'message' ? talk.sent.text : value)
     let response: Response | Promise<Response> | undefined
     let isLate = false
     let finish = () => {}
-    const done = new Promise<void>((resolve) => { finish = resolve })
+    const done = new Promise<void>((resolve) => {
+      finish = resolve
+    })
     const detail: Send = {
-      text: talk.sent.text, again,
+      text: talk.sent.text,
+      again,
       request: { method: 'POST', body, signal: talk.stop.signal, headers: { accept: 'application/x-ndjson' } },
       answer: (value) => {
-        if (isLate) this.warn('answer was called too late, so the form posted by itself. Call it in the listener, before any await.')
+        if (isLate)
+          this.warn(
+            'answer was called too late, so the form posted by itself. Call it in the listener, before any await.',
+          )
         else if (response) this.warn('answer was called two times. The first one counts.')
         else response = value
         return response ? done : Promise.resolve()
@@ -674,16 +793,28 @@ export class UbcChat extends UbcElement {
   async #read(talk: Talk, response: Response | Promise<Response>): Promise<void> {
     const { sent } = talk
     let isForPeople = false // 204: the server took the message, and no AI answers it
-    void Promise.resolve(response).then((answer) => { isForPeople = answer?.status === 204 }, () => {})
+    void Promise.resolve(response).then(
+      (answer) => {
+        isForPeople = answer?.status === 204
+      },
+      () => {},
+    )
     // After Try again, the old words stay until the first new one.
     let text = ''
     let sources: Source[] = []
     const isAgain = talk.reply !== undefined
-    const slow = setTimeout(() => { talk.isSending = true; this.changed() }, 1000)
+    const slow = setTimeout(() => {
+      talk.isSending = true
+      this.changed()
+    }, 1000)
     let still: ReturnType<typeof setTimeout> | undefined
     const sayStill = (after: number) => {
       still = setTimeout(() => {
-        this.#say('still', () => [...this.#byOf(talk.reply!), ' is still writing.', text.trim() ? ` ${countWords(text)} words so far.` : ''])
+        this.#say('still', () => [
+          ...this.#byOf(talk.reply!),
+          ' is still writing.',
+          text.trim() ? ` ${countWords(text)} words so far.` : '',
+        ])
         sayStill(20_000)
       }, after)
     }
@@ -711,7 +842,9 @@ export class UbcChat extends UbcElement {
         if (talk.old === ids.reply) delete talk.old
         this.changed()
       },
-      lang: (lang) => { change({ lang }) },
+      lang: (lang) => {
+        change({ lang })
+      },
       source: (source) => {
         sources = [...sources, source]
         if (text || !isAgain) change({ sources })
@@ -732,13 +865,23 @@ export class UbcChat extends UbcElement {
     if (end.state === 'none') this.#say('sent', () => ['Sent.'])
     else if (end.state === 'done') change({ state: 'done' })
     else if ('say' in end) {
-      talk.say = !talk.reply && end.state === 'stopped' ? 'You stopped this message. It may not have arrived.' : end.say === endings[end.state] ? undefined : end.say
+      talk.say =
+        !talk.reply && end.state === 'stopped'
+          ? 'You stopped this message. It may not have arrived.'
+          : end.say === endings[end.state]
+            ? undefined
+            : end.say
       target.state = talk.reply ? end.state : 'failed'
     }
     this.#drop('still')
     if (state === 'done') this.#sayReply(talk.reply!)
-    else if (state !== 'none') this.#say('end', () => [talk.say && talk.isTaken ? { theirs: talk.say } : talk.say ?? endings[state], ' Try again is after the message.'])
-    if (state === 'stopped' && talk.isStopped) this.send<{ id: string; text: string }>('ubc-stop', { id: target.id, text })
+    else if (state !== 'none')
+      this.#say('end', () => [
+        talk.say && talk.isTaken ? { theirs: talk.say } : (talk.say ?? endings[state]),
+        ' Try again is after the message.',
+      ])
+    if (state === 'stopped' && talk.isStopped)
+      this.send<{ id: string; text: string }>('ubc-stop', { id: target.id, text })
     this.changed()
   }
 
@@ -755,7 +898,9 @@ export class UbcChat extends UbcElement {
   /** Sentences that nobody heard yet. A new one takes the place of an old one of the same kind. */
   #waiting: { kind: string; words: () => Words }[] = []
 
-  #drop(kind: string): void { this.#waiting = this.#waiting.filter((each) => each.kind !== kind) }
+  #drop(kind: string): void {
+    this.#waiting = this.#waiting.filter((each) => each.kind !== kind)
+  }
   #say(kind: string, words: () => Words): void {
     this.#drop(kind)
     this.#waiting.push({ kind, words })
@@ -770,11 +915,15 @@ export class UbcChat extends UbcElement {
       const text = inOneLine(turn?.prose ? wordsOf(turn.prose) : reply.text)
       const count = countWords(text)
       const main = (lang: string) => lang.split('-')[0]!.toLowerCase()
-      if (count <= few && (!reply.lang || main(reply.lang) === main(languageOf(this)))) return [...this.#byOf(reply), ', AI: ', { theirs: text, lang: reply.lang }]
+      if (count <= few && (!reply.lang || main(reply.lang) === main(languageOf(this))))
+        return [...this.#byOf(reply), ', AI: ', { theirs: text, lang: reply.lang }]
       const tables = turn?.prose?.querySelectorAll('table').length ?? 0
       const cited = turn?.querySelector('ubc-sources')?.shadowRoot?.querySelectorAll('ol > li').length ?? 0
       const many = (n: number, what: string) => (n ? `, ${n} ${what}${n === 1 ? '' : 's'}` : '')
-      return [...this.#byOf(reply), ` has finished. ${count} word${count === 1 ? '' : 's'}${many(tables, 'table')}${many(cited, 'source')}.`]
+      return [
+        ...this.#byOf(reply),
+        ` has finished. ${count} word${count === 1 ? '' : 's'}${many(tables, 'table')}${many(cited, 'source')}.`,
+      ]
     })
   }
 
@@ -792,23 +941,34 @@ export class UbcChat extends UbcElement {
     this.#fresh = [...this.#fresh, ...news.map(({ id }) => id)].filter((id) => list.some((turn) => turn.id === id))
     if (!news.length) return
     this.#news.push(...news)
-    this.#newsTimer ??= setTimeout(() => {
-      this.#newsTimer = undefined
-      this.#newsNext = Date.now() + 5000
-      const all = this.#news.splice(0)
-      const [first] = all as [Turn]
-      const text = inOneLine(first.text)
-      this.#say('news', () => (all.length === 1 && countWords(text) <= few
-        ? [...(first.by ? [{ theirs: first.by }] : ['Somebody']), first.from === 'model' ? ', AI: ' : ': ', { theirs: text, lang: first.lang }]
-        : [`${all.length} new message${all.length === 1 ? '' : 's'}.`]))
-    }, Math.max(0, this.#newsNext - Date.now()))
+    this.#newsTimer ??= setTimeout(
+      () => {
+        this.#newsTimer = undefined
+        this.#newsNext = Date.now() + 5000
+        const all = this.#news.splice(0)
+        const [first] = all as [Turn]
+        const text = inOneLine(first.text)
+        this.#say('news', () =>
+          all.length === 1 && countWords(text) <= few
+            ? [
+                ...(first.by ? [{ theirs: first.by }] : ['Somebody']),
+                first.from === 'model' ? ', AI: ' : ': ',
+                { theirs: text, lang: first.lang },
+              ]
+            : [`${all.length} new message${all.length === 1 ? '' : 's'}.`],
+        )
+      },
+      Math.max(0, this.#newsNext - Date.now()),
+    )
   }
 
   // ---- The place of the reader
 
   #turnOf = ({ id }: Turn): UbcTurn | undefined => this.#turns.find((turn) => turn.id === id)
   /** How much of the bottom of the window the bar covers. */
-  #cover(): number { return this.#bar.hidden || getComputedStyle(this.#bar).position !== 'sticky' ? 0 : this.#bar.offsetHeight }
+  #cover(): number {
+    return this.#bar.hidden || getComputedStyle(this.#bar).position !== 'sticky' ? 0 : this.#bar.offsetHeight
+  }
   #isEndSeen(): boolean {
     const box = this.#turns.at(-1)?.getBoundingClientRect()
     return !box || (box.bottom > 0 && box.bottom <= innerHeight - this.#cover() + air)
@@ -818,20 +978,28 @@ export class UbcChat extends UbcElement {
   #mark(): void {
     const turns = this.#turns.filter((turn) => !turn.hidden)
     let [from, to] = [0, turns.length]
-    while (from < to) { // each message is below the one before it
+    while (from < to) {
+      // each message is below the one before it
       const middle = (from + to) >> 1
       if (turns[middle]!.getBoundingClientRect().bottom <= 0) from = middle + 1
       else to = middle
     }
     this.#anchor = undefined
     let part: Element | undefined
-    look: for (const turn of turns.slice(from, from + 2)) for (const each of [turn, ...turn.prose?.children ?? []]) {
-      const { top } = each.getBoundingClientRect()
-      if (part && top > innerHeight) break look
-      part = each
-      if (top >= 0) break look
-    }
-    if (part) this.#anchor = { part, top: part.getBoundingClientRect().top, scrolled: scrollY, height: document.documentElement.scrollHeight }
+    look: for (const turn of turns.slice(from, from + 2))
+      for (const each of [turn, ...(turn.prose?.children ?? [])]) {
+        const { top } = each.getBoundingClientRect()
+        if (part && top > innerHeight) break look
+        part = each
+        if (top >= 0) break look
+      }
+    if (part)
+      this.#anchor = {
+        part,
+        top: part.getBoundingClientRect().top,
+        scrolled: scrollY,
+        height: document.documentElement.scrollHeight,
+      }
   }
 
   /** When something above the reader changed its height, the page scrolls by the difference. Then the words stay in their place. */
@@ -841,7 +1009,8 @@ export class UbcChat extends UbcElement {
       // The person scrolled since then, so the part may be somewhere else. But when the page got shorter, the browser itself cut the scroll
       // position at the new end, and that is nobody's wish.
       const { scrollHeight } = document.documentElement
-      const isCut = scrollHeight < anchor.height && scrollY < anchor.scrolled && scrollY >= scrollHeight - innerHeight - 1
+      const isCut =
+        scrollHeight < anchor.height && scrollY < anchor.scrolled && scrollY >= scrollHeight - innerHeight - 1
       const moved = anchor.part.getBoundingClientRect().top - anchor.top + (isCut ? 0 : scrollY - anchor.scrolled)
       if (Math.abs(moved) >= 1) scrollBy({ top: moved, behavior: 'instant' })
     }
@@ -870,7 +1039,11 @@ export class UbcChat extends UbcElement {
   #fitBar(): void {
     const [form, field] = [this.#boxForm, this.#field]
     const box = field?.assignedSlot?.parentElement ?? field // the frame of ubc-writing, when it has tools
-    if (form && box) this.style.setProperty('--_chat-box', `${Math.max(0, Math.round(box.getBoundingClientRect().top - form.getBoundingClientRect().top) + (box === field ? 0 : 4))}px`) // 4: Stop is less high than the first row of a frame
+    if (form && box)
+      this.style.setProperty(
+        '--_chat-box',
+        `${Math.max(0, Math.round(box.getBoundingClientRect().top - form.getBoundingClientRect().top) + (box === field ? 0 : 4))}px`,
+      ) // 4: Stop is less high than the first row of a frame
     // Not with the row of the link: that shows only when the bar stays at the bottom, so the two would change each other for ever.
     const row = getComputedStyle(this.#latest).position === 'static' ? this.#latest.offsetHeight : 0
     this.#isHigh = this.#bar.offsetHeight - row > innerHeight / 2
@@ -883,7 +1056,10 @@ export class UbcChat extends UbcElement {
     const first = this.#turns.find((turn) => turn.id === this.#fresh[0])
     const last = this.#turns.at(-1)
     if (!first || !last) return
-    const by = Math.min(last.getBoundingClientRect().bottom + air - innerHeight + this.#cover(), first.getBoundingClientRect().top - air)
+    const by = Math.min(
+      last.getBoundingClientRect().bottom + air - innerHeight + this.#cover(),
+      first.getBoundingClientRect().top - air,
+    )
     if (by > 0) scrollBy({ top: by, behavior: 'instant' })
   }
 
@@ -893,7 +1069,12 @@ export class UbcChat extends UbcElement {
     const isSeen = !box || (box.bottom > 0 && box.top < innerHeight - this.#cover() - air)
     if (isSeen) this.#fresh = []
     this.#latest.hidden = !this.#cover() || (isSeen && this.shadowRoot.activeElement !== this.#latest)
-    setText(this.#latest, this.#fresh.length ? `${this.#fresh.length} new message${this.#fresh.length === 1 ? '' : 's'}` : 'Go to the newest message')
+    setText(
+      this.#latest,
+      this.#fresh.length
+        ? `${this.#fresh.length} new message${this.#fresh.length === 1 ? '' : 's'}`
+        : 'Go to the newest message',
+    )
     // The label of the box stands in the same line.
     this.style.setProperty('--_chat-latest', this.#latest.hidden ? '0px' : `${this.#latest.offsetWidth + 8}px`)
   }
@@ -910,7 +1091,12 @@ export class UbcChat extends UbcElement {
   /** What has the focus is never behind the bar. */
   #uncover(): void {
     const part = focused()
-    if (!part || !this.contains(part) && !this.#turns.some((turn) => turn.shadowRoot.contains(part) || turn.contains(document.activeElement))) return
+    if (
+      !part ||
+      (!this.contains(part) &&
+        !this.#turns.some((turn) => turn.shadowRoot.contains(part) || turn.contains(document.activeElement)))
+    )
+      return
     if (this.#boxForm?.contains(part)) return
     const { top, bottom } = part.getBoundingClientRect()
     const by = Math.min(bottom + 8 - innerHeight + this.#cover(), top - 8)

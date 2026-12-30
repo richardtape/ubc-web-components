@@ -1,13 +1,29 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { adjust, contrast, expectFitted, pageScroll, settle, shown, spacing, visit, wcag, windows, words } from './look.ts'
+import {
+  adjust,
+  contrast,
+  expectFitted,
+  pageScroll,
+  settle,
+  shown,
+  spacing,
+  visit,
+  wcag,
+  windows,
+  words,
+} from './look.ts'
 import { open } from './open.ts'
 
 const apps = ['signed-in', 'grades', 'signed-out'].map((name) => `examples/app/${name}.html`)
-const [light, dark, beside, longList] = ['light', 'dark', 'beside', 'long-list'].map((name) => `examples/stage/${name}.html`) as [string, string, string, string]
+const [light, dark, beside, longList] = ['light', 'dark', 'beside', 'long-list'].map(
+  (name) => `examples/stage/${name}.html`,
+) as [string, string, string, string]
 const stages = [light, dark, beside, longList]
-const charts = ['presenter', 'phone', 'none-yet', 'long-answers', 'live', 'line-below'].map((name) => `examples/chart/${name}.html`)
+const charts = ['presenter', 'phone', 'none-yet', 'long-answers', 'live', 'line-below'].map(
+  (name) => `examples/chart/${name}.html`,
+)
 const signedIn = apps[0]!
 const signedOut = apps[2]!
 
@@ -52,7 +68,9 @@ for (const path of [...apps, ...stages, ...charts])
         }
       })
 
-    test('it is a page to copy: no style or script of its own, one main landmark, nothing in the console', async ({ page }) => {
+    test('it is a page to copy: no style or script of its own, one main landmark, nothing in the console', async ({
+      page,
+    }) => {
       await visit(page, path)
       const html = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
       expect(html).toContain('<link rel="stylesheet" href="/ui/theme.css">')
@@ -72,7 +90,10 @@ for (const path of [...apps, ...stages, ...charts])
     })
 
     test('without the script it is readable, in light and dark, wide and at 320 px', async ({ page }) => {
-      const all = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').split('<body>')[1]!.match(/(?<=>)[^<>]*\w[^<>]*(?=<)/g)!.map((text) => text.trim())
+      const all = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+        .split('<body>')[1]!
+        .match(/(?<=>)[^<>]*\w[^<>]*(?=<)/g)!
+        .map((text) => text.trim())
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
         for (const width of [1440, 320]) {
@@ -86,7 +107,9 @@ for (const path of [...apps, ...stages, ...charts])
       }
     })
 
-    test('at 320 px nothing scrolls sideways or is cut, also with the text spacing of WCAG 1.4.12', async ({ page }) => {
+    test('at 320 px nothing scrolls sideways or is cut, also with the text spacing of WCAG 1.4.12', async ({
+      page,
+    }) => {
       await visit(page, path, 320, 640)
       for (const isSpaced of [false, true]) {
         if (isSpaced) {
@@ -116,7 +139,10 @@ test.describe('ubc-app', () => {
     await expect(header.getByRole('link', { name: 'Sign out' })).toHaveCount(0)
     await expect(page.getByRole('navigation')).toHaveCount(0) // there are no links for it
     const app = page.locator('ubc-app')
-    await app.evaluate((el) => { el.setAttribute('person', 'Sam'); el.setAttribute('sign-out', '/out') })
+    await app.evaluate((el) => {
+      el.setAttribute('person', 'Sam')
+      el.setAttribute('sign-out', '/out')
+    })
     await expect(header.getByRole('link')).toHaveText(['Sign out'])
     await app.evaluate((el) => el.setAttribute('person', ' '))
     await expect(header.getByRole('link')).toHaveText(['Sign in'])
@@ -124,12 +150,17 @@ test.describe('ubc-app', () => {
 
   test('with no address there is no link that goes nowhere', async ({ page }) => {
     await visit(page, signedIn)
-    await page.locator('ubc-app').evaluate((el) => { el.removeAttribute('sign-out') })
+    await page.locator('ubc-app').evaluate((el) => {
+      el.removeAttribute('sign-out')
+    })
     await expect(page.getByRole('banner').getByText('Ada Lee')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign out' })).toHaveCount(0)
   })
 
-  test('the keyboard goes to the skip link first, then through the header, then the content', async ({ page, browserName }) => {
+  test('the keyboard goes to the skip link first, then through the header, then the content', async ({
+    page,
+    browserName,
+  }) => {
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab' // Safari goes to a link only with Option
     await visit(page, signedIn, 390, 500)
     const skip = page.getByRole('link', { name: 'Skip to the content' })
@@ -142,7 +173,10 @@ test.describe('ubc-app', () => {
     expect(order).toEqual(['Skip to the content', 'Menu', 'Start the quiz'])
   })
 
-  test('the skip link shows when it has the focus, and moves the focus into the content', async ({ page, browserName }) => {
+  test('the skip link shows when it has the focus, and moves the focus into the content', async ({
+    page,
+    browserName,
+  }) => {
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
     await visit(page, signedIn, 390, 500)
     await page.keyboard.press(tab)
@@ -150,10 +184,12 @@ test.describe('ubc-app', () => {
     const box = (await skip.boundingBox())!
     expect(box.height).toBeGreaterThanOrEqual(44)
     expect(box.width).toBeGreaterThan(100)
-    expect(await skip.evaluate((el) => {
-      const { x, y, width, height } = el.getBoundingClientRect()
-      return (el.getRootNode() as ShadowRoot).elementFromPoint(x + width / 2, y + height / 2) === el
-    })).toBe(true)
+    expect(
+      await skip.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return (el.getRootNode() as ShadowRoot).elementFromPoint(x + width / 2, y + height / 2) === el
+      }),
+    ).toBe(true)
     await page.keyboard.press('Enter')
     expect(await active(page)).toBe('main')
     expect(new URL(page.url()).hash).toBe('')
@@ -167,7 +203,8 @@ test.describe('ubc-app', () => {
       await page.emulateMedia({ colorScheme })
       await visit(page, signedIn, 390, 400)
       await page.locator('ubc-app').evaluate((el) => {
-        for (let i = 0; i < 12; i++) el.append(Object.assign(document.createElement('p'), { innerHTML: `<a href="#${i}">Reading ${i}</a>` }))
+        for (let i = 0; i < 12; i++)
+          el.append(Object.assign(document.createElement('p'), { innerHTML: `<a href="#${i}">Reading ${i}</a>` }))
       })
       const background = await page.locator('ubc-app header').evaluate((el) => getComputedStyle(el).backgroundColor)
       for (const key of [...Array<string>(15).fill(tab), ...Array<string>(13).fill(tab.replace('Tab', 'Shift+Tab'))]) {
@@ -179,10 +216,16 @@ test.describe('ubc-app', () => {
           const hit = (el.getRootNode() as Document).elementFromPoint(left + width / 2, top + height / 2)
           const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el)
           const inHeader = el.matches('header a, .skip, [slot="nav"]')
-          return { name: el.textContent, clear: hit === el, ring: `${outlineStyle} ${outlineWidth}`, outlineColor, inHeader }
+          return {
+            name: el.textContent,
+            clear: hit === el,
+            ring: `${outlineStyle} ${outlineWidth}`,
+            outlineColor,
+            inHeader,
+          }
         })
         expect(seen).toMatchObject({ clear: true, ring: 'solid 3px' })
-        if (seen.inHeader) expect(contrast(seen.outlineColor, background), seen.name!).toBeGreaterThanOrEqual(3)
+        if (seen.inHeader) expect(contrast(seen.outlineColor, background), seen.name).toBeGreaterThanOrEqual(3)
       }
     }
   })
@@ -192,10 +235,11 @@ test.describe('ubc-app', () => {
     const current = page.locator('[slot="nav"][aria-current]')
     await expect(current).toHaveText(['This week'])
     await expect(current).toHaveAttribute('aria-current', 'page')
-    const look = (name: string) => page.getByRole('link', { name }).evaluate((el) => {
-      const { fontWeight, textDecorationThickness } = getComputedStyle(el)
-      return { fontWeight, textDecorationThickness }
-    })
+    const look = (name: string) =>
+      page.getByRole('link', { name }).evaluate((el) => {
+        const { fontWeight, textDecorationThickness } = getComputedStyle(el)
+        return { fontWeight, textDecorationThickness }
+      })
     const [here, there] = [await look('This week'), await look('Grades')]
     expect(here.fontWeight).not.toBe(there.fontWeight)
     expect(here.textDecorationThickness).not.toBe(there.textDecorationThickness)
@@ -208,19 +252,25 @@ test.describe('ubc-app', () => {
     const mark = async (...links: string[]) => {
       await page.locator('ubc-app').evaluate((el, all) => {
         el.querySelectorAll('[slot="nav"]').forEach((each) => each.remove())
-        for (const href of all) el.append(Object.assign(document.createElement('a'), { slot: 'nav', href, textContent: href }))
+        for (const href of all)
+          el.append(Object.assign(document.createElement('a'), { slot: 'nav', href, textContent: href }))
       }, links)
       await settle(page)
       return page.locator('[aria-current="page"]').allTextContents()
     }
     expect(await mark('signed-in.html', 'grades.html')).toEqual(['signed-in.html'])
-    expect(await mark('signed-in.html?week=2', 'signed-in.html?week=3', 'signed-in.html')).toEqual(['signed-in.html?week=3'])
-    expect(await mark('signed-in.html?week=2', '#top', 'https://poll.example.ca/examples/app/signed-in.html', '/examples')).toEqual([])
+    expect(await mark('signed-in.html?week=2', 'signed-in.html?week=3', 'signed-in.html')).toEqual([
+      'signed-in.html?week=3',
+    ])
+    expect(
+      await mark('signed-in.html?week=2', '#top', 'https://poll.example.ca/examples/app/signed-in.html', '/examples'),
+    ).toEqual([])
   })
 
   test('an app that marks its own link keeps it, also when it does so later', async ({ page }) => {
     await visit(page, signedIn)
-    const marks = () => page.locator('[slot="nav"]').evaluateAll((all) => all.map((el) => el.getAttribute('aria-current')))
+    const marks = () =>
+      page.locator('[slot="nav"]').evaluateAll((all) => all.map((el) => el.getAttribute('aria-current')))
     expect(await marks()).toEqual(['page', null])
     await page.getByRole('link', { name: 'Grades' }).evaluate((el) => el.setAttribute('aria-current', 'true'))
     await settle(page)
@@ -257,12 +307,22 @@ test.describe('ubc-app', () => {
       await expect(page.getByRole('main')).toHaveCount(1)
       return page.locator('ubc-app .content').getAttribute('role')
     }
-    await page.locator('ubc-app').evaluate((el) => { el.append(Object.assign(document.createElement('div'), { id: 'late', innerHTML: '<section></section>' })) })
+    await page.locator('ubc-app').evaluate((el) => {
+      el.append(Object.assign(document.createElement('div'), { id: 'late', innerHTML: '<section></section>' }))
+    })
     await page.waitForTimeout(200)
     expect(await change((box) => box.firstElementChild!.append(document.createElement('main')))).toBeNull()
     expect(await change((box) => box.querySelector('main')!.remove())).toBe('main')
-    expect(await change((box) => { box.innerHTML = '<div><main>Words</main></div>' })).toBeNull()
-    expect(await change((box) => { box.innerHTML = '' })).toBe('main')
+    expect(
+      await change((box) => {
+        box.innerHTML = '<div><main>Words</main></div>'
+      }),
+    ).toBeNull()
+    expect(
+      await change((box) => {
+        box.innerHTML = ''
+      }),
+    ).toBe('main')
     expect(await change((box) => box.setAttribute('role', 'main'))).toBeNull()
     expect(await change((box) => box.removeAttribute('role'))).toBe('main')
   })
@@ -274,7 +334,10 @@ test.describe('ubc-app', () => {
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
       let count = 0
       const original = app.getAttribute.bind(app)
-      app.getAttribute = (name: string) => { if (name === 'name') count++; return original(name) } // each drawing reads the name
+      app.getAttribute = (name: string) => {
+        if (name === 'name') count++
+        return original(name)
+      } // each drawing reads the name
       for (let i = 0; i < 30; i++) {
         list.append(Object.assign(document.createElement('li'), { innerHTML: `<a href="#${i}">Answer ${i}</a>` }))
         list.querySelector('a')!.href = `#changed-${i}`
@@ -288,15 +351,23 @@ test.describe('ubc-app', () => {
     expect(draws).toEqual({ during: 0, after: 1 })
   })
 
-  test('without the Navigation API, going back moves the mark, and an app that leaves the page stops listening', async ({ page }) => {
+  test('without the Navigation API, going back moves the mark, and an app that leaves the page stops listening', async ({
+    page,
+  }) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'navigation', { value: undefined, configurable: true })
       const listeners = new Set<unknown>()
       const { addEventListener: add, removeEventListener: remove } = window
       Object.assign(window, {
         listeners,
-        addEventListener(name: string, listener: EventListener) { if (name === 'popstate') listeners.add(listener); add.call(window, name, listener) },
-        removeEventListener(name: string, listener: EventListener) { if (name === 'popstate') listeners.delete(listener); remove.call(window, name, listener) },
+        addEventListener(name: string, listener: EventListener) {
+          if (name === 'popstate') listeners.add(listener)
+          add.call(window, name, listener)
+        },
+        removeEventListener(name: string, listener: EventListener) {
+          if (name === 'popstate') listeners.delete(listener)
+          remove.call(window, name, listener)
+        },
       })
     })
     await visit(page, signedIn)
@@ -320,29 +391,40 @@ test.describe('ubc-app', () => {
       ['w'.repeat(2000), 'm'.repeat(2000)],
     ] as const) {
       await visit(page, signedIn, 320, 640)
-      await page.locator('ubc-app').evaluate((el, [name, person]) => {
-        el.setAttribute('name', name!)
-        el.setAttribute('person', person!)
-        for (const text of ['Question sets', 'Reports for the department', 'Groups', name!])
-          el.append(Object.assign(document.createElement('a'), { slot: 'nav', href: '/x', textContent: text }))
-      }, [name, person])
+      await page.locator('ubc-app').evaluate(
+        (el, [name, person]) => {
+          el.setAttribute('name', name!)
+          el.setAttribute('person', person!)
+          for (const text of ['Question sets', 'Reports for the department', 'Groups', name!])
+            el.append(Object.assign(document.createElement('a'), { slot: 'nav', href: '/x', textContent: text }))
+        },
+        [name, person],
+      )
       await settle(page)
       await page.getByRole('button', { name: 'Menu', exact: true }).click()
       expect((await pageScroll(page))[0]).toBe(0)
-      const boxes = await page.locator('ubc-app .who a, ubc-app > [slot="nav"]').evaluateAll((all) => all.map((el) => {
-        const { left, right, height } = el.getBoundingClientRect()
-        return { left, right, height, text: el.textContent!.slice(0, 20) }
-      }))
+      const boxes = await page.locator('ubc-app .who a, ubc-app > [slot="nav"]').evaluateAll((all) =>
+        all.map((el) => {
+          const { left, right, height } = el.getBoundingClientRect()
+          return { left, right, height, text: el.textContent.slice(0, 20) }
+        }),
+      )
       expect(boxes).toHaveLength(7)
       expect(boxes.filter(({ left, right, height }) => left < 0 || right > 320 || height < 44)).toEqual([])
-      const cut = await page.locator('ubc-app header, ubc-app header *').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0).map((el) => el.className))
+      const cut = await page
+        .locator('ubc-app header, ubc-app header *')
+        .evaluateAll((all) =>
+          all.filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0).map((el) => el.className),
+        )
       expect(cut, 'the open menu has all of the name').toEqual(['name'])
     }
   })
 
   test('names are words, never HTML', async ({ page }) => {
     await visit(page, signedIn)
-    await page.locator('ubc-app').evaluate((el) => { for (const each of ['name', 'person']) el.setAttribute(each, `<img src=x onerror=alert(1)>${each}`) })
+    await page.locator('ubc-app').evaluate((el) => {
+      for (const each of ['name', 'person']) el.setAttribute(each, `<img src=x onerror=alert(1)>${each}`)
+    })
     await expect(page.getByRole('banner')).toContainText('<img src=x onerror=alert(1)>person')
     await expect(page.locator('ubc-app img')).toHaveCount(0)
   })
@@ -351,10 +433,19 @@ test.describe('ubc-app', () => {
 test.describe('ubc-stage', () => {
   test('maths in the title makes no words smaller', async ({ page }) => {
     const maths = '<math><msub><mi>x</mi><mn>2</mn></msub></math>'
-    const sizes = () => page.locator('ubc-stage').evaluate((el) => ['[slot="title"]', 'ubc-chart'].map((part) => Math.round(parseFloat(getComputedStyle(el.querySelector(part)!).fontSize))))
+    const sizes = () =>
+      page
+        .locator('ubc-stage')
+        .evaluate((el) =>
+          ['[slot="title"]', 'ubc-chart'].map((part) =>
+            Math.round(parseFloat(getComputedStyle(el.querySelector(part)!).fontSize)),
+          ),
+        )
     await visit(page, light, 1280, 720)
     const setTitle = async (html: string) => {
-      await page.locator('ubc-stage > h1').evaluate((el, html) => { el.innerHTML = html }, html)
+      await page.locator('ubc-stage > h1').evaluate((el, html) => {
+        el.innerHTML = html
+      }, html)
       await settle(page)
       await settle(page)
     }
@@ -380,8 +471,13 @@ test.describe('ubc-stage', () => {
           await settle(page)
         }
         await expectFitted(page, what)
-        const [answers, aside] = [await answersOf(page).boundingBox(), await page.locator('ubc-stage .aside').boundingBox()]
-        expect(aside!.y - (answers!.y + answers!.height), `${what}: empty space below the answers`).toBeLessThan(height * 0.06)
+        const [answers, aside] = [
+          await answersOf(page).boundingBox(),
+          await page.locator('ubc-stage .aside').boundingBox(),
+        ]
+        expect(aside!.y - (answers!.y + answers!.height), `${what}: empty space below the answers`).toBeLessThan(
+          height * 0.06,
+        )
       }
     })
 
@@ -406,7 +502,8 @@ test.describe('ubc-stage', () => {
   })
 
   test('the columns put the question above its answers, or beside them', async ({ page }) => {
-    const boxes = async () => [(await page.locator('h1').boundingBox())!, (await answersOf(page).boundingBox())!] as const
+    const boxes = async () =>
+      [(await page.locator('h1').boundingBox())!, (await answersOf(page).boundingBox())!] as const
     await visit(page, light)
     let [question, answers] = await boxes()
     expect(question.y + question.height).toBeLessThan(answers.y)
@@ -427,16 +524,26 @@ test.describe('ubc-stage', () => {
     const frames = await page.evaluate(async () => {
       const stage = document.querySelector('ubc-stage')!
       const table = stage.querySelector('table')!
-      const html = [stage.querySelector('h1')!.textContent!, table.innerHTML]
+      const html = [stage.querySelector('h1')!.textContent, table.innerHTML]
       const seen: string[] = []
       // A timer that starts in a frame runs after the browser has drawn that frame.
-      const look = () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(() => {
-        const aside = stage.shadowRoot!.querySelector('.aside')!.getBoundingClientRect()
-        seen.push(`${table.getBoundingClientRect().bottom < aside.top + 0.5 && aside.bottom < innerHeight + 0.5} ${getComputedStyle(table).fontSize}`)
-        done()
-      })))
+      const look = () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() =>
+            setTimeout(() => {
+              const aside = stage.shadowRoot.querySelector('.aside')!.getBoundingClientRect()
+              seen.push(
+                `${table.getBoundingClientRect().bottom < aside.top + 0.5 && aside.bottom < innerHeight + 0.5} ${getComputedStyle(table).fontSize}`,
+              )
+              done()
+            }),
+          ),
+        )
       const long = 'Which of these feedbacks do you expect to change the temperature most in the ten years that follow?'
-      for (const [question, rows] of [[long, html[1]!.repeat(2)], [html[0]!, html[1]!]]) {
+      for (const [question, rows] of [
+        [long, html[1]!.repeat(2)],
+        [html[0]!, html[1]!],
+      ]) {
         stage.querySelector('h1')!.textContent = question!
         table.innerHTML = rows!
         for (let i = 0; i < 5; i++) await look()
@@ -453,12 +560,21 @@ test.describe('ubc-stage', () => {
   test('a window that changes size ends at the size of a new page, and then nothing moves', async ({ page }) => {
     await visit(page, dark, 1100, 800)
     const fresh = await contentSize(page)
-    for (const [width, height] of [[1920, 1080], [1024, 768], [700, 900], [1440, 900], [1100, 800]] as const) await page.setViewportSize({ width, height })
+    for (const [width, height] of [
+      [1920, 1080],
+      [1024, 768],
+      [700, 900],
+      [1440, 900],
+      [1100, 800],
+    ] as const)
+      await page.setViewportSize({ width, height })
     await settle(page)
     expect(await contentSize(page)).toBe(fresh)
     const changes = await page.locator('ubc-stage').evaluate(async (stage) => {
       let count = 0
-      new MutationObserver((records) => { count += records.length }).observe(stage.shadowRoot!, { subtree: true, childList: true, attributes: true, characterData: true })
+      new MutationObserver((records) => {
+        count += records.length
+      }).observe(stage.shadowRoot!, { subtree: true, childList: true, attributes: true, characterData: true })
       await new Promise((done) => setTimeout(done, 500))
       return count
     })
@@ -471,20 +587,34 @@ test.describe('ubc-stage', () => {
     await page.evaluate(() => {
       const seen: boolean[] = []
       let height = innerHeight
-      addEventListener('resize', () => { height = innerHeight })
-      const look = () => requestAnimationFrame(() => {
-        setTimeout(() => {
-          const aside = document.querySelector('ubc-stage')!.shadowRoot!.querySelector('.aside')!.getBoundingClientRect()
-          // Between a change and its event, the browser has not drawn the new size.
-          // The fit allows for the browser's rounding to whole pixels, which can be a little over 1 px.
-          if (height === innerHeight) seen.push(document.querySelector('ubc-stage > ubc-chart')!.getBoundingClientRect().bottom < aside.top + 1.5)
-        })
-        look()
+      addEventListener('resize', () => {
+        height = innerHeight
       })
+      const look = () =>
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            const aside = document
+              .querySelector('ubc-stage')!
+              .shadowRoot.querySelector('.aside')!
+              .getBoundingClientRect()
+            // Between a change and its event, the browser has not drawn the new size.
+            // The fit allows for the browser's rounding to whole pixels, which can be a little over 1 px.
+            if (height === innerHeight)
+              seen.push(
+                document.querySelector('ubc-stage > ubc-chart')!.getBoundingClientRect().bottom < aside.top + 1.5,
+              )
+          })
+          look()
+        })
       look()
       Object.assign(window, { seen })
     })
-    for (const [width, height] of [[1440, 900], [1024, 768], [1920, 1080], [1024, 768]] as const) {
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+      [1920, 1080],
+      [1024, 768],
+    ] as const) {
       await page.setViewportSize({ width, height })
       await settle(page)
     }
@@ -493,24 +623,39 @@ test.describe('ubc-stage', () => {
     expect(seen).not.toContain(false)
   })
 
-  test('content that cannot fit at 24 px scrolls alone, by keyboard, and words say how much more there is', async ({ page, browserName }) => {
+  test('content that cannot fit at 24 px scrolls alone, by keyboard, and words say how much more there is', async ({
+    page,
+    browserName,
+  }) => {
     await visit(page, longList, 1024, 768)
     expect(await pageScroll(page)).toEqual([0, 0])
     expect(await contentSize(page)).toBe(24)
     expect((await words(page)).filter(({ size }) => size < 24)).toEqual([])
-    expect(Math.max(...(await words(page)).filter(({ part }) => part === 'title').map(({ size }) => size)), 'the question is still the largest').toBeGreaterThan(36)
-    const below = () => page.locator('ubc-stage').evaluate((stage) => {
-      const edge = stage.shadowRoot!.querySelector('.content .scroller')!.getBoundingClientRect().bottom
-      return [...stage.querySelectorAll('tr')].filter((row) => row.getBoundingClientRect().bottom > edge + 8).length
-    })
+    expect(
+      Math.max(...(await words(page)).filter(({ part }) => part === 'title').map(({ size }) => size)),
+      'the question is still the largest',
+    ).toBeGreaterThan(36)
+    const below = () =>
+      page.locator('ubc-stage').evaluate((stage) => {
+        const edge = stage.shadowRoot!.querySelector('.content .scroller')!.getBoundingClientRect().bottom
+        return [...stage.querySelectorAll('tr')].filter((row) => row.getBoundingClientRect().bottom > edge + 8).length
+      })
     const more = page.locator('ubc-stage .content .more')
     const count = await below()
     expect(count).toBeGreaterThan(0)
     await expect(more).toHaveText(`${count} more below. Scroll to see them.`)
-    const [h1, moreBox, aside] = [await page.locator('h1').boundingBox(), await more.boundingBox(), await page.locator('ubc-stage .aside').boundingBox()]
+    const [h1, moreBox, aside] = [
+      await page.locator('h1').boundingBox(),
+      await more.boundingBox(),
+      await page.locator('ubc-stage .aside').boundingBox(),
+    ]
     expect(moreBox!.y + moreBox!.height).toBeLessThanOrEqual(aside!.y)
 
-    for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 768]] as const) {
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 720],
+      [1024, 768],
+    ] as const) {
       await page.setViewportSize({ width, height })
       await settle(page)
       await expect(more).toHaveText(`${await below()} more below. Scroll to see them.`)
@@ -538,7 +683,12 @@ test.describe('ubc-stage', () => {
     expect(await page.locator('ubc-stage .aside').boundingBox()).toEqual(aside)
 
     // An update of the content keeps the place of the person who reads it.
-    await page.locator('td').last().evaluate((td) => { td.textContent = 'Room 300' })
+    await page
+      .locator('td')
+      .last()
+      .evaluate((td) => {
+        td.textContent = 'Room 300'
+      })
     await settle(page)
     await expect(more).toHaveText('This is the end. There is more above.')
 
@@ -552,17 +702,31 @@ test.describe('ubc-stage', () => {
   test('for content with no rows to count, the words give the part that is below', async ({ page }) => {
     await visit(page, light, 1024, 768)
     await page.locator('ubc-chart').evaluate((el) => {
-      el.replaceWith(...Array.from({ length: 9 }, () => Object.assign(document.createElement('p'), { textContent: 'Say how you decided, and what would change your mind. '.repeat(6) })))
+      el.replaceWith(
+        ...Array.from({ length: 9 }, () =>
+          Object.assign(document.createElement('p'), {
+            textContent: 'Say how you decided, and what would change your mind. '.repeat(6),
+          }),
+        ),
+      )
     })
     await expect(page.locator('ubc-stage .content .more')).toHaveText(/^The last \d\d% is below\. Scroll to see it\.$/)
     expect(await pageScroll(page)).toEqual([0, 0])
   })
 
   test('2,000 characters with no space, in each part, never scroll the page', async ({ page }) => {
-    for (const [width, height] of [[1024, 768], [320, 640]] as const)
+    for (const [width, height] of [
+      [1024, 768],
+      [320, 640],
+    ] as const)
       for (const part of ['h1', 'p[slot="title"]', 'th', 'td', 'p[slot="aside"]']) {
         await visitTable(page, light, width, height)
-        await page.locator(part).first().evaluate((el) => { el.textContent = 'w'.repeat(2000) })
+        await page
+          .locator(part)
+          .first()
+          .evaluate((el) => {
+            el.textContent = 'w'.repeat(2000)
+          })
         await settle(page)
         const [sideways, down] = await pageScroll(page)
         expect(sideways, `${part} at ${width}`).toBe(0)
@@ -575,16 +739,29 @@ test.describe('ubc-stage', () => {
   })
 
   for (const script of [true, false])
-    test(`a last cell that holds a sentence, or 2,000 characters, wraps, and short numbers stay whole, ${script ? 'with' : 'without'} the script`, async ({ page }) => {
-      const lines = (selector: string) => page.locator(selector).evaluateAll((cells) => cells.map((cell) => {
-        const range = document.createRange()
-        range.selectNodeContents(cell)
-        return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size
-      }))
-      for (const [width, height] of [[320, 640], [1024, 768]] as const) {
+    test(`a last cell that holds a sentence, or 2,000 characters, wraps, and short numbers stay whole, ${script ? 'with' : 'without'} the script`, async ({
+      page,
+    }) => {
+      const lines = (selector: string) =>
+        page.locator(selector).evaluateAll((cells) =>
+          cells.map((cell) => {
+            const range = document.createRange()
+            range.selectNodeContents(cell)
+            return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size
+          }),
+        )
+      for (const [width, height] of [
+        [320, 640],
+        [1024, 768],
+      ] as const) {
         for (const text of ['Because water vapour is the most abundant of these gases in the air', 'w'.repeat(2000)]) {
           await visitTable(page, light, width, height, script)
-          await page.locator('td').first().evaluate((el, words) => { el.textContent = words }, text)
+          await page
+            .locator('td')
+            .first()
+            .evaluate((el, words) => {
+              el.textContent = words
+            }, text)
           await settle(page)
           expect((await pageScroll(page))[0], `${text.slice(0, 9)} at ${width}`).toBe(0)
           expect((await words(page)).filter(({ left, right }) => left < 0 || right > width)).toEqual([])
@@ -592,43 +769,69 @@ test.describe('ubc-stage', () => {
         }
         // A long name must not break its number.
         await visitTable(page, light, width, height, script)
-        await page.locator('tr').first().evaluate((row) => {
-          row.querySelector('th')!.textContent = 'Water vapour that rises from a warmer ocean. '.repeat(8)
-          row.querySelector('td')!.textContent = '12,345'
-        })
+        await page
+          .locator('tr')
+          .first()
+          .evaluate((row) => {
+            row.querySelector('th')!.textContent = 'Water vapour that rises from a warmer ocean. '.repeat(8)
+            row.querySelector('td')!.textContent = '12,345'
+          })
         await settle(page)
-        expect((await lines('td')).every((count) => count === 1), `a number at ${width}`).toBe(true)
+        expect(
+          (await lines('td')).every((count) => count === 1),
+          `a number at ${width}`,
+        ).toBe(true)
       }
     })
 
   for (const script of [true, false])
-    test(`a word or a number of ordinary length stays whole beside a name at 320 px, ${script ? 'with' : 'without'} the script`, async ({ page }) => {
+    test(`a word or a number of ordinary length stays whole beside a name at 320 px, ${script ? 'with' : 'without'} the script`, async ({
+      page,
+    }) => {
       await visitTable(page, light, 320, 640, script)
       const broken = await page.evaluate(() => {
         const [name, cell] = [document.querySelector('ubc-stage th')!, document.querySelector('ubc-stage td')!]
         const found: string[] = []
         for (const label of ['Water vapour', 'Carbon dioxide', 'Methane', 'Ozone from a warmer city'])
-          for (const words of ['5', 'Undecided', '100,000', '1,234,567.89', '100000000000', 'Disagreement', 'Occasionally', 'Room 201']) {
+          for (const words of [
+            '5',
+            'Undecided',
+            '100,000',
+            '1,234,567.89',
+            '100000000000',
+            'Disagreement',
+            'Occasionally',
+            'Room 201',
+          ]) {
             name.textContent = label
             cell.textContent = words
             // Each word is on one line.
             for (const part of [name, cell])
-              for (const { 0: word, index } of part.textContent!.matchAll(/\S+/g)) {
+              for (const { 0: word, index } of part.textContent.matchAll(/\S+/g)) {
                 const range = document.createRange()
                 range.setStart(part.firstChild!, index)
                 range.setEnd(part.firstChild!, index + word.length)
                 if (range.getClientRects().length > 1) found.push(`${word} in "${label}" and "${words}"`)
               }
-            if (document.documentElement.scrollWidth > innerWidth) found.push(`"${label}" and "${words}" scroll sideways`)
+            if (document.documentElement.scrollWidth > innerWidth)
+              found.push(`"${label}" and "${words}" scroll sideways`)
           }
         return found
       })
       expect(broken).toEqual([])
     })
 
-  test('a join line that is too long scrolls in its own part, and the code can be reached by keyboard', async ({ page, browserName }) => {
+  test('a join line that is too long scrolls in its own part, and the code can be reached by keyboard', async ({
+    page,
+    browserName,
+  }) => {
     await visit(page, light, 1024, 768)
-    await page.locator('p[slot="aside"]').first().evaluate((el) => { el.textContent = 'w'.repeat(2000) })
+    await page
+      .locator('p[slot="aside"]')
+      .first()
+      .evaluate((el) => {
+        el.textContent = 'w'.repeat(2000)
+      })
     await settle(page)
     expect(await pageScroll(page)).toEqual([0, 0])
     const more = page.locator('ubc-stage .aside .more')
@@ -646,17 +849,29 @@ test.describe('ubc-stage', () => {
     expect(code.y + code.height).toBeLessThanOrEqual(area.y + area.height + 1)
     expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
 
-    await page.locator('p[slot="aside"]').first().evaluate((el) => { el.textContent = 'Join at poll.example.ca' })
+    await page
+      .locator('p[slot="aside"]')
+      .first()
+      .evaluate((el) => {
+        el.textContent = 'Join at poll.example.ca'
+      })
     await settle(page)
     await expectFitted(page, 'a short line again')
     await expect(page.locator('ubc-stage [tabindex]')).toHaveCount(0)
   })
 
-  test('content that is too tall and too wide says both, and a part that does not scroll has no name', async ({ page }) => {
+  test('content that is too tall and too wide says both, and a part that does not scroll has no name', async ({
+    page,
+  }) => {
     await visit(page, longList, 1024, 768)
     await expect(page.locator('ubc-stage .scroller[aria-label]')).toHaveCount(1)
     await adjust(page, 'pre { max-inline-size: none; white-space: pre; overflow-wrap: normal }') // without this, code goes to a new line
-    await page.locator('td').first().evaluate((td) => { td.replaceChildren(Object.assign(document.createElement('pre'), { textContent: 'w'.repeat(200) })) })
+    await page
+      .locator('td')
+      .first()
+      .evaluate((td) => {
+        td.replaceChildren(Object.assign(document.createElement('pre'), { textContent: 'w'.repeat(200) }))
+      })
     const more = page.locator('ubc-stage .content .more')
     const scroller = page.locator('ubc-stage .content .scroller')
     await expect(more).toHaveText(/^\d+ more below, and there is more to the right\. Scroll to see all of it\.$/)
@@ -677,7 +892,9 @@ test.describe('ubc-stage', () => {
       app.append(stage)
     })
     await settle(page)
-    await page.locator('ubc-stage > p').evaluate((el) => { el.textContent = 'Another answer' })
+    await page.locator('ubc-stage > p').evaluate((el) => {
+      el.textContent = 'Another answer'
+    })
     await settle(page)
     await expect(page.getByRole('main')).toHaveCount(1)
     expect(said).toHaveLength(1)
@@ -686,7 +903,9 @@ test.describe('ubc-stage', () => {
 
   test('a very long question scrolls in its own part, and its answers stay', async ({ page }) => {
     await visit(page, light, 1024, 768)
-    await page.locator('h1').evaluate((el) => { el.textContent = 'Read this case and decide what you would do first. '.repeat(40) })
+    await page.locator('h1').evaluate((el) => {
+      el.textContent = 'Read this case and decide what you would do first. '.repeat(40)
+    })
     await settle(page)
     await expect(page.getByRole('region', { name: 'Question' })).toHaveAttribute('tabindex', '0')
     await expect(page.locator('ubc-stage .title .more')).toHaveText(/^The last \d\d% is below/)
@@ -697,7 +916,9 @@ test.describe('ubc-stage', () => {
   test('a question alone uses the whole page', async ({ page }) => {
     await visit(page, light, 1024, 768)
     await page.locator('ubc-chart').evaluate((el) => el.remove())
-    await page.locator('h1').evaluate((el) => { el.textContent = 'Read this case and decide what you would do first. '.repeat(7) })
+    await page.locator('h1').evaluate((el) => {
+      el.textContent = 'Read this case and decide what you would do first. '.repeat(7)
+    })
     await settle(page)
     await expectFitted(page, 'a question alone')
     expect((await page.locator('h1').boundingBox())!.height).toBeGreaterThan(400)
@@ -741,14 +962,23 @@ test.describe('ubc-stage', () => {
   })
 
   test('it is light unless the page says dark, whatever the computer uses', async ({ page }) => {
-    const back = () => page.evaluate(() => [document.querySelector('ubc-stage')!, document.body].map((el) => getComputedStyle(el).backgroundColor))
+    const back = () =>
+      page.evaluate(() =>
+        [document.querySelector('ubc-stage')!, document.body].map((el) => getComputedStyle(el).backgroundColor),
+      )
     for (const script of [true, false])
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
         await visit(page, light, 1440, 900, script)
-        expect((await back()).map(shown)).toEqual([[255, 255, 255], [255, 255, 255]])
+        expect((await back()).map(shown)).toEqual([
+          [255, 255, 255],
+          [255, 255, 255],
+        ])
         await visit(page, dark, 1440, 900, script)
-        expect((await back()).map(shown)).toEqual([[0, 33, 69], [0, 33, 69]])
+        expect((await back()).map(shown)).toEqual([
+          [0, 33, 69],
+          [0, 33, 69],
+        ])
       }
   })
 
@@ -766,7 +996,11 @@ test.describe('ubc-stage', () => {
   })
 
   test('a person who zooms in or has a small window scrolls the page as usual', async ({ page }) => {
-    for (const [width, height] of [[320, 256], [390, 844], [1280, 400]] as const) {
+    for (const [width, height] of [
+      [320, 256],
+      [390, 844],
+      [1280, 400],
+    ] as const) {
       await visit(page, dark, width, height)
       const [sideways, down] = await pageScroll(page)
       expect(sideways).toBe(0)
@@ -778,30 +1012,63 @@ test.describe('ubc-stage', () => {
   })
 
   // A zoom of 200% gives a page half of the pixels, each two times as large.
-  for (const [width, height] of [[1920, 1080], [1280, 800], [1280, 720]] as const)
-    test(`from a window of ${width} by ${height}, one zoom up to 500% makes all words at least twice as large, above and beside`, async ({ page }) => {
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 800],
+    [1280, 720],
+  ] as const)
+    test(`from a window of ${width} by ${height}, one zoom up to 500% makes all words at least twice as large, above and beside`, async ({
+      page,
+    }) => {
       test.slow()
-      for (const path of ['examples/stage/smallest.html', light, 'examples/stage/beside.html', 'examples/stage/table.html', 'examples/cards/projector.html', 'examples/chart/places.html']) {
+      for (const path of [
+        'examples/stage/smallest.html',
+        light,
+        'examples/stage/beside.html',
+        'examples/stage/table.html',
+        'examples/cards/projector.html',
+        'examples/chart/places.html',
+      ]) {
         const sizes = async (zoom: number) => {
           await visit(page, path, Math.round(width / zoom), Math.round(height / zoom))
           // At 200% a list can scroll in its own area, and words say so. They are not there at 100%.
-          return (await words(page)).filter(({ text }) => !/below\. Scroll to see/.test(text)).map(({ text, size }) => ({ text, size: size * zoom }))
+          return (await words(page))
+            .filter(({ text }) => !/below\. Scroll to see/.test(text))
+            .map(({ text, size }) => ({ text, size: size * zoom }))
         }
         const before = await sizes(1)
         const small: string[][] = []
         for (const zoom of [2, 3, 4, 5]) {
           const after = await sizes(zoom)
-          expect(after.map(({ text }) => text), path).toEqual(before.map(({ text }) => text))
-          small.push(after.filter(({ size }, i) => size < 2 * before[i]!.size).map(({ text, size }, i) => `${zoom * 100}% ${text}: ${size}, and it was ${before[i]!.size}`))
+          expect(
+            after.map(({ text }) => text),
+            path,
+          ).toEqual(before.map(({ text }) => text))
+          small.push(
+            after
+              .filter(({ size }, i) => size < 2 * before[i]!.size)
+              .map(({ text, size }, i) => `${zoom * 100}% ${text}: ${size}, and it was ${before[i]!.size}`),
+          )
         }
         expect(small.find((each) => each.length === 0) ?? small, path).toEqual([])
       }
     })
 
   test('in a small window the words follow the width, and nothing scrolls sideways', async ({ page }) => {
-    for (const [width, size] of [[320, 20], [390, 25], [600, 40], [760, 48]] as const) {
+    for (const [width, size] of [
+      [320, 20],
+      [390, 25],
+      [600, 40],
+      [760, 48],
+    ] as const) {
       await visit(page, light, width, 844)
-      const [content, title] = await page.locator('ubc-stage').evaluate((el) => [...['.content', '.title']].map((name) => parseFloat(getComputedStyle(el.shadowRoot!.querySelector(name)!).fontSize)))
+      const [content, title] = await page
+        .locator('ubc-stage')
+        .evaluate((el) =>
+          [...['.content', '.title']].map((name) =>
+            parseFloat(getComputedStyle(el.shadowRoot!.querySelector(name)!).fontSize),
+          ),
+        )
       expect(content, String(width)).toBeCloseTo(size, 0)
       expect(title! / content!, String(width)).toBeCloseTo(1.6, 1)
       expect((await pageScroll(page))[0], String(width)).toBe(0)
@@ -809,10 +1076,30 @@ test.describe('ubc-stage', () => {
   })
 
   test('on a projector the sizes are the ones that they were', async ({ page }) => {
-    for (const [path, sizes] of [['examples/stage/smallest.html', [[1920, 1080, 62], [1280, 800, 45]]], [light, [[1920, 1080, 59], [1280, 800, 44]]], ['examples/stage/long-list.html', [[1920, 1080, 24]]]] as const)
+    for (const [path, sizes] of [
+      [
+        'examples/stage/smallest.html',
+        [
+          [1920, 1080, 62],
+          [1280, 800, 45],
+        ],
+      ],
+      [
+        light,
+        [
+          [1920, 1080, 59],
+          [1280, 800, 44],
+        ],
+      ],
+      ['examples/stage/long-list.html', [[1920, 1080, 24]]],
+    ] as const)
       for (const [width, height, size] of sizes) {
         await visit(page, path, width, height)
-        const found = parseFloat(await page.locator('ubc-stage').evaluate((el) => getComputedStyle(el.shadowRoot!.querySelector('.content')!).fontSize))
+        const found = parseFloat(
+          await page
+            .locator('ubc-stage')
+            .evaluate((el) => getComputedStyle(el.shadowRoot!.querySelector('.content')!).fontSize),
+        )
         expect(Math.abs(found - size), `${path} ${width}: ${found}`).toBeLessThanOrEqual(3) // each browser has its own typeface
       }
   })

@@ -8,15 +8,22 @@ type Server = Awaited<ReturnType<typeof startUploads>>
 type Module = typeof import('../src/send-file.ts')
 /** What the page keeps of one sending. */
 type Kept = { percents: number[]; result?: Sent; stop: AbortController }
-declare global { interface Window { kept: Kept } }
+declare global {
+  interface Window {
+    kept: Kept
+  }
+}
 
 const test = base.extend<{ server: Server }>({
   server: async ({}, use) => {
-    const server = await startUploads({ routes: {
-      'GET /no-policy': ({ send }) => send(200, '<!doctype html><title>No policy</title>', { 'content-security-policy': '' }),
-      'POST /moved': ({ send }) => send(303, '', { location: '/gone' }),
-      'GET /gone': ({ send }) => send(204, ''),
-    } })
+    const server = await startUploads({
+      routes: {
+        'GET /no-policy': ({ send }) =>
+          send(200, '<!doctype html><title>No policy</title>', { 'content-security-policy': '' }),
+        'POST /moved': ({ send }) => send(303, '', { location: '/gone' }),
+        'GET /gone': ({ send }) => send(204, ''),
+      },
+    })
     await use(server)
     await server.close()
   },
@@ -26,14 +33,29 @@ const test = base.extend<{ server: Server }>({
 const bytesOf = (size: number) => Buffer.from(Uint8Array.from({ length: size }, (_, at) => (at * 31 + (at >> 8)) % 256))
 
 /** Starts to send in the page, and does not wait. */
-async function start(page: Page, { id = 'a1', size = 1000, name = 'report.pdf', to = '/files', fields = [] as [string, string][] } = {}) {
-  await page.evaluate(async ({ id, size, name, to, fields }) => {
-    const { sendFile } = await import('/src/send-file.ts' as string) as Module
-    const file = new File([Uint8Array.from({ length: size }, (_, at) => (at * 31 + (at >> 8)) % 256)], name)
-    const kept: Kept = window.kept = { percents: [], stop: new AbortController() }
-    void sendFile({ to, fields, name: 'file', file, id, onProgress: (percent) => kept.percents.push(percent), signal: kept.stop.signal })
-      .then((result) => { kept.result = result })
-  }, { id, size, name, to, fields })
+async function start(
+  page: Page,
+  { id = 'a1', size = 1000, name = 'report.pdf', to = '/files', fields = [] as [string, string][] } = {},
+) {
+  await page.evaluate(
+    async ({ id, size, name, to, fields }) => {
+      const { sendFile } = (await import('/src/send-file.ts' as string)) as Module
+      const file = new File([Uint8Array.from({ length: size }, (_, at) => (at * 31 + (at >> 8)) % 256)], name)
+      const kept: Kept = (window.kept = { percents: [], stop: new AbortController() })
+      void sendFile({
+        to,
+        fields,
+        name: 'file',
+        file,
+        id,
+        onProgress: (percent) => kept.percents.push(percent),
+        signal: kept.stop.signal,
+      }).then((result) => {
+        kept.result = result
+      })
+    },
+    { id, size, name, to, fields },
+  )
 }
 const percents = (page: Page) => page.evaluate(() => window.kept.percents)
 const result = (page: Page) => page.evaluate(() => window.kept.result)
@@ -45,19 +67,44 @@ async function send(page: Page, what?: Parameters<typeof start>[1]) {
   return result(page)
 }
 
-const remove = (page: Page, id: string, to = '/files') => page.evaluate(async ({ id, to }) => {
-  const { removeFile } = await import('/src/send-file.ts' as string) as Module
-  return removeFile({ to, fields: [['token', 't1']], id, signal: new AbortController().signal })
-}, { id, to })
+const remove = (page: Page, id: string, to = '/files') =>
+  page.evaluate(
+    async ({ id, to }) => {
+      const { removeFile } = (await import('/src/send-file.ts' as string)) as Module
+      return removeFile({ to, fields: [['token', 't1']], id, signal: new AbortController().signal })
+    },
+    { id, to },
+  )
 
 test('a file arrives whole, after every field, then upload-id, then the file', async ({ page, server }) => {
   await page.goto(server.url)
   const name = 'تقرير "ice" <b>.pdf'
-  expect(await send(page, { size: 300_000, name, to: '/hand-in/files#here', fields: [['token', 't1'], ['lab', '3'], ['lab', 'été']] })).toEqual({ ok: true })
-  expect(server.posts).toEqual([{
-    path: '/hand-in/files', files: [name], accept: 'application/json',
-    fields: [['token', 't1'], ['lab', '3'], ['lab', 'été'], ['upload-id', 'a1']], order: ['token', 'lab', 'lab', 'upload-id', 'file'],
-  }])
+  expect(
+    await send(page, {
+      size: 300_000,
+      name,
+      to: '/hand-in/files#here',
+      fields: [
+        ['token', 't1'],
+        ['lab', '3'],
+        ['lab', 'été'],
+      ],
+    }),
+  ).toEqual({ ok: true })
+  expect(server.posts).toEqual([
+    {
+      path: '/hand-in/files',
+      files: [name],
+      accept: 'application/json',
+      fields: [
+        ['token', 't1'],
+        ['lab', '3'],
+        ['lab', 'été'],
+        ['upload-id', 'a1'],
+      ],
+      order: ['token', 'lab', 'lab', 'upload-id', 'file'],
+    },
+  ])
   expect(server.stored).toHaveLength(1)
   expect(server.stored[0]).toMatchObject({ id: 'a1', name, person: 'nobody' })
   expect(server.stored[0]!.bytes.equals(bytesOf(300_000))).toBe(true)
@@ -90,7 +137,10 @@ test('cut at 90%, then a second try with the same id: one copy', async ({ page, 
   expect(server.stored[0]!.bytes.equals(bytesOf(2_000_000))).toBe(true)
 })
 
-test('the answer is lost after storing: why is lost, and a second try gives ok and one copy', async ({ page, server }) => {
+test('the answer is lost after storing: why is lost, and a second try gives ok and one copy', async ({
+  page,
+  server,
+}) => {
   await page.goto(server.url)
   server.next('lose-answer')
   expect(await send(page)).toEqual({ ok: false, why: 'lost' })
@@ -100,7 +150,10 @@ test('the answer is lost after storing: why is lost, and a second try gives ok a
   expect(server.stored).toHaveLength(1)
 })
 
-test('200 with a sign-in page, a redirect to another site and a redirect in ours are not ok', async ({ page, server }) => {
+test('200 with a sign-in page, a redirect to another site and a redirect in ours are not ok', async ({
+  page,
+  server,
+}) => {
   await page.goto(server.url)
   server.next('sign-in', 'redirect-in', 'redirect-out')
   expect(await send(page)).toEqual({ ok: false, why: 'server' })
@@ -114,7 +167,10 @@ test('200 with a sign-in page, a redirect to another site and a redirect in ours
   expect(server.posts).toHaveLength(4)
 })
 
-test('307 to another origin that allows it: under the strict policy nothing arrives there', async ({ page, server }) => {
+test('307 to another origin that allows it: under the strict policy nothing arrives there', async ({
+  page,
+  server,
+}) => {
   await page.goto(server.url)
   server.next('redirect-307')
   expect(await send(page)).toEqual({ ok: false, why: 'lost' })
@@ -133,14 +189,17 @@ test('413 before the end of its page, then the line breaks: large', async ({ pag
   expect(await send(page)).toEqual({ ok: false, why: 'large' })
   // With a large file, a browser can miss an answer that comes while it sends.
   server.next('large-early')
-  const { ok, why } = await send(page, { size: 12_000_000 }) as { ok: boolean; why: string }
+  const { ok, why } = (await send(page, { size: 12_000_000 })) as { ok: boolean; why: string }
   test.info().annotations.push({ type: 'an early 413 for a large file', description: why })
   console.log(`${test.info().project.name}: an early 413 for a large file is ${why}`)
   expect(ok).toBe(false)
   expect(['large', 'lost']).toContain(why)
 })
 
-test('413 is large; 422 gives its words; words with HTML stay text; 500 is server with no words', async ({ page, server }) => {
+test('413 is large; 422 gives its words; words with HTML stay text; 500 is server with no words', async ({
+  page,
+  server,
+}) => {
   await page.goto(server.url)
   server.next('large', 'words', 'html-words', 'error')
   expect(await send(page)).toEqual({ ok: false, why: 'large' })
@@ -156,7 +215,11 @@ test('words count only as text in a 4xx answer', async ({ page, server }) => {
     [413, '{"error":"At most 9 MB."}', { ok: false, why: 'large', words: 'At most 9 MB.' }],
     [500, '{"error":"stack"}', { ok: false, why: 'server' }],
     [200, '{"error":"no"}', { ok: false, why: 'server' }],
-    ...['{"error":7}', '{"error":" "}', 'null', '[]', '', '{'].map((body): [number, string, object] => [422, body, { ok: false, why: 'server' }]),
+    ...['{"error":7}', '{"error":" "}', 'null', '[]', '', '{'].map((body): [number, string, object] => [
+      422,
+      body,
+      { ok: false, why: 'server' },
+    ]),
   ]
   for (const [status, body, expected] of answers) {
     await page.route('**/files', (route) => route.fulfill({ status, body, contentType: 'application/json' }))
@@ -210,8 +273,16 @@ test('abort stops the request, and the promise ends with lost', async ({ page, s
 
   // A signal that has already stopped sends nothing.
   const late = await page.evaluate(async () => {
-    const { sendFile } = await import('/src/send-file.ts' as string) as Module
-    return sendFile({ to: '/files', fields: [], name: 'file', file: new File(['x'], 'x'), id: 'b2', onProgress: () => {}, signal: AbortSignal.abort() })
+    const { sendFile } = (await import('/src/send-file.ts' as string)) as Module
+    return sendFile({
+      to: '/files',
+      fields: [],
+      name: 'file',
+      file: new File(['x'], 'x'),
+      id: 'b2',
+      onProgress: () => {},
+      signal: AbortSignal.abort(),
+    })
   })
   expect(late).toEqual({ ok: false, why: 'lost' })
   expect(server.posts).toHaveLength(1)
@@ -222,7 +293,14 @@ test('removeFile is true only for 204', async ({ page, server }) => {
   await send(page)
   expect(await remove(page, 'a1')).toBe(true)
   expect(server.stored).toEqual([])
-  expect(server.posts.at(-1)).toMatchObject({ fields: [['token', 't1'], ['remove', 'a1']], files: [], accept: 'application/json' })
+  expect(server.posts.at(-1)).toMatchObject({
+    fields: [
+      ['token', 't1'],
+      ['remove', 'a1'],
+    ],
+    files: [],
+    accept: 'application/json',
+  })
   expect(await remove(page, 'a1')).toBe(true) // a second try, when the first answer was lost
 
   for (const status of [200, 201, 500]) {
@@ -238,17 +316,33 @@ test('removeFile is true only for 204', async ({ page, server }) => {
 test('isOurs refuses another origin, data: and javascript:', async ({ page, server }) => {
   await page.goto(server.url)
   const other = server.url.replace('127.0.0.1', 'localhost')
-  const ask = (addresses: string[]) => page.evaluate(async (all) => {
-    const { isOurs } = await import('/src/send-file.ts' as string) as Module
-    return all.filter(isOurs)
-  }, addresses)
+  const ask = (addresses: string[]) =>
+    page.evaluate(async (all) => {
+      const { isOurs } = (await import('/src/send-file.ts' as string)) as Module
+      return all.filter(isOurs)
+    }, addresses)
   const ours = ['', '/files', 'files?lab=3', '#top', `${server.url}/files`]
   expect(await ask(ours)).toEqual(ours)
-  expect(await ask([other, '//example.com/files', 'https://example.com', server.url.replace('http:', 'https:'), 'data:text/html,x', 'javascript:alert(1)', `blob:${server.url}/1`, 'file:///etc/hosts', 'mailto:a@example.com', 'http://'])).toEqual([])
+  expect(
+    await ask([
+      other,
+      '//example.com/files',
+      'https://example.com',
+      server.url.replace('http:', 'https:'),
+      'data:text/html,x',
+      'javascript:alert(1)',
+      `blob:${server.url}/1`,
+      'file:///etc/hosts',
+      'mailto:a@example.com',
+      'http://',
+    ]),
+  ).toEqual([])
 
   // The two that send also refuse, and ask the network for nothing.
   const asked: string[] = []
-  page.on('request', (request) => { if (request.method() !== 'GET') asked.push(request.url()) })
+  page.on('request', (request) => {
+    if (request.method() !== 'GET') asked.push(request.url())
+  })
   expect(await send(page, { to: `${other}/files` })).toEqual({ ok: false, why: 'server' })
   expect(await remove(page, 'a1', `${other}/files`)).toBe(false)
   expect(asked).toEqual([])
@@ -257,7 +351,7 @@ test('isOurs refuses another origin, data: and javascript:', async ({ page, serv
 test('makeId works on a plain http: page', async ({ page }) => {
   await open(page, 'examples/message/failed.html')
   const { secure, ids } = await page.evaluate(async () => {
-    const { makeId } = await import('/src/send-file.ts' as string) as Module
+    const { makeId } = (await import('/src/send-file.ts' as string)) as Module
     return { secure: isSecureContext, ids: Array.from({ length: 200 }, makeId) }
   })
   expect(secure).toBe(false)
@@ -265,14 +359,24 @@ test('makeId works on a plain http: page', async ({ page }) => {
   expect(new Set(ids).size).toBe(200)
 })
 
-test('the server: a person sees and removes only their own, and one post can have all the files', async ({ server }) => {
+test('the server: a person sees and removes only their own, and one post can have all the files', async ({
+  server,
+}) => {
   const as = (person: string) => ({ cookie: `person=${encodeURIComponent(person)}` })
   const form = new FormData()
   form.append('file', new File(['one'], 'image.jpg'))
   form.append('file', new File(['two'], '<img src=x>.jpg'))
-  const plain = await fetch(`${server.url}/files`, { method: 'POST', body: form, headers: as('Ada Lee'), redirect: 'manual' })
+  const plain = await fetch(`${server.url}/files`, {
+    method: 'POST',
+    body: form,
+    headers: as('Ada Lee'),
+    redirect: 'manual',
+  })
   expect([plain.status, plain.headers.get('location')]).toEqual([303, '/hand-in'])
-  expect(server.stored.map(({ name, person }) => [name, person])).toEqual([['image.jpg', 'Ada Lee'], ['<img src=x>.jpg', 'Ada Lee']])
+  expect(server.stored.map(({ name, person }) => [name, person])).toEqual([
+    ['image.jpg', 'Ada Lee'],
+    ['<img src=x>.jpg', 'Ada Lee'],
+  ])
 
   const read = async (person: string) => (await fetch(`${server.url}/hand-in`, { headers: as(person) })).text()
   expect(await read('Ada Lee')).toContain('&#60;img src=x&#62;.jpg')
@@ -280,7 +384,12 @@ test('the server: a person sees and removes only their own, and one post can hav
 
   const [first, second] = server.stored.map(({ id }) => id) as [string, string]
   const removeAs = (person: string, accept: string, id = first) =>
-    fetch(`${server.url}/hand-in/files`, { method: 'POST', body: new URLSearchParams({ remove: id }), headers: { ...as(person), accept }, redirect: 'manual' })
+    fetch(`${server.url}/hand-in/files`, {
+      method: 'POST',
+      body: new URLSearchParams({ remove: id }),
+      headers: { ...as(person), accept },
+      redirect: 'manual',
+    })
   // The file of another person stays, and the answer does not say that there is one.
   expect((await removeAs('Sam Roy', 'application/json')).status).toBe(204)
   expect((await removeAs('Sam Roy', 'text/html')).status).toBe(303)
@@ -314,7 +423,12 @@ test('the server: 307 sends the file on, an early 413 breaks off, and no file is
 })
 
 test('the server: a file in a post without its end is 400, and is not stored', async ({ server }) => {
-  const post = (end: string) => fetch(`${server.url}/files`, { method: 'POST', headers: { accept: 'application/json', 'content-type': 'multipart/form-data; boundary=here' }, body: `--here\r\nContent-Disposition: form-data; name="file"; filename="one.pdf"\r\n\r\none${end}` })
+  const post = (end: string) =>
+    fetch(`${server.url}/files`, {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'multipart/form-data; boundary=here' },
+      body: `--here\r\nContent-Disposition: form-data; name="file"; filename="one.pdf"\r\n\r\none${end}`,
+    })
   for (const end of ['', '\r\n--he', '\r\n--here']) expect((await post(end)).status).toBe(400)
   expect(server.stored).toEqual([])
   expect((await post('\r\n--here--\r\n')).status).toBe(201)
@@ -323,10 +437,34 @@ test('the server: a file in a post without its end is 400, and is not stored', a
 
 test('the server: only a post with a file takes a fault, and an ordinary form is kept', async ({ server }) => {
   server.next('error')
-  const answer = await fetch(`${server.url}/answer`, { method: 'POST', body: new URLSearchParams([['words', 'Ice'], ['upload-id', 'a1'], ['upload-id', 'a2']]), redirect: 'manual' })
+  const answer = await fetch(`${server.url}/answer`, {
+    method: 'POST',
+    body: new URLSearchParams([
+      ['words', 'Ice'],
+      ['upload-id', 'a1'],
+      ['upload-id', 'a2'],
+    ]),
+    redirect: 'manual',
+  })
   expect([answer.status, answer.headers.get('location')]).toEqual([303, '/hand-in'])
-  expect(server.posts[0]).toMatchObject({ path: '/answer', fields: [['words', 'Ice'], ['upload-id', 'a1'], ['upload-id', 'a2']], files: [] })
-  expect((await fetch(`${server.url}/files`, { method: 'POST', body: new URLSearchParams({ remove: 'none' }), headers: { accept: 'application/json' } })).status).toBe(204)
+  expect(server.posts[0]).toMatchObject({
+    path: '/answer',
+    fields: [
+      ['words', 'Ice'],
+      ['upload-id', 'a1'],
+      ['upload-id', 'a2'],
+    ],
+    files: [],
+  })
+  expect(
+    (
+      await fetch(`${server.url}/files`, {
+        method: 'POST',
+        body: new URLSearchParams({ remove: 'none' }),
+        headers: { accept: 'application/json' },
+      })
+    ).status,
+  ).toBe(204)
   const form = new FormData()
   form.append('file', new File(['one'], 'one.pdf'))
   expect((await fetch(`${server.url}/files`, { method: 'POST', body: form })).status).toBe(500)

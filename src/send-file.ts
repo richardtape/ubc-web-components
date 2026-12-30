@@ -31,7 +31,12 @@ type Answer = { status: number; text: string }
  * Only the page's policy stops that. So an app needs `connect-src 'self'` (`default-src 'self'` has it), and its address for files
  * must never answer 307 or 308 to another site.
  */
-function post(to: string, fields: Fields, signal: AbortSignal, onProgress?: (percent: number) => void): Promise<Answer> {
+function post(
+  to: string,
+  fields: Fields,
+  signal: AbortSignal,
+  onProgress?: (percent: number) => void,
+): Promise<Answer> {
   return new Promise((done) => {
     let answer: Answer = { status: 0, text: '' }
     if (signal.aborted) return done(answer)
@@ -47,7 +52,7 @@ function post(to: string, fields: Fields, signal: AbortSignal, onProgress?: (per
     const wait = (ms: number, isLast = false) => {
       clearTimeout(timer)
       const due = Date.now() + ms
-      timer = setTimeout(() => !isLast && Date.now() > due + 5000 ? wait(5000, true) : request.abort(), ms)
+      timer = setTimeout(() => (!isLast && Date.now() > due + 5000 ? wait(5000, true) : request.abort()), ms)
     }
     const stop = () => {
       answer = { status: 0, text: '' }
@@ -68,7 +73,7 @@ function post(to: string, fields: Fields, signal: AbortSignal, onProgress?: (per
       last = loaded // It can go back: a browser sends a post again by itself when an old connection breaks.
       wait(loaded === total ? answerPatience : patience)
       const now = Math.floor((100 * loaded) / total) // `total` is 0 when the browser does not know it
-      if (now > percent && now <= 100) onProgress?.(percent = now)
+      if (now > percent && now <= 100) onProgress?.((percent = now))
     }
     upload.onload = () => wait(answerPatience)
     // The status counts from here on, also when the line breaks before the last words.
@@ -107,8 +112,22 @@ function wordsOf(text: string): string | undefined {
  * Sends one file: each field, then `upload-id`, then the file with the name `name`. It never rejects.
  * Only 201 from the address itself means stored. After `lost` the server can have the file, so a second try has the same `id`.
  */
-export async function sendFile({ to, fields, name, file, id, onProgress, signal }: {
-  to: string; fields: Fields; name: string; file: File; id: string; onProgress: (percent: number) => void; signal: AbortSignal
+export async function sendFile({
+  to,
+  fields,
+  name,
+  file,
+  id,
+  onProgress,
+  signal,
+}: {
+  to: string
+  fields: Fields
+  name: string
+  file: File
+  id: string
+  onProgress: (percent: number) => void
+  signal: AbortSignal
 }): Promise<Sent> {
   if (!isOurs(to)) return { ok: false, why: 'server' }
   const { status, text } = await post(to, [...fields, ['upload-id', id], [name, file]], signal, onProgress)
@@ -118,6 +137,16 @@ export async function sendFile({ to, fields, name, file, id, onProgress, signal 
 }
 
 /** Asks the server to remove a stored file: each field, then `remove` with its id. Only 204 from the address itself is true. */
-export async function removeFile({ to, fields, id, signal }: { to: string; fields: Fields; id: string; signal: AbortSignal }): Promise<boolean> {
+export async function removeFile({
+  to,
+  fields,
+  id,
+  signal,
+}: {
+  to: string
+  fields: Fields
+  id: string
+  signal: AbortSignal
+}): Promise<boolean> {
   return isOurs(to) && (await post(to, [...fields, ['remove', id]], signal)).status === 204
 }

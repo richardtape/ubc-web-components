@@ -13,37 +13,74 @@ type Removal = { id: string; answer(isRemoved: boolean): void }
 type Told = { name: string; detail: { stored: number } }
 
 const code = stripTypeScriptTypes(readFileSync(new URL('../src/elements/upload.ts', import.meta.url), 'utf8'))
-  .replace(/^import .*$/gm, '').replace(/^export (type .*)?/gm, '')
+  .replace(/^import [^]*? from .*$/gm, '')
+  .replace(/^export (type .*)?/gm, '')
   .replace(/\n {2}#draw\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #draw() {}\n') // no looks
   .replace(/\n {2}#showProblem\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #showProblem() { this.problems++ }\n')
-  .replace(/ {4}let choose\b[^]*? {4}(if \(!missing\.length\) return false\n[^\n]*)[^]*? {4}return true/, '    $1\n    this.#group.find((each) => each.#places.includes(missing[0])).asked++\n    return true') // no words and no focus
+  .replace(
+    / {4}let choose\b[^]*? {4}(if \(!missing\.length\) return false\n[^\n]*)[^]*? {4}return true/,
+    '    $1\n    this.#group.find((each) => each.#places.includes(missing[0])).asked++\n    return true',
+  ) // no words and no focus
 
 /** Turns of the event loop, so that all that can go on goes on. */
-const turns = async () => { for (let turn = 0; turn < 20; turn++) await new Promise((done) => setImmediate(done)) }
+const turns = async () => {
+  for (let turn = 0; turn < 20; turn++) await new Promise((done) => setImmediate(done))
+}
 
 class Input {
-  type = 'file'; name = 'file'; accept = ''; value = ''; multiple = true; hidden = false; disabled = false; isConnected = true; autocomplete = ''
+  type = 'file'
+  name = 'file'
+  accept = ''
+  value = ''
+  multiple = true
+  hidden = false
+  disabled = false
+  isConnected = true
+  autocomplete = ''
   attributes = new Set<string>()
   files: File[] = []
   labels = [{}]
   form: Form | null
-  constructor(form: Form | null) { this.form = form }
-  hasAttribute(name: string) { return this.attributes.has(name) }
-  removeAttribute(name: string) { this.attributes.delete(name) }
-  matches() { return this.disabled }
+  constructor(form: Form | null) {
+    this.form = form
+  }
+  hasAttribute(name: string) {
+    return this.attributes.has(name)
+  }
+  removeAttribute(name: string) {
+    this.attributes.delete(name)
+  }
+  matches() {
+    return this.disabled
+  }
 }
 
 /** A button. `form` is what the browser would say. */
 class Button {
-  disabled = false; hidden = false; formNoValidate = false; formMethod = ''; removed = false
+  disabled = false
+  hidden = false
+  formNoValidate = false
+  formMethod = ''
+  removed = false
   form: Form | null = null
   value = ''
-  constructor(form: Form | null, value = '') { Object.assign(this, { form, value }) }
-  matches() { return this.disabled }
-  hasAttribute() { return false }
+  constructor(form: Form | null, value = '') {
+    Object.assign(this, { form, value })
+  }
+  matches() {
+    return this.disabled
+  }
+  hasAttribute() {
+    return false
+  }
   removeAttribute() {}
-  cloneNode() { return Object.assign(new Button(null, this.value), { disabled: this.disabled, copyOf: this }) }
-  remove() { this.form = null; this.removed = true }
+  cloneNode() {
+    return Object.assign(new Button(null, this.value), { disabled: this.disabled, copyOf: this })
+  }
+  remove() {
+    this.form = null
+    this.removed = true
+  }
 }
 
 class Form {
@@ -55,9 +92,15 @@ class Form {
   heard = 0
   prevents = false
   posts: { button: Button | null; ids: string[]; files: string[] }[] = []
-  getAttribute() { return '/answer' }
-  closest() { return this.isDialogClosed ? {} : null }
-  append(button: Button) { button.form = this }
+  getAttribute() {
+    return '/answer'
+  }
+  closest() {
+    return this.isDialogClosed ? {} : null
+  }
+  append(button: Button) {
+    button.form = this
+  }
   requestSubmit(button: Button | null) {
     if (button && button.form !== this) throw new Error('NotFoundError')
     if (this.isValid) this.press(button)
@@ -65,7 +108,19 @@ class Form {
   /** The browser's own order: our listeners in the capture phase, the app's listener, then the entries of the post. */
   press(button: Button | null = null) {
     let [isStopped, isPrevented] = [false, this.prevents]
-    const event = { target: this, submitter: button, get defaultPrevented() { return isPrevented }, preventDefault: () => { isPrevented = true }, stopImmediatePropagation: () => { isStopped = true } }
+    const event = {
+      target: this,
+      submitter: button,
+      get defaultPrevented() {
+        return isPrevented
+      },
+      preventDefault: () => {
+        isPrevented = true
+      },
+      stopImmediatePropagation: () => {
+        isStopped = true
+      },
+    }
     for (const each of this.uploads) if (!isStopped) each.hear('submit', event)
     if (isStopped) return
     this.heard++
@@ -73,13 +128,26 @@ class Form {
     const formData = new FormData()
     for (const { input } of this.uploads) for (const file of input.files) formData.append(input.name, file)
     for (const each of this.uploads) each.hear('formdata', { target: this, formData })
-    this.posts.push({ button, ids: formData.getAll('upload-id') as string[], files: [...formData.values()].flatMap((value) => typeof value === 'string' ? [] : [value.name]) })
+    this.posts.push({
+      button,
+      ids: formData.getAll('upload-id') as string[],
+      files: [...formData.values()].flatMap((value) => (typeof value === 'string' ? [] : [value.name])),
+    })
   }
-  reset(defaultPrevented = false) { for (const each of this.uploads) each.hear('reset', { target: this, defaultPrevented }) }
+  reset(defaultPrevented = false) {
+    for (const each of this.uploads) each.hear('reset', { target: this, defaultPrevented })
+  }
 }
 
 interface Upload {
-  input: Input; files: File[]; events: Told[]; warnings: string[]; problems: number; asked: number; isConnected: boolean; preventsUploaded: boolean
+  input: Input
+  files: File[]
+  events: Told[]
+  warnings: string[]
+  problems: number
+  asked: number
+  isConnected: boolean
+  preventsUploaded: boolean
   hear(name: string, event: object): void
   choose(...names: string[]): void
   /** Presses *Try again* or *Remove* of a file. */
@@ -100,7 +168,13 @@ function open(...settings: Record<string, string>[]) {
   const moves: string[] = []
   const listeners = new Map<string, (event?: object) => void>()
   const form = new Form()
-  const page = { URL: 'http://class.test/lab', baseURI: 'http://class.test/lab', activeElement: null as unknown, body: {}, createElement: () => part() }
+  const page = {
+    URL: 'http://class.test/lab',
+    baseURI: 'http://class.test/lab',
+    activeElement: null as unknown,
+    body: {},
+    createElement: () => part(),
+  }
   const part = (): object => ({ append() {}, setAttribute() {}, classList: { toggle() {} } })
   class Base {
     attributes = new Map<string, string>()
@@ -113,20 +187,42 @@ function open(...settings: Record<string, string>[]) {
     asked = 0
     preventsUploaded = false
     input!: Input
-    attachInternals() { return {} }
+    attachInternals() {
+      return {}
+    }
     connectedCallback() {}
     changed() {}
-    addEventListener(name: string, listener: (event: object) => void) { this.listeners.set(name, listener) }
-    getRootNode() { return root }
-    getAttribute(name: string) { return this.attributes.get(name) ?? null }
-    hasAttribute(name: string) { return this.attributes.has(name) }
-    isOn(name: string) { return this.attributes.has(name) }
+    addEventListener(name: string, listener: (event: object) => void) {
+      this.listeners.set(name, listener)
+    }
+    getRootNode() {
+      return root
+    }
+    getAttribute(name: string) {
+      return this.attributes.get(name) ?? null
+    }
+    hasAttribute(name: string) {
+      return this.attributes.has(name)
+    }
+    isOn(name: string) {
+      return this.attributes.has(name)
+    }
     children = []
-    closest() { return form }
-    querySelector() { return null }
-    querySelectorAll(what: string) { return what.startsWith('input') && this.input ? [this.input] : [] }
-    contains() { return true }
-    warn(text: string) { this.warnings.push(text) }
+    closest() {
+      return form
+    }
+    querySelector() {
+      return null
+    }
+    querySelectorAll(what: string) {
+      return what.startsWith('input') && this.input ? [this.input] : []
+    }
+    contains() {
+      return true
+    }
+    warn(text: string) {
+      this.warnings.push(text)
+    }
     send(name: string, detail: Told['detail']) {
       this.events.push({ name, detail })
       return !(name === 'ubc-uploaded' && this.preventsUploaded)
@@ -135,23 +231,85 @@ function open(...settings: Record<string, string>[]) {
   const heard = new Map<object, Map<string, (event: object) => void>>()
   let current: object
   const root = {
-    addEventListener: (name: string, listener: (event: object) => void) => { if (!heard.has(current)) heard.set(current, new Map()); heard.get(current)!.set(name, listener) },
+    addEventListener: (name: string, listener: (event: object) => void) => {
+      if (!heard.has(current)) heard.set(current, new Map())
+      heard.get(current)!.set(name, listener)
+    },
     removeEventListener() {},
     querySelectorAll: () => form.uploads,
   }
   const own = {
-    ...formRules, ...rows, UbcElement: Base, document: page, window: { addEventListener: (name: string, run: () => void) => listeners.set(name, run), removeEventListener() {} },
-    Element: { prototype: { removeAttribute(this: Input, name: string) { this.attributes.delete(name) } } },
-    MutationObserver: class { observe() {} }, DataTransfer: class { files: File[] = []; items = { add: (file: File) => this.files.push(file) } },
-    FormData: class extends FormData { constructor() { super() } }, // the fields of a form need a browser
-    HTMLInputElement: class {}, matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {},
+    ...formRules,
+    ...rows,
+    UbcElement: Base,
+    document: page,
+    window: { addEventListener: (name: string, run: () => void) => listeners.set(name, run), removeEventListener() {} },
+    Element: {
+      prototype: {
+        removeAttribute(this: Input, name: string) {
+          this.attributes.delete(name)
+        },
+      },
+    },
+    MutationObserver: class {
+      observe() {}
+    },
+    DataTransfer: class {
+      files: File[] = []
+      items = { add: (file: File) => this.files.push(file) }
+    },
+    FormData: class extends FormData {
+      constructor() {
+        super()
+      }
+    }, // the fields of a form need a browser
+    HTMLInputElement: class {},
+    matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
+    addEventListener() {},
+    removeEventListener() {},
     location: { assign: (to: URL) => moves.push(to.pathname), replace: (to: string) => moves.push(to) },
-    makeVoice: () => ({ region: {}, say() {}, stop() {} }), makeId: () => `id${++ids}`, isOurs: () => true, everyLook: '', list: '', line: '', places: '', sheets: '', plain: () => '', setWords() {}, setText() {}, arrange() {}, drawEach() {},
+    makeVoice: () => ({ region: {}, say() {}, stop() {} }),
+    makeId: () => `id${++ids}`,
+    isOurs: () => true,
+    everyLook: '',
+    list: '',
+    line: '',
+    places: '',
+    sheets: '',
+    plain: () => '',
+    setWords() {},
+    setText() {},
+    arrange() {},
+    drawEach() {},
     cleanPhoto: async (file: File) => ({ file, cleaned: true }),
-    sendFile: ({ id, file, to, fields, signal, onProgress }: { id: string; file: File; to: string; fields: [string, string][]; signal: AbortSignal; onProgress(percent: number): void }) => new Promise<Answer>((done) => {
-      signal.addEventListener('abort', () => done({ ok: false, why: 'lost' }))
-      asks.push({ id, name: file.name, to, fields, answer: (answer) => { if (answer.ok) onProgress(100); done(answer) } })
-    }),
+    sendFile: ({
+      id,
+      file,
+      to,
+      fields,
+      signal,
+      onProgress,
+    }: {
+      id: string
+      file: File
+      to: string
+      fields: [string, string][]
+      signal: AbortSignal
+      onProgress(percent: number): void
+    }) =>
+      new Promise<Answer>((done) => {
+        signal.addEventListener('abort', () => done({ ok: false, why: 'lost' }))
+        asks.push({
+          id,
+          name: file.name,
+          to,
+          fields,
+          answer: (answer) => {
+            if (answer.ok) onProgress(100)
+            done(answer)
+          },
+        })
+      }),
     removeFile: ({ id }: { id: string }) => new Promise<boolean>((done) => removals.push({ id, answer: done })),
   }
   let ids = 0
@@ -164,7 +322,9 @@ function open(...settings: Record<string, string>[]) {
     begin() { this.render() }
   }`
   const all = { ...own, heardBy: (one: object) => heard.get(one) ?? new Map() }
-  const make = new Function(...Object.keys(all), `${code.trimEnd().replace(/}$/, inside)}\nreturn UbcUpload`)(...Object.values(all)) as new () => Upload
+  const make = new Function(...Object.keys(all), `${code.trimEnd().replace(/}$/, inside)}\nreturn UbcUpload`)(
+    ...Object.values(all),
+  ) as new () => Upload
   const uploads = settings.map((each) => {
     const upload = new make()
     upload.attributes = new Map(Object.entries(each).filter(([name]) => name !== 'required'))
@@ -185,8 +345,22 @@ function open(...settings: Record<string, string>[]) {
     asks.splice(at, 1)[0]!.answer(what)
     await turns()
   }
-  const uploaded = (each: Upload) => each.events.filter(({ name }) => name === 'ubc-uploaded').map(({ detail }) => detail.stored)
-  return { form, asks, removals, moves, uploads, one: uploads[0]!, two: uploads[1]!, send, answer, uploaded, online: () => listeners.get('online')!(), back: () => listeners.get('pageshow')!({ persisted: true }) }
+  const uploaded = (each: Upload) =>
+    each.events.filter(({ name }) => name === 'ubc-uploaded').map(({ detail }) => detail.stored)
+  return {
+    form,
+    asks,
+    removals,
+    moves,
+    uploads,
+    one: uploads[0]!,
+    two: uploads[1]!,
+    send,
+    answer,
+    uploaded,
+    online: () => listeners.get('online')!(),
+    back: () => listeners.get('pageshow')!({ persisted: true }),
+  }
 }
 const to = { to: '/files' }
 const lost: Answer = { ok: false, why: 'lost' }
@@ -317,9 +491,12 @@ test('preventDefault on ubc-uploaded holds the form, and an app that submits it 
   expect(form.heard).toBe(0)
 
   const app = open(to)
-  const tell = (app.one as unknown as { send(name: string, detail: object): boolean })
+  const tell = app.one as unknown as { send(name: string, detail: object): boolean }
   const before = tell.send.bind(tell)
-  tell.send = (name, detail) => { if (name === 'ubc-uploaded') app.form.requestSubmit(app.send); return before(name, detail) }
+  tell.send = (name, detail) => {
+    if (name === 'ubc-uploaded') app.form.requestSubmit(app.send)
+    return before(name, detail)
+  }
   app.one.choose('1')
   app.form.press(app.send)
   await app.answer('1')
@@ -458,7 +635,9 @@ test('at-once: files go with no press, and the page stays; a press meanwhile wai
     await turns()
     expect([moves, form.heard]).toEqual([[], 0])
     await answer('2')
-    expect('to' in settings ? form.posts.map(({ ids }) => ids) : moves).toEqual('to' in settings ? [['id1', 'id2']] : ['http://class.test/lab'])
+    expect('to' in settings ? form.posts.map(({ ids }) => ids) : moves).toEqual(
+      'to' in settings ? [['id1', 'id2']] : ['http://class.test/lab'],
+    )
   }
 })
 
@@ -533,11 +712,27 @@ test('the post loses only the files of the upload, and gets the ids', () => {
   data.append('file', new File([], ''))
   data.append('answer', 'Ice')
   changePost(data, [{ name: 'file', files: [own] }] as unknown as HTMLInputElement[], ['x', 'y'])
-  expect([...data].map(([name, value]) => [name, typeof value === 'string' ? value : value.name])).toEqual([['answer', 'Ice'], ['file', 'words'], ['file', 'b.pdf'], ['upload-id', 'x'], ['upload-id', 'y']])
+  expect([...data].map(([name, value]) => [name, typeof value === 'string' ? value : value.name])).toEqual([
+    ['answer', 'Ice'],
+    ['file', 'words'],
+    ['file', 'b.pdf'],
+    ['upload-id', 'x'],
+    ['upload-id', 'y'],
+  ])
 })
 
 test('a run that fails ends, and does not go round for ever', async () => {
   let runs = 0
-  expect(await runAll(() => [1, 2], async (one) => { runs++; return one === 1 }, () => false, () => false)).toBe(false)
+  expect(
+    await runAll(
+      () => [1, 2],
+      async (one) => {
+        runs++
+        return one === 1
+      },
+      () => false,
+      () => false,
+    ),
+  ).toBe(false)
   expect(runs).toBe(2)
 })

@@ -9,10 +9,16 @@ const item = (page: Page, n: number) => page.locator(`[data-note="n${n}"]`)
 const step = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
 /** Where the open words and the panel are. */
-const places = (page: Page) => page.evaluate(() => {
-  const boxes = [...CSS.highlights.get('ubc-note-lit')!].map((range) => (range as Range).getBoundingClientRect())
-  return { top: Math.min(...boxes.map((box) => box.top)), bottom: Math.max(...boxes.map((box) => box.bottom)), panel: document.querySelector('.ubc-notes-panel > div')!.getBoundingClientRect().toJSON() as DOMRect, height: innerHeight }
-})
+const places = (page: Page) =>
+  page.evaluate(() => {
+    const boxes = [...CSS.highlights.get('ubc-note-lit')!].map((range) => (range as Range).getBoundingClientRect())
+    return {
+      top: Math.min(...boxes.map((box) => box.top)),
+      bottom: Math.max(...boxes.map((box) => box.bottom)),
+      panel: document.querySelector('.ubc-notes-panel > div')!.getBoundingClientRect().toJSON() as DOMRect,
+      height: innerHeight,
+    }
+  })
 const wordsAreInSight = async (page: Page) => {
   await settle(page)
   const { top, bottom, panel, height } = await places(page)
@@ -23,8 +29,14 @@ const wordsAreInSight = async (page: Page) => {
   expect(panel.bottom).toBe(height)
 }
 
-for (const [width, height, css] of [[1280, 500, ''], [390, 700, ''], [320, 640, ':root { font-size: 200% }']] as const)
-  test(`Before and Next show each note with its words, and the focus stays on the button, at ${width} px`, async ({ page }) => {
+for (const [width, height, css] of [
+  [1280, 500, ''],
+  [390, 700, ''],
+  [320, 640, ':root { font-size: 200% }'],
+] as const)
+  test(`Before and Next show each note with its words, and the focus stays on the button, at ${width} px`, async ({
+    page,
+  }) => {
     const said = listen(page)
     await visit(page, path, width, height)
     await adjust(page, css)
@@ -44,10 +56,17 @@ for (const [width, height, css] of [[1280, 500, ''], [390, 700, ''], [320, 640, 
       await wordsAreInSight(page)
       expect(await sideways(page)).toBe(0)
       // The first lines of the note are in sight above the buttons.
-      const [words, buttons] = [(await item(page, n).locator('p').last().boundingBox())!, (await step(page, 'Before').boundingBox())!]
+      const [words, buttons] = [
+        (await item(page, n).locator('p').last().boundingBox())!,
+        (await step(page, 'Before').boundingBox())!,
+      ]
       expect(buttons.y - words.y).toBeGreaterThan(16)
     }
-    expect(await page.locator('.ubc-notes-panel button').evaluateAll((all) => all.filter((each) => each.getBoundingClientRect().height < 44).length)).toBe(0)
+    expect(
+      await page
+        .locator('.ubc-notes-panel button')
+        .evaluateAll((all) => all.filter((each) => each.getBoundingClientRect().height < 44).length),
+    ).toBe(0)
     await step(page, 'Before').focus()
     for (const n of [3, 2, 1, 1]) {
       await page.keyboard.press('Enter')
@@ -73,15 +92,25 @@ test('Finish closes the last note, and the focus goes to its number', async ({ p
 
 test('Next says "Note 2 of 4" and the words of the note once, in their language', async ({ page }) => {
   await visit(page, path)
-  await item(page, 2).locator('p').last().evaluate((words: HTMLElement) => { words.lang = 'fr'; words.textContent = 'Un lien clair.' })
+  await item(page, 2)
+    .locator('p')
+    .last()
+    .evaluate((words: HTMLElement) => {
+      words.lang = 'fr'
+      words.textContent = 'Un lien clair.'
+    })
   await page.evaluate(() => {
-    const region = document.querySelector('ubc-notes')!.shadowRoot!.querySelector('[role="status"]')!
-    new MutationObserver(() => { if (region.textContent) console.log(region.textContent.trim()) }).observe(region, { childList: true, characterData: true, subtree: true })
+    const region = document.querySelector('ubc-notes')!.shadowRoot.querySelector('[role="status"]')!
+    new MutationObserver(() => {
+      if (region.textContent) console.log(region.textContent.trim())
+    }).observe(region, { childList: true, characterData: true, subtree: true })
   })
   const said = listen(page)
   await number(page, 1).click()
   await step(page, 'Next note').click()
-  const all = ['Note 2 of 4. Dark materials such as asphalt reflect only a small part of it, so they become very hot. Well done from Dr. Okafor. Un lien clair.']
+  const all = [
+    'Note 2 of 4. Dark materials such as asphalt reflect only a small part of it, so they become very hot. Well done from Dr. Okafor. Un lien clair.',
+  ]
   await expect.poll(() => said).toEqual(all)
   await expect(page.locator('ubc-notes [role="status"] [lang="fr"]')).toHaveText('Un lien clair.')
   await page.setViewportSize({ width: 800, height: 700 })
@@ -89,7 +118,10 @@ test('Next says "Note 2 of 4" and the words of the note once, in their language'
   expect(said).toEqual(all)
 })
 
-test('the end of the page scrolls above the panel, and the keyboard never stops behind it', async ({ page, browserName }) => {
+test('the end of the page scrolls above the panel, and the keyboard never stops behind it', async ({
+  page,
+  browserName,
+}) => {
   await visit(page, path, 390, 600)
   await number(page, 1).click()
   await settle(page)
@@ -107,8 +139,15 @@ test('the end of the page scrolls above the panel, and the keyboard never stops 
   }
 })
 
-for (const [layout, width, height] of [['one', 390, 640], ['one', 1280, 720], ['margin', 390, 640]] as const)
-  test(`${layout}: the panel covers no link in the text and no button after the element, at ${width} px`, async ({ page, browserName }) => {
+for (const [layout, width, height] of [
+  ['one', 390, 640],
+  ['one', 1280, 720],
+  ['margin', 390, 640],
+] as const)
+  test(`${layout}: the panel covers no link in the text and no button after the element, at ${width} px`, async ({
+    page,
+    browserName,
+  }) => {
     await visit(page, `examples/notes/${layout}.html`, width, height)
     await page.evaluate(() => {
       for (let i = 0; i < 12; i++) {
@@ -127,18 +166,27 @@ for (const [layout, width, height] of [['one', 390, 640], ['one', 1280, 720], ['
     await number(page, 1).focus()
     const last = page.getByRole('button', { name: 'Hand in my essay' })
     const covered: string[] = []
-    for (let i = 0; i < 30 && !await last.evaluate((each) => each === document.activeElement); i++) {
+    for (let i = 0; i < 30 && !(await last.evaluate((each) => each === document.activeElement)); i++) {
       await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab') // Safari goes to a button only with Alt
-      covered.push(...await page.evaluate(() => {
-        const [now, panel] = [document.activeElement!, document.querySelector('.ubc-notes-panel > div')!]
-        return !panel.contains(now) && now.getBoundingClientRect().bottom > panel.getBoundingClientRect().top ? [now.textContent!] : []
-      }))
+      covered.push(
+        ...(await page.evaluate(() => {
+          const [now, panel] = [document.activeElement!, document.querySelector('.ubc-notes-panel > div')!]
+          return !panel.contains(now) && now.getBoundingClientRect().bottom > panel.getBoundingClientRect().top
+            ? [now.textContent]
+            : []
+        })),
+      )
     }
     await expect(last).toBeFocused()
     expect(covered).toEqual([])
     await number(page, 1).press('Escape')
     await expect(page.locator('.ubc-notes-panel')).toHaveCount(0)
-    expect(await page.evaluate(() => [document.documentElement.style.length, getComputedStyle(document.documentElement).paddingBottom])).toEqual([0, '0px'])
+    expect(
+      await page.evaluate(() => [
+        document.documentElement.style.length,
+        getComputedStyle(document.documentElement).paddingBottom,
+      ]),
+    ).toEqual([0, '0px'])
   })
 
 test('with two elements the page keeps room for the panel that is there, and none after the last', async ({ page }) => {
@@ -146,7 +194,8 @@ test('with two elements the page keeps room for the panel that is there, and non
   await page.evaluate(() => {
     const other = document.createElement('ubc-notes')
     other.setAttribute('layout', 'one')
-    other.innerHTML = '<article><p>Snow melts in spring.</p></article><ol><li data-note="s"><blockquote>in spring</blockquote><p>When?</p></li></ol>'
+    other.innerHTML =
+      '<article><p>Snow melts in spring.</p></article><ol><li data-note="s"><blockquote>in spring</blockquote><p>When?</p></li></ol>'
     document.querySelector('ubc-notes')!.after(other)
   })
   await settle(page)
@@ -154,9 +203,16 @@ test('with two elements the page keeps room for the panel that is there, and non
   await other.locator('.ubc-notes-number').click()
   await number(page, 1).first().press('Enter')
   await expect(page.locator('.ubc-notes-panel')).toHaveCount(2)
-  await page.locator('ubc-notes').first().evaluate((each) => each.remove())
+  await page
+    .locator('ubc-notes')
+    .first()
+    .evaluate((each) => each.remove())
   await settle(page)
-  const room = () => page.evaluate(() => [parseFloat(getComputedStyle(document.documentElement).paddingBottom), (document.querySelector('.ubc-notes-panel > div') as HTMLElement | null)?.offsetHeight ?? 0])
+  const room = () =>
+    page.evaluate(() => [
+      parseFloat(getComputedStyle(document.documentElement).paddingBottom),
+      document.querySelector<HTMLElement>('.ubc-notes-panel > div')?.offsetHeight ?? 0,
+    ])
   const [has, needs] = await room()
   expect(needs).toBeGreaterThan(0)
   expect(has).toBe(needs)
@@ -167,7 +223,9 @@ test('with two elements the page keeps room for the panel that is there, and non
 
 test('a long note scrolls in the panel, and Next stays in reach', async ({ page }) => {
   await visit(page, path, 390, 600)
-  await item(page, 2).evaluate((each) => { each.lastElementChild!.textContent = 'A clear link from cause to effect. '.repeat(60) })
+  await item(page, 2).evaluate((each) => {
+    each.lastElementChild!.textContent = 'A clear link from cause to effect. '.repeat(60)
+  })
   await number(page, 2).click()
   await wordsAreInSight(page)
   expect((await places(page)).panel.height).toBeLessThanOrEqual(360)
@@ -186,11 +244,17 @@ test('on paper all notes stand below the text in their order, with their numbers
   await step(page, 'Next note').click()
   await page.keyboard.press('Escape')
   await settle(page)
-  expect(await page.locator('[data-note]').evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.ubcNumber))).toEqual(['1', '2', '3', '4'])
+  expect(
+    await page.locator('[data-note]').evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.ubcNumber)),
+  ).toEqual(['1', '2', '3', '4'])
   await number(page, 2).click()
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('[data-note]:visible')).toHaveCount(4)
   await expect(page.getByText('Note 2 of 4', { exact: true })).toBeHidden()
   await expect(page.locator('ubc-notes button:not(.ubc-notes-number):visible')).toHaveCount(0)
-  expect(await page.locator('[data-note]').evaluateAll((all) => all.map((each) => getComputedStyle(each, '::before').display))).not.toContain('none')
+  expect(
+    await page
+      .locator('[data-note]')
+      .evaluateAll((all) => all.map((each) => getComputedStyle(each, '::before').display)),
+  ).not.toContain('none')
 })

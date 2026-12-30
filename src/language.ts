@@ -6,7 +6,8 @@ export type Theirs = { theirs: string; lang?: string | undefined }
 /** Our words, as text, and the words of the page or of a person between them. */
 export type Words = readonly (string | Theirs)[]
 
-export const plain = (words: Words): string => words.map((each) => (typeof each === 'string' ? each : each.theirs)).join('')
+export const plain = (words: Words): string =>
+  words.map((each) => (typeof each === 'string' ? each : each.theirs)).join('')
 
 /** The language that the page gives to a part. It goes out of a shadow root to its element. Empty means that the page does not say. */
 export function languageOf(part: Element): string {
@@ -26,8 +27,13 @@ export function setWords(part: HTMLElement, words: Words): void {
   if (written.get(part) === now && part.textContent === plain(words)) return
   written.set(part, now)
   part.lang = 'en'
-  part.replaceChildren(...words.map((each) =>
-    typeof each === 'string' ? each : Object.assign(document.createElement('span'), { lang: each.lang ?? language, textContent: each.theirs })))
+  part.replaceChildren(
+    ...words.map((each) =>
+      typeof each === 'string'
+        ? each
+        : Object.assign(document.createElement('span'), { lang: each.lang ?? language, textContent: each.theirs }),
+    ),
+  )
   part.normalize() // two pieces of ours are one piece of text
 }
 

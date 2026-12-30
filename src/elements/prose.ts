@@ -87,7 +87,9 @@ export class UbcProse extends UbcElement {
   }
 
   /** The whole text, as Markdown. When the new text starts with the old one, only the end is new, and a selection stays. */
-  get text(): string { return this.#text }
+  get text(): string {
+    return this.#text
+  }
   set text(value: string) {
     this.#look(this.#watcher.takeRecords())
     if (typeof value === 'string' && !value.startsWith(this.#text)) this.#prose = undefined
@@ -95,7 +97,9 @@ export class UbcProse extends UbcElement {
   }
 
   /** The sources that the text can cite with a mark, such as `[^week3]`. Set `known` only for a source that your app found itself. */
-  get sources(): Source[] { return this.#sources }
+  get sources(): Source[] {
+    return this.#sources
+  }
   set sources(value: Source[]) {
     const wrong: string[] = []
     // A copy, with only the parts that a source has.
@@ -104,9 +108,14 @@ export class UbcProse extends UbcElement {
       return
     }
     const sources = value.flatMap((source) => readSource(source, (part) => wrong.push(part)) ?? [])
-    if (sources.length < value.length) this.warn('a source is left out. Each one needs a title, and an id of at most 64 letters, digits, "_", "." and "-".')
-    for (const part of wrong) if (part !== 'id' && part !== 'title') this.warn(`a source has a wrong "${part}". That part is left out.`)
-    if (sources.some(({ href }) => href && !readAddress(href) && !isShown(href))) this.warn('a source has a wrong "href". Write a whole address, such as "https://ubc.ca/notes", or a path.')
+    if (sources.length < value.length)
+      this.warn(
+        'a source is left out. Each one needs a title, and an id of at most 64 letters, digits, "_", "." and "-".',
+      )
+    for (const part of wrong)
+      if (part !== 'id' && part !== 'title') this.warn(`a source has a wrong "${part}". That part is left out.`)
+    if (sources.some(({ href }) => href && !readAddress(href) && !isShown(href)))
+      this.warn('a source has a wrong "href". Write a whole address, such as "https://ubc.ca/notes", or a path.')
     if (sources.some(({ known, places = [] }) => places.some(({ checked, quote }) => checked && !(known && quote))))
       this.warn('a place is checked only when it has a quote and its source is known.')
     this.#sources = sources
@@ -133,7 +142,8 @@ export class UbcProse extends UbcElement {
     const links = this.getAttribute('links')?.match(/\S+/g) ?? []
     const heading = Number(this.getAttribute('heading') || 3) as 3
     const from = this.getAttribute('from') === 'person' ? 'person' : 'model'
-    if (readLinks(links).length < links.length) this.warn('links has a wrong address. Write it as "https://ubc.ca/notes" or "/notes".')
+    if (readLinks(links).length < links.length)
+      this.warn('links has a wrong address. Write it as "https://ubc.ca/notes" or "/notes".')
     const isWriting = this.isOn('writing')
     this.#look(this.#watcher.takeRecords())
     if (!this.#hasText) return

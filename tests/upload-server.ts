@@ -19,10 +19,25 @@ export type Post = { path: string; fields: [string, string][]; files: string[]; 
  * - `large`: 413. `words`, `html-words`: 422 with `{ "error": "…" }`. `error`: 500.
  * - `silent`: no answer ever comes.
  */
-export type Fault = 'cut' | 'lose-answer' | 'sign-in' | 'redirect-out' | 'redirect-in' | 'redirect-307' | 'large-early' | 'large' | 'words' | 'html-words' | 'error' | 'silent'
+export type Fault =
+  | 'cut'
+  | 'lose-answer'
+  | 'sign-in'
+  | 'redirect-out'
+  | 'redirect-in'
+  | 'redirect-307'
+  | 'large-early'
+  | 'large'
+  | 'words'
+  | 'html-words'
+  | 'error'
+  | 'silent'
 
 /** The words of the faults `words` and `html-words`. */
-export const refusal = { words: 'Lab 3 closed at noon. Ask Dr. Lee.', 'html-words': '<img src="x" onerror="alert(1)"> is not a report.' }
+export const refusal = {
+  words: 'Lab 3 closed at noon. Ask Dr. Lee.',
+  'html-words': '<img src="x" onerror="alert(1)"> is not a report.',
+}
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const escape = (text: string) => text.replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`)
@@ -34,14 +49,19 @@ const filePart = /\r\nContent-Disposition: form-data; name="[^"]*"; filename="[^
 
 const boundaryOf = (type: string) => type.match(/boundary="?([^";]+)/)?.[1]
 /** Whether a form has its end. In Firefox, a file that got longer after it was chosen pushes the end out of the post. */
-const hasEnd = (body: Buffer, type: string) => body.subarray(-(boundaryOf(type)?.length ?? 0) - 8).includes(`--${boundaryOf(type)}--`)
+const hasEnd = (body: Buffer, type: string) =>
+  body.subarray(-(boundaryOf(type)?.length ?? 0) - 8).includes(`--${boundaryOf(type)}--`)
 
 /** A form as a browser posts it, also when its end is missing, so that a test can look at a post that was cut. */
 async function parse(body: Buffer, type: string): Promise<[string, FormDataEntryValue][]> {
   const boundary = boundaryOf(type)
   const end = boundary && !hasEnd(body, type) ? `\r\n--${boundary}--\r\n` : ''
   try {
-    return [...(await new Response(Buffer.concat([body, Buffer.from(end)]), { headers: { 'content-type': type } }).formData()).entries()]
+    return [
+      ...(
+        await new Response(Buffer.concat([body, Buffer.from(end)]), { headers: { 'content-type': type } }).formData()
+      ).entries(),
+    ]
   } catch {
     return [] // It was cut inside the head of a part.
   }
@@ -89,7 +109,7 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
         budget -= part.length
         for (let before = Date.now(); speed && budget < 0 && !request.destroyed; before = Date.now()) {
           await wait(10)
-          budget += (speed ?? 0) * (Date.now() - before) / 1000
+          budget += ((speed ?? 0) * (Date.now() - before)) / 1000
         }
         if (!speed) budget = 0
       }
@@ -100,9 +120,17 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
     const type = request.headers['content-type'] ?? ''
     const entries = await parse(body, type)
     // An empty file input posts a file with no name.
-    const files = entries.map(([, value]) => value).filter((value): value is File => typeof value !== 'string' && value.name !== '')
+    const files = entries
+      .map(([, value]) => value)
+      .filter((value): value is File => typeof value !== 'string' && value.name !== '')
     const fields = entries.filter((entry): entry is [string, string] => typeof entry[1] === 'string')
-    posts.push({ path: new URL(request.url!, 'http://localhost').pathname, fields, files: files.map(({ name }) => name), accept: request.headers.accept ?? '', order: entries.map(([name]) => name) })
+    posts.push({
+      path: new URL(request.url!, 'http://localhost').pathname,
+      fields,
+      files: files.map(({ name }) => name),
+      accept: request.headers.accept ?? '',
+      order: entries.map(([name]) => name),
+    })
     return { fields: new Map(fields), files, fault, ended, isWhole: hasEnd(body, type) }
   }
 
@@ -115,7 +143,8 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
     }
     if (!ended) return void socket.destroy()
     const isJson = request.headers.accept?.includes('application/json')
-    const json = (status: number, answer: object) => send(status, JSON.stringify(answer), { 'content-type': 'application/json' })
+    const json = (status: number, answer: object) =>
+      send(status, JSON.stringify(answer), { 'content-type': 'application/json' })
 
     if (fields.has('remove')) {
       const at = stored.findIndex((file) => file.id === fields.get('remove') && file.person === person)
@@ -125,15 +154,23 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
     }
 
     switch (fault) {
-      case 'silent': return
-      case 'sign-in': return send(200, whole('Sign in'))
-      case 'redirect-in': return send(303, '', { location: '/elsewhere' })
-      case 'redirect-out': return send(303, '', { location: `http://localhost:${socket.localPort}/elsewhere` })
-      case 'redirect-307': return send(307, '', { location: `http://localhost:${socket.localPort}/elsewhere` })
-      case 'large': return send(413, whole('Too large'))
+      case 'silent':
+        return
+      case 'sign-in':
+        return send(200, whole('Sign in'))
+      case 'redirect-in':
+        return send(303, '', { location: '/elsewhere' })
+      case 'redirect-out':
+        return send(303, '', { location: `http://localhost:${socket.localPort}/elsewhere` })
+      case 'redirect-307':
+        return send(307, '', { location: `http://localhost:${socket.localPort}/elsewhere` })
+      case 'large':
+        return send(413, whole('Too large'))
       case 'words':
-      case 'html-words': return json(422, { error: refusal[fault] })
-      case 'error': return send(500, whole('The server failed'))
+      case 'html-words':
+        return json(422, { error: refusal[fault] })
+      case 'error':
+        return send(500, whole('The server failed'))
     }
 
     if (!isWhole) return send(400, whole('The post has no end')) // as a real server must: the file can be damaged
@@ -142,10 +179,12 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
     const bytes = await Promise.all(files.map(async (file) => Buffer.from(await file.arrayBuffer())))
     files.forEach((file, at) => {
       const own = id || crypto.randomUUID()
-      if (!stored.some((other) => other.id === own && other.person === person)) stored.push({ id: own, name: file.name, bytes: bytes[at]!, person })
+      if (!stored.some((other) => other.id === own && other.person === person))
+        stored.push({ id: own, name: file.name, bytes: bytes[at]!, person })
     })
     if (fault === 'lose-answer') return void socket.destroy()
-    if (!files.length) return isJson ? json(422, { error: 'There was no file.' }) : send(422, whole('There was no file'))
+    if (!files.length)
+      return isJson ? json(422, { error: 'There was no file.' }) : send(422, whole('There was no file'))
     return isJson ? json(201, {}) : void response.writeHead(303, { location: '/hand-in' }).end()
   }
 
@@ -153,11 +192,20 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
   const other: Route = ({ request, send }) => {
     elsewhere.push(request.method!)
     request.resume()
-    send(201, '{}', { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' })
+    send(201, '{}', {
+      'content-type': 'application/json',
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+    })
   }
 
-  const sources = globSync('src/**/*.ts', { cwd: root }).map((file): [string, Route] => [`GET /${file}`, async ({ send }) =>
-    send(200, stripTypeScriptTypes(await readFile(new URL(file, root), 'utf8')), { 'content-type': 'text/javascript; charset=utf-8' })])
+  const sources = globSync('src/**/*.ts', { cwd: root }).map((file): [string, Route] => [
+    `GET /${file}`,
+    async ({ send }) =>
+      send(200, stripTypeScriptTypes(await readFile(new URL(file, root), 'utf8')), {
+        'content-type': 'text/javascript; charset=utf-8',
+      }),
+  ])
 
   const { url, close } = await startClass({
     now,
@@ -171,13 +219,35 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
         const { ended } = await read(request, false)
         if (ended) send(303, '', { location: '/hand-in' })
       },
-      'GET /hand-in': ({ person = 'nobody', send }) => send(200, whole('Your files', `<ul>${stored.filter((file) => file.person === person).map((file) =>
-        `<li data-file="${escape(file.id)}"><bdi>${escape(file.name)}</bdi> <small>${file.bytes.length} bytes</small></li>`).join('')}</ul>`)),
+      'GET /hand-in': ({ person = 'nobody', send }) =>
+        send(
+          200,
+          whole(
+            'Your files',
+            `<ul>${stored
+              .filter((file) => file.person === person)
+              .map(
+                (file) =>
+                  `<li data-file="${escape(file.id)}"><bdi>${escape(file.name)}</bdi> <small>${file.bytes.length} bytes</small></li>`,
+              )
+              .join('')}</ul>`,
+          ),
+        ),
       'GET /elsewhere': other,
       'OPTIONS /elsewhere': other,
       'POST /elsewhere': other,
       ...routes,
     },
   })
-  return { url, close, stored, posts, elsewhere, next: (...coming: Fault[]) => void faults.push(...coming), slow: (bytesPerSecond?: number) => { speed = bytesPerSecond } }
+  return {
+    url,
+    close,
+    stored,
+    posts,
+    elsewhere,
+    next: (...coming: Fault[]) => void faults.push(...coming),
+    slow: (bytesPerSecond?: number) => {
+      speed = bytesPerSecond
+    },
+  }
 }

@@ -11,18 +11,40 @@ test.describe('the words', () => {
 
   test('all the words, in any order, in the label, the group or the note', () => {
     const choice = of('Explain how ice cores record past air', 'Week 2. Water and ice', 'New this term')
-    for (const typed of ['', '  ', 'ice', 'AIR  past', 'week 2 cores', 'new ice', 'expl rec']) expect(matches(typed, choice), typed).toBe(true)
+    for (const typed of ['', '  ', 'ice', 'AIR  past', 'week 2 cores', 'new ice', 'expl rec'])
+      expect(matches(typed, choice), typed).toBe(true)
     for (const typed of ['ocean', 'ice ocean', 'icecores']) expect(matches(typed, choice), typed).toBe(false)
   })
 
   test('capitals, accents and the marks of a phone do not matter', () => {
-    for (const [typed, label] of [['resume', 'Résumé'], ['RÉSUMÉ', 'resume'], ['resume', 'Re\u0301sume\u0301'], ['el nino', 'Compare El Niño with La Niña'], ['co2', 'CO₂ in the air'],
-      ['newton’s', "Newton's laws"], ["newton's", 'Newton’s laws'], ['istanbul', 'İstanbul'],
-      ['dang', 'Đặng Thu'], ['Đặng', 'Dang Thu'], ['lukasz', 'Łukasz'], ['soren', 'Søren'], ['isik', 'Işık'], ['weiss', 'Weiß'], ['aesir oeuvre', 'Æsir, œuvre']] as const) expect(matches(typed, of(label)), typed).toBe(true)
+    for (const [typed, label] of [
+      ['resume', 'Résumé'],
+      ['RÉSUMÉ', 'resume'],
+      ['resume', 'Re\u0301sume\u0301'],
+      ['el nino', 'Compare El Niño with La Niña'],
+      ['co2', 'CO₂ in the air'],
+      ['newton’s', "Newton's laws"],
+      ["newton's", 'Newton’s laws'],
+      ['istanbul', 'İstanbul'],
+      ['dang', 'Đặng Thu'],
+      ['Đặng', 'Dang Thu'],
+      ['lukasz', 'Łukasz'],
+      ['soren', 'Søren'],
+      ['isik', 'Işık'],
+      ['weiss', 'Weiß'],
+      ['aesir oeuvre', 'Æsir, œuvre'],
+    ] as const)
+      expect(matches(typed, of(label)), typed).toBe(true)
   })
 
   test('Arabic, with vowels or without, and Chinese, with no spaces', () => {
-    for (const [typed, label] of [['كتاب', 'كِتَابٌ عن المناخ'], ['المناخ كتاب', 'كتاب عن المناخ'], ['احمد', 'أحمد علي'], ['温室', '解释温室效应'], ['效应　解释', '解释温室效应']] as const)
+    for (const [typed, label] of [
+      ['كتاب', 'كِتَابٌ عن المناخ'],
+      ['المناخ كتاب', 'كتاب عن المناخ'],
+      ['احمد', 'أحمد علي'],
+      ['温室', '解释温室效应'],
+      ['效应　解释', '解释温室效应'],
+    ] as const)
       expect(matches(typed, of(label)), typed).toBe(true)
     expect(matches('海洋', of('解释温室效应'))).toBe(false)
   })
@@ -33,7 +55,12 @@ test.describe('the words', () => {
       expect(all.map(({ text }) => text).join('')).toBe(label)
       return all.filter(({ hit }) => hit).map(({ text }) => text)
     }
-    expect(parts('ice', 'Sea ice and Ice')).toEqual([{ text: 'Sea ', hit: false }, { text: 'ice', hit: true }, { text: ' and ', hit: false }, { text: 'Ice', hit: true }])
+    expect(parts('ice', 'Sea ice and Ice')).toEqual([
+      { text: 'Sea ', hit: false },
+      { text: 'ice', hit: true },
+      { text: ' and ', hit: false },
+      { text: 'Ice', hit: true },
+    ])
     expect(parts('', 'Sea ice')).toEqual([{ text: 'Sea ice', hit: false }])
     expect(hits('resume', 'My Re\u0301sume\u0301 now')).toEqual(['Re\u0301sume\u0301'])
     expect(hits('nino la', 'El Niño, La Niña')).toEqual(['Niño', 'La'])
@@ -51,8 +78,17 @@ const groups: [string, string[]][] = [
 ]
 const write = async (page: Page, attributes = '', inside = groups) => {
   await open(page, 'examples/app/smallest.html')
-  await page.evaluate((html) => { document.body.innerHTML = html }, `<main><h1>Group work</h1><form><ubc-pick name="who" layout="list" unit="people" ${attributes}><fieldset><legend>People in this group</legend>${inside.map(([group, people], g) =>
-    `<fieldset><legend>${group}</legend>${people.map((each, i) => `<label><input type="checkbox" name="who" value="${g}-${i}"> ${each}</label>`).join('')}</fieldset>`).join('')}</fieldset></ubc-pick><button>Save</button></form></main>`)
+  await page.evaluate(
+    (html) => {
+      document.body.innerHTML = html
+    },
+    `<main><h1>Group work</h1><form><ubc-pick name="who" layout="list" unit="people" ${attributes}><fieldset><legend>People in this group</legend>${inside
+      .map(
+        ([group, people], g) =>
+          `<fieldset><legend>${group}</legend>${people.map((each, i) => `<label><input type="checkbox" name="who" value="${g}-${i}"> ${each}</label>`).join('')}</fieldset>`,
+      )
+      .join('')}</fieldset></ubc-pick><button>Save</button></form></main>`,
+  )
   await extrasReady(page)
   await settle(page)
 }
@@ -65,7 +101,9 @@ test('a person types, sees only what is found, and what is chosen stays and post
   await write(page)
   await expect(search(page)).toHaveAccessibleName('Search 4 people')
   await boxes(page).nth(3).check()
-  await page.evaluate(() => { for (const name of ['input', 'change']) document.addEventListener(name, () => console.log(`the app hears ${name}`)) })
+  await page.evaluate(() => {
+    for (const name of ['input', 'change']) document.addEventListener(name, () => console.log(`the app hears ${name}`))
+  })
   await search(page).pressSequentially('nunez')
   await expect(boxes(page)).toHaveCount(1)
   await expect(page.getByRole('group', { name: 'Students' })).toHaveCount(0)
@@ -77,7 +115,14 @@ test('a person types, sees only what is found, and what is chosen stays and post
   await page.keyboard.press('Enter')
   await expect(search(page)).toBeFocused()
   // A box that comes later is found, or not, too.
-  await page.evaluate(() => { document.querySelector('ubc-pick fieldset fieldset')!.insertAdjacentHTML('beforeend', '<label><input type="checkbox" name="who" value="n"> Ana Nunez</label><label><input type="checkbox" name="who" value="t"> Tom</label>') })
+  await page.evaluate(() => {
+    document
+      .querySelector('ubc-pick fieldset fieldset')!
+      .insertAdjacentHTML(
+        'beforeend',
+        '<label><input type="checkbox" name="who" value="n"> Ana Nunez</label><label><input type="checkbox" name="who" value="t"> Tom</label>',
+      )
+  })
   await expect(boxes(page)).toHaveCount(2)
   await search(page).fill('')
   await expect(boxes(page)).toHaveCount(6)
@@ -105,18 +150,30 @@ test('two people with one name: the note tells them apart, also in what is chose
   await boxes(page).check()
   await search(page).fill('sam')
   await boxes(page).first().check()
-  await expect(page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')).toContainText([/Sam Lee.*Physics/, /Sam Lee.*Geography/])
+  await expect(page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')).toContainText([
+    /Sam Lee.*Physics/,
+    /Sam Lee.*Geography/,
+  ])
   await page.getByRole('button', { name: 'Remove Sam Lee, sam.lee@example.ca, Geography' }).click()
   await expect(status(page)).toHaveText('Sam Lee, sam.lee@example.ca, Geography, removed. 1 chosen.')
   expect(await page.evaluate(() => new FormData(document.querySelector('form')!).getAll('who'))).toEqual(['1-0'])
   // With no note, the group does it.
-  await write(page, '', [['Week 1', ['Introduction']], ['Week 2', ['Introduction']]])
+  await write(page, '', [
+    ['Week 1', ['Introduction']],
+    ['Week 2', ['Introduction']],
+  ])
   await boxes(page).last().check()
   await expect(page.getByRole('button', { name: 'Remove Introduction, Week 2' })).toBeVisible()
   // With the same note too, both do it.
-  await write(page, '', [['Week 1', ['Introduction <small>Reading</small>']], ['Week 2', ['Introduction <small>Reading</small>']]])
+  await write(page, '', [
+    ['Week 1', ['Introduction <small>Reading</small>']],
+    ['Week 2', ['Introduction <small>Reading</small>']],
+  ])
   for (const each of await boxes(page).all()) await each.check()
-  await expect(page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')).toContainText([/Reading, Week 1/, /Reading, Week 2/])
+  await expect(page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')).toContainText([
+    /Reading, Week 1/,
+    /Reading, Week 2/,
+  ])
   await expect(page.getByRole('button', { name: 'Remove Introduction, Reading, Week 2' })).toBeVisible()
 })
 
@@ -141,7 +198,12 @@ test('what is found is marked, and the labels of the app stay as they were', asy
   await write(page)
   const html = () => page.locator('ubc-pick fieldset fieldset').first().innerHTML()
   const before = await html()
-  const marked = () => page.evaluate(() => [...CSS.highlights.get('ubc-pick') ?? []].map(({ startContainer, startOffset, endOffset }) => startContainer.textContent!.slice(startOffset, endOffset)))
+  const marked = () =>
+    page.evaluate(() =>
+      [...(CSS.highlights.get('ubc-pick') ?? [])].map(({ startContainer, startOffset, endOffset }) =>
+        startContainer.textContent!.slice(startOffset, endOffset),
+      ),
+    )
   await search(page).fill('zoe')
   expect(await marked()).toEqual(['Zoë', 'zoe'])
   await search(page).fill('teachers')
@@ -152,8 +214,17 @@ test('what is found is marked, and the labels of the app stay as they were', asy
 })
 
 test('300 choices: a person who types waits for nothing', async ({ page }) => {
-  await write(page, 'max="200"', Array.from({ length: 10 }, (_, g) => [`Group ${g}`, Array.from({ length: 30 }, (_, i) => `Person Élise ${g * 30 + i} <small>p${i}@example.ca</small>`)]))
-  await page.evaluate(() => { for (const each of [...document.querySelectorAll('input')].slice(0, 100)) each.checked = true })
+  await write(
+    page,
+    'max="200"',
+    Array.from({ length: 10 }, (_, g) => [
+      `Group ${g}`,
+      Array.from({ length: 30 }, (_, i) => `Person Élise ${g * 30 + i} <small>p${i}@example.ca</small>`),
+    ]),
+  )
+  await page.evaluate(() => {
+    for (const each of [...document.querySelectorAll('input')].slice(0, 100)) each.checked = true
+  })
   await settle(page)
   const slowest = await search(page).evaluate(async (input: HTMLInputElement) => {
     let slowest = 0
@@ -171,21 +242,35 @@ test('300 choices: a person who types waits for nothing', async ({ page }) => {
 })
 
 test('300 choices: after a search, the rest of the page is as quick as before it', async ({ page }) => {
-  await write(page, 'max="200"', Array.from({ length: 10 }, (_, g) => [`Group ${g}`, Array.from({ length: 30 }, (_, i) => `Person Élise ${g * 30 + i} <small>p${i}@example.ca</small>`)]))
-  await page.evaluate(() => { document.querySelector('form')!.insertAdjacentHTML('beforeend', '<input id="other" aria-label="Other">') })
-  /** The quickest of some tries, in ms, because the computer can be busy: a key in another field, and a tick. */
-  const measure = () => page.evaluate(async () => {
-    const best = [Infinity, Infinity]
-    const other = document.querySelector('#other')!, box = document.querySelector<HTMLInputElement>('ubc-pick input')!
-    for (let i = 0; i < 8; i++)
-      for (const [at, act] of [() => other.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'a' })), () => box.click()].entries()) {
-        const start = performance.now()
-        act()
-        best[at] = Math.min(best[at]!, performance.now() - start)
-        await new Promise(requestAnimationFrame)
-      }
-    return best as [number, number]
+  await write(
+    page,
+    'max="200"',
+    Array.from({ length: 10 }, (_, g) => [
+      `Group ${g}`,
+      Array.from({ length: 30 }, (_, i) => `Person Élise ${g * 30 + i} <small>p${i}@example.ca</small>`),
+    ]),
+  )
+  await page.evaluate(() => {
+    document.querySelector('form')!.insertAdjacentHTML('beforeend', '<input id="other" aria-label="Other">')
   })
+  /** The quickest of some tries, in ms, because the computer can be busy: a key in another field, and a tick. */
+  const measure = () =>
+    page.evaluate(async () => {
+      const best = [Infinity, Infinity]
+      const other = document.querySelector('#other')!,
+        box = document.querySelector<HTMLInputElement>('ubc-pick input')!
+      for (let i = 0; i < 8; i++)
+        for (const [at, act] of [
+          () => other.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'a' })),
+          () => box.click(),
+        ].entries()) {
+          const start = performance.now()
+          act()
+          best[at] = Math.min(best[at]!, performance.now() - start)
+          await new Promise(requestAnimationFrame)
+        }
+      return best as [number, number]
+    })
   const before = await measure()
   await search(page).fill('e')
   await settle(page)

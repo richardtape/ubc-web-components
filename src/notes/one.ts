@@ -4,11 +4,12 @@ import { textOf } from './find.ts'
 import { panel, panelStyles } from './panel.ts'
 
 /** The quotation and the text of a closed note, so without Close. Each part has its own language. */
-const wordsOf = (item: HTMLElement): Words => [...item.childNodes].flatMap((node) => {
-  const isPart = node instanceof HTMLElement
-  const theirs = isPart ? textOf(node).text : node instanceof Text ? node.data.trim() : ''
-  return theirs ? [{ theirs, lang: languageOf(isPart ? node : item) }, /[.!?…]$/.test(theirs) ? ' ' : '. '] : []
-})
+const wordsOf = (item: HTMLElement): Words =>
+  [...item.childNodes].flatMap((node) => {
+    const isPart = node instanceof HTMLElement
+    const theirs = isPart ? textOf(node).text : node instanceof Text ? node.data.trim() : ''
+    return theirs ? [{ theirs, lang: languageOf(isPart ? node : item) }, /[.!?…]$/.test(theirs) ? ' ' : '. '] : []
+  })
 
 const oneStyles = `
   @media screen {
@@ -69,7 +70,8 @@ export const one: Layout = {
         const now = shown.find(({ isOpen }) => isOpen)
         notes = shown.filter(({ number }) => number)
         at = now ? notes.indexOf(now) : -1
-        if (at < 0) show(shown, now) // none, or the form
+        if (at < 0)
+          show(shown, now) // none, or the form
         else {
           setWords(count, [word('step', { number: at + 1, count: notes.length })])
           setWords(before, [word('before')])

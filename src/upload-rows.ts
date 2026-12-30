@@ -4,19 +4,26 @@ import type { Sent } from './send-file.ts'
 
 /** An input of the app, with its label and the list of what the server has. On a page that only shows files, the input is one that is not in the page. */
 export type Place = {
-  input: HTMLInputElement; label: HTMLElement; list: HTMLUListElement | null; max: number
+  input: HTMLInputElement
+  label: HTMLElement
+  list: HTMLUListElement | null
+  max: number
   /** What the app wrote for it: a child of the element, or the element itself when there are no places. */
   holder: HTMLElement
 }
 export type Row = {
-  place: Place; name: string; size: string; file?: File | undefined
+  place: Place
+  name: string
+  size: string
+  file?: File | undefined
   /** The server knows the file by this name: `upload-id` when it is sent, and `data-file` in the app's list. */
   id: string
   /** `refused` is never sent. `failed` can be sent again. */
   state: 'ready' | 'sending' | 'stored' | 'refused' | 'failed'
   percent: number
   /** Why it is not stored, and what else to say about it. */
-  why: WordName | ''; note: WordName | ''
+  why: WordName | ''
+  note: WordName | ''
   /** The limit that it is over: that of its place, or of all places together. */
   limit?: number
   canRemove: boolean
@@ -41,7 +48,8 @@ export type Row = {
 export type Answer = Sent | { ok: false; why: 'tooLarge' | 'changed'; words?: undefined }
 
 /** When the new file leaves the list, the old one counts again. */
-export const isReplaced = ({ replacedBy }: Row, rows: readonly Row[]): boolean => replacedBy !== undefined && rows.includes(replacedBy)
+export const isReplaced = ({ replacedBy }: Row, rows: readonly Row[]): boolean =>
+  replacedBy !== undefined && rows.includes(replacedBy)
 
 /** The person removed it, and the server did not say that it is gone. */
 export const isKept = ({ note }: Row): boolean => note === 'notRemoved' || note === 'mayStay'
@@ -64,7 +72,11 @@ export const waits = (row: Row, rows: readonly Row[]): boolean =>
 export const canLeave = ({ state, tried, note }: Row): boolean => state !== 'stored' && (!tried || note === 'mayStay')
 
 /** What comes next. `isHeld` means that sending stopped, until the person or the connection starts it again. */
-export function nextStep(rows: readonly Row[], removals: Iterable<Promise<void>>, isHeld: boolean): { send?: Row; wait?: Promise<void>; remove?: Row } | undefined {
+export function nextStep(
+  rows: readonly Row[],
+  removals: Iterable<Promise<void>>,
+  isHeld: boolean,
+): { send?: Row; wait?: Promise<void>; remove?: Row } | undefined {
   const send = isHeld ? undefined : rows.find((row) => row.state === 'ready' && row.asked && waits(row, rows))
   if (send) return { send }
   const [wait] = removals // a file that the person removed must not go on with the others
@@ -86,7 +98,12 @@ export function settle(row: Row, sent: Answer, wasTried: boolean): boolean {
   const isRefused = sent.why === 'large' || sent.why === 'tooLarge' || sent.why === 'changed'
   const isAnswered = isRefused || sent.words !== undefined
   // A clear "no" is about this try. The server can have the file from an earlier one.
-  Object.assign(row, { state: isRefused ? 'refused' : 'failed', why: sent.why, said: sent.words, tried: isAnswered ? wasTried : row.tried })
+  Object.assign(row, {
+    state: isRefused ? 'refused' : 'failed',
+    why: sent.why,
+    said: sent.words,
+    tried: isAnswered ? wasTried : row.tried,
+  })
   return isAnswered
 }
 
@@ -105,7 +122,8 @@ export function limitRows(places: readonly Place[], rows: readonly Row[], most =
       all--
     }
     if (row.state === 'sending') continue
-    if (!fits) Object.assign(row, { state: 'refused', why: 'tooMany', said: undefined, limit: here > 0 ? most : row.place.max })
+    if (!fits)
+      Object.assign(row, { state: 'refused', why: 'tooMany', said: undefined, limit: here > 0 ? most : row.place.max })
     else if (row.why === 'tooMany') Object.assign(row, { state: 'ready', why: '' })
   }
 }
@@ -114,7 +132,9 @@ export const megabyte = 1024 * 1024
 
 /** It rounds up, so a file that is a little too large does not show the size of the limit. */
 export const sizeOf = (bytes: number): string =>
-  bytes <= 1023 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(Math.ceil((bytes / megabyte) * 10) / 10).toLocaleString('en')} MB`
+  bytes <= 1023 * 1024
+    ? `${Math.ceil(bytes / 1024)} KB`
+    : `${(Math.ceil((bytes / megabyte) * 10) / 10).toLocaleString('en')} MB`
 
 /** All sizes together. The app can write the size of a stored file in its own way, and then there is no total. */
 export function totalOf(rows: readonly Pick<Row, 'size'>[]): string {
@@ -135,9 +155,25 @@ export const endOf = (name: string): string => name.match(/\.([^.\s]{1,5})$/)?.[
  * server decides. Windows gives a CSV the type of Excel, so `text/csv` also takes a name that ends in .csv.
  */
 export function takes(accept: string, file: { name: string; type: string }): boolean {
-  const same = (text: string) => text.trim().toLowerCase().replace(/\bjpeg$/, 'jpg')
+  const same = (text: string) =>
+    text
+      .trim()
+      .toLowerCase()
+      .replace(/\bjpeg$/, 'jpg')
   const kinds = accept.split(',').map(same).filter(Boolean)
   const [name, type] = [same(file.name), same(file.type)]
-  return !kinds.length || kinds.some((kind) => /^(\*\/)?\*$/.test(kind)) || !type || type === 'application/octet-stream' || !name.includes('.') || kinds.some((kind) =>
-    kind.startsWith('.') ? name.endsWith(kind) : kind.endsWith('/*') ? type.startsWith(kind.slice(0, -1)) : type === kind || name.endsWith(`.${kind.split('/').pop()}`))
+  return (
+    !kinds.length ||
+    kinds.some((kind) => /^(\*\/)?\*$/.test(kind)) ||
+    !type ||
+    type === 'application/octet-stream' ||
+    !name.includes('.') ||
+    kinds.some((kind) =>
+      kind.startsWith('.')
+        ? name.endsWith(kind)
+        : kind.endsWith('/*')
+          ? type.startsWith(kind.slice(0, -1))
+          : type === kind || name.endsWith(`.${kind.split('/').pop()}`),
+    )
+  )
 }

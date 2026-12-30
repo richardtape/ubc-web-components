@@ -13,13 +13,15 @@ type Kind = keyof typeof shapes
 
 /** What a person can press or type in. An element of another library can hold one inside it, so it counts too. */
 const controls = 'a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls]'
-const hasControl = (element: Element) => [...element.querySelectorAll('*')].some((each) => each.matches(controls) || each.localName.includes('-'))
+const hasControl = (element: Element) =>
+  [...element.querySelectorAll('*')].some((each) => each.matches(controls) || each.localName.includes('-'))
 
 /** The least time of a saved message, in ms. */
 const time = 6000
 /** The longest time from the end of a press to its click, in ms. A phone can wait for a second tap. */
 const clickTime = 300
-const svg = <K extends keyof SVGElementTagNameMap>(name: K) => document.createElementNS('http://www.w3.org/2000/svg', name)
+const svg = <K extends keyof SVGElementTagNameMap>(name: K) =>
+  document.createElementNS('http://www.w3.org/2000/svg', name)
 
 /**
  * What the page says to a person: it is saved, it failed, or there is nothing here yet.
@@ -95,14 +97,16 @@ export class UbcMessage extends UbcElement {
     // An app hides a message and shows it again before the next drawing, as when a try fails at once. That is a new message too.
     const isShownAgain = !this.hidden && toggles.some(({ oldValue }) => oldValue !== null)
     const hasNews = isShownAgain || records.some(({ attributeName }) => attributeName !== 'hidden')
-    if (isToggled) this.#hidItself = false // the app decides now
+    if (isToggled)
+      this.#hidItself = false // the app decides now
     else if (hasNews) this.#comeBack()
     if (hasNews) this.#isNew = true
     if (isToggled) this.#startAgain()
     this.changed()
   })
   #hold = (event: Event) => {
-    if (event instanceof PointerEvent) this.#isLeftByFinger = event.pointerType === 'touch' && event.type === 'pointerleave'
+    if (event instanceof PointerEvent)
+      this.#isLeftByFinger = event.pointerType === 'touch' && event.type === 'pointerleave'
     this.#runClock()
   }
   #turn = () => {
@@ -120,7 +124,13 @@ export class UbcMessage extends UbcElement {
     this.#svg.append(this.#shape)
     this.#box.append(this.#svg, words)
     this.shadowRoot.append(this.#box, this.#polite.region, this.#urgent.region)
-    this.#changes.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['kind', 'hidden'], attributeOldValue: true })
+    this.#changes.observe(this, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['kind', 'hidden'],
+      attributeOldValue: true,
+    })
     for (const name of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) this.addEventListener(name, this.#hold)
   }
 
@@ -146,7 +156,9 @@ export class UbcMessage extends UbcElement {
    * After `true`, `false` always shows a new message, also when both are in one task. Do this before each try that can fail.
    * Do not set it in a function that draws the page again and again.
    */
-  get hidden(): boolean | 'until-found' { return super.hidden }
+  get hidden(): boolean | 'until-found' {
+    return super.hidden
+  }
   set hidden(value: boolean | 'until-found') {
     super.hidden = value
     this.#startAgain() // a message that shows has no attribute to remove, so the observer sees nothing
@@ -174,7 +186,7 @@ export class UbcMessage extends UbcElement {
     this.#shape.setAttribute('d', shapes[kind])
     this.#name(kind === 'failed' ? 'Problem' : '')
 
-    const hasWords = this.textContent!.trim() !== ''
+    const hasWords = this.textContent.trim() !== ''
     this.#state[hasWords ? 'delete' : 'add']('gone')
     if (document.hidden && this.#isNew) return // it is news when a person comes back to the tab
     const isInOpeningPage = this.#isInOpeningPage
@@ -204,7 +216,11 @@ export class UbcMessage extends UbcElement {
 
   /** The words of a problem do not always say that it is one, so its shape has a name. The other shapes are only for the eye. */
   #name(name: string): void {
-    for (const [attribute, value] of [['role', name && 'img'], ['aria-label', name], ['aria-hidden', name ? '' : 'true']] as const)
+    for (const [attribute, value] of [
+      ['role', name && 'img'],
+      ['aria-label', name],
+      ['aria-hidden', name ? '' : 'true'],
+    ] as const)
       if (value) this.#svg.setAttribute(attribute, value)
       else this.#svg.removeAttribute(attribute)
     setLanguage(this.#svg, name && 'en')
@@ -246,12 +262,20 @@ export class UbcMessage extends UbcElement {
     const { signal } = this.#wait
     const listening = { signal, capture: true }
     addEventListener('keydown', () => this.#go(), listening)
-    addEventListener('pointerdown', (event) => {
-      if (event.composedPath().includes(this)) return
-      // The page moves when the message goes. So it goes after the click, or the click would land on something else.
-      const goLater = () => { setTimeout(() => { if (!signal.aborted) this.#go() }, clickTime) }
-      for (const end of ['pointerup', 'pointercancel']) addEventListener(end, goLater, { ...listening, once: true })
-    }, listening)
+    addEventListener(
+      'pointerdown',
+      (event) => {
+        if (event.composedPath().includes(this)) return
+        // The page moves when the message goes. So it goes after the click, or the click would land on something else.
+        const goLater = () => {
+          setTimeout(() => {
+            if (!signal.aborted) this.#go()
+          }, clickTime)
+        }
+        for (const end of ['pointerup', 'pointercancel']) addEventListener(end, goLater, { ...listening, once: true })
+      },
+      listening,
+    )
   }
 
   #go(): void {

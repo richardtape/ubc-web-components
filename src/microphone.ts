@@ -31,7 +31,11 @@ export type Microphone = {
 }
 
 /** The kinds, in the order that we want them, and the end of the name of the file. */
-const kinds = [['audio/mp4', 'm4a'], ['audio/webm;codecs=opus', 'webm'], ['audio/ogg;codecs=opus', 'ogg']] as const
+const kinds = [
+  ['audio/mp4', 'm4a'],
+  ['audio/webm;codecs=opus', 'webm'],
+  ['audio/ogg;codecs=opus', 'ogg'],
+] as const
 
 const letGo = (stream: MediaStream): void => stream.getTracks().forEach((track) => track.stop())
 
@@ -41,22 +45,34 @@ const letGo = (stream: MediaStream): void => stream.getTracks().forEach((track) 
  * `signal` is for a person who leaves. After an abort, the promise rejects with the reason of the signal, as `fetch`
  * does. A stream that comes later stops at once. When the microphone is open, an abort is a `drop`.
  */
-export function openMicrophone({ maxSeconds, name, signal }: { maxSeconds: number; name: string; signal?: AbortSignal }): Promise<Microphone | MicProblem> {
+export function openMicrophone({
+  maxSeconds,
+  name,
+  signal,
+}: {
+  maxSeconds: number
+  name: string
+  signal?: AbortSignal
+}): Promise<Microphone | MicProblem> {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted()
     if (!isSecureContext) return resolve('insecure')
-    const kind = window.MediaRecorder && navigator.mediaDevices && kinds.find(([type]) => MediaRecorder.isTypeSupported(type))
+    const kind =
+      window.MediaRecorder && navigator.mediaDevices && kinds.find(([type]) => MediaRecorder.isTypeSupported(type))
     if (!kind) return resolve('cannot')
     signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
-    navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-      if (signal?.aborted) return letGo(stream)
-      try {
-        resolve(record(stream, kind, maxSeconds, name, signal))
-      } catch {
-        letGo(stream)
-        resolve('cannot')
-      }
-    }, (error) => resolve(problemOf(error)))
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(
+      (stream) => {
+        if (signal?.aborted) return letGo(stream)
+        try {
+          resolve(record(stream, kind, maxSeconds, name, signal))
+        } catch {
+          letGo(stream)
+          resolve('cannot')
+        }
+      },
+      (error) => resolve(problemOf(error)),
+    )
   })
 }
 
@@ -69,13 +85,19 @@ async function problemOf({ name }: DOMException): Promise<MicProblem> {
   // Chromium knows what the frame allows. Firefox and Safari only say "denied" for the frame. They say that also when the
   // person refused before, and the browser remembers it. Then this says 'frame', and we cannot know better.
   const { featurePolicy } = document as { featurePolicy?: { allowsFeature(name: string): boolean } }
-  const shut = featurePolicy ? !featurePolicy.allowsFeature('microphone')
-    : await navigator.permissions?.query({ name: 'microphone' as PermissionName }).then(({ state }) => state === 'denied', () => false)
+  const shut = featurePolicy
+    ? !featurePolicy.allowsFeature('microphone')
+    : await navigator.permissions?.query({ name: 'microphone' }).then(
+        ({ state }) => state === 'denied',
+        () => false,
+      )
   return shut ? 'frame' : 'refused'
 }
 
 /** Null when the browser cannot measure this stream. The recording goes on, and the level is 0. */
-function meterOf(stream: MediaStream): { context: AudioContext; from: AudioNode; to: AnalyserNode; points: Float32Array<ArrayBuffer> } | null | undefined {
+function meterOf(
+  stream: MediaStream,
+): { context: AudioContext; from: AudioNode; to: AnalyserNode; points: Float32Array<ArrayBuffer> } | null | undefined {
   let context: AudioContext | undefined
   try {
     context = new AudioContext()
@@ -90,13 +112,21 @@ function meterOf(stream: MediaStream): { context: AudioContext; from: AudioNode;
   }
 }
 
-function record(stream: MediaStream, [mimeType, end]: typeof kinds[number], maxSeconds: number, name: string, signal?: AbortSignal): Microphone {
+function record(
+  stream: MediaStream,
+  [mimeType, end]: (typeof kinds)[number],
+  maxSeconds: number,
+  name: string,
+  signal?: AbortSignal,
+): Microphone {
   const recorder = new MediaRecorder(stream, { mimeType })
   const parts: Blob[] = []
   let meter: ReturnType<typeof meterOf>
   let length: number | undefined // when it has ended
   let tellEnd: (why: Awaited<Microphone['ended']>) => void
-  const ended: Microphone['ended'] = new Promise((done) => { tellEnd = done })
+  const ended: Microphone['ended'] = new Promise((done) => {
+    tellEnd = done
+  })
 
   // A phone that sleeps can stop the clock of the page, so the limit can come late.
   const seconds = () => length ?? Math.min((performance.now() - began) / 1000, maxSeconds)
@@ -115,7 +145,9 @@ function record(stream: MediaStream, [mimeType, end]: typeof kinds[number], maxS
   const drop = () => finish('dropped')
   const lost = () => finish('lost')
   // A phone in a pocket must not go on listening.
-  const hide = () => { if (document.hidden && matchMedia('(pointer: coarse)').matches) lost() }
+  const hide = () => {
+    if (document.hidden && matchMedia('(pointer: coarse)').matches) lost()
+  }
 
   const recording = new Promise<Recording>((done) => {
     recorder.ondataavailable = ({ data }) => parts.push(data)
@@ -145,7 +177,10 @@ function record(stream: MediaStream, [mimeType, end]: typeof kinds[number], maxS
       if (meter === undefined) meter = meterOf(stream)
       if (!meter) return 0
       meter.to.getFloatTimeDomainData(meter.points)
-      return Math.min(1, meter.points.reduce((most, point) => Math.max(most, Math.abs(point)), 0))
+      return Math.min(
+        1,
+        meter.points.reduce((most, point) => Math.max(most, Math.abs(point)), 0),
+      )
     },
     seconds,
     stop() {

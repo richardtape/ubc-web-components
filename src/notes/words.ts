@@ -39,10 +39,14 @@ export type NoteWords = Partial<Record<WordName, string>>
 /** Our words with this name, or those of the app. */
 export type Word = (name: WordName, values?: Record<string, string | number>, isSecond?: boolean) => string | Theirs
 
-export const wordOf = (own: NoteWords): Word => (name, values = {}, isSecond = false) => {
-  const theirs = own[name]
-  const ours = defaults[name]
-  const text = (theirs ?? (typeof ours === 'string' ? ours : ours[isSecond ? 1 : 0]))
-    .replace(/\{(\w+)\}/g, (all, key: string) => String(Object.hasOwn(values, key) ? values[key] : all))
-  return theirs === undefined ? text : { theirs: text }
-}
+export const wordOf =
+  (own: NoteWords): Word =>
+  (name, values = {}, isSecond = false) => {
+    const theirs = own[name]
+    const ours = defaults[name]
+    const text = (theirs ?? (typeof ours === 'string' ? ours : ours[isSecond ? 1 : 0])).replace(
+      /\{(\w+)\}/g,
+      (all, key: string) => String(Object.hasOwn(values, key) ? values[key] : all),
+    )
+    return theirs === undefined ? text : { theirs: text }
+  }

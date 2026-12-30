@@ -5,9 +5,20 @@ import { extname } from 'node:path'
 import { policy } from './open.ts'
 
 const root = new URL('../', import.meta.url)
-const kinds: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' }
+const kinds: Record<string, string> = {
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+}
 /** The folder that each address shows. */
-const folders: [string, string][] = [['/ui/', 'dist/'], ['/examples/', 'examples/']]
+const folders: [string, string][] = [
+  ['/ui/', 'dist/'],
+  ['/examples/', 'examples/'],
+]
 
 export interface Visit {
   request: IncomingMessage
@@ -36,15 +47,32 @@ function personOf(request: IncomingMessage): string | undefined {
  * The clock goes on from `now`, or from the real time.
  * With `keepAlive: false`, each request has a connection of its own. A browser sends a request again by itself when an old connection breaks.
  */
-export async function startClass({ now, routes = {}, keepAlive = true }: { now?: Date; routes?: Record<string, Route>; keepAlive?: boolean } = {}) {
+export async function startClass({
+  now,
+  routes = {},
+  keepAlive = true,
+}: {
+  now?: Date
+  routes?: Record<string, Route>
+  keepAlive?: boolean
+} = {}) {
   let ahead = 0
-  const setNow = (at: Date) => { ahead = at.getTime() - Date.now() }
+  const setNow = (at: Date) => {
+    ahead = at.getTime() - Date.now()
+  }
   if (now) setNow(now)
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
     const url = new URL(request.url!, 'http://localhost')
     const send: Visit['send'] = (status, html, headers = {}) => {
-      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policy, 'cache-control': 'no-cache', ...headers }).end(html)
+      response
+        .writeHead(status, {
+          'content-type': 'text/html; charset=utf-8',
+          'content-security-policy': policy,
+          'cache-control': 'no-cache',
+          ...headers,
+        })
+        .end(html)
     }
     const form = async () => {
       let body = ''
@@ -52,14 +80,22 @@ export async function startClass({ now, routes = {}, keepAlive = true }: { now?:
       return new URLSearchParams(body)
     }
     const route = routes[`${request.method} ${url.pathname}`]
-    if (route) return route({ request, response, url, person: personOf(request), now: new Date(Date.now() + ahead), form, send })
+    if (route)
+      return route({ request, response, url, person: personOf(request), now: new Date(Date.now() + ahead), form, send })
 
     // `new URL` has already followed each `..`, and an encoded slash is never a name of ours.
     const folder = folders.find(([start]) => url.pathname.startsWith(start))
     const isFile = request.method === 'GET' && folder && !/%2f|%5c/i.test(url.pathname)
-    const file = isFile && await readFile(new URL(folder[1] + url.pathname.slice(folder[0].length), root)).catch(() => undefined)
+    const file =
+      isFile && (await readFile(new URL(folder[1] + url.pathname.slice(folder[0].length), root)).catch(() => undefined))
     if (!file) return send(404, '<!doctype html><title>Not found</title><h1>There is no such page</h1>')
-    response.writeHead(200, { 'content-type': `${kinds[extname(url.pathname)] ?? 'application/octet-stream'}; charset=utf-8`, 'content-security-policy': policy, 'cache-control': 'no-cache' }).end(file)
+    response
+      .writeHead(200, {
+        'content-type': `${kinds[extname(url.pathname)] ?? 'application/octet-stream'}; charset=utf-8`,
+        'content-security-policy': policy,
+        'cache-control': 'no-cache',
+      })
+      .end(file)
   }
 
   const server = createServer((request, response) => {
@@ -71,6 +107,10 @@ export async function startClass({ now, routes = {}, keepAlive = true }: { now?:
     })
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
-  const close = () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections() })
+  const close = () =>
+    new Promise<void>((done) => {
+      server.close(() => done())
+      server.closeAllConnections()
+    })
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, setNow, close }
 }

@@ -4,18 +4,31 @@ import { serveLocal } from './local.ts'
 import { extrasReady } from './open.ts'
 import { adjust, axe, settle, sideways, tooSmall } from './pages.ts'
 
-const form = (settings: string, action = '/refuse') => `<link rel="stylesheet" href="/ui/theme.css"><main><form method="post" action="${action}" enctype="multipart/form-data">
+const form = (
+  settings: string,
+  action = '/refuse',
+) => `<link rel="stylesheet" href="/ui/theme.css"><main><form method="post" action="${action}" enctype="multipart/form-data">
   <ubc-record max-seconds="60" ${settings}><label for="morning">Describe your morning</label><input id="morning" type="file" name="morning" accept="audio/*"></ubc-record>
   <button>Send answer</button></form></main><script type="module" src="/ui/ubc.js"></script>`
 
 let server: Awaited<ReturnType<typeof serveLocal>>
-test.beforeAll(async () => { server = await serveLocal({ '/': form(''), '/required': form('required'), '/goes': form('', '/sent'), '/sent': '<h1>We have it</h1>' }) })
+test.beforeAll(async () => {
+  server = await serveLocal({
+    '/': form(''),
+    '/required': form('required'),
+    '/goes': form('', '/sent'),
+    '/sent': '<h1>We have it</h1>',
+  })
+})
 test.afterAll(() => server.stop())
 
 // No test opens a real microphone. Here, each question for it is refused.
-test.beforeEach(({ page }) => page.addInitScript(() => {
-  if (navigator.mediaDevices) MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'))
-}))
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => {
+    if (navigator.mediaDevices)
+      MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'))
+  }),
+)
 
 /** A tone of two seconds, 8,000 samples each. */
 function wav(): Buffer {
@@ -40,7 +53,11 @@ const sound = { name: 'phone.wav', mimeType: 'audio/wav', buffer: wav() }
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name })
 const chooseFile = (page: Page) => button(page, 'Choose a file Describe your morning')
-const chosen = (page: Page) => page.locator('ubc-record').getByRole('status').filter({ hasText: /chosen|sen[dt]/ })
+const chosen = (page: Page) =>
+  page
+    .locator('ubc-record')
+    .getByRole('status')
+    .filter({ hasText: /chosen|sen[dt]/ })
 /** Opens the page, and asks for the microphone, which is refused. */
 const start = async (page: Page, path = '/', width = 1280) => {
   await page.setViewportSize({ width, height: 844 })
@@ -57,7 +74,10 @@ const send = async (page: Page) => {
   return server.posts[0]!
 }
 
-test('with no microphone, a keyboard is enough to choose a file, and the form posts it', async ({ page, browserName }) => {
+test('with no microphone, a keyboard is enough to choose a file, and the form posts it', async ({
+  page,
+  browserName,
+}) => {
   await start(page)
   await expect(page.locator('input[type=file]')).toBeHidden()
   await expect(chosen(page)).toHaveText('No file chosen yet.')
@@ -72,7 +92,9 @@ test('with no microphone, a keyboard is enough to choose a file, and the form po
   expect(post).not.toContain('morning-seconds') // it is for recordings only
 })
 
-test('Listen plays the chosen file, and Remove takes it away. The look follows a script and a reset', async ({ page }) => {
+test('Listen plays the chosen file, and Remove takes it away. The look follows a script and a reset', async ({
+  page,
+}) => {
   await start(page)
   await page.locator('input[type=file]').setInputFiles(sound)
   await button(page, 'Listen phone.wav').press('Enter')
@@ -108,7 +130,8 @@ test('after the back button, a file that was sent does not say "Not sent yet"', 
   await extrasReady(page)
   await settle(page)
   // One browser empties the field, and another puts the file back.
-  if (await input.evaluate((el) => (el as HTMLInputElement).files!.length)) await expect(page.getByText('phone.wav')).toBeVisible()
+  if (await input.evaluate((el) => (el as HTMLInputElement).files!.length))
+    await expect(page.getByText('phone.wav')).toBeVisible()
   await expect(page.getByText('Not sent yet')).toHaveCount(0)
   await input.setInputFiles({ ...sound, name: 'second.wav' })
   await expect(chosen(page)).toHaveText('second.wav Not sent yet')
@@ -120,7 +143,9 @@ test('a required file that is missing holds the form in words, and the focus goe
   await expect(page.getByText('Choose a recording first.')).toBeVisible()
   await expect(chooseFile(page)).toBeFocused()
   // Playwright does not read a description from outside the shadow root. A screen reader does.
-  expect(await chooseFile(page).evaluate((el) => el.ariaDescribedByElements!.map((each) => each.textContent))).toEqual(['Choose a recording first.'])
+  expect(await chooseFile(page).evaluate((el) => el.ariaDescribedByElements!.map((each) => each.textContent))).toEqual([
+    'Choose a recording first.',
+  ])
   expect(server.posts).toEqual([])
   await page.locator('input[type=file]').setInputFiles(sound)
   await expect(page.getByText('Choose a recording first.')).toHaveCount(0)
@@ -129,7 +154,9 @@ test('a required file that is missing holds the form in words, and the focus goe
 
 test('a file that the browser cannot play has no Listen, and the form still posts it', async ({ page }) => {
   await start(page)
-  await page.locator('input[type=file]').setInputFiles({ name: 'old.xyz', mimeType: 'audio/x-nothing', buffer: Buffer.from('sound') })
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'old.xyz', mimeType: 'audio/x-nothing', buffer: Buffer.from('sound') })
   await expect(button(page, /^Remove/)).toBeVisible()
   await expect(button(page, /^Listen/)).toHaveCount(0)
   // The kind of this one is good, and only a press shows that it does not play.
@@ -160,10 +187,13 @@ for (const width of [390, 1280])
       await page.locator('input[type=file]').setInputFiles(sound)
       await expect(button(page, /^Listen/)).toBeVisible()
       await check('file')
-      await page.locator('input[type=file]').setInputFiles({ ...sound, name: `${'my_morning_in_french_'.repeat(6)}.wav` })
+      await page
+        .locator('input[type=file]')
+        .setInputFiles({ ...sound, name: `${'my_morning_in_french_'.repeat(6)}.wav` })
       await expect(chosen(page)).toContainText('my_morning')
       await check('long')
-      if (width === 390) { // text of 200% on a small phone
+      if (width === 390) {
+        // text of 200% on a small phone
         await page.setViewportSize({ width: 320, height: 844 })
         await adjust(page, ':root { font-size: 200% }')
         await check('long-large')

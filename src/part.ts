@@ -14,24 +14,28 @@ export function el(tag: string, kids: Part[] = [], attrs?: Record<string, string
 /** The name of an element, and nothing for words. */
 export const tagOf = (part: Part | undefined) => (typeof part === 'object' ? part.tag : undefined)
 export const kidsOf = (part: Part | undefined) => (typeof part === 'object' ? part.kids : [])
-export const wordsOf = (kids: Part[]): string => kids.map((kid) => (typeof kid === 'string' ? kid : wordsOf(kid.kids))).join('')
+export const wordsOf = (kids: Part[]): string =>
+  kids.map((kid) => (typeof kid === 'string' ? kid : wordsOf(kid.kids))).join('')
 
 /** Adds parts. Two texts side by side become one, because a browser that reads HTML makes one of them.
  * It takes a list, and never one argument for each part: a text can make a list that is longer than the most arguments of a function. */
 export function push<P extends Part>(kids: P[], parts: P[]): P[] {
   for (const part of parts)
-    if (typeof part === 'string' && typeof kids.at(-1) === 'string') kids[kids.length - 1] = `${kids.at(-1)}${part}` as P
+    if (typeof part === 'string' && typeof kids.at(-1) === 'string')
+      kids[kids.length - 1] = `${kids.at(-1)}${part}` as P
     else if (part) kids.push(part)
   return kids
 }
 
 /** The own values of an object that we do not trust. What other code put on every object does not count, and each value is read once. */
-export const ownOf = <T extends object>(data: T | null | undefined): Partial<T> => Object.assign(Object.create(null), data)
+export const ownOf = <T extends object>(data: T | null | undefined): Partial<T> =>
+  Object.assign(Object.create(null), data)
 
 /** Characters that nobody can see, by what Unicode says of them: control, direction and invisible ones, and private ones, which have a picture
  * only in a font of their own. `tidy` takes out those that Unicode gave to nobody. Five are left that Unicode calls a letter or a sign, and
  * that have no ink by their own meaning: an empty Braille cell, a place for an object, two empty hieroglyphs and a note with no head. */
-const unseen = '\\p{Cc}\\p{Cf}\\p{Co}\\p{Zl}\\p{Zp}\\p{Default_Ignorable_Code_Point}\\u2800\\ufffc\\u{13441}\\u{13442}\\u{1d159}'
+const unseen =
+  '\\p{Cc}\\p{Cf}\\p{Co}\\p{Zl}\\p{Zp}\\p{Default_Ignorable_Code_Point}\\u2800\\ufffc\\u{13441}\\u{13442}\\u{1d159}'
 /** Accents that are letters for Unicode. The last two are of Thai and Lao: a long row of them does not break, and makes a page too wide. */
 const accentLetters = '\\ufe70\\ufe72\\ufe74\\ufe76\\ufe78\\ufe7a\\ufe7c\\ufe7e\\u0e33\\u0eb3'
 
@@ -50,10 +54,15 @@ export const isBlank = (text: string) => !ink.test(text)
  * a font can have an empty picture for it, and Safari took 17 s to look for a font for 99,000 of them.
  */
 export const tidy = (text: string) =>
-  text.replace(/[\ud800-\udfff]|\p{Cn}/gu, '\ufffd').replace(/\r\n?/g, '\n').replace(/[\0\ufeff]/g, '').replace(/[\v\f\u2028\u2029]/g, ' ')
+  text
+    .replace(/[\ud800-\udfff]|\p{Cn}/gu, '\ufffd')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\0\ufeff]/g, '')
+    .replace(/[\v\f\u2028\u2029]/g, ' ')
 
 /** The first characters of a text. It never cuts a character in two. */
-export const cut = (text: string, most: number) => (text.length > most ? text.slice(0, most).replace(/[\ud800-\udbff]$/, '') : text)
+export const cut = (text: string, most: number) =>
+  text.length > most ? text.slice(0, most).replace(/[\ud800-\udbff]$/, '') : text
 
 const joiner = /^[\u200c\u200d\ufe0f]$/
 /** A hidden sign that joins nothing: U+200C or U+200D with no letter or sign on both sides, and U+FE0F with no sign before it. */
@@ -63,7 +72,10 @@ const joinsNothing = /(?<![\p{L}\p{M}\p{S}\ufe0f])[\u200c\u200d]|[\u200c\u200d](
 export function clean(text: string, most: number, end = '', joins = false): string {
   // A small multiple is enough: only spaces and hidden characters go.
   const start = cut(text, most * 4)
-  const seen = tidy(start).replace(/\s+/g, ' ').replace(hidden, (each) => (joins && joiner.test(each) ? each : '')).replace(joinsNothing, '')
+  const seen = tidy(start)
+    .replace(/\s+/g, ' ')
+    .replace(hidden, (each) => (joins && joiner.test(each) ? each : ''))
+    .replace(joinsNothing, '')
   const words = limitAccents(seen).replace(/ +/g, ' ').trim()
   return words.length > most || start !== text ? cut(words, most).trim() + end : words
 }
@@ -73,19 +85,35 @@ export function clean(text: string, most: number, end = '', joins = false): stri
 /** What was last seen in a paragraph. `isApart` says that a space that a person sees stands after the last letter.
  * `run` is the length of the row since the last place where it can break, `tail` is what stands there, and `kind` is its writing. `isWhole` says
  * that a plain row must stay in one piece, for maths. `row` is the length of the line until now, and `isPlain` says that it has only plain (ASCII) letters. The counts go on from one element to the next, or `~~` could start each of them again. */
-type Seen = { breaks: number; spaces: number; isApart: boolean; accents: number; run: number; tail: string; kind: Kind | undefined; isWhole: boolean; row: number; isPlain: boolean }
+type Seen = {
+  breaks: number
+  spaces: number
+  isApart: boolean
+  accents: number
+  run: number
+  tail: string
+  kind: Kind | undefined
+  isWhole: boolean
+  row: number
+  isPlain: boolean
+}
 
 /** Spaces and hidden characters, or accents, or all other characters. */
-const pieces = new RegExp(`(?:(?!\\p{M})[\\s${unseen}])+|[\\p{M}${accentLetters}]+|(?:(?!\\p{M})[^\\s${unseen}${accentLetters}])+`, 'gu')
+const pieces = new RegExp(
+  `(?:(?!\\p{M})[\\s${unseen}])+|[\\p{M}${accentLetters}]+|(?:(?!\\p{M})[^\\s${unseen}${accentLetters}])+`,
+  'gu',
+)
 const isAccent = new RegExp(`^[\\p{M}${accentLetters}]`, 'u')
 const isSpace = new RegExp(`^[\\s${unseen}]`, 'u')
 /** Chinese and Japanese letters and their marks. A line can break after nearly each, so a long row of them is no work for a browser. */
-export const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\uff01-\uff60]/u
+export const noSpaces =
+  /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\uff01-\uff60]/u
 /** Languages that write spaces only between phrases. A browser knows their words, so we put a break only in a very long row. */
 const phrases = /[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
 /** The writing of a row: only plain (ASCII) characters, only one of the two above, or anything else. */
 type Kind = 'plain' | 'phrases' | 'noSpaces' | 'mixed'
-const kindOf = (letter: string): Kind => (letter <= '\x7f' ? 'plain' : phrases.test(letter) ? 'phrases' : noSpaces.test(letter) ? 'noSpaces' : 'mixed')
+const kindOf = (letter: string): Kind =>
+  letter <= '\x7f' ? 'plain' : phrases.test(letter) ? 'phrases' : noSpaces.test(letter) ? 'noSpaces' : 'mixed'
 /** A letter that a line can start with. */
 const startsLine = /[\p{L}\p{N}\p{S}]/u
 /** A space that a line can break at. */
@@ -134,7 +162,7 @@ function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = fals
       seen.row += piece.length
     } else if (isSpace.test(piece)) {
       // The hidden signs after a black flag make it the flag of a country. All others of their kind are words that only a machine reads.
-      const country = last.endsWith('\u{1f3f4}') ? flag.exec(piece)?.[0] ?? '' : ''
+      const country = last.endsWith('\u{1f3f4}') ? (flag.exec(piece)?.[0] ?? '') : ''
       const rest = piece.slice(country.length).replace(/[\u{e0000}-\u{e007f}]/gu, '')
       const spaces = rest.replace(/\S/gu, '')
       // One space that a person sees always stays. Without it, the words on both sides would read as one.
@@ -148,13 +176,21 @@ function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = fals
       const end = isBlock ? kept.lastIndexOf('\n') : -1
       if (end >= 0) Object.assign(seen, { row: kept.length - end - 1, isPlain: true })
       // Our address after a link stays beside it, so the space before it is no new line.
-      else if (seen.row > (isBlock ? mostRow / 2 : mostRow) && breaks.test(kept) && !(isBlock && seen.isPlain) && !(isBeforeAddress && index + found.length === text.length)) {
+      else if (
+        seen.row > (isBlock ? mostRow / 2 : mostRow) &&
+        breaks.test(kept) &&
+        !(isBlock && seen.isPlain) &&
+        !(isBeforeAddress && index + found.length === text.length)
+      ) {
         push(done, [country, el('br')])
         Object.assign(seen, { breaks: 1, row: 0, isPlain: true, run: 0, tail: '', kind: undefined })
         piece = ''
       } else seen.row += piece.length
       // Only a space that a line can break at ends the row. All others, such as U+00A0, are a part of it, and in a block they have no other limit.
-      for (const [part] of piece.matchAll(/[^\S\u00a0\u2007\u202f]+|\u200b+|(?:(?!\u200b)[\S\u00a0\u2007\u202f]){1,32}/gu)) { // 32 signs are at most 64 characters
+      for (const [part] of piece.matchAll(
+        /[^\S\u00a0\u2007\u202f]+|\u200b+|(?:(?!\u200b)[\S\u00a0\u2007\u202f]){1,32}/gu,
+      )) {
+        // 32 signs are at most 64 characters
         if (breaks.test(part)) Object.assign(seen, { run: 0, tail: '', kind: undefined })
         else {
           if (seen.run && seen.run + part.length > mostRun) {
@@ -192,19 +228,30 @@ function breakWord(word: string, seen: Seen, done: Part[]): string {
   seen.isPlain &&= isAscii
   // Nearly all words are short.
   if (isAscii && seen.run + word.length <= mostRun - good) {
-    Object.assign(seen, { run: seen.run + word.length, tail: seen.tail + word, kind: (seen.kind ?? 'plain') === 'plain' ? 'plain' : 'mixed' })
+    Object.assign(seen, {
+      run: seen.run + word.length,
+      tail: seen.tail + word,
+      kind: (seen.kind ?? 'plain') === 'plain' ? 'plain' : 'mixed',
+    })
     return word
   }
   let rest = ''
   for (const letter of word) {
     const kind = kindOf(letter)
     const now = (seen.kind ?? kind) === kind ? kind : 'mixed'
-    const most = now === 'mixed' || now === 'plain' && !seen.isWhole ? mostRun : longRuns[now]
+    const most = now === 'mixed' || (now === 'plain' && !seen.isWhole) ? mostRun : longRuns[now]
     /** How many characters have room after this one, without its accents. */
     const room = most - mostAccents - seen.run - letter.length
     // In plain words, a good place is after a sign, such as the / of an address.
-    const isGood = () => (letter > '\x7f' ? startsLine.test(letter) && !canJoin.test(seen.tail) : /[^A-Za-z0-9]$/.test(seen.tail) && /[A-Za-z0-9]/.test(letter))
-    if (seen.run && room < good - mostAccents && (room < 0 || (room < any - mostAccents || isGood()) && startsSign(seen.tail, letter))) {
+    const isGood = () =>
+      letter > '\x7f'
+        ? startsLine.test(letter) && !canJoin.test(seen.tail)
+        : /[^A-Za-z0-9]$/.test(seen.tail) && /[A-Za-z0-9]/.test(letter)
+    if (
+      seen.run &&
+      room < good - mostAccents &&
+      (room < 0 || ((room < any - mostAccents || isGood()) && startsSign(seen.tail, letter)))
+    ) {
       push(done, [rest, el('wbr')])
       rest = ''
       Object.assign(seen, { run: 0, tail: '', kind })
@@ -216,7 +263,18 @@ function breakWord(word: string, seen: Seen, done: Part[]): string {
   return rest
 }
 
-export const nothingSeen = (): Seen => ({ breaks: 2, spaces: 0, isApart: false, accents: 0, run: 0, tail: '', kind: undefined, isWhole: false, row: 0, isPlain: true })
+export const nothingSeen = (): Seen => ({
+  breaks: 2,
+  spaces: 0,
+  isApart: false,
+  accents: 0,
+  run: 0,
+  tail: '',
+  kind: undefined,
+  isWhole: false,
+  row: 0,
+  isPlain: true,
+})
 
 /** Words of one line, with at most eight accents on a letter. */
 const limitAccents = (text: string) => wordsOf(show(text, nothingSeen(), true))
@@ -253,7 +311,14 @@ export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothing
       // A long one at the start of a row leaves room for a comma after it.
       const run = seen.run ? seen.run + size : Math.min(size, mostRun - good)
       // An accent after it has no letter, and could go on the last one inside it.
-      Object.assign(seen, nothingSeen(), { breaks: 0, accents: mostAccents, row: seen.row + size, run, kind: 'mixed', isPlain: false })
+      Object.assign(seen, nothingSeen(), {
+        breaks: 0,
+        accents: mostAccents,
+        row: seen.row + size,
+        run,
+        kind: 'mixed',
+        isPlain: false,
+      })
     } else {
       const inside = finish(kid.kids, instead, seen)
       if (inside[0]) done.push({ ...kid, kids: inside })
@@ -272,7 +337,7 @@ const letterWithInk = new RegExp(`(?![${unseen}])\\p{L}`, 'u')
 function firstDirection(kids: Part[]): string | undefined {
   for (const kid of kids) {
     if (typeof kid === 'object' && /^(a|small)$/.test(kid.tag) && kid.attrs && Object.hasOwn(kid.attrs, 'dir')) continue
-    const [letter] = typeof kid === 'string' ? letterWithInk.exec(kid) ?? [] : []
+    const [letter] = typeof kid === 'string' ? (letterWithInk.exec(kid) ?? []) : []
     const found = letter ? (isRtl.test(letter) ? 'rtl' : 'ltr') : firstDirection(kidsOf(kid))
     if (found) return found
   }

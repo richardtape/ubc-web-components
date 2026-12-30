@@ -15,14 +15,18 @@ const topOf = (page: Page, name: string) => box(page, name).evaluate((each) => e
 /** Safari goes to a box or a button only with Option. */
 const tab = (page: Page, browserName: string) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
 /** Changes a sheet of the app, and keeps the sheet that the element added. */
-const adjust = (page: Page, css: string) => page.evaluate((css) => {
-  const now = window as unknown as { own?: CSSStyleSheet }
-  if (!now.own) document.adoptedStyleSheets.push(now.own = new CSSStyleSheet())
-  now.own.replaceSync(css)
-}, css)
+const adjust = (page: Page, css: string) =>
+  page.evaluate((css) => {
+    const now = window as unknown as { own?: CSSStyleSheet }
+    if (!now.own) document.adoptedStyleSheets.push((now.own = new CSSStyleSheet()))
+    now.own.replaceSync(css)
+  }, css)
 const place = async (part: ReturnType<typeof search>) => (await part.boundingBox())!
 
-test('beside the list when the element is wide, above it when it is narrow, and the Tab key goes the same way', async ({ page, browserName }) => {
+test('beside the list when the element is wide, above it when it is narrow, and the Tab key goes the same way', async ({
+  page,
+  browserName,
+}) => {
   await visit(page, example)
   await expect(page.locator('ubc-pick')).toContainText('Chosen: 2')
   let [find, mine] = [await place(search(page)), await place(chosen(page))]
@@ -48,7 +52,10 @@ test('beside the list when the element is wide, above it when it is narrow, and 
   await expect(search(page)).toBeFocused()
 })
 
-for (const [what, width, height] of [['phone', 390, 844], ['laptop', 1440, 900]] as const)
+for (const [what, width, height] of [
+  ['phone', 390, 844],
+  ['laptop', 1440, 900],
+] as const)
   test(`on a ${what}, the page does not jump under the finger`, async ({ page }) => {
     await visit(page, example, width, height)
     const press = async (name: string) => {
@@ -56,7 +63,7 @@ for (const [what, width, height] of [['phone', 390, 844], ['laptop', 1440, 900]]
       const high = (await place(region(page))).height
       await box(page, name).click()
       await settle(page)
-      expect(Math.abs(await topOf(page, name) - before), name).toBeLessThanOrEqual(1)
+      expect(Math.abs((await topOf(page, name)) - before), name).toBeLessThanOrEqual(1)
       expect((await place(region(page))).height, 'a tick does not change the box').toBeCloseTo(high, 0)
     }
     // At the top of the page there is no room to scroll back.
@@ -106,10 +113,13 @@ test('on a phone, the room that a tick leaves at the top of the page goes when t
   await settle(page)
   expect(await gap()).toBeGreaterThan(before + 40)
   await search(page).fill('b')
-  expect(Math.abs(await gap() - before)).toBeLessThanOrEqual(1)
+  expect(Math.abs((await gap()) - before)).toBeLessThanOrEqual(1)
 })
 
-test('the list scrolls in its own place by keyboard, and a box with the focus is in sight there', async ({ page, browserName }) => {
+test('the list scrolls in its own place by keyboard, and a box with the focus is in sight there', async ({
+  page,
+  browserName,
+}) => {
   await visit(page, example, 390, 844)
   const scrolled = () => region(page).evaluate((each) => each.scrollTop)
   await region(page).focus()
@@ -117,7 +127,13 @@ test('the list scrolls in its own place by keyboard, and a box with the focus is
   await page.keyboard.press('PageDown')
   await expect.poll(scrolled).toBeGreaterThan(100)
   // The browser scrolls smoothly for a key, and the presses below are faster than a person.
-  await expect.poll(async () => { const at = await scrolled(); await page.waitForTimeout(100); return await scrolled() - at }).toBe(0)
+  await expect
+    .poll(async () => {
+      const at = await scrolled()
+      await page.waitForTimeout(100)
+      return (await scrolled()) - at
+    })
+    .toBe(0)
   expect(await page.evaluate(() => scrollY)).toBe(before)
   for (let i = 0; i < 23; i++) await tab(page, browserName)
   await expect(box(page, 'WRDS 150')).toBeFocused()
@@ -132,12 +148,16 @@ test('the list scrolls in its own place by keyboard, and a box with the focus is
 
 test('the box ends in the middle of a line, so a person sees that there is more', async ({ page }) => {
   /** How far the lower edge is from the middle of the nearest box, or `whole` when all of the list is in sight. */
-  const edge = () => region(page).evaluate((each) => {
-    if (each.scrollHeight <= each.clientHeight) return 'whole'
-    const end = each.getBoundingClientRect().top + each.clientTop + each.clientHeight
-    const middles = [...document.querySelectorAll('ubc-pick input')].map((box) => box.getBoundingClientRect()).filter(({ height }) => height).map(({ top, height }) => top + height / 2)
-    return Math.round(Math.min(...middles.map((middle) => Math.abs(middle - end))))
-  })
+  const edge = () =>
+    region(page).evaluate((each) => {
+      if (each.scrollHeight <= each.clientHeight) return 'whole'
+      const end = each.getBoundingClientRect().top + each.clientTop + each.clientHeight
+      const middles = [...document.querySelectorAll('ubc-pick input')]
+        .map((box) => box.getBoundingClientRect())
+        .filter(({ height }) => height)
+        .map(({ top, height }) => top + height / 2)
+      return Math.round(Math.min(...middles.map((middle) => Math.abs(middle - end))))
+    })
   // In smallest.html, a fixed height ended after the last line of the first week.
   for (const path of [example, 'examples/pick/smallest.html']) {
     await visit(page, path, 390, 844)
@@ -161,7 +181,12 @@ test('the box ends in the middle of a line, so a person sees that there is more'
 
 test('Remove moves the focus to the next one, and Enter in the search does not send the form', async ({ page }) => {
   await visit(page, example, 390, 844)
-  await page.evaluate(() => document.querySelector('form')!.addEventListener('submit', (event) => { event.preventDefault(); document.title = 'sent' }))
+  await page.evaluate(() =>
+    document.querySelector('form')!.addEventListener('submit', (event) => {
+      event.preventDefault()
+      document.title = 'sent'
+    }),
+  )
   await box(page, 'STAT 200').check()
   await remove(page, 'MATH 100').focus()
   await page.keyboard.press('Enter')
@@ -195,7 +220,7 @@ test('a button beside a long list of what is chosen goes to the search', async (
     const before = await topOf(page, 'BIOL 234')
     await box(page, 'BIOL 234').click()
     await settle(page)
-    expect(Math.abs(await topOf(page, 'BIOL 234') - before)).toBeLessThanOrEqual(1)
+    expect(Math.abs((await topOf(page, 'BIOL 234')) - before)).toBeLessThanOrEqual(1)
     await expect(go).toBeVisible()
     // Remove takes the button away again, at the top of the page. The next Remove keeps its place too.
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
@@ -232,16 +257,26 @@ test('a button beside a long list of what is chosen goes to the search', async (
   await expect(go).toBeHidden()
 })
 
-test('a page that opens with many chosen has the button with its words, also when a server searches', async ({ page }) => {
+test('a page that opens with many chosen has the button with its words, also when a server searches', async ({
+  page,
+}) => {
   await visit(page, example, 390, 844)
-  const again = (isServer: boolean) => page.evaluate((isServer) => {
-    const old = document.querySelector('ubc-pick')!, copy = document.createElement('ubc-pick')
-    for (const { name, value } of old.attributes) copy.setAttribute(name, value)
-    copy.append(...old.querySelectorAll(':scope > fieldset'))
-    copy.querySelectorAll('input').forEach((input, at) => { input.checked = at < 8 })
-    if (isServer) copy.insertAdjacentHTML('afterbegin', '<div slot="find"><label>Search <input type="search" name="words"></label></div>')
-    old.replaceWith(copy)
-  }, isServer)
+  const again = (isServer: boolean) =>
+    page.evaluate((isServer) => {
+      const old = document.querySelector('ubc-pick')!,
+        copy = document.createElement('ubc-pick')
+      for (const { name, value } of old.attributes) copy.setAttribute(name, value)
+      copy.append(...old.querySelectorAll(':scope > fieldset'))
+      copy.querySelectorAll('input').forEach((input, at) => {
+        input.checked = at < 8
+      })
+      if (isServer)
+        copy.insertAdjacentHTML(
+          'afterbegin',
+          '<div slot="find"><label>Search <input type="search" name="words"></label></div>',
+        )
+      old.replaceWith(copy)
+    }, isServer)
   await again(false)
   await expect(page.getByRole('button', { name: 'Search 23 courses', exact: true })).toBeVisible()
   await again(true)

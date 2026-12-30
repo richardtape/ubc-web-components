@@ -10,7 +10,8 @@ export class TestTally extends UbcElement {
   static tag = 'test-tally'
   static observedAttributes = ['total', 'unit', 'sign-in', 'wide']
   static switches = ['wide']
-  static styles = ':host { display: flex; color: rgb(1, 2, 3) } ul { block-size: 100px; overflow: auto } li { block-size: 40px }'
+  static styles =
+    ':host { display: flex; color: rgb(1, 2, 3) } ul { block-size: 100px; overflow: auto } li { block-size: 40px }'
 
   declare total: Setting<number>
   declare unit: Setting
@@ -27,7 +28,9 @@ export class TestTally extends UbcElement {
     this.shadowRoot.append(this.#total, this.#list, document.createElement('slot'))
   }
 
-  get rows(): Row[] { return this.#rows }
+  get rows(): Row[] {
+    return this.#rows
+  }
   set rows(value: Row[]) {
     if (!isRows(value)) {
       this.warn('rows must be a list of { id: string, label: string }.')
@@ -37,19 +40,27 @@ export class TestTally extends UbcElement {
     this.changed()
   }
 
-  press() { return this.send('ubc-press', { id: 'one' }) }
+  press() {
+    return this.send('ubc-press', { id: 'one' })
+  }
 
   protected render() {
     this.renders++
     if (this.breaks) throw new Error('broken on purpose')
     setText(this.#total, `${this.getAttribute('total')} ${this.getAttribute('unit')}`)
     this.#list.classList.toggle('wide', this.isOn('wide'))
-    drawEach(this.#list, this.#rows, (row) => row.id, (key) => {
-      const item = document.createElement('li')
-      item.dataset.key = key
-      item.append(document.createElement('span'), document.createElement('input'))
-      return item
-    }, (item, row) => setText(item.querySelector('span')!, row.label))
+    drawEach(
+      this.#list,
+      this.#rows,
+      (row) => row.id,
+      (key) => {
+        const item = document.createElement('li')
+        item.dataset.key = key
+        item.append(document.createElement('span'), document.createElement('input'))
+        return item
+      },
+      (item, row) => setText(item.querySelector('span')!, row.label),
+    )
   }
 }
 

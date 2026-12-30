@@ -39,7 +39,12 @@
     "prepack": "npm run docs",
     "docs": "node scripts/build.ts && node scripts/docs.ts",
     "types": "tsc",
+    "format": "node tools/lint/run.js format",
+    "lint": "node tools/lint/run.js lint",
+    "check": "npm run docs && tsc && tsc -p content && npm run lint",
     "test": "tsc && playwright test",
+    "test:changed": "tsc && node --disable-warning=ExperimentalWarning scripts/tests/changed.ts",
+    "test:slow": "node scripts/tests/slow.ts",
     "check-theme": "node scripts/check-theme.ts"
   },
   "peerDependencies": {

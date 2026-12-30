@@ -18,18 +18,30 @@ export const fileStyles = `
   @container (width < 30em) { .choose { inline-size: 100% } }
 `
 
-export const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...parts: (Node | string)[]): HTMLElementTagNameMap[K] => {
+export const make = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+  ...parts: (Node | string)[]
+): HTMLElementTagNameMap[K] => {
   const part = Object.assign(document.createElement(tag), { className })
   part.append(...parts)
   return part
 }
 
 /** A key that is held down would press again, also the next button when the focus moves on. */
-export const pressOnce = (event: KeyboardEvent): void => { if (event.repeat && /^(Enter| )$/.test(event.key)) event.preventDefault() }
+export const pressOnce = (event: KeyboardEvent): void => {
+  if (event.repeat && /^(Enter| )$/.test(event.key)) event.preventDefault()
+}
 
 /** The input of the page stays the truth, and this only shows it. `claim` stops all other sound, as in `playerOf`. */
 export function filePart(write: (part: HTMLElement, name: WordName | '') => void, claim: (stop: () => void) => void) {
-  const [choose, remove, none, name, state] = [make('button', 'choose'), make('button'), make('div', 'muted'), make('bdi'), make('span')]
+  const [choose, remove, none, name, state] = [
+    make('button', 'choose'),
+    make('button'),
+    make('div', 'muted'),
+    make('bdi'),
+    make('span'),
+  ]
   // The error of the form takes the place of "No file chosen yet."
   const status = make('div', 'status', Object.assign(make('slot', '', none), { name: 'file' }), name, ' ', state)
   const acts = make('div', 'acts', remove)
@@ -58,22 +70,32 @@ export function filePart(write: (part: HTMLElement, name: WordName | '') => void
   const makeListen = (file: File): void => {
     if (file.size > 20e6) return // an hour of sound can close the page on a phone, and then the answer is lost
     if (file.type && !document.createElement('audio').canPlayType(file.type)) return
-    const own = player = playerOf({ file, seconds: 0 }, write, (halt) => claim(stop = halt), () => {
-      if (own !== player) return
-      if (own.all.matches(':focus-within')) choose.focus()
-      own.all.remove()
-      write(state, said = 'noSound')
-    })
+    const own = (player = playerOf(
+      { file, seconds: 0 },
+      write,
+      (halt) => claim((stop = halt)),
+      () => {
+        if (own !== player) return
+        if (own.all.matches(':focus-within')) choose.focus()
+        own.all.remove()
+        write(state, (said = 'noSound'))
+      },
+    ))
     const listen = own.all.querySelector('button')!
     listen.ariaLabelledByElements = [listen, name]
     acts.prepend(own.all)
   }
 
   return {
-    all, choose,
-    get file() { return file },
+    all,
+    choose,
+    get file() {
+      return file
+    },
     /** The page opened, or came back, with this file. */
-    putBack(now: File | undefined) { old = now },
+    putBack(now: File | undefined) {
+      old = now
+    },
     draw(field: HTMLInputElement, now: File | undefined, isClosed: boolean) {
       input = field
       if (isFirst) old = now

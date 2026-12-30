@@ -79,7 +79,17 @@ export type Host = {
 }
 
 /** One note, for the property `notes`. */
-export type NoteItem = { id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }
+export type NoteItem = {
+  id: string | number
+  quote: string
+  text: string
+  before?: string | null
+  after?: string | null
+  at?: number | null
+  by?: string | null
+  kind?: string | null
+  lang?: string | null
+}
 
 const layouts: Record<string, Layout> = { margin, between, one }
 
@@ -113,10 +123,18 @@ const sharedStyles = `
   ubc-notes > section[data-ubc-note] > ul { padding: 0; list-style: none }
   @media (forced-colors: active) { .ubc-notes-number[aria-expanded="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText } }
 `
-const pageStyles = sharedStyles + writeStyles + Object.values(layouts).map(({ styles }) => styles).join('')
+const pageStyles =
+  sharedStyles +
+  writeStyles +
+  Object.values(layouts)
+    .map(({ styles }) => styles)
+    .join('')
 
 const isNote = (note: NoteItem | null | undefined) =>
-  note != null && (typeof note.id === 'string' || Number.isFinite(note.id)) && typeof note.quote === 'string' && typeof note.text === 'string'
+  note != null &&
+  (typeof note.id === 'string' || Number.isFinite(note.id)) &&
+  typeof note.quote === 'string' &&
+  typeof note.text === 'string'
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] {
   const part = document.createElement(tag)
@@ -147,7 +165,16 @@ export class UbcNotes extends UbcElement {
   #word: Word = wordOf({})
   /** The app set `notes`, and the list does not have them yet. */
   #isNew = false
-  #layout: { name: string; text: HTMLElement; list: HTMLElement; many: boolean; draw(shown: readonly Shown[]): void; stop(): void } | undefined
+  #layout:
+    | {
+        name: string
+        text: HTMLElement
+        list: HTMLElement
+        many: boolean
+        draw(shown: readonly Shown[]): void
+        stop(): void
+      }
+    | undefined
   /** Each item, and a comment that keeps its place in the list while a layout has it. When the app writes its list again, the comment goes, and so does the item. */
   #places = new Map<HTMLElement, Comment>()
   #buttons = new Map<string, HTMLButtonElement>()
@@ -174,7 +201,9 @@ export class UbcNotes extends UbcElement {
     word: (...all) => this.#word(...all),
     say: (words) => this.#voice.say(() => words),
     changed: () => this.changed(),
-    begin: () => { if (!this.#layout?.many) this.#open.clear() },
+    begin: () => {
+      if (!this.#layout?.many) this.#open.clear()
+    },
   })
 
   constructor() {
@@ -194,14 +223,22 @@ export class UbcNotes extends UbcElement {
       else this.#show(note.id, true)
     })
     // The app can take away the part that has the focus, to draw it again. Then the note keeps the focus. A person who goes away takes it along.
-    this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
-      if (this.#focus?.part === target && (target as Node).isConnected && this.#focused() !== target) this.#focus = undefined
-    }))
+    this.addEventListener('focusout', ({ target }) =>
+      queueMicrotask(() => {
+        if (this.#focus?.part === target && (target as Node).isConnected && this.#focused() !== target)
+          this.#focus = undefined
+      }),
+    )
   }
 
   connectedCallback(): void {
     super.connectedCallback()
-    this.#changes.observe(this, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-note', 'data-at', 'data-before', 'data-after'] })
+    this.#changes.observe(this, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ['data-note', 'data-at', 'data-before', 'data-after'],
+    })
     this.#sizes.observe(this)
     this.#writer.listen()
   }
@@ -225,7 +262,9 @@ export class UbcNotes extends UbcElement {
    * An item that is in the HTML too keeps its `<li>`. Only the `<blockquote>` and the `<p>` that are its children change. Its other parts, such as a form or a menu, stay.
    * When the list or a note in it is not right, it warns, and the last notes stay.
    */
-  get notes(): NoteItem[] { return this.#notes.map((note) => ({ ...note })) }
+  get notes(): NoteItem[] {
+    return this.#notes.map((note) => ({ ...note }))
+  }
   set notes(value: NoteItem[]) {
     if (!Array.isArray(value) || !value.every(isNote)) {
       this.warn('notes must be a list of { id, quote, text }. The last notes stay.')
@@ -237,11 +276,14 @@ export class UbcNotes extends UbcElement {
   }
 
   /** The app's own words, by name. Without a name, the English words stay. A name in `{}`, such as `{count}`, is filled in. */
-  get words(): NoteWords { return this.#words }
+  get words(): NoteWords {
+    return this.#words
+  }
   set words(words: NoteWords | null | undefined) {
     const now: NoteWords = {}
     for (const [name, text] of Object.entries(words ?? {})) {
-      if (!Object.hasOwn(defaults, name)) this.warn(`has no words with the name "${name}". It has: ${Object.keys(defaults).join(', ')}.`)
+      if (!Object.hasOwn(defaults, name))
+        this.warn(`has no words with the name "${name}". It has: ${Object.keys(defaults).join(', ')}.`)
       else if (typeof text !== 'string') this.warn(`has words.${name}, and it is not text.`)
       else now[name as WordName] = text
     }
@@ -258,7 +300,7 @@ export class UbcNotes extends UbcElement {
     if (!text || !list) {
       if (document.readyState === 'loading') return // the rest of the HTML comes
       if (!text) return this.warn('needs an <article> with the text.')
-      text.after(list = make('ol'))
+      text.after((list = make('ol')))
     }
     addSheet(this, pageStyles) // before the highlights, or Safari does not paint them
     list.role = 'list' // Safari forgets it, because the list has no marks
@@ -272,14 +314,23 @@ export class UbcNotes extends UbcElement {
       this.#stop()
       this.dataset.ubcLayout = name
       const { many, start } = layouts[name]!
-      this.#layout = { name, text, list, many, ...start({
-        element: this, text, list, bar: this.#writer.bar,
-        word: (...all) => this.#word(...all),
-        open: (id) => this.#show(id),
-        close: (id) => this.#hide(id),
-        changed: () => this.changed(),
-        say: (words) => this.#voice.say(() => words),
-      }) }
+      this.#layout = {
+        name,
+        text,
+        list,
+        many,
+        ...start({
+          element: this,
+          text,
+          list,
+          bar: this.#writer.bar,
+          word: (...all) => this.#word(...all),
+          open: (id) => this.#show(id),
+          close: (id) => this.#hide(id),
+          changed: () => this.changed(),
+          say: (words) => this.#voice.say(() => words),
+        }),
+      }
       if (!many) this.#open = new Set([...this.#open].slice(-1))
     }
 
@@ -298,7 +349,9 @@ export class UbcNotes extends UbcElement {
       const { before, after, at } = item.dataset
       return { id, item, quote, place: find(read.text, { quote, before, after, at: parseInt(at!) }) }
     })
-    const placed = this.#all.filter((note) => note.place).sort((a, b) => a.place!.start - b.place!.start || a.place!.end - b.place!.end)
+    const placed = this.#all
+      .filter((note) => note.place)
+      .sort((a, b) => a.place!.start - b.place!.start || a.place!.end - b.place!.end)
     if (this.#putButtons(text, read, placed)) read = textOf(text)
     this.#putLost()
 
@@ -315,11 +368,14 @@ export class UbcNotes extends UbcElement {
       return { id, number, item, button, range: read.rangeOf(place!.start, place!.end), isOpen }
     })
     const { form, at, lit } = this.#writer.draw(read, this.#all.length)
-    const painted = [...shown, ...lit ? [{ range: lit, isOpen: true }] : []]
+    const painted = [...shown, ...(lit ? [{ range: lit, isOpen: true }] : [])]
     if (form) shown.splice(placed.filter(({ place }) => place!.start < at).length, 0, form)
     this.#slot.hidden = !form
     this.#layout!.draw(shown)
-    this.#paint(painted, overlaps(placed).map(({ start, end }) => read.rangeOf(start, end)))
+    this.#paint(
+      painted,
+      overlaps(placed).map(({ start, end }) => read.rangeOf(start, end)),
+    )
     this.#giveFocus()
     this.#writer.finish()
     this.#changes.takeRecords() // these changes are ours
@@ -328,8 +384,12 @@ export class UbcNotes extends UbcElement {
   /** Learns which items the list has now. An item can stand somewhere else, so its comment says if the app still has it. */
   #readList(list: HTMLElement): void {
     // An app can write one note again where a layout put it.
-    for (const item of this.querySelectorAll<HTMLElement>(`[${ours}] li[data-note]`)) if (!this.#places.has(item)) list.append(item)
-    const forget = (item: HTMLElement) => { this.#places.get(item)!.remove(); this.#places.delete(item) }
+    for (const item of this.querySelectorAll<HTMLElement>(`[${ours}] li[data-note]`))
+      if (!this.#places.has(item)) list.append(item)
+    const forget = (item: HTMLElement) => {
+      this.#places.get(item)!.remove()
+      this.#places.delete(item)
+    }
     for (const [item, place] of this.#places) {
       // The app took away the item itself, or its line in the list.
       if (place.parentNode !== list || !item.parentNode) {
@@ -339,7 +399,12 @@ export class UbcNotes extends UbcElement {
     }
     if (this.#isNew) {
       this.#isNew = false
-      const old = new Map([...this.#places.keys(), ...list.querySelectorAll<HTMLElement>(':scope > li')].map((item) => [item.dataset.note, item]))
+      const old = new Map(
+        [...this.#places.keys(), ...list.querySelectorAll<HTMLElement>(':scope > li')].map((item) => [
+          item.dataset.note,
+          item,
+        ]),
+      )
       const now = this.#notes.map((note) => {
         const item = old.get(`${note.id}`) ?? make('li')
         old.delete(`${note.id}`)
@@ -363,7 +428,11 @@ export class UbcNotes extends UbcElement {
 
   /** Puts each button after the last word of its note. A button that is there already stays, with its focus. It says whether one moved. */
   #putButtons(text: HTMLElement, read: ReturnType<typeof textOf>, placed: readonly Note[]): boolean {
-    for (const [id, button] of this.#buttons) if (!placed.some((note) => note.id === id)) { button.remove(); this.#buttons.delete(id) }
+    for (const [id, button] of this.#buttons)
+      if (!placed.some((note) => note.id === id)) {
+        button.remove()
+        this.#buttons.delete(id)
+      }
 
     const groups = new Map<number | Node, { at: Node; offset: number; end: number; buttons: HTMLButtonElement[] }>()
     for (const { id, place } of placed) {
@@ -377,8 +446,14 @@ export class UbcNotes extends UbcElement {
       const { endContainer, endOffset } = read.rangeOf(start, end)
       // A button in a link would open the link, and one in a formula would break it. So it stands after the outermost of these.
       let whole: Element | undefined
-      for (let part = endContainer.parentElement!; part !== text; part = part.parentElement!) if (isWhole(part)) whole = part
-      const group = groups.get(whole ?? end) ?? { at: whole ?? endContainer, offset: whole ? 0 : endOffset, end, buttons: [] }
+      for (let part = endContainer.parentElement!; part !== text; part = part.parentElement!)
+        if (isWhole(part)) whole = part
+      const group = groups.get(whole ?? end) ?? {
+        at: whole ?? endContainer,
+        offset: whole ? 0 : endOffset,
+        end,
+        buttons: [],
+      }
       group.buttons.push(button)
       groups.set(whole ?? end, group)
     }
@@ -388,8 +463,8 @@ export class UbcNotes extends UbcElement {
       const isCut = at instanceof Text && offset < at.length
       let last: Node | null = at
       if (!isCut && buttons.every((button) => (last = last!.nextSibling) === button)) continue
-      if (isCut) this.#cut(at, offset);
-      (at as ChildNode).after(...buttons)
+      if (isCut) this.#cut(at, offset)
+      ;(at as ChildNode).after(...buttons)
       isMoved = true
     }
     return this.#join() || isMoved
@@ -402,7 +477,7 @@ export class UbcNotes extends UbcElement {
 
   #cut(node: Text, offset: number): void {
     let pieces = this.#cuts.find((each) => each.includes(node))
-    if (!pieces) this.#cuts.push(pieces = [node])
+    if (!pieces) this.#cuts.push((pieces = [node]))
     pieces.splice(pieces.indexOf(node) + 1, 0, node.splitText(offset))
   }
 
@@ -424,7 +499,10 @@ export class UbcNotes extends UbcElement {
         return isNext
       })
       if (isInOrder) {
-        const isNew = this.#written.has(own!) && !tails.some((tail) => this.#written.has(tail)) && isWholeText(own!.data, this.#heads.get(own!)!, rest)
+        const isNew =
+          this.#written.has(own!) &&
+          !tails.some((tail) => this.#written.has(tail)) &&
+          isWholeText(own!.data, this.#heads.get(own!)!, rest)
         if (isNew) for (const tail of tails) tail.remove()
         return !isNew
       }
@@ -501,7 +579,7 @@ export class UbcNotes extends UbcElement {
     this.#painted = []
     const paint = (name: string, priority: number, range: Range) => {
       let highlight = CSS.highlights.get(name)
-      if (!highlight) CSS.highlights.set(name, highlight = Object.assign(new Highlight(), { priority }))
+      if (!highlight) CSS.highlights.set(name, (highlight = Object.assign(new Highlight(), { priority })))
       for (const each of pieces(range)) {
         highlight.add(each)
         this.#painted.push([highlight, each])
@@ -512,7 +590,8 @@ export class UbcNotes extends UbcElement {
   }
 
   /** The note of a number, or of something in an item. */
-  #noteOf = (part: EventTarget | null) => this.#all.find(({ id, item }) => item.contains(part as Node) || this.#buttons.get(id) === part)
+  #noteOf = (part: EventTarget | null) =>
+    this.#all.find(({ id, item }) => item.contains(part as Node) || this.#buttons.get(id) === part)
 
   #focused = () => (this.getRootNode() as Document | ShadowRoot).activeElement
 
@@ -522,7 +601,11 @@ export class UbcNotes extends UbcElement {
     const focused = this.#focused()
     if (id === undefined || (part && focused && focused !== document.body)) return
     // A part that only moved gets it back. It can be a field of the app in a note.
-    const target = this.contains(part as Node) ? part as HTMLElement : isItem ? this.#all.find((note) => note.id === id)?.item : this.#buttons.get(id)
+    const target = this.contains(part as Node)
+      ? (part as HTMLElement)
+      : isItem
+        ? this.#all.find((note) => note.id === id)?.item
+        : this.#buttons.get(id)
     // Only a person who closes a note goes back to its number. Else the page stays where it is.
     target?.focus({ preventScroll: isItem || !!part })
     if (!target || !this.#focus?.part) this.#focus = undefined // it took no focus, and it must not take it later
@@ -554,7 +637,10 @@ export class UbcNotes extends UbcElement {
   #key(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
     // Not for a dialog of the app around it.
-    const stop = () => { event.preventDefault(); event.stopPropagation() }
+    const stop = () => {
+      event.preventDefault()
+      event.stopPropagation()
+    }
     if (this.#writer.escape(event.target)) return stop()
     if (isTypedIn(event.target) && this.#noteOf(event.target)) return stop() // a reply in a field of the app
     const open = this.#all.filter(({ id, place }) => place && this.#open.has(id)).map(({ id }) => id)
@@ -569,14 +655,21 @@ export class UbcNotes extends UbcElement {
 function isWholeText(now: string, head: string, rest: string): boolean {
   if (now.endsWith(rest)) return true
   // One change in the rest leaves its start or its end as it was.
-  if ([rest.slice(0, 20), rest.slice(-20)].some((part) => part.length === 20 && now.includes(part) && !head.includes(part))) return true
+  if (
+    [rest.slice(0, 20), rest.slice(-20)].some(
+      (part) => part.length === 20 && now.includes(part) && !head.includes(part),
+    )
+  )
+    return true
   // Another text: few of the long words of the head are in it, and it is no piece of the head.
   const words = head.match(/\S{4,}/g) ?? []
   return words.length > 3 && !head.includes(now) && words.filter((word) => now.includes(word)).length * 3 < words.length
 }
 
 /** A part that a number must not stand in: a control, a mark that a script can take away again, or something that draws its own content, such as a formula. An element around whole paragraphs is not one. */
-const isWhole = (part: Element) => part.matches('a, button, label, mark, summary, math, svg') || (part.localName.includes('-') && !part.querySelector('p, li'))
+const isWhole = (part: Element) =>
+  part.matches('a, button, label, mark, summary, math, svg') ||
+  (part.localName.includes('-') && !part.querySelector('p, li'))
 
 /** Writes a note of the app in its item, only when it is new. So a selection in it stays. The other parts of the item can hold words that a person types. */
 const written = new WeakMap<HTMLElement, string>()
@@ -591,11 +684,11 @@ function writeNote(item: HTMLElement, note: NoteItem, word: Word): void {
     if (note[name] == null) delete item.dataset[name]
     else item.dataset[name] = `${note[name]}`
   }
-  const who = make('p', ...kind ? [make('b', kind), ' '] : [], from)
+  const who = make('p', ...(kind ? [make('b', kind), ' '] : []), from)
   const lines = text.split(/\n+/).map((line) => make('p', line))
   for (const line of lines) setLanguage(line, lang)
   const old = item.querySelectorAll(':scope > :is(blockquote, p)')
-  const now = [make('blockquote', quote), ...kind || from ? [who] : [], ...lines]
+  const now = [make('blockquote', quote), ...(kind || from ? [who] : []), ...lines]
   if (old[0]) old[0].before(...now)
   else item.prepend(...now)
   for (const part of old) part.remove()
@@ -616,8 +709,12 @@ function overlaps(notes: readonly Note[]): Place[] {
 /** A range for each piece of text in this one, without our own parts between them. Paint on a number would hide it. */
 function pieces(range: Range): Range[] {
   const found: Range[] = []
-  const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-    (node) => (node instanceof Element && node.hasAttribute(ours) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT))
+  const walker = document.createTreeWalker(
+    range.commonAncestorContainer,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    (node) =>
+      node instanceof Element && node.hasAttribute(ours) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  )
   for (let node: Node | null = walker.currentNode; node; node = walker.nextNode()) {
     if (!(node instanceof Text) || !range.intersectsNode(node)) continue
     const piece = document.createRange()

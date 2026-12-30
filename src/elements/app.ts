@@ -4,18 +4,27 @@ const withoutLastSlash = (path: string) => path.replace(/\/$/, '')
 
 /** The link to the page that the person is on. A link with a query must match the query too. A link with a hash is to a part of a page. */
 function linkToThisPage(links: HTMLAnchorElement[]): HTMLAnchorElement | undefined {
-  const here = links.filter((link) => link.origin === location.origin && !link.hash && withoutLastSlash(link.pathname) === withoutLastSlash(location.pathname))
+  const here = links.filter(
+    (link) =>
+      link.origin === location.origin &&
+      !link.hash &&
+      withoutLastSlash(link.pathname) === withoutLastSlash(location.pathname),
+  )
   return here.find((link) => link.search === location.search) ?? here.find((link) => !link.search)
 }
 
 /** Whether this is or has a part that changes the frame when it arrives or goes: the main landmark, or a band. A text has no such methods. */
-const isOrHasWanted = (node: Node & { matches?: Element['matches']; querySelector?: ParentNode['querySelector'] }) => node.matches?.('main, [role="main"], [data-ubc-band]') || node.querySelector?.('main, [role="main"], [data-ubc-band]')
+const isOrHasWanted = (node: Node & { matches?: Element['matches']; querySelector?: ParentNode['querySelector'] }) =>
+  node.matches?.('main, [role="main"], [data-ubc-band]') || node.querySelector?.('main, [role="main"], [data-ubc-band]')
 
-const isInHeader = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest('[slot="nav"], [slot="bar"]') != null
+const isInHeader = (node: Node) =>
+  (node instanceof Element ? node : node.parentElement)?.closest('[slot="nav"], [slot="bar"]') != null
 
 /** Whether a change in the page can move the mark, the links, the app's thing in the bar, the main landmark or a band. Most changes of the content cannot, so they cost little. */
 const matters = ({ target, attributeName, addedNodes, removedNodes }: MutationRecord) =>
-  ['role', 'data-ubc-band'].includes(attributeName!) || isInHeader(target) || [...addedNodes, ...removedNodes].some(isOrHasWanted)
+  ['role', 'data-ubc-band'].includes(attributeName!) ||
+  isInHeader(target) ||
+  [...addedNodes, ...removedNodes].some(isOrHasWanted)
 
 /** Where the links are: along the top, in a column on the left, or behind the Menu button. */
 type Place = 'bar' | 'column' | 'menu'
@@ -56,7 +65,17 @@ function landmark(part: Element, kind: string, name: string | null, slotted: Ele
  */
 export class UbcApp extends UbcElement {
   static tag = 'ubc-app'
-  static observedAttributes = ['name', 'person', 'sign-in', 'sign-out', 'layout', 'bar-place', 'bar-look', 'menu', 'aside-name']
+  static observedAttributes = [
+    'name',
+    'person',
+    'sign-in',
+    'sign-out',
+    'layout',
+    'bar-place',
+    'bar-look',
+    'menu',
+    'aside-name',
+  ]
   // The settings, as properties. `define` makes them from the attributes.
   declare name: Setting
   declare person: Setting
@@ -287,7 +306,12 @@ export class UbcApp extends UbcElement {
 
   constructor() {
     super()
-    const skip = Object.assign(document.createElement('a'), { className: 'skip', lang: 'en', href: '#content', textContent: 'Skip to the content' })
+    const skip = Object.assign(document.createElement('a'), {
+      className: 'skip',
+      lang: 'en',
+      href: '#content',
+      textContent: 'Skip to the content',
+    })
     skip.addEventListener('click', (event) => {
       event.preventDefault() // an address cannot reach inside an element
       this.#content.focus()
@@ -304,14 +328,19 @@ export class UbcApp extends UbcElement {
     this.#button.addEventListener('click', () => this.#openMenu(!this.#open))
     this.#list.id = this.#list.className = 'links'
     this.#list.append(this.#full, this.#links)
-    this.#list.addEventListener('click', (event) => {
-      if (event.composedPath().some((each) => each instanceof HTMLAnchorElement)) this.#closeAndFocusButton()
-    }, true) // before the app hears it, so the app can put the focus somewhere else
+    this.#list.addEventListener(
+      'click',
+      (event) => {
+        if (event.composedPath().some((each) => each instanceof HTMLAnchorElement)) this.#closeAndFocusButton()
+      },
+      true,
+    ) // before the app hears it, so the app can put the focus somewhere else
     this.#close.append(lines(), 'Close')
     this.#close.addEventListener('click', () => this.#closeAndFocusButton())
     this.#dialog.ariaLabel = 'Menu'
     this.#dialog.append(this.#top)
-    this.#dialog.addEventListener('cancel', (event) => { // the Back button of a phone
+    this.#dialog.addEventListener('cancel', (event) => {
+      // the Back button of a phone
       event.preventDefault()
       this.#closeAndFocusButton()
     })
@@ -345,9 +374,16 @@ export class UbcApp extends UbcElement {
     this.#room.className = 'room'
     probe.append(this.#room)
     this.shadowRoot.append(skip, this.#frame, probe)
-    for (const each of [this.#links, this.#inBar, slot, this.#beside, this.#below]) each.addEventListener('slotchange', this.#again)
-    new MutationObserver((records) => { if (records.some(matters)) this.changed() })
-      .observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-current', 'hidden', 'href', 'role', 'data-ubc-band'] })
+    for (const each of [this.#links, this.#inBar, slot, this.#beside, this.#below])
+      each.addEventListener('slotchange', this.#again)
+    new MutationObserver((records) => {
+      if (records.some(matters)) this.changed()
+    }).observe(this, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['aria-current', 'hidden', 'href', 'role', 'data-ubc-band'],
+    })
   }
 
   connectedCallback(): void {
@@ -376,7 +412,8 @@ export class UbcApp extends UbcElement {
     const inNav = this.#links.assignedElements()
     const linksOf = (each: Element) => (each instanceof HTMLAnchorElement ? [each] : [...each.querySelectorAll('a')])
     const links = inNav.flatMap(linksOf)
-    if (inNav.some((each) => linksOf(each).length === 0)) this.warn('takes links in its nav slot, or groups that hold links: write <a slot="nav" href="…">.')
+    if (inNav.some((each) => linksOf(each).length === 0))
+      this.warn('takes links in its nav slot, or groups that hold links: write <a slot="nav" href="…">.')
     const seen = links.filter((link) => link.closest('[hidden], ubc-app') === this)
     const focus = this.#focusInHeader(links) // first, because a part that hides loses it
     this.#person.hidden = !person
@@ -394,7 +431,9 @@ export class UbcApp extends UbcElement {
     landmark(this.#footer, 'contentinfo', null, below)
     mainUnlessThePageHasOne(this.#content)
 
-    this.#thing.hidden = !this.#inBar.assignedElements().some((each) => !each.matches('[hidden], :is(b, p, span, strong):empty'))
+    this.#thing.hidden = !this.#inBar
+      .assignedElements()
+      .some((each) => !each.matches('[hidden], :is(b, p, span, strong):empty'))
     const side = this.#choice('layout', 'top', 'side') === 'side'
     const at = this.#choice('bar-place', 'name', 'person', 'end')
     this.#choice('bar-look', 'plain', 'filled', 'block') // theme.css reads it
@@ -429,7 +468,8 @@ export class UbcApp extends UbcElement {
     const room = () => this.#content.parentElement!.getBoundingClientRect().width
     if (this.querySelector('[data-ubc-band]') && this.#bandRoom !== room()) {
       this.#bandRoom = Infinity
-      for (this.#frame.style.overflowX of ['clip', '']) this.#content.style.setProperty('--ubc-band-room', `${this.#bandRoom = Math.min(this.#bandRoom, room())}px`)
+      for (this.#frame.style.overflowX of ['clip', ''])
+        this.#content.style.setProperty('--ubc-band-room', `${(this.#bandRoom = Math.min(this.#bandRoom, room()))}px`)
     }
   }
 
@@ -450,7 +490,8 @@ export class UbcApp extends UbcElement {
   #choose(side: boolean, links: HTMLAnchorElement[], isSignedIn: boolean, hasSign: boolean): [Place, boolean] {
     // A layout can be shorter than another, and then the scrollbar of the page can go and leave more room.
     // So this measures the room as if the page always has a scrollbar.
-    const missing = innerWidth > document.documentElement.clientWidth ? 0 : this.#room.offsetWidth - this.#room.clientWidth
+    const missing =
+      innerWidth > document.documentElement.clientWidth ? 0 : this.#room.offsetWidth - this.#room.clientWidth
     const room = this.#header.clientWidth - missing
     const isSmall = room < 48 * rem()
     const hasLinks = links.length > 0
@@ -503,7 +544,9 @@ export class UbcApp extends UbcElement {
    * next. It cannot when a person has scrolled away from the focus. In a column the links stay in view while a person reads
    * further down, so there it cannot either. */
   #focusInHeader(links: HTMLAnchorElement[]): Focus | undefined {
-    const part = [this.#button, this.#close, this.#sign].find((each) => each === this.shadowRoot.activeElement) ?? links.find((each) => each === document.activeElement)
+    const part =
+      [this.#button, this.#close, this.#sign].find((each) => each === this.shadowRoot.activeElement) ??
+      links.find((each) => each === document.activeElement)
     if (!part) return undefined
     const { top, bottom } = part.getBoundingClientRect()
     return { part, canScroll: bottom > 0 && top < innerHeight && this.#nav.parentElement === this.#header }
@@ -512,7 +555,13 @@ export class UbcApp extends UbcElement {
   /** The focus stays on its part. When that part does not show now, the focus goes to the button, or to the first link. */
   #keepFocus(focus: Focus | undefined, links: HTMLAnchorElement[]): void {
     if (!focus) return
-    const next = focus.part.checkVisibility() ? focus.part : this.#dialog.open ? this.#close : this.#button.hidden ? links[0] ?? this.#sign : this.#button
+    const next = focus.part.checkVisibility()
+      ? focus.part
+      : this.#dialog.open
+        ? this.#close
+        : this.#button.hidden
+          ? (links[0] ?? this.#sign)
+          : this.#button
     if (next === this.shadowRoot.activeElement || next === document.activeElement) return
     next.focus({ preventScroll: !focus.canScroll })
   }
@@ -529,7 +578,15 @@ export class UbcApp extends UbcElement {
     setText(this.#count, inPhone === 'push' && links.length ? ` (${links.length})` : '')
     this.#nav.style.inlineSize = ''
     this.#putWho(inPhone ? this.#list : this.#header)
-    if (inPhone) arrange(this.#list, inPhone === 'push' ? [this.#full, this.#who, this.#links] : isFull ? [this.#links, this.#who] : [this.#full, this.#links, this.#who])
+    if (inPhone)
+      arrange(
+        this.#list,
+        inPhone === 'push'
+          ? [this.#full, this.#who, this.#links]
+          : isFull
+            ? [this.#links, this.#who]
+            : [this.#full, this.#links, this.#who],
+      )
 
     let isLast = isAtEnd
     if (isPhone) {
@@ -547,18 +604,25 @@ export class UbcApp extends UbcElement {
     const [thing, nav, who] = [this.#thing, this.#nav, this.#who]
     const isInNav = isMenu && isLast && !isFull
     const rest = place === 'column' ? [who] : !isMenu ? [nav, who] : isPhone ? [nav] : [who, nav]
-    if (!isInNav) rest.splice(isLast ? rest.length : thing.classList.contains('at-person') ? rest.indexOf(who) : 0, 0, thing)
+    if (!isInNav)
+      rest.splice(isLast ? rest.length : thing.classList.contains('at-person') ? rest.indexOf(who) : 0, 0, thing)
     this.#full.ariaHidden = isFull ? null : 'true' // the name in the bar has all its words for a screen reader, but nobody reads the bar behind the dialog
     if (isFull) {
       arrange(this.#top, [this.#full, this.#close])
       arrange(this.#dialog, [this.#top, this.#list])
     }
-    arrange(nav, isFull ? [this.#button, this.#dialog] : isInNav ? [this.#button, thing, this.#list] : [this.#button, this.#list])
+    arrange(
+      nav,
+      isFull ? [this.#button, this.#dialog] : isInNav ? [this.#button, thing, this.#list] : [this.#button, this.#list],
+    )
     arrange(this.#header, [this.#name, ...rest])
     if (place === 'column') arrange(this.#body, [nav, this.#body.lastElementChild!])
     this.#showList(isMenu)
     if (!isFull) this.#dialog.remove() // a page without it has one button in its header, as a test of the app expects
-    if (thing.offsetHeight && this.#isBelowName(thing)) this.warn('has too little room for the thing in its bar slot, so the bar has a second line. Put something shorter there, or fewer links.')
+    if (thing.offsetHeight && this.#isBelowName(thing))
+      this.warn(
+        'has too little room for the thing in its bar slot, so the bar has a second line. Put something shorter there, or fewer links.',
+      )
   }
 
   /** Shows or hides the list. A dialog that a move took out of the page is not modal any more, so it opens again. */
@@ -583,12 +647,16 @@ export class UbcApp extends UbcElement {
 
   /** A tall column scrolls to the link to this page when the mark is new. Only the column scrolls, never the page. */
   #showMarkInColumn(links: HTMLAnchorElement[]): void {
-    const link = this.#nav.parentElement === this.#body ? links.find((each) => each.ariaCurrent && each.ariaCurrent !== 'false') : undefined
+    const link =
+      this.#nav.parentElement === this.#body
+        ? links.find((each) => each.ariaCurrent && each.ariaCurrent !== 'false')
+        : undefined
     if (link?.href === this.#shown) return
     this.#shown = link?.href
     if (!link) return
     const [column, mark] = [this.#list.getBoundingClientRect(), link.getBoundingClientRect()]
-    if (mark.top < column.top || mark.bottom > column.bottom) this.#list.scrollTop += (mark.top + mark.bottom - column.top - column.bottom) / 2
+    if (mark.top < column.top || mark.bottom > column.bottom)
+      this.#list.scrollTop += (mark.top + mark.bottom - column.top - column.bottom) / 2
   }
 
   #openMenu(open: boolean): void {
@@ -607,17 +675,29 @@ export class UbcApp extends UbcElement {
       const part = event.composedPath()[0] as Element
       if (event.type === 'keyup' && !isTab) return
       const isLate = isTab || event.type === 'click'
-      if (!this.#isMovingFocus && !this.#dialog.open && isLate === this.#list.matches('.is-push') && !event.composedPath().includes(this.#nav)) {
+      if (
+        !this.#isMovingFocus &&
+        !this.#dialog.open &&
+        isLate === this.#list.matches('.is-push') &&
+        !event.composedPath().includes(this.#nav)
+      ) {
         this.#openMenu(false)
         if (isTab) part.scrollIntoView({ block: 'nearest' }) // the page moved up
       }
       // Firefox does not scroll to a link that is only in part under the line of the person. A press must not move what it presses.
-      if (event.type === 'focusin' && this.#dialog.open && part.matches(':focus-visible')) part.scrollIntoView({ block: 'nearest' })
+      if (event.type === 'focusin' && this.#dialog.open && part.matches(':focus-visible'))
+        part.scrollIntoView({ block: 'nearest' })
     }
     for (const name of ['pointerup', 'click', 'keyup']) document.addEventListener(name, closeOutside, listening)
     // A move inside this element shows only at its root.
     for (const each of [document, this.shadowRoot]) each.addEventListener('focusin', closeOutside, listening)
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !this.#dialog.open) this.#closeAndFocusButton() }, listening) // the browser tells an open dialog itself, and only the top one
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Escape' && !this.#dialog.open) this.#closeAndFocusButton()
+      },
+      listening,
+    ) // the browser tells an open dialog itself, and only the top one
   }
 
   #closeAndFocusButton(): void {
@@ -627,7 +707,9 @@ export class UbcApp extends UbcElement {
   }
 
   #mark(links: HTMLAnchorElement[]): void {
-    const markedByApp = links.some((link) => link.hasAttribute('aria-current') && !(link === this.#marked && link.ariaCurrent === 'page'))
+    const markedByApp = links.some(
+      (link) => link.hasAttribute('aria-current') && !(link === this.#marked && link.ariaCurrent === 'page'),
+    )
     const here = markedByApp ? undefined : linkToThisPage(links)
     if (here === this.#marked) return
     if (this.#marked?.ariaCurrent === 'page') this.#marked.removeAttribute('aria-current')

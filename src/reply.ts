@@ -38,7 +38,10 @@ const beat = 15_000
  * Starts a reply. Call it when the message of the person is saved: the browser then removes the draft.
  * If a connection dies and nobody closes it, the signal can abort minutes later, so give your model a time limit of its own.
  */
-export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply: string }; lang?: string } = {}): Reply {
+export function startReply(
+  res: ReplyResponse,
+  o: { ids?: { sent: string; reply: string }; lang?: string } = {},
+): Reply {
   const left = new AbortController()
   let text = ''
   let ended: ReturnType<Reply['end']> | undefined
@@ -55,7 +58,9 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
     return left.signal.aborted
   }
   const line = (data: object) => `${JSON.stringify(data)}\n`
-  const send = (data: object) => { if (!gone()) res.write(line(data)) }
+  const send = (data: object) => {
+    if (!gone()) res.write(line(data))
+  }
   const finish = (how: 'done' | 'cut' | 'failed', say?: string) => {
     // A model can also stop with no error when the person stops it. Then the words are only a part.
     const lost = gone()
@@ -70,9 +75,16 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
   res.on('error', leave)
   if (!gone()) {
     // x-accel-buffering: without it, nginx keeps the words until the reply is complete.
-    res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no' })
+    res.writeHead(200, {
+      'content-type': 'application/x-ndjson',
+      'cache-control': 'no-store, no-transform',
+      'x-accel-buffering': 'no',
+    })
     // The first write also sends the headers, so there is always one.
-    const first = [...(o.ids ? [{ ids: { sent: String(o.ids.sent), reply: String(o.ids.reply) } }] : []), ...(o.lang ? [{ lang: o.lang }] : [])]
+    const first = [
+      ...(o.ids ? [{ ids: { sent: String(o.ids.sent), reply: String(o.ids.reply) } }] : []),
+      ...(o.lang ? [{ lang: o.lang }] : []),
+    ]
     res.write((first.length ? first : [{}]).map(line).join(''))
     // After the first write, because writeHead throws if the app already started an answer of its own.
     timer = setInterval(() => send({}), beat)
@@ -81,13 +93,16 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
   }
 
   return {
-    get text() { return text },
+    get text() {
+      return text
+    },
     signal: left.signal,
     source(data) {
       if (ended) return warn('a source came after the end, so it is not sent.')
       const wrong: string[] = []
       const source = readSource(data, (part) => wrong.push(part))
-      if (wrong.length) warn(`a source has a wrong ${wrong.join(', ')}. ${source ? 'That part' : 'The source'} is not sent.`)
+      if (wrong.length)
+        warn(`a source has a wrong ${wrong.join(', ')}. ${source ? 'That part' : 'The source'} is not sent.`)
       if (source) send({ source })
     },
     add(words) {
@@ -105,7 +120,8 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
     },
     fail(say) {
       if (ended) return
-      if (say !== undefined && typeof say !== 'string') warn('fail takes words for the person, as a string. The person sees our words.')
+      if (say !== undefined && typeof say !== 'string')
+        warn('fail takes words for the person, as a string. The person sees our words.')
       finish('failed', typeof say === 'string' && say.trim() ? say : undefined)
     },
   }

@@ -9,9 +9,14 @@ import { axe, listen } from './pages.ts'
 
 // No test opens a real microphone. See tests/microphone.spec.ts for the pretend ones.
 test.use({
-  launchOptions: ({ browserName }, use) => use(browserName === 'chromium'
-    ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
-    : browserName === 'firefox' ? { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } } : {}),
+  launchOptions: ({ browserName }, use) =>
+    use(
+      browserName === 'chromium'
+        ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
+        : browserName === 'firefox'
+          ? { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } }
+          : {},
+    ),
 })
 
 const MB = 1024 * 1024
@@ -42,9 +47,15 @@ const personAt = (url: string, person: string) => {
   const page = async (path: string) => (await get(path)).text()
   const send = async (file?: Buffer | string, fields: Record<string, string> = {}, more = {}) => {
     const form = new FormData()
-    if (file !== undefined) form.append('morning', new File([new Uint8Array(Buffer.from(file))], 'morning.mp3', { type: 'audio/mpeg' }))
+    if (file !== undefined)
+      form.append('morning', new File([new Uint8Array(Buffer.from(file))], 'morning.mp3', { type: 'audio/mpeg' }))
     for (const [name, value] of Object.entries(fields)) form.append(name, value)
-    const answer = await fetch(`${url}/line`, { method: 'POST', redirect: 'manual', headers: { ...headers, ...more }, body: form })
+    const answer = await fetch(`${url}/line`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { ...headers, ...more },
+      body: form,
+    })
     return { status: answer.status, path: answer.headers.get('location') ?? '', html: await answer.text() }
   }
   return { get, page, send }
@@ -54,35 +65,61 @@ async function start(options = {}) {
   const server = makeServer(options)
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  return { url, person: (name: string) => personAt(url, name), stop: () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections() }) }
+  return {
+    url,
+    person: (name: string) => personAt(url, name),
+    stop: () =>
+      new Promise<void>((done) => {
+        server.close(() => done())
+        server.closeAllConnections()
+      }),
+  }
 }
 let server: Awaited<ReturnType<typeof start>>
-test.beforeEach(async () => { server = await start() })
+test.beforeEach(async () => {
+  server = await start()
+})
 test.afterEach(() => server.stop())
 
 test.describe('the rules, with no page', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'it is the same for each browser')
 
   test('it runs with Node alone: an ordinary form brings a recording, and the next page gives it back with its real type', async () => {
-    const node = spawn(process.execPath, ['examples/record/server.js'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] })
+    const node = spawn(process.execPath, ['examples/record/server.js'], {
+      env: { ...process.env, PORT: '0' },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    })
     try {
       const url = await new Promise<string>((done, fail) => {
-        node.stdout.on('data', (words) => { const found = /http:\/\/[^/\s]+/.exec(String(words)); if (found) done(found[0]) })
+        node.stdout.on('data', (words) => {
+          const found = /http:\/\/[^/\s]+/.exec(String(words))
+          if (found) done(found[0])
+        })
         node.on('exit', (code) => fail(new Error(`It ended with ${code}`)))
       })
       const first = await fetch(url)
-      expect(first.headers.get('content-security-policy')).toBe("default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
+      expect(first.headers.get('content-security-policy')).toBe(
+        "default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'",
+      )
       expect(first.headers.get('permissions-policy')).toBe('microphone=(self)')
       expect(first.headers.get('set-cookie')).toMatch(/^person=[\w-]{36}; HttpOnly; SameSite=Lax/)
       expect((await fetch(`${url}/ui/ubc.js`)).headers.get('content-type')).toBe('text/javascript; charset=utf-8')
 
       const ada = personAt(url, 'ada')
-      for (const layout of ['line', 'button', 'takes']) expect(await ada.page(`/${layout}`)).toMatch(new RegExp(`<form method="post" action="/${layout}" enctype="multipart/form-data">\\s*<ubc-record layout="${layout}" max-seconds="\\d+" required>`))
+      for (const layout of ['line', 'button', 'takes'])
+        expect(await ada.page(`/${layout}`)).toMatch(
+          new RegExp(
+            `<form method="post" action="/${layout}" enctype="multipart/form-data">\\s*<ubc-record layout="${layout}" max-seconds="\\d+" required>`,
+          ),
+        )
       const pad = Buffer.alloc(40)
       const kinds: [string, Buffer][] = [
         ['audio/wav', wav()],
         ['audio/mp4', Buffer.concat([Buffer.from('\0\0\0\x1cftypiso5'), pad])],
-        ['audio/webm', Buffer.concat([Buffer.from('1a45dfa39f4286810142f7810142f2810442f381084282847765626d', 'hex'), pad])],
+        [
+          'audio/webm',
+          Buffer.concat([Buffer.from('1a45dfa39f4286810142f7810142f2810442f381084282847765626d', 'hex'), pad]),
+        ],
         ['audio/ogg', Buffer.concat([Buffer.from('OggS'), pad])],
         ['audio/mpeg', Buffer.concat([Buffer.from('ID3'), pad])],
         ['audio/mpeg', Buffer.concat([Buffer.from('fffb9064', 'hex'), pad])],
@@ -96,9 +133,13 @@ test.describe('the rules, with no page', () => {
         expect(page).toContain('This is a sample.')
         const sound = await ada.get(`${path}/audio`)
         expect(Buffer.from(await sound.arrayBuffer()).equals(bytes), type).toBe(true)
-        expect(['content-type', 'x-content-type-options', 'cache-control'].map((name) => sound.headers.get(name))).toEqual([type, 'nosniff', 'private, no-store'])
+        expect(
+          ['content-type', 'x-content-type-options', 'cache-control'].map((name) => sound.headers.get(name)),
+        ).toEqual([type, 'nosniff', 'private, no-store'])
       }
-    } finally { node.kill() }
+    } finally {
+      node.kill()
+    }
   })
 
   test('nobody hears, sees or adds to the answers of another person', async () => {
@@ -117,7 +158,12 @@ test.describe('the rules, with no page', () => {
       expect((await bo.get(path + end, { range: 'bytes=0-1' })).status).toBe(404)
     }
     // A page of another site cannot send as this person, and a post never makes a person.
-    for (const more of [{ 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': '', origin: 'https://other.example' }, { 'sec-fetch-site': '' }]) expect((await bo.send(wav(), {}, more)).status).toBe(403)
+    for (const more of [
+      { 'sec-fetch-site': 'cross-site' },
+      { 'sec-fetch-site': '', origin: 'https://other.example' },
+      { 'sec-fetch-site': '' },
+    ])
+      expect((await bo.send(wav(), {}, more)).status).toBe(403)
     expect((await server.person('').send(wav())).status).toBe(401)
     expect(await bo.page('/')).not.toContain('/answers/')
   })
@@ -143,8 +189,19 @@ test.describe('the rules, with no page', () => {
 
   test('a post that is too large gets its answer while it still comes, and nothing is kept', async () => {
     const status = await new Promise<number>((done, fail) => {
-      const request = ask(`${server.url}/line`, { method: 'POST', headers: { cookie: 'person=ada', 'sec-fetch-site': 'same-origin', 'content-type': 'multipart/form-data; boundary=b', 'content-length': 40 * MB } })
-      request.on('error', fail).on('response', (response) => { done(response.statusCode!); request.destroy() })
+      const request = ask(`${server.url}/line`, {
+        method: 'POST',
+        headers: {
+          cookie: 'person=ada',
+          'sec-fetch-site': 'same-origin',
+          'content-type': 'multipart/form-data; boundary=b',
+          'content-length': 40 * MB,
+        },
+      })
+      request.on('error', fail).on('response', (response) => {
+        done(response.statusCode!)
+        request.destroy()
+      })
       request.write(Buffer.alloc(11 * MB)) // and no more
     })
     expect(status).toBe(413)
@@ -157,12 +214,32 @@ test.describe('the rules, with no page', () => {
     const { path } = await ada.send(bytes)
     const part = async (range: string) => {
       const answer = await ada.get(`${path}/audio`, { range })
-      return { status: answer.status, range: answer.headers.get('content-range'), type: answer.headers.get('content-type'), bytes: Buffer.from(await answer.arrayBuffer()) }
+      return {
+        status: answer.status,
+        range: answer.headers.get('content-range'),
+        type: answer.headers.get('content-type'),
+        bytes: Buffer.from(await answer.arrayBuffer()),
+      }
     }
     const [size, type] = [bytes.length, 'audio/wav']
-    expect(await part('bytes=0-1')).toEqual({ status: 206, range: `bytes 0-1/${size}`, type, bytes: bytes.subarray(0, 2) })
-    expect(await part('bytes=100-')).toEqual({ status: 206, range: `bytes 100-${size - 1}/${size}`, type, bytes: bytes.subarray(100) })
-    expect(await part('bytes=-10')).toEqual({ status: 206, range: `bytes ${size - 10}-${size - 1}/${size}`, type, bytes: bytes.subarray(-10) })
+    expect(await part('bytes=0-1')).toEqual({
+      status: 206,
+      range: `bytes 0-1/${size}`,
+      type,
+      bytes: bytes.subarray(0, 2),
+    })
+    expect(await part('bytes=100-')).toEqual({
+      status: 206,
+      range: `bytes 100-${size - 1}/${size}`,
+      type,
+      bytes: bytes.subarray(100),
+    })
+    expect(await part('bytes=-10')).toEqual({
+      status: 206,
+      range: `bytes ${size - 10}-${size - 1}/${size}`,
+      type,
+      bytes: bytes.subarray(-10),
+    })
     expect(await part(`bytes=5-${size * 2}`)).toMatchObject({ status: 206, range: `bytes 5-${size - 1}/${size}` })
     expect(await part(`bytes=${size}-`)).toMatchObject({ status: 416, range: `bytes */${size}` })
     expect((await ada.get(`${path}/audio`)).headers.get('accept-ranges')).toBe('bytes')
@@ -170,20 +247,29 @@ test.describe('the rules, with no page', () => {
 
   test('words from a person or a service are never HTML, a false length is not shown, and a service that fails loses nothing', async () => {
     await server.stop()
-    server = await start({ makeWords: async () => ({ lang: 'fr"><i>', words: [{ text: '<img src=x>' }, { text: '<b>', isUnsure: true }] }) })
+    server = await start({
+      makeWords: async () => ({ lang: 'fr"><i>', words: [{ text: '<img src=x>' }, { text: '<b>', isUnsure: true }] }),
+    })
     const ada = server.person('ada')
     const { path } = await ada.send(wav(), { hard: '<script>alert(1)</script>', 'morning-seconds': '12.4' })
     const page = await ada.page(path)
     for (const tag of ['<script>', '<img', '<b>', '<i>']) expect(page).not.toContain(tag)
     expect(page).toContain('&#60;script&#62;alert(1)&#60;/script&#62;')
     expect(page).toContain('12 seconds')
-    for (const seconds of ['<b>', '-5', '1e99', 'Infinity', '']) expect(await ada.page((await ada.send(wav(), { 'morning-seconds': seconds })).path)).not.toMatch(/ seconds?\b/)
+    for (const seconds of ['<b>', '-5', '1e99', 'Infinity', ''])
+      expect(await ada.page((await ada.send(wav(), { 'morning-seconds': seconds })).path)).not.toMatch(/ seconds?\b/)
 
     // The words are real here, so the page does not call them a sample.
     expect(page).not.toContain('This is a sample.')
 
     // A service can throw, reject with no value, or find no words.
-    for (const makeWords of [() => { throw new Error('This test makes the service fail.') }, () => Promise.reject(), async () => {}]) {
+    for (const makeWords of [
+      () => {
+        throw new Error('This test makes the service fail.')
+      },
+      () => Promise.reject(),
+      async () => {},
+    ]) {
       await server.stop()
       server = await start({ makeWords })
       const kept = await server.person('ada').page((await server.person('ada').send(wav())).path)
@@ -195,7 +281,12 @@ test.describe('the rules, with no page', () => {
   test('while a slow service works, the page says that the words come soon', async () => {
     await server.stop()
     let finish = (_: object) => {}
-    server = await start({ makeWords: () => new Promise((done) => { finish = done }) })
+    server = await start({
+      makeWords: () =>
+        new Promise((done) => {
+          finish = done
+        }),
+    })
     const ada = server.person('ada')
     const { path } = await ada.send(wav())
     expect(await ada.page(path)).toContain('The words come soon. Load the page again to see them.')
@@ -206,14 +297,17 @@ test.describe('the rules, with no page', () => {
   })
 
   test('it keeps the last 5 recordings of a person, for as long as the page says', async () => {
-    for (const path of ['/', '/line', '/button', '/takes']) expect(await server.person('ada').page(path)).toContain('We keep your last 5, each for 1 hour.')
+    for (const path of ['/', '/line', '/button', '/takes'])
+      expect(await server.person('ada').page(path)).toContain('We keep your last 5, each for 1 hour.')
     await server.stop()
     server = await start({ keptFor: 1500 })
     const [ada, bo] = [server.person('ada'), server.person('bo')]
     const theirs = await bo.send(wav())
     const paths: string[] = []
     for (let i = 0; i < 6; i++) paths.push((await ada.send(wav())).path)
-    expect(await Promise.all(paths.map(async (path) => (await ada.get(`${path}/audio`)).status))).toEqual([404, 200, 200, 200, 200, 200])
+    expect(await Promise.all(paths.map(async (path) => (await ada.get(`${path}/audio`)).status))).toEqual([
+      404, 200, 200, 200, 200, 200,
+    ])
     expect((await bo.get(theirs.path)).status).toBe(200)
     await expect.poll(async () => (await ada.get(`${paths[5]}/audio`)).status).toBe(404)
   })
@@ -221,17 +315,18 @@ test.describe('the rules, with no page', () => {
 
 /** Opens the page of a task. WebKit has no pretend microphone, so it gets a tone. */
 async function open(page: Page, browserName: string, link: string) {
-  if (browserName === 'webkit') await page.addInitScript(() => {
-    // On the prototype: WebKit can make a new `navigator.mediaDevices`, and a stand-in on the old one is gone.
-    MediaDevices.prototype.getUserMedia = async () => {
-      const context = new AudioContext()
-      const end = context.createMediaStreamDestination()
-      const tone = context.createOscillator()
-      tone.connect(end)
-      tone.start()
-      return end.stream
-    }
-  })
+  if (browserName === 'webkit')
+    await page.addInitScript(() => {
+      // On the prototype: WebKit can make a new `navigator.mediaDevices`, and a stand-in on the old one is gone.
+      MediaDevices.prototype.getUserMedia = async () => {
+        const context = new AudioContext()
+        const end = context.createMediaStreamDestination()
+        const tone = context.createOscillator()
+        tone.connect(end)
+        tone.start()
+        return end.stream
+      }
+    })
   await page.goto(server.url)
   await page.getByRole('link', { name: link }).click()
   await extrasReady(page)
@@ -257,23 +352,34 @@ test('a student records, sends it, and hears it on the next page', async ({ page
   await expect(page.getByText('What we heard')).toBeVisible()
   await page.locator('h1').click()
   await page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.play())
-  await expect.poll(() => page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0.3)
+  await expect
+    .poll(() => page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.currentTime))
+    .toBeGreaterThan(0.3)
   expect(await axe(page)).toEqual([])
   expect(said).toEqual([])
   await page.getByRole('link', { name: 'All tasks' }).click()
   await expect(page.getByRole('link', { name: 'Describe your morning in French' })).toBeVisible()
 })
 
-test('with the network off, or the sign-in over, the recording stays, and the next press sends it', async ({ page, context, browserName }) => {
+test('with the network off, or the sign-in over, the recording stays, and the next press sends it', async ({
+  page,
+  context,
+  browserName,
+}) => {
   await open(page, browserName, 'One line of a form')
   await speak(page)
   await page.getByRole('button', { name: 'Stop', exact: true }).click()
   await page.getByLabel('What was hard to say?').fill('The word sœur')
-  const [send, listenTo] = ['Send answer', 'Listen'].map((name) => page.getByRole('button', { name, exact: true })) as [Locator, Locator]
+  const [send, listenTo] = ['Send answer', 'Listen'].map((name) => page.getByRole('button', { name, exact: true })) as [
+    Locator,
+    Locator,
+  ]
   await context.setOffline(true)
   await send.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('ubc-message')).toContainText('We could not send your answer. Look at your connection, and send it again. Your recording is still here.')
+  await expect(page.locator('ubc-message')).toContainText(
+    'We could not send your answer. Look at your connection, and send it again. Your recording is still here.',
+  )
   await expect(page.getByRole('alert')).toContainText('Your recording is still here.')
   await expect(send).toBeFocused()
   await expect(listenTo).toBeVisible()
@@ -282,7 +388,9 @@ test('with the network off, or the sign-in over, the recording stays, and the ne
 
   await context.clearCookies()
   await send.click()
-  await expect(page.locator('ubc-message')).toContainText('You are signed out. Sign in again in a new tab. Then try again. Your recording is still here.')
+  await expect(page.locator('ubc-message')).toContainText(
+    'You are signed out. Sign in again in a new tab. Then try again. Your recording is still here.',
+  )
   await (await context.newPage()).goto(server.url) // each page of the example signs a person in
   await expect(listenTo).toBeVisible()
   await send.click()
@@ -290,7 +398,10 @@ test('with the network off, or the sign-in over, the recording stays, and the ne
   await expect(page.getByText('The word sœur')).toBeVisible()
 })
 
-test('a press on Send while it records, and a server that fails: nobody records while it goes, and the next press sends it once', async ({ page, browserName }) => {
+test('a press on Send while it records, and a server that fails: nobody records while it goes, and the next press sends it once', async ({
+  page,
+  browserName,
+}) => {
   await open(page, browserName, 'One large button')
   let posts = 0
   await page.route('**/button', async (route) => {
@@ -302,14 +413,19 @@ test('a press on Send while it records, and a server that fails: nobody records 
   })
   await speak(page)
   const send = page.getByRole('button', { name: 'Send answer' })
-  const [again, stop] = [page.getByText('Record again', { exact: true }), page.getByRole('button', { name: 'Stop', exact: true })]
+  const [again, stop] = [
+    page.getByText('Record again', { exact: true }),
+    page.getByRole('button', { name: 'Stop', exact: true }),
+  ]
   await send.click()
   await expect(page.locator('ubc-message')).toContainText('Sending your answer…')
   await page.waitForTimeout(600) // the button does nothing for half a second after a recording ends
   await again.click({ force: true }) // a new recording would be lost when this one is sent
   await page.waitForTimeout(300)
   await expect(stop).toHaveCount(0)
-  await expect(page.locator('ubc-message')).toContainText('We could not send your answer. Try again. Your recording is still here.')
+  await expect(page.locator('ubc-message')).toContainText(
+    'We could not send your answer. Try again. Your recording is still here.',
+  )
   await expect(page.getByRole('button', { name: 'Listen', exact: true })).toBeVisible()
   await again.click()
   await expect(stop).toBeVisible()
@@ -328,7 +444,9 @@ test.describe('with no script', () => {
   test('a student sends a file, and a file that is too large is refused in words', async ({ page }) => {
     await page.goto(`${server.url}/button`)
     const send = async (buffer: Buffer) => {
-      await page.getByLabel('Introduce yourself in French').setInputFiles({ name: 'hello.wav', mimeType: 'audio/wav', buffer })
+      await page
+        .getByLabel('Introduce yourself in French')
+        .setInputFiles({ name: 'hello.wav', mimeType: 'audio/wav', buffer })
       await page.getByRole('button', { name: 'Send answer' }).click()
     }
     await send(Buffer.concat([wav(), Buffer.alloc(30 * MB)]))

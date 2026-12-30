@@ -56,7 +56,9 @@ export const layout: Layout = ({ host, button, panel, close }) => {
   /** Where the button was pressed. */
   let pressed: PointerEvent | undefined
   dialog.popover = 'manual'
-  button.addEventListener('pointerdown', (event) => { pressed = event })
+  button.addEventListener('pointerdown', (event) => {
+    pressed = event
+  })
 
   /** The part of a frame that a person sees. It is not there in an ordinary page, and in a frame before the browser says it. */
   let sight: Part | undefined
@@ -66,15 +68,21 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     const high = document.documentElement.clientHeight
     // Until the answer comes, nobody sees it, and it is at the button. Firefox scrolls the page around the frame to what has the focus.
     const { top, bottom } = sight ?? { top: 0, bottom: 0 }
-    Object.assign(dialog.style, sight ? { top: '', bottom: `${high - bottom}px`, maxHeight: `${bottom - top - 44}px`, opacity: '' }
-      : { top: `${button.getBoundingClientRect().top}px`, bottom: 'auto', maxHeight: '44px', opacity: '0' })
+    Object.assign(
+      dialog.style,
+      sight
+        ? { top: '', bottom: `${high - bottom}px`, maxHeight: `${bottom - top - 44}px`, opacity: '' }
+        : { top: `${button.getBoundingClientRect().top}px`, bottom: 'auto', maxHeight: '44px', opacity: '0' },
+    )
     return bottom - top >= high
   }
   /** The sheet can cover its row. So the page moves behind it until the row shows, or the button when the row is too high. */
   const reveal = () => {
     if (!stand()) return // the page in such a frame does not scroll, and more space in it can make the frame higher
     const room = innerHeight - dialog.offsetHeight
-    const at = [host.closest('tr, article') ?? button, button].map((part) => part.getBoundingClientRect()).find(({ height }) => height < room - 24)
+    const at = [host.closest('tr, article') ?? button, button]
+      .map((part) => part.getBoundingClientRect())
+      .find(({ height }) => height < room - 24)
     if (!at) return
     const by = Math.max(0, at.bottom + 12 - room) || Math.min(0, at.top)
     const { body, documentElement } = document
@@ -97,7 +105,10 @@ export const layout: Layout = ({ host, button, panel, close }) => {
       return
     }
     const from = scrollY
-    const { body, documentElement: { style, clientWidth } } = document
+    const {
+      body,
+      documentElement: { style, clientWidth },
+    } = document
     const { overflow, scrollbarGutter } = style
     const { paddingBlockEnd, minBlockSize } = body.style
     let stop: (() => void) | undefined
@@ -116,10 +127,11 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     stand() // before the browser gives it the focus: Firefox scrolls the page around a frame to that
     dialog.showModal()
     reveal()
-    if (parent !== window) stop = inSight((part) => {
-      sight = part
-      reveal()
-    }, host)
+    if (parent !== window)
+      stop = inSight((part) => {
+        sight = part
+        reveal()
+      }, host)
   }
   const hide = () => {
     following?.stop()
@@ -140,7 +152,8 @@ export const layout: Layout = ({ host, button, panel, close }) => {
   dialog.addEventListener('focusin', ({ target }) => {
     if ((target as HTMLElement).matches(':not(dialog):focus-visible')) look(target as HTMLElement)
   })
-  dialog.addEventListener('cancel', (event) => { // the back button of Android
+  dialog.addEventListener('cancel', (event) => {
+    // the back button of Android
     event.preventDefault()
     close()
   })
@@ -153,35 +166,65 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     open() {
       find('.ubc-menu-head').hidden = find('h2').hidden = false
       show()
-      if (back && !calm.matches) dialog.animate([{ translate: '0 2rem', opacity: 0 }, {}], { duration: 180, easing: 'ease-out' })
+      if (back && !calm.matches)
+        dialog.animate([{ translate: '0 2rem', opacity: 0 }, {}], { duration: 180, easing: 'ease-out' })
       const first = find('li > :is(a, button, input)')
       if (first) focus(first)
       const openedAt = performance.now()
       listening = new AbortController()
       const options = { signal: listening.signal, capture: true }
-      addEventListener('keydown', (event) => {
-        // The focus is on the first line now, and nobody chose that line yet.
-        if (/^( |Enter)$/.test(event.key) && first?.matches(':focus') && performance.now() - openedAt < slip) event.preventDefault()
-      }, options)
+      addEventListener(
+        'keydown',
+        (event) => {
+          // The focus is on the first line now, and nobody chose that line yet.
+          if (/^( |Enter)$/.test(event.key) && first?.matches(':focus') && performance.now() - openedAt < slip)
+            event.preventDefault()
+        },
+        options,
+      )
       // A sheet can come up below the finger. A second tap at the same place is for the button, and not for the line that is there now.
       let isSecond = false
-      addEventListener('pointerdown', (event) => {
-        isSecond = !!back && !!pressed && event.timeStamp - openedAt < slip && Math.hypot(event.clientX - pressed.clientX, event.clientY - pressed.clientY) <= 25
-      }, options)
-      for (const type of ['mousedown', 'click'] as const) addEventListener(type, (event) => {
-        if (!isSecond || !event.detail) return
-        event.preventDefault()
-        event.stopImmediatePropagation()
-      }, options)
+      addEventListener(
+        'pointerdown',
+        (event) => {
+          isSecond =
+            !!back &&
+            !!pressed &&
+            event.timeStamp - openedAt < slip &&
+            Math.hypot(event.clientX - pressed.clientX, event.clientY - pressed.clientY) <= 25
+        },
+        options,
+      )
+      for (const type of ['mousedown', 'click'] as const)
+        addEventListener(
+          type,
+          (event) => {
+            if (!isSecond || !event.detail) return
+            event.preventDefault()
+            event.stopImmediatePropagation()
+          },
+          options,
+        )
       // The app can open its own dialog now. While this one is modal, that has no focus, or cannot give it back to the button.
-      addEventListener('ubc-menu-ask', () => { if (back) dialog.close() }, options)
-      addEventListener('resize', () => { // a phone that turns too
-        if (isPhone() === !!back) return back && reveal()
-        const had = (host.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement
-        hide()
-        show()
-        focus(had)
-      }, options)
+      addEventListener(
+        'ubc-menu-ask',
+        () => {
+          if (back) dialog.close()
+        },
+        options,
+      )
+      addEventListener(
+        'resize',
+        () => {
+          // a phone that turns too
+          if (isPhone() === !!back) return back && reveal()
+          const had = (host.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement
+          hide()
+          show()
+          focus(had)
+        },
+        options,
+      )
     },
     changed() {
       const name = find('h2')

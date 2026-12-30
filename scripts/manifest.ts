@@ -3,11 +3,17 @@
 // It calls the analyser as a function, because the command writes in package.json.
 import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
 
 /** `fieldName` is the property of an attribute, and `attribute` is the attribute of a property. */
-export type Entry = { name: string; fieldName?: string; description?: string; type?: { text: string }; default?: string }
+export type Entry = {
+  name: string
+  fieldName?: string
+  description?: string
+  type?: { text: string }
+  default?: string
+}
 export type Member = Entry & { kind: 'field' | 'method'; static?: true; attribute?: string }
 export type ElementDoc = {
   name: string
@@ -20,7 +26,12 @@ export type ElementDoc = {
   cssParts: Entry[]
   cssProperties: Entry[]
 }
-export type Value = { name: string; default: string; description: string; layer: 'base' | 'shared' | 'element' | 'given' }
+export type Value = {
+  name: string
+  default: string
+  description: string
+  layer: 'base' | 'shared' | 'element' | 'given'
+}
 type Module = { path: string; declarations: (Partial<ElementDoc> & { members?: Member[] })[] }
 
 /** A tag is a prefix, a hyphen and a name of one word. `ubc-` is for the elements that we adopted. Until then, an extra has the prefix of the faculty that made it. */
@@ -40,87 +51,231 @@ const load = createRequire(join(root, 'node_modules/@custom-elements-manifest/an
 export function namedValues(): Value[] {
   const css = read('src/theme.css')
   const rules = css.slice(css.indexOf('/* Layer 1'), css.indexOf(':where([data-ubc-brand])'))
-  const base = [...rules.matchAll(/(?:\/\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?(--ubc-[\w-]+): ([^;]+);(?: \/\* (.+?) \*\/)?/g)]
-    .map(([, above = '', name, value, after = above.split('\n')[0]!.trim()]): Value => {
-      const [, words, light, dark] = /^(.+?)(?:: (#\w{6}), (#\w{6}))?\.?$/.exec(after) ?? []
-      const description = words ? `${words[0]!.toUpperCase()}${words.slice(1)}.${light ? ' We make it from `--ubc-color-brand`.' : ''}` : ''
-      return { name: name!, default: light ? `light-dark(${light}, ${dark})` : value!, description, layer: 'base' }
-    })
+  const base = [
+    ...rules.matchAll(/(?:\/\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?(--ubc-[\w-]+): ([^;]+);(?: \/\* (.+?) \*\/)?/g),
+  ].map(([, above = '', name, value, after = above.split('\n')[0]!.trim()]): Value => {
+    const [, words, light, dark] = /^(.+?)(?:: (#\w{6}), (#\w{6}))?\.?$/.exec(after) ?? []
+    const description = words
+      ? `${words[0]!.toUpperCase()}${words.slice(1)}.${light ? ' We make it from `--ubc-color-brand`.' : ''}`
+      : ''
+    return { name: name!, default: light ? `light-dark(${light}, ${dark})` : value!, description, layer: 'base' }
+  })
   const list = css.slice(0, css.indexOf('*/'))
-  const parts = ([['shared', 'Layer 2:'], ['element', 'Layer 3:'], ['given', 'An element sets these']] as const).map(([layer, start]) => ({ layer, at: list.indexOf(start) }))
-  const listed = [...list.matchAll(/^\s*(--[a-z]+-[\w-]+) \| (.+?) \| (.+)$/gm)]
-    .map((match): Value => ({ name: match[1]!, default: match[2]!, description: match[3]!, layer: parts.findLast(({ at }) => at < match.index)!.layer }))
+  const parts = (
+    [
+      ['shared', 'Layer 2:'],
+      ['element', 'Layer 3:'],
+      ['given', 'An element sets these'],
+    ] as const
+  ).map(([layer, start]) => ({ layer, at: list.indexOf(start) }))
+  const listed = [...list.matchAll(/^\s*(--[a-z]+-[\w-]+) \| (.+?) \| (.+)$/gm)].map(
+    (match): Value => ({
+      name: match[1]!,
+      default: match[2]!,
+      description: match[3]!,
+      layer: parts.findLast(({ at }) => at < match.index)!.layer,
+    }),
+  )
   return [...base, ...listed]
 }
 
-const valuesIn = (css: string) => [...css.matchAll(/var\(\s*(--[a-z]+-[\w-]+)/g)].map((match) => match[1]!)
+// The few parts of the TypeScript compiler that this file uses. It is the compiler of the analyser: the one of the build has no such functions.
+type Syntax = object
+type Names = { elements?: { isTypeOnly: boolean }[] }
+/** An import or an export has these fields. Any other statement has none of them. */
+type Statement = Syntax & {
+  moduleSpecifier?: { text: string }
+  isTypeOnly?: boolean
+  importClause?: { name?: Syntax; isTypeOnly: boolean; namedBindings?: Names }
+  exportClause?: Names
+}
+type SourceFile = Syntax & { statements: Statement[] }
+type Compiler = {
+  ScriptTarget: { ES2022: number }
+  ModifierFlags: { Private: number; Protected: number }
+  createSourceFile(path: string, source: string, target: number, withParents: boolean): SourceFile
+  forEachChild(node: Syntax, visit: (child: Syntax) => void): void
+  getCombinedModifierFlags(member: Syntax): number
+  isClassDeclaration(node: Syntax): node is Syntax & { members: (Syntax & { name?: { text: string } })[] }
+  isPrivateIdentifier(node: Syntax): boolean
+  isStringLiteralLike(node: Syntax): node is Syntax & { text: string }
+  isTemplateHead(node: Syntax): node is Syntax & { text: string }
+  isTemplateMiddleOrTemplateTail(node: Syntax): node is Syntax & { text: string }
+}
+const loadCompiler = () => load('typescript') as Compiler
 
-/** The named values that an element uses: in its own styles, in the files that it imports, and in the rules of theme.css for it. */
-function valuesOf(tag: string, source: string, all: Value[]): Entry[] {
-  const imported = [...source.matchAll(/from '\.\.\/([\w-]+\.ts)'/g)].map((match) => read(`src/${match[1]}`))
-  const rules = [...read('src/theme.css').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, selector]) => new RegExp(`${tag}(?![\\w-])`).test(selector!)).map(([, , body]) => body!)
-  const used = new Set([source, ...imported, ...rules].flatMap(valuesIn))
-  return all.filter(({ name }) => used.has(name) || name.startsWith(`--${tag}-`))
+const parse = (path: string, source: string) => {
+  const ts = loadCompiler()
+  return ts.createSourceFile(path, source, ts.ScriptTarget.ES2022, true)
+}
+
+/** The relative imports of a file. An import of only types gives the file no styles, so it counts only with `withTypes`. */
+function importsOf(path: string, source: string, withTypes: boolean): string[] {
+  const isOnlyTypes = ({ importClause, exportClause, isTypeOnly }: Statement) => {
+    const names = (importClause?.namedBindings ?? exportClause)?.elements
+    return (
+      isTypeOnly ||
+      importClause?.isTypeOnly ||
+      (!importClause?.name && !!names?.length && names.every((name) => name.isTypeOnly))
+    )
+  }
+  return parse(path, source)
+    .statements.filter((statement) => withTypes || !isOnlyTypes(statement))
+    .flatMap(({ moduleSpecifier }) => moduleSpecifier?.text ?? [])
+    .filter((from) => from.startsWith('.'))
+    .map((from) => posix.join(posix.dirname(path), from))
+}
+
+/** A file and all that it imports, to the end. Each file is there once, and the nearest are first. */
+export function filesOf(path: string, { withTypes = false, read: readFile = read } = {}): string[] {
+  const files = new Set([path])
+  // A Set also gives the files that we add while we go through it.
+  for (const file of files) for (const each of importsOf(file, readFile(file), withTypes)) files.add(each)
+  return [...files]
+}
+
+/** The words in quotation marks and backticks in a file, so without its comments. Without `withClasses`, it leaves out what is in a class. */
+export function stringsIn(path: string, withClasses: boolean): string[] {
+  const ts = loadCompiler()
+  const found: string[] = []
+  const visit = (node: Syntax): void => {
+    if (ts.isClassDeclaration(node) && !withClasses) return
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node))
+      found.push(node.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(parse(path, read(path)))
+  return found
+}
+
+const valuesIn = (css: string) =>
+  [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\(\s*(--[a-z]+-[\w-]+)/g)].map((match) => match[1]!)
+
+/**
+ * The named values that an element uses: in its own styles, in all the files that it imports, and in the rules of theme.css for it.
+ * It can import a function or some styles from the file of another element. The class there is the other element, so its values do not count.
+ */
+function valuesOf(tag: string, path: string, all: Value[]): Entry[] {
+  const code = filesOf(path).flatMap((file) => stringsIn(file, file === path || !file.startsWith('src/elements/')))
+  const rules = [
+    ...read('src/theme.css')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .matchAll(/([^{}]+)\{([^{}]*)\}/g),
+  ]
+    .filter(([, selector]) => new RegExp(`${tag}(?![\\w-])`).test(selector!))
+    .map(([, , body]) => body!)
+  const used = new Set([...code, ...rules].flatMap(valuesIn))
+  return all
+    .filter(({ name }) => used.has(name) || name.startsWith(`--${tag}-`))
     .map(({ name, default: value, description }) => ({ name, description, default: value }))
 }
 
 /** Puts the shape of an exported type where its name is, because a reader of the manifest does not have the source.
- * The type is in the file of the element or in a file that it imports. It can have more than one line, comments, and another such type in it. */
-function spellOut(type: string, source: string): string {
+ * `files` are the texts of the file of the element and of all that it imports, and the first one that has the type counts. The type can have more than one line, comments, and another such type in it. */
+function spellOut(type: string, files: string[]): string {
   const [, name, list = ''] = /^(\w+)(\[\])?$/.exec(type) ?? []
   if (!name) return type
-  const files = [source, ...[...source.matchAll(/from '\.\.\/([\w-]+\.ts)'/g)].map((match) => read(`src/${match[1]}`))]
-  const shape = files.map((file) => new RegExp(`^export type ${name} = (\\{\\n[^]*?^\\}|.+)`, 'm').exec(file)?.[1]).find(Boolean)
-  if (!shape?.includes('\n')) return shape ? `${shape}${list}` : type
-  const lines = shape.replace(/\/\*[^]*?\*\/|\/\/.*/g, '').split('\n').slice(1, -1).map((line) => line.trim()).filter(Boolean)
-  return `{ ${lines.map((line) => line.replace(/: (\w+(?:\[\])?)$/, (_, inner: string) => `: ${spellOut(inner, files.join('\n'))}`)).join('; ')} }${list}`
+  const shape = files
+    .map((file) => new RegExp(`^export type ${name} = (\\{\\n[^]*?^\\}|.+)`, 'm').exec(file)?.[1])
+    .find(Boolean)
+  if (!shape) return type
+  if (!shape.includes('\n')) {
+    // A reader does not have that other type, so the name says more.
+    const isOurs = (word: string) => files.some((file) => new RegExp(`^export type ${word} = `, 'm').test(file))
+    return (shape.match(/\b[A-Z]\w+/g) ?? []).some(isOurs) ? type : `${shape}${list}`
+  }
+  const lines = shape
+    .replace(/\/\*[^]*?\*\/|\/\/.*/g, '')
+    .split('\n')
+    .slice(1, -1)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return `{ ${lines.map((line) => line.replace(/: (\w+(?:\[\])?)$/, (_, inner: string) => `: ${spellOut(inner, files)}`)).join('; ')} }${list}`
 }
 
 /** The members of each class that a page can use. The analyser also gives private parts, and properties of other objects. */
-function publicMembers(ts: any, file: any): Set<string> {
+function publicMembers(ts: Compiler, file: SourceFile): Set<string> {
   const names = new Set<string>()
   for (const statement of file.statements)
     if (ts.isClassDeclaration(statement))
       for (const member of statement.members) {
         const flags = ts.getCombinedModifierFlags(member)
-        const isHidden = flags & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected) || !member.name || ts.isPrivateIdentifier(member.name)
-        if (!isHidden) names.add(member.name.text)
+        const isHidden = flags & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)
+        if (!isHidden && member.name && !ts.isPrivateIdentifier(member.name)) names.add(member.name.text)
       }
   return names
 }
 
 /** What each element has for itself, or for the browser to call. */
-const ownUse = new Set(['tag', 'styles', 'observedAttributes', 'switches', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formAssociated', 'formDisabledCallback', 'formStateRestoreCallback'])
+const ownUse = new Set([
+  'tag',
+  'styles',
+  'observedAttributes',
+  'switches',
+  'connectedCallback',
+  'disconnectedCallback',
+  'attributeChangedCallback',
+  'formAssociated',
+  'formDisabledCallback',
+  'formStateRestoreCallback',
+])
 
 export async function makeManifest() {
   const { create } = await import(load.resolve('./src/create.js'))
-  const ts = load('typescript')
+  const ts = loadCompiler()
   const paths = globSync('src/elements/*.ts', { cwd: root }).sort()
-  const files = paths.map((path) => ts.createSourceFile(path, read(path), ts.ScriptTarget.ES2022, true))
+  const files = paths.map((path) => parse(path, read(path)))
   const { modules } = create({ modules: files }) as { modules: Module[] }
   const all = namedValues()
 
   const elements = modules.map(({ path, declarations }) => {
-    const source = read(path)
-    const isPublic = publicMembers(ts, files[paths.indexOf(path)])
+    const sources = filesOf(path, { withTypes: true }).map(read)
+    const isPublic = publicMembers(ts, files[paths.indexOf(path)]!)
     const found = declarations.find(({ tagName }) => tagName)
     if (!found) throw new Error(`${path} has no element with @element in its comment`)
-    const list = (entries: Entry[] | undefined) => (entries ?? []).map(({ name, type, default: value, description = '' }) =>
-      ({ name, ...(type && { type: { text: spellOut(type.text, source) } }), ...(value && { default: value }), description }))
-    const members = (found.members ?? []).filter(({ name }) => isPublic.has(name) && !ownUse.has(name))
-      .map(({ kind, name, static: isStatic, type, description = '' }) =>
-        ({ kind, name, ...(isStatic && { static: isStatic }), ...(type && { type: { text: spellOut(type.text, source) } }), description }))
+    const list = (entries: Entry[] | undefined) =>
+      (entries ?? []).map(({ name, type, default: value, description = '' }) => ({
+        name,
+        ...(type && { type: { text: spellOut(type.text, sources) } }),
+        ...(value && { default: value }),
+        description,
+      }))
+    const members = (found.members ?? [])
+      .filter(({ name }) => isPublic.has(name) && !ownUse.has(name))
+      .map(({ kind, name, static: isStatic, type, description = '' }) => ({
+        kind,
+        name,
+        ...(isStatic && { static: isStatic }),
+        ...(type && { type: { text: spellOut(type.text, sources) } }),
+        description,
+      }))
     // `define` makes the setting of each attribute. It has the type and the words of its attribute.
-    const attributes = list(found.attributes).map((entry) => ({ ...entry, fieldName: entry.name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()) }))
-    const settings = attributes.map(({ name, fieldName, type, description }) =>
-      ({ kind: 'field' as const, name: fieldName, attribute: name, ...(type && { type: { text: `${type.text} | null` } }), description }))
+    const attributes = list(found.attributes).map((entry) => ({
+      ...entry,
+      fieldName: entry.name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
+    }))
+    const settings = attributes.map(({ name, fieldName, type, description }) => ({
+      kind: 'field' as const,
+      name: fieldName,
+      attribute: name,
+      ...(type && { type: { text: `${type.text} | null` } }),
+      description,
+    }))
     const isSetting = ({ name }: Entry) => settings.some((setting) => setting.name === name)
-    if (members.filter(isSetting).length !== settings.length) throw new Error(`${path}: write "declare" for each of ${settings.map(({ name }) => name).join(', ')}`)
+    if (members.filter(isSetting).length !== settings.length)
+      throw new Error(`${path}: write "declare" for each of ${settings.map(({ name }) => name).join(', ')}`)
     const element = {
-      kind: 'class', customElement: true, name: found.name!, tagName: found.tagName!, description: found.description ?? '',
-      attributes, members: [...settings, ...members.filter((member) => !isSetting(member))], events: list(found.events), slots: list(found.slots), cssParts: list(found.cssParts),
-      cssProperties: valuesOf(found.tagName!, source, all),
+      kind: 'class',
+      customElement: true,
+      name: found.name!,
+      tagName: found.tagName!,
+      description: found.description ?? '',
+      attributes,
+      members: [...settings, ...members.filter((member) => !isSetting(member))],
+      events: list(found.events),
+      slots: list(found.slots),
+      cssParts: list(found.cssParts),
+      cssProperties: valuesOf(found.tagName!, path, all),
     }
     return element
   })
@@ -133,8 +288,14 @@ export async function makeManifest() {
     modules: [...new Set(['dist/ubc.js', ...elements.map(({ tagName }) => scriptOf(tagName))])].map((path) => {
       const own = elements.filter(({ tagName }) => scriptOf(tagName) === path)
       return {
-        kind: 'javascript-module', path, declarations: own,
-        exports: own.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
+        kind: 'javascript-module',
+        path,
+        declarations: own,
+        exports: own.map(({ name, tagName }) => ({
+          kind: 'custom-element-definition',
+          name: tagName,
+          declaration: { name, module: path },
+        })),
       }
     }),
   }

@@ -11,36 +11,82 @@ const figure = {
   solid: '0%', // how much the boxes are filled with the colour of words
   ink: '0%', // how much the edges have the colour of words, and not the colour of controls
   ground: '0%', // how much there is of --ubc-color-surface behind the drawing
-  thick: '1.5px', thicker: '4px', // the lines, and the edge of a box that is important or current
-  corner: '6px', 'arrow-weight': '400',
+  thick: '1.5px',
+  thicker: '4px', // the lines, and the edge of a box that is important or current
+  corner: '6px',
+  'arrow-weight': '400',
   size: '1em', // of the drawing, when there is much room
   padding: '0px', // around the drawing
-  columns: 'minmax(0, 1fr)', gap: '0px',
+  columns: 'minmax(0, 1fr)',
+  gap: '0px',
   last: '1', // 1 puts the name and the words after the drawing, with a line above them
-  'name-size': '1em', 'name-weight': '700', 'name-letters': 'normal', 'name-space': '0px',
-  number: 'none', disc: 'none', list: 'decimal', 'list-start': '1.9em', 'list-space': '0.3em', 'item-start': '0px', 'item-space': '0px', 'item-line': '0px',
+  'name-size': '1em',
+  'name-weight': '700',
+  'name-letters': 'normal',
+  'name-space': '0px',
+  number: 'none',
+  disc: 'none',
+  list: 'decimal',
+  'list-start': '1.9em',
+  'list-space': '0.3em',
+  'item-start': '0px',
+  'item-space': '0px',
+  'item-line': '0px',
 }
 type Look = Record<keyof typeof figure, string>
 
 const key: Look = {
-  ...figure, ink: '100%', ground: '100%', corner: '0px', padding: '1em',
+  ...figure,
+  ink: '100%',
+  ground: '100%',
+  corner: '0px',
+  padding: '1em',
   // Two columns from 44em on, and never three, because each is more than a third.
-  columns: 'repeat(auto-fit, minmax(min(100%, max(21em, 34%)), 1fr))', gap: '0.8em 2em',
-  last: '0', 'name-size': '1.15em',
-  number: 'inline', disc: 'grid', list: '""', 'list-start': '0px', 'list-space': '0px', 'item-start': '2.4em', 'item-space': '0.45em', 'item-line': '1px',
+  columns: 'repeat(auto-fit, minmax(min(100%, max(21em, 34%)), 1fr))',
+  gap: '0.8em 2em',
+  last: '0',
+  'name-size': '1.15em',
+  number: 'inline',
+  disc: 'grid',
+  list: '""',
+  'list-start': '0px',
+  'list-space': '0px',
+  'item-start': '2.4em',
+  'item-space': '0.45em',
+  'item-line': '1px',
 }
 
 const board: Look = {
-  ...figure, solid: '100%', ink: '100%', thick: '3px', thicker: '7px', corner: '3px', 'arrow-weight': '700', size: '1.12em',
-  last: '0', 'name-size': 'clamp(1.4em, 3.6cqi, 2.4em)', 'name-weight': '800', 'name-letters': '-0.02em', 'name-space': '0.6em', gap: '0.5em',
+  ...figure,
+  solid: '100%',
+  ink: '100%',
+  thick: '3px',
+  thicker: '7px',
+  corner: '3px',
+  'arrow-weight': '700',
+  size: '1.12em',
+  last: '0',
+  'name-size': 'clamp(1.4em, 3.6cqi, 2.4em)',
+  'name-weight': '800',
+  'name-letters': '-0.02em',
+  'name-space': '0.6em',
+  gap: '0.5em',
 }
 
 /** `--_dia-open` tells the element that the list starts open. elements.ts reads it. */
-const each = Object.entries({ figure, key, board }).map(([name, look]) =>
-  [name, `--_dia-open: ${name === 'key' ? 1 : 0}; ${Object.entries(look).map(([part, value]) => `--_dia-look-${part}: ${value}`).join('; ')}`] as const)
+const each = Object.entries({ figure, key, board }).map(
+  ([name, look]) =>
+    [
+      name,
+      `--_dia-open: ${name === 'key' ? 1 : 0}; ${Object.entries(look)
+        .map(([part, value]) => `--_dia-look-${part}: ${value}`)
+        .join('; ')}`,
+    ] as const,
+)
 /** Reads a value of the look. With no look anywhere, it is `figure`. */
 const of = (part: keyof Look) => `var(--_dia-look-${part}, ${figure[part]})`
-const mix = (color: string, part: 'solid' | 'ink' | 'ground', other: string) => `color-mix(in oklab, ${color} ${of(part)}, ${other})`
+const mix = (color: string, part: 'solid' | 'ink' | 'ground', other: string) =>
+  `color-mix(in oklab, ${color} ${of(part)}, ${other})`
 const v = (name: string) => `var(--_dia-${name})`
 
 /** The widths, in em, at which another drawing shows. The renderer writes them in `ubc-dia-from-30` and `ubc-dia-below-30`. */
@@ -125,8 +171,12 @@ export const diagramBlock: Block & { page: string } = {
     .ubc-drawing .ubc-dia-pic { --_dia-out: none; display: var(--_dia-other, block) }
     .ubc-drawing .ubc-dia-written { --_dia-out: var(--_dia-written, none); display: block }
     .ubc-drawing .ubc-dia-too-wide { display: ${v('out')} }
-${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc-dia-from-${n} { display: ${v('out')} } }
-    @container ubc-dia (width >= ${n}em) { .ubc-drawing .ubc-dia-below-${n} { display: ${v('out')} } }`).join('\n')}
+${widths
+  .map(
+    (n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc-dia-from-${n} { display: ${v('out')} } }
+    @container ubc-dia (width >= ${n}em) { .ubc-drawing .ubc-dia-below-${n} { display: ${v('out')} } }`,
+  )
+  .join('\n')}
 
     /* The boxes. A mark changes a role for its own box, so it reaches each shape. */
     .ubc-dia-node { fill: ${v('box-text')} }

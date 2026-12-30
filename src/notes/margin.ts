@@ -54,7 +54,12 @@ export const margin: Layout = {
 
         // Read all places first, then write. So the browser measures the page once.
         const { top } = list.getBoundingClientRect()
-        const notes = shown.map(({ item, button, range }) => ({ item, isForm: !button, y: (button ?? range).getBoundingClientRect().top - top, size: item.offsetHeight + 12 }))
+        const notes = shown.map(({ item, button, range }) => ({
+          item,
+          isForm: !button,
+          y: (button ?? range).getBoundingClientRect().top - top,
+          size: item.offsetHeight + 12,
+        }))
         // Always in the order of the text. A note stands at its number, or below the last one.
         // The form of a new note stands at its words, and moves no note.
         let end = 0

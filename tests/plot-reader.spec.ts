@@ -10,7 +10,13 @@ const says = (page: Page, words: string) => expect(page.getByRole('slider')).toH
 const january = 'Jan: Vancouver 4 °C, Halifax -6 °C, Winnipeg -16 °C'
 /** Gives the plot data with these days, each with its own number as the value. */
 const give = async (page: Page, days: number[]) => {
-  await page.locator('ubc-plot').evaluate((element, days) => Object.assign(element, { data: { series: [{ name: 'Air', points: days.map((day) => [`2026-03-0${day}`, day]) }] } }), days)
+  await page.locator('ubc-plot').evaluate(
+    (element, days) =>
+      Object.assign(element, {
+        data: { series: [{ name: 'Air', points: days.map((day) => [`2026-03-0${day}`, day]) }] },
+      }),
+    days,
+  )
   await settle(page)
 }
 
@@ -23,7 +29,10 @@ test('the keys of a slider go through the places, and the picture marks the plac
   await expect(page.locator('ubc-plot .read')).toContainText('Feb')
   await page.keyboard.press('End')
   await says(page, 'Dec: Vancouver 4 °C, Halifax -2 °C, Winnipeg -13 °C')
-  const [rule, tick] = await Promise.all([page.locator('ubc-plot .rule').boundingBox(), page.locator('ubc-plot .tick').last().boundingBox()])
+  const [rule, tick] = await Promise.all([
+    page.locator('ubc-plot .rule').boundingBox(),
+    page.locator('ubc-plot .tick').last().boundingBox(),
+  ])
   expect(Math.abs(rule!.x - (tick!.x + tick!.width / 2))).toBeLessThan(12)
   await expect(page.locator('ubc-plot .picture .mark')).toHaveCount(3)
   await page.keyboard.press('Home')
@@ -35,7 +44,9 @@ test('a button goes one place on, says the words once, and keeps the focus at th
   await page.locator('ubc-plot').evaluate((element) => {
     const said: string[] = []
     const status = element.shadowRoot!.querySelector('[role=status]')!
-    new MutationObserver(() => { if (status.textContent) said.push(status.textContent) }).observe(status, { childList: true, subtree: true, characterData: true })
+    new MutationObserver(() => {
+      if (status.textContent) said.push(status.textContent)
+    }).observe(status, { childList: true, subtree: true, characterData: true })
     Object.assign(window, { said })
   })
   const on = page.getByRole('button', { name: 'Month after' })
@@ -53,7 +64,20 @@ test('a button goes one place on, says the words once, and keeps the focus at th
 
 test('the page does not move from one place to the next, also with long words at 320 px', async ({ page }) => {
   await visit(page, path, 320)
-  await page.locator('ubc-plot').evaluate((element) => Object.assign(element, { data: { series: ['Vancouver International Airport', 'Halifax'].map((name, i) => ({ name, points: [['May', 1], ['The week before the examinations', i ? null : 12345], ['June', 2]] })) } }))
+  await page.locator('ubc-plot').evaluate((element) =>
+    Object.assign(element, {
+      data: {
+        series: ['Vancouver International Airport', 'Halifax'].map((name, i) => ({
+          name,
+          points: [
+            ['May', 1],
+            ['The week before the examinations', i ? null : 12345],
+            ['June', 2],
+          ],
+        })),
+      },
+    }),
+  )
   await settle(page)
   const height = () => page.locator('ubc-plot').evaluate((element) => element.getBoundingClientRect().height)
   const before = await height()
@@ -97,11 +121,23 @@ test('each other kind says its own places', async ({ page }) => {
 })
 
 test('what is not at the place keeps its edge, and the place has a full fill', async ({ page }) => {
-  const look = (selector: string) => page.locator(`ubc-plot ${selector}`).first().evaluate((part) => {
-    const { fill, fillOpacity, stroke, color } = getComputedStyle(part)
-    return { hasEdge: stroke === color, isFull: fill === color && fillOpacity === '1', opacity: getComputedStyle(part.parentElement!).opacity }
-  })
-  for (const [kind, part] of [['histogram', '.bar'], ['box', '.box'], ['scatter', '.mark']] as const) {
+  const look = (selector: string) =>
+    page
+      .locator(`ubc-plot ${selector}`)
+      .first()
+      .evaluate((part) => {
+        const { fill, fillOpacity, stroke, color } = getComputedStyle(part)
+        return {
+          hasEdge: stroke === color,
+          isFull: fill === color && fillOpacity === '1',
+          opacity: getComputedStyle(part.parentElement!).opacity,
+        }
+      })
+  for (const [kind, part] of [
+    ['histogram', '.bar'],
+    ['box', '.box'],
+    ['scatter', '.mark'],
+  ] as const) {
     await visit(page, `examples/plot/${kind}.html`, 1000)
     await page.locator('ubc-plot').evaluate((element) => element.setAttribute('layout', 'reader'))
     await settle(page)
@@ -118,8 +154,13 @@ test('on a phone with text of 200%, the slider and its buttons fit, and its labe
   await visit(page, path, 390)
   await adjust(page, ':root { font-size: 200% }')
   await settle(page)
-  const [room, label, ...parts] = await page.locator('ubc-plot').evaluate((element) =>
-    ['.slide', 'label', 'input', 'button:last-of-type'].map((part) => element.shadowRoot!.querySelector(part)!.getBoundingClientRect().toJSON() as DOMRect))
+  const [room, label, ...parts] = await page
+    .locator('ubc-plot')
+    .evaluate((element) =>
+      ['.slide', 'label', 'input', 'button:last-of-type'].map(
+        (part) => element.shadowRoot!.querySelector(part)!.getBoundingClientRect().toJSON() as DOMRect,
+      ),
+    )
   expect(label!.height).toBeLessThan(60)
   for (const { right, top } of parts) {
     expect(right).toBeLessThanOrEqual(room!.right)
@@ -134,9 +175,15 @@ test('the marks at the highest value are not cut', async ({ page }) => {
   await says(page, 'Jul: Vancouver 18 °C, Halifax 19 °C, Winnipeg 20 °C')
   // The inner svg cuts what is over its top, so its own place counts, and not the box of what is in it.
   const [area, ...marks] = await page.locator('ubc-plot').evaluate((element) => {
-    const [svg, inner] = element.shadowRoot!.querySelectorAll('.picture svg') as unknown as [SVGSVGElement, SVGSVGElement]
-    return [svg.getBoundingClientRect().top + Number(inner.getAttribute('y')), ...[...inner.querySelectorAll('.mark')].map((mark) => mark.getBoundingClientRect().top)]
+    const [svg, inner] = element.shadowRoot!.querySelectorAll('.picture svg') as unknown as [
+      SVGSVGElement,
+      SVGSVGElement,
+    ]
+    return [
+      svg.getBoundingClientRect().top + Number(inner.getAttribute('y')),
+      ...[...inner.querySelectorAll('.mark')].map((mark) => mark.getBoundingClientRect().top),
+    ]
   })
   expect(marks).toHaveLength(3)
-  for (const top of marks) expect(top).toBeGreaterThanOrEqual(area!)
+  for (const top of marks) expect(top).toBeGreaterThanOrEqual(area)
 })

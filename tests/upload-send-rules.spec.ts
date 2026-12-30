@@ -5,20 +5,30 @@ import { expect, test as base } from '@playwright/test'
 import type { Sent } from '../src/send-file.ts'
 
 type Module = typeof import('../src/send-file.ts')
-const code = stripTypeScriptTypes(readFileSync(new URL('../src/send-file.ts', import.meta.url), 'utf8')).replace(/^export /gm, '')
+const code = stripTypeScriptTypes(readFileSync(new URL('../src/send-file.ts', import.meta.url), 'utf8')).replace(
+  /^export /gm,
+  '',
+)
 
 /** The module with stand-ins of its own. The globals stay, because Playwright has timers too. */
 function load(clock: Clock): Module {
   const own = {
-    document: { baseURI: 'http://class.test/lab' }, self: { origin: 'http://class.test' }, XMLHttpRequest: Request,
-    setTimeout: clock.set, clearTimeout: clock.clear, Date: { now: () => clock.now },
+    document: { baseURI: 'http://class.test/lab' },
+    self: { origin: 'http://class.test' },
+    XMLHttpRequest: Request,
+    setTimeout: clock.set,
+    clearTimeout: clock.clear,
+    Date: { now: () => clock.now },
   }
   return new Function(...Object.keys(own), `${code}\nreturn { sendFile, removeFile }`)(...Object.values(own)) as Module
 }
 
 class Request {
   static last: Request
-  upload: { onprogress: ((event: { loaded: number; total: number }) => void) | null; onload: (() => void) | null } = { onprogress: null, onload: null }
+  upload: { onprogress: ((event: { loaded: number; total: number }) => void) | null; onload: (() => void) | null } = {
+    onprogress: null,
+    onload: null,
+  }
   onreadystatechange: (() => void) | null = null
   onloadend: (() => void) | null = null
   readyState = 1
@@ -26,11 +36,15 @@ class Request {
   responseURL = ''
   responseText = ''
   aborted = false
-  constructor() { Request.last = this }
+  constructor() {
+    Request.last = this
+  }
   open() {}
   setRequestHeader() {}
   send() {}
-  progress(loaded: number, total = 100) { this.upload.onprogress?.({ loaded, total }) }
+  progress(loaded: number, total = 100) {
+    this.upload.onprogress?.({ loaded, total })
+  }
   head(status: number, url = 'http://class.test/files') {
     Object.assign(this, { readyState: 2, status, responseURL: url })
     this.onreadystatechange?.()
@@ -59,15 +73,23 @@ class Clock {
   clear = (id: number) => void this.timers.delete(id)
   #fire(until: number, jumped: boolean) {
     for (;;) {
-      const [id, timer] = [...this.timers].filter(([, { at }]) => at <= until).sort(([, a], [, b]) => a.at - b.at)[0] ?? []
+      const [id, timer] =
+        [...this.timers].filter(([, { at }]) => at <= until).sort(([, a], [, b]) => a.at - b.at)[0] ?? []
       if (!timer) return
       this.timers.delete(id!)
       if (!jumped) this.now = timer.at
       timer.run()
     }
   }
-  pass(ms: number) { const end = this.now + ms; this.#fire(end, false); this.now = end }
-  sleep(ms: number) { this.now += ms; this.#fire(this.now, true) }
+  pass(ms: number) {
+    const end = this.now + ms
+    this.#fire(end, false)
+    this.now = end
+  }
+  sleep(ms: number) {
+    this.now += ms
+    this.#fire(this.now, true)
+  }
 }
 
 type Sending = { request: Request; percents: number[]; stop: AbortController; result(): Promise<Sent | undefined> }
@@ -79,9 +101,28 @@ const test = base.extend<{ clock: Clock; module: Module; start: (onProgress?: (p
       const percents: number[] = []
       const stop = new AbortController()
       let result: Sent | undefined
-      const options = { to: '/files', fields: [], name: 'file', file: new File(['x'], 'x.pdf'), id: 'a1', signal: stop.signal }
-      void module.sendFile({ ...options, onProgress: onProgress ?? ((percent) => percents.push(percent)) }).then((sent) => { result = sent })
-      return { request: Request.last, percents, stop, result: async () => { for (let turn = 0; turn < 9; turn++) await null; return result } }
+      const options = {
+        to: '/files',
+        fields: [],
+        name: 'file',
+        file: new File(['x'], 'x.pdf'),
+        id: 'a1',
+        signal: stop.signal,
+      }
+      void module
+        .sendFile({ ...options, onProgress: onProgress ?? ((percent) => percents.push(percent)) })
+        .then((sent) => {
+          result = sent
+        })
+      return {
+        request: Request.last,
+        percents,
+        stop,
+        result: async () => {
+          for (let turn = 0; turn < 9; turn++) await Promise.resolve()
+          return result
+        },
+      }
     })
   },
 })
@@ -105,7 +146,10 @@ test('30 s without progress is lost, also before the first byte', async ({ clock
   expect(clock.timers.size).toBe(0)
 })
 
-test('a browser that starts again by itself makes progress, and the percent never goes back', async ({ clock, start }) => {
+test('a browser that starts again by itself makes progress, and the percent never goes back', async ({
+  clock,
+  start,
+}) => {
   const { request, percents, result } = start()
   for (const loaded of [90, 10, 20, 60]) {
     request.progress(loaded)
@@ -121,7 +165,13 @@ test('a browser that starts again by itself makes progress, and the percent neve
 
 for (const [how, finish] of [
   ['loaded is total', (request: Request) => request.progress(100)],
-  ['load, when the total is not known', (request: Request) => { request.progress(100, 0); request.upload.onload!() }],
+  [
+    'load, when the total is not known',
+    (request: Request) => {
+      request.progress(100, 0)
+      request.upload.onload!()
+    },
+  ],
 ] as const) {
   test(`after the last byte the server has 90 s: ${how}`, async ({ clock, start }) => {
     const { request, result } = start()
@@ -216,7 +266,9 @@ test('after the end, a late event does nothing', async ({ clock, start }) => {
 })
 
 test('an error in onProgress does not stop the answer', async ({ start }) => {
-  const { request, result } = start(() => { throw new Error('of the app') })
+  const { request, result } = start(() => {
+    throw new Error('of the app')
+  })
   expect(() => request.head(201)).toThrow('of the app')
   expect(await result()).toEqual({ ok: true })
 })

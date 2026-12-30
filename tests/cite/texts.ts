@@ -9,16 +9,30 @@ So when the ice melts, more of it melts. Climate scientists call this loop the i
 - Clouds change how much light arrives. That part is harder to measure.[^week9]`
 
 export const answerOptions: ProseOptions = {
-  key: 'm12', heading: 2, links: ['/notes', '/readings'],
+  key: 'm12',
+  heading: 2,
+  links: ['/notes', '/readings'],
   sources: [
     {
-      id: 'week3', title: 'Week 3 notes: Ice and light', by: 'Dr. Lee', href: '/notes/3', known: true, places: [
+      id: 'week3',
+      title: 'Week 3 notes: Ice and light',
+      by: 'Dr. Lee',
+      href: '/notes/3',
+      known: true,
+      places: [
         { page: '14', quote: 'Fresh snow reflects 80 to 90% of the light that reaches it.', checked: true },
         { page: '15', quote: 'Open water reflects about 6% of sunlight, and takes in the rest.', checked: true },
         { page: '17' },
       ],
     },
-    { id: 'reading4', title: 'Reading 4: Loops in the climate', by: 'Mei Tanaka and Sam Okafor', href: '/readings/4', known: true, places: [{ page: '2 to 3' }] },
+    {
+      id: 'reading4',
+      title: 'Reading 4: Loops in the climate',
+      by: 'Mei Tanaka and Sam Okafor',
+      href: '/readings/4',
+      known: true,
+      places: [{ page: '2 to 3' }],
+    },
     { id: 'blog1', title: 'The fast Arctic', href: 'https://example.com/arctic' },
   ],
 }
@@ -28,7 +42,9 @@ export const essay = `My grandmother’s house stands beside a lake that freezes
 I left out the clouds.[^clouds] They matter, but I could not find a number that I trust.`
 
 export const essayOptions: ProseOptions = {
-  key: 'essay', heading: 2, from: 'person',
+  key: 'essay',
+  heading: 2,
+  from: 'person',
   sources: [
     { id: 'lake', title: 'It froze on 9 December in 2025. My uncle writes the date on the wall of the shed.' },
     { id: 'loop', title: 'Week 3 notes: Ice and light', by: 'Dr. Lee', places: [{ page: '15' }] },

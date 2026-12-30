@@ -58,23 +58,40 @@ export type Question = {
 export type Look = (question: Question, face: HTMLElement) => { draw(): void; focus(part: Part): void }
 
 /** The fields of the page. A field that a look makes must have `form=""`: then no form posts it, and it is not one of these. */
-export const fieldsIn = (part: ParentNode): Field[] => [...part.querySelectorAll<Field>('input, select')]
-  .filter((field) => /^(text|number|search|tel|select-one)$/.test(field.type) && !field.matches('[form=""], .ubc-face *'))
+export const fieldsIn = (part: ParentNode): Field[] =>
+  [...part.querySelectorAll<Field>('input, select')].filter(
+    (field) => /^(text|number|search|tel|select-one)$/.test(field.type) && !field.matches('[form=""], .ubc-face *'),
+  )
 
 let copies = 0
 /** A copy with new ids, because an id is for one element of a page. What points to them in the copy, such as `fill="url(#sky)"`, points to the new ones. */
 export function copyOf<T extends Element>(part: T): T {
-  const copy = part.cloneNode(true) as T, all = [copy, ...copy.querySelectorAll('*')]
+  const copy = part.cloneNode(true) as T,
+    all = [copy, ...copy.querySelectorAll('*')]
   const ids = new Map(all.filter(({ id }) => id).map(({ id }) => [id, `${id}-ubc-${++copies}`]))
   // A picture can have a style of its own, with `fill: url(#sky)` or `#sky { … }`.
-  if (ids.size) for (const each of all) if (each.localName === 'style') each.textContent = each.textContent!.replace(/#([\w-]+)/g, (all, id: string) => ids.has(id) ? `#${ids.get(id)}` : all)
-  if (ids.size) for (const each of all) for (const { name, value } of [...each.attributes]) {
-    const now = /^(id|for|headers|aria-(labelledby|describedby|details|controls|owns|flowto|activedescendant|errormessage))$/.test(name) ? value.replace(/\S+/g, (id) => ids.get(id) ?? id)
-      : value.replace(/^#(.+)$|(url\(["']?#)([^"')]+)/g, (all, link: string, url: string, id: string) => ids.has(link ?? id) ? `${url ?? '#'}${ids.get(link ?? id)}` : all)
-    if (now === value) continue
-    if (name === 'style') (each as Element as HTMLElement).style.cssText = now // a strict policy stops setAttribute here
-    else each.setAttribute(name, now)
-  }
+  if (ids.size)
+    for (const each of all)
+      if (each.localName === 'style')
+        each.textContent = each.textContent.replace(/#([\w-]+)/g, (all, id: string) =>
+          ids.has(id) ? `#${ids.get(id)}` : all,
+        )
+  if (ids.size)
+    for (const each of all)
+      for (const { name, value } of [...each.attributes]) {
+        const now =
+          /^(id|for|headers|aria-(labelledby|describedby|details|controls|owns|flowto|activedescendant|errormessage))$/.test(
+            name,
+          )
+            ? value.replace(/\S+/g, (id) => ids.get(id) ?? id)
+            : value.replace(/^#(.+)$|(url\(["']?#)([^"')]+)/g, (all, link: string, url: string, id: string) =>
+                ids.has(link ?? id) ? `${url ?? '#'}${ids.get(link ?? id)}` : all,
+              )
+        if (now === value) continue
+        if (name === 'style')
+          (each as HTMLElement).style.cssText = now // a strict policy stops setAttribute here
+        else each.setAttribute(name, now)
+      }
   return copy
 }
 
@@ -100,7 +117,7 @@ function textIn(part: Element, without: string): string {
   const box = document.createElement('i')
   box.append(...wordsIn(part))
   box.querySelectorAll(without).forEach((each) => each.remove())
-  return box.textContent!.replace(/\s+/g, ' ').trim()
+  return box.textContent.replace(/\s+/g, ' ').trim()
 }
 
 /** Turns off the styles of the drawings that are hidden, or turns them on. A `<style>` in an SVG is for the whole page. So the one of a
@@ -126,8 +143,10 @@ export function restore(host: HTMLElement): void {
 
 /** The words for a number that is a thousand in English and one in French. They use what the person typed. */
 export const askAgain = (typed: string): string => {
-  const [whole, decimal] = ['$1$2', (_: string, before: string, after: string) => `${before}.${after}`.replace(/\.?0+$/, '')]
-    .map((how) => typed.trim().replace(/(\d+),(\d+)/, how as string))
+  const [whole, decimal] = [
+    '$1$2',
+    (_: string, before: string, after: string) => `${before}.${after}`.replace(/\.?0+$/, ''),
+  ].map((how) => typed.trim().replace(/(\d+),(\d+)/, how as string))
   return `Do you mean ${whole} or ${decimal}? Write it without a comma.`
 }
 
@@ -140,7 +159,9 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
   const isList = kind === 'order' || kind === 'match'
   const fieldset = host.querySelector('fieldset') ?? host
   const [first] = fields
-  let source: HTMLElement | null | undefined = isList ? first?.closest<HTMLElement>('ol, ul') : first?.closest('p') ?? first?.parentElement
+  let source: HTMLElement | null | undefined = isList
+    ? first?.closest<HTMLElement>('ol, ul')
+    : (first?.closest('p') ?? first?.parentElement)
   while (source && !fields.every((field) => source!.contains(field))) source = source.parentElement
   if (!source || source === fieldset || !fieldset.contains(source)) {
     its.warn(`needs its fields in one ${isList ? 'list' : '<p>'} in a <fieldset>.`)
@@ -150,7 +171,8 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
   if (number) fields.sort((a, b) => +(b === number) - +(a === number))
   const partners = kind === 'match' ? [...host.querySelectorAll<HTMLElement>('[data-partners] > [data-value]')] : []
 
-  const names = new Set(fields.map(({ name }) => name)), keys = new Set<string>()
+  const names = new Set(fields.map(({ name }) => name)),
+    keys = new Set<string>()
   const parts = fields.map((field, i): Part => {
     // A field with no name has its place.
     const own = field.name || `field ${i + 1}`
@@ -158,7 +180,8 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
     // A field that has such a name itself keeps it.
     for (let n = 2; keys.has(key) || (key !== field.name && names.has(key)); n++) key = `${own} ${n}`
     keys.add(key)
-    const holder = isList && field.closest('li'), label = holder ? holder.querySelector('label') ?? holder : field.labels?.[0]
+    const holder = isList && field.closest('li'),
+      label = holder ? (holder.querySelector('label') ?? holder) : field.labels?.[0]
     const given = holder ? holder.dataset.name : field.getAttribute('aria-label')
     // A formula alone gives no name: its text, such as "x2", says little.
     const words = given || (label && textIn(label, 'svg, math') && textIn(label, 'svg'))
@@ -170,34 +193,61 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
     return {
       field,
       key,
-      name: words || (isList ? `Line ${i + 1}` : kind === 'blank' ? `Blank ${i + 1} of ${fields.length}` : i ? 'Unit' : 'Your number'),
-      words: () => holder ? wordsIn(label!) : [],
-      choices: options.filter(({ value }) => value).map(({ value, text }) => {
-        const drawing = partners.find((each) => each.dataset.value === value)
-        return { value, name: text, words: () => drawing ? wordsIn(drawing) : inLanguage([document.createTextNode(text)], field) }
-      }),
+      name:
+        words ||
+        (isList
+          ? `Line ${i + 1}`
+          : kind === 'blank'
+            ? `Blank ${i + 1} of ${fields.length}`
+            : i
+              ? 'Unit'
+              : 'Your number'),
+      words: () => (holder ? wordsIn(label!) : []),
+      choices: options
+        .filter(({ value }) => value)
+        .map(({ value, text }) => {
+          const drawing = partners.find((each) => each.dataset.value === value)
+          return {
+            value,
+            name: text,
+            words: () => (drawing ? wordsIn(drawing) : inLanguage([document.createTextNode(text)], field)),
+          }
+        }),
     }
   })
   // The line says to which field a mark belongs. In a sentence, it stands after its field. A hidden one was in a question that was still open, so nobody sees it.
   let part = parts[0]!
-  for (const each of source.querySelectorAll<HTMLElement>('input, select, [data-mark]:not([hidden]), [data-answer]:not([hidden])')) {
+  for (const each of source.querySelectorAll<HTMLElement>(
+    'input, select, [data-mark]:not([hidden]), [data-answer]:not([hidden])',
+  )) {
     const line = isList && each.closest('li')
-    part = parts.find(({ field }) => line ? line.contains(field) : field === each as Element) ?? part
+    part = parts.find(({ field }) => (line ? line.contains(field) : field === (each as Element))) ?? part
     if (each.dataset.mark !== undefined) part.mark = each
     else if (each.dataset.answer !== undefined) part.answer = each
   }
 
   const isClosed = fields.every((field) => field.matches(':disabled'))
   return {
-    kind, host, fieldset, source, parts, shared, isClosed,
-    get isAsked() { return !!its.error() },
-    get error() { return its.error() },
+    kind,
+    host,
+    fieldset,
+    source,
+    parts,
+    shared,
+    isClosed,
+    get isAsked() {
+      return !!its.error()
+    },
+    get error() {
+      return its.error()
+    },
     left: () => parts.filter(({ field }) => !field.value.trim() && (isClosed || !field.matches(':disabled'))),
     placed: () => parts.filter(({ field }) => field.value).sort((a, b) => +a.field.value - +b.field.value),
     set(values) {
       const changed = [...values].filter(([{ field }, value]) => field.value !== value)
       for (const [{ field }, value] of changed) field.value = value
-      for (const [{ field }] of changed) for (const name of ['input', 'change']) field.dispatchEvent(new Event(name, { bubbles: true }))
+      for (const [{ field }] of changed)
+        for (const name of ['input', 'change']) field.dispatchEvent(new Event(name, { bubbles: true }))
     },
     say: its.say,
     refit: its.refit,

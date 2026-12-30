@@ -6,7 +6,11 @@ import { spacing } from './look.ts'
 // The layout "sheet" of ubc-menu. What all layouts share is in menu.spec.ts.
 
 const at = (name: string) => `examples/menu/${name}.html`
-const [ice, long, map] = ['Ice core data', 'Questions for the seminar on water vapour, clouds and the energy balance of the Earth', 'Map of field sites']
+const [ice, long, map] = [
+  'Ice core data',
+  'Questions for the seminar on water vapour, clouds and the energy balance of the Earth',
+  'Map of field sites',
+]
 const phone = [390, 844] as const
 const laptop = [1280, 800] as const
 
@@ -32,15 +36,20 @@ const isIn = async (page: Page, part: ReturnType<typeof panel>, edge = 0, what =
   expect(bottom, what).toBeLessThanOrEqual(height - edge + 0.5)
 }
 /** The part with the focus, when a person sees all of it and nothing covers it. */
-const seenFocus = (page: Page) => page.evaluate(() => {
-  let root: Document | ShadowRoot = document
-  while (root.activeElement?.shadowRoot?.activeElement) root = root.activeElement.shadowRoot
-  const el = root.activeElement!
-  const { left, top, right, bottom } = el.getBoundingClientRect()
-  const isSeen = left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight + 0.5
-    && [top + 3, bottom - 3].every((y) => el.contains(root.elementFromPoint((left + right) / 2, y)))
-  return `${el.childNodes[0]?.textContent?.trim()}${isSeen ? '' : ' (out of sight)'}`
-})
+const seenFocus = (page: Page) =>
+  page.evaluate(() => {
+    let root: Document | ShadowRoot = document
+    while (root.activeElement?.shadowRoot?.activeElement) root = root.activeElement.shadowRoot
+    const el = root.activeElement!
+    const { left, top, right, bottom } = el.getBoundingClientRect()
+    const isSeen =
+      left >= 0 &&
+      top >= 0 &&
+      right <= innerWidth &&
+      bottom <= innerHeight + 0.5 &&
+      [top + 3, bottom - 3].every((y) => el.contains(root.elementFromPoint((left + right) / 2, y)))
+    return `${el.childNodes[0]?.textContent?.trim()}${isSeen ? '' : ' (out of sight)'}`
+  })
 const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY))
 /** Adds a sheet of the app. `adjust` in pages.ts would take the sheet of the element away. */
 const addCss = async (page: Page, css: string) => {
@@ -53,20 +62,34 @@ const addCss = async (page: Page, css: string) => {
 }
 const openPage = async (page: Page, name: string, [width, height]: readonly [number, number]) => {
   await visit(page, at(name), width, height)
-  await page.route(/\/(files|posts|bookings)\//, (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 204 }) : route.fallback()))
+  await page.route(/\/(files|posts|bookings)\//, (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ status: 204 }) : route.fallback(),
+  )
 }
 
 test('every state is as in the drawing', async ({ page }) => {
-  const look = () => panel(page).evaluate((el) => {
-    const of = getComputedStyle(el)
-    const probe = document.body.appendChild(document.createElement('i'))
-    probe.style.color = 'var(--ubc-color-action)'
-    const action = getComputedStyle(probe).color
-    probe.remove()
-    const isAction = (edge: 'Top' | 'Bottom') => of[`border${edge}Width`] === '4px' && of[`border${edge}Color`] === action
-    return { edge: isAction('Top') ? 'top' : isAction('Bottom') ? 'bottom' : '', heading: el.querySelector('h2:not([hidden])')?.textContent }
-  })
-  const ring = (selector: string) => page.locator(selector).evaluateAll((all) => all.filter((el) => getComputedStyle(el).outlineStyle === 'solid').map((el) => el.querySelector('th, h2')!.textContent!.trim()))
+  const look = () =>
+    panel(page).evaluate((el) => {
+      const of = getComputedStyle(el)
+      const probe = document.body.appendChild(document.createElement('i'))
+      probe.style.color = 'var(--ubc-color-action)'
+      const action = getComputedStyle(probe).color
+      probe.remove()
+      const isAction = (edge: 'Top' | 'Bottom') =>
+        of[`border${edge}Width`] === '4px' && of[`border${edge}Color`] === action
+      return {
+        edge: isAction('Top') ? 'top' : isAction('Bottom') ? 'bottom' : '',
+        heading: el.querySelector('h2:not([hidden])')?.textContent,
+      }
+    })
+  const ring = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluateAll((all) =>
+        all
+          .filter((el) => getComputedStyle(el).outlineStyle === 'solid')
+          .map((el) => el.querySelector('th, h2')!.textContent.trim()),
+      )
 
   await openPage(page, 'table', laptop)
   await expect(panel(page)).toHaveCount(0)
@@ -91,7 +114,9 @@ test('every state is as in the drawing', async ({ page }) => {
 
   // At the bottom edge it is above, and its coloured edge is at the button.
   await page.setViewportSize({ width: 1280, height: 620 })
-  await page.evaluate(() => document.querySelector('tbody tr:last-child')!.scrollIntoView({ block: 'end', behavior: 'instant' }))
+  await page.evaluate(() =>
+    document.querySelector('tbody tr:last-child')!.scrollIntoView({ block: 'end', behavior: 'instant' }),
+  )
   await button(page, map).click()
   expect(await look()).toEqual({ edge: 'bottom', heading: map })
 
@@ -100,7 +125,8 @@ test('every state is as in the drawing', async ({ page }) => {
   expect(await look()).toEqual({ edge: 'top', heading: ice })
   expect(await ring('tr')).toEqual([ice])
   await expect(close(page)).toBeVisible()
-  for (const each of await panel(page).locator('li > *').all()) expect((await box(each)).height).toBeGreaterThanOrEqual(52)
+  for (const each of await panel(page).locator('li > *').all())
+    expect((await box(each)).height).toBeGreaterThanOrEqual(52)
   await line(page, 'Delete').click()
   expect(await look()).toEqual({ edge: 'top', heading: undefined })
   await expect(close(page)).toBeVisible()
@@ -124,12 +150,22 @@ test('every state is as in the drawing', async ({ page }) => {
 
 test('when the question does not say the name, the name stays above it', async ({ page }) => {
   await openPage(page, 'table', phone)
-  await page.locator('ubc-menu').nth(1).evaluate((el) => { el.querySelector<HTMLElement>('[data-asks]')!.dataset.asks = 'Delete the file?' })
+  await page
+    .locator('ubc-menu')
+    .nth(1)
+    .evaluate((el) => {
+      el.querySelector<HTMLElement>('[data-asks]')!.dataset.asks = 'Delete the file?'
+    })
   await button(page).click()
   await line(page, 'Delete').click()
   await expect(panel(page).getByRole('heading', { name: ice })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.locator('ubc-menu').nth(1).evaluate((el, ice) => { el.querySelector<HTMLElement>('[data-asks]')!.dataset.asks = `Delete ${ice}?` }, ice)
+  await page
+    .locator('ubc-menu')
+    .nth(1)
+    .evaluate((el, ice) => {
+      el.querySelector<HTMLElement>('[data-asks]')!.dataset.asks = `Delete ${ice}?`
+    }, ice)
   await button(page).click()
   await line(page, 'Delete').click()
   await expect(panel(page).getByRole('heading')).toHaveCount(0)
@@ -166,18 +202,31 @@ test('a keyboard alone opens, acts, asks and closes, and the focus is always in 
   }
 })
 
-test('320 px, 200% text, wide spacing, forced colours, dark, right to left: nothing is cut, 44 px', async ({ page, browserName }) => {
+test('320 px, 200% text, wide spacing, forced colours, dark, right to left: nothing is cut, 44 px', async ({
+  page,
+  browserName,
+}) => {
   test.slow()
   const styles = { '200%': ':root { font-size: 200% }', spacing, '': '' }
   for (const [width, height] of [[320, 640], laptop] as const)
     for (const [name, css] of Object.entries(styles))
-      for (const media of [{}, { colorScheme: 'dark' }, { forcedColors: 'active' }, { dir: 'rtl' }] as { dir?: string; colorScheme?: 'dark'; forcedColors?: 'active' }[]) {
+      for (const media of [{}, { colorScheme: 'dark' }, { forcedColors: 'active' }, { dir: 'rtl' }] as {
+        dir?: string
+        colorScheme?: 'dark'
+        forcedColors?: 'active'
+      }[]) {
         if (media.forcedColors && browserName === 'webkit') continue
         if (name === 'spacing' && (media.colorScheme || media.forcedColors)) continue
-        await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: media.colorScheme ?? 'light', forcedColors: media.forcedColors ?? 'none' })
+        await page.emulateMedia({
+          reducedMotion: 'reduce',
+          colorScheme: media.colorScheme ?? 'light',
+          forcedColors: media.forcedColors ?? 'none',
+        })
         await openPage(page, 'table', [width, height])
         await addCss(page, css)
-        await page.evaluate((dir) => { document.documentElement.dir = dir }, media.dir ?? '')
+        await page.evaluate((dir) => {
+          document.documentElement.dir = dir
+        }, media.dir ?? '')
         await settle(page)
         const what = `${width} ${name} ${JSON.stringify(media)}`
         await button(page, long).click()
@@ -189,15 +238,31 @@ test('320 px, 200% text, wide spacing, forced colours, dark, right to left: noth
           expect(await sideways(page), what).toBe(0)
           expect(await tooSmall(page), what).toEqual([])
           const { left, right } = await box(panel(page))
-          const mine = new Set(await panel(page).evaluate((el) => [...el.querySelectorAll('h2, li > *, small, p, button')].map((part) => part.textContent!.trim())))
-          expect((await words(page)).filter((each) => mine.has(each.text) && each.top > 0 && !each.scrolls && (each.left < 0 || each.right > width)), what).toEqual([])
+          const mine = new Set(
+            await panel(page).evaluate((el) =>
+              [...el.querySelectorAll('h2, li > *, small, p, button')].map((part) => part.textContent.trim()),
+            ),
+          )
+          expect(
+            (await words(page)).filter(
+              (each) => mine.has(each.text) && each.top > 0 && !each.scrolls && (each.left < 0 || each.right > width),
+            ),
+            what,
+          ).toEqual([])
           expect(right - left).toBeGreaterThan(300)
           if (name === 'spacing') continue
           // A panel over the page can cover a part of a button behind it. Escape takes it away. So a covered size counts only in the panel.
           const found = await axe(page)
-          const isMine = (target: string) => page.locator(target).evaluate((el) => el.closest('.ubc-menu-panel') !== null)
-          for (const each of found.filter(({ id }) => id === 'target-size')) each.nodes = (await Promise.all(each.nodes.map(async (node) => (await isMine(String(node.target[0])) ? [node] : [])))).flat()
-          expect(found.filter(({ nodes }) => nodes.length), what).toEqual([])
+          const isMine = (target: string) =>
+            page.locator(target).evaluate((el) => el.closest('.ubc-menu-panel') !== null)
+          for (const each of found.filter(({ id }) => id === 'target-size'))
+            each.nodes = (
+              await Promise.all(each.nodes.map(async (node) => ((await isMine(String(node.target[0]))) ? [node] : [])))
+            ).flat()
+          expect(
+            found.filter(({ nodes }) => nodes.length),
+            what,
+          ).toEqual([])
         }
       }
 })
@@ -214,9 +279,13 @@ test('it works in a dialog, in a box that scrolls, and in the shadow root of an 
           <li><button name="action" value="delete" data-asks="Delete “Ice core data”?">Delete</button></li></ul></details></ubc-menu></form>`
         const around = document.createElement(place === 'dialog' ? 'dialog' : 'div')
         form.replaceWith(around)
-        if (place === 'shadow') around.attachShadow({ mode: 'open' }).innerHTML = `<table><tr><th>One</th><td>${html}</td></tr></table>`
+        if (place === 'shadow')
+          around.attachShadow({ mode: 'open' }).innerHTML = `<table><tr><th>One</th><td>${html}</td></tr></table>`
         else around.innerHTML = html
-        if (place === 'dialog') { around.ariaLabel = 'A file'; (around as HTMLDialogElement).showModal() }
+        if (place === 'dialog') {
+          around.ariaLabel = 'A file'
+          ;(around as HTMLDialogElement).showModal()
+        }
         if (place === 'box') Object.assign(around.style, { height: '120px', overflow: 'auto' })
       }, place)
       await extrasReady(page)
@@ -244,7 +313,7 @@ test('less motion: nothing moves', async ({ page }) => {
     await openPage(page, 'table', phone)
     await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
     const moves = await button(page, map).evaluate((el) => {
-      (el as HTMLElement).click()
+      ;(el as HTMLElement).click()
       const sheet = el.parentElement!.querySelector('.ubc-menu-panel')!
       return { animations: sheet.getAnimations().length, first: scrollY }
     })
@@ -262,12 +331,21 @@ test('it stays in the window at each edge, over a header that stays, and in a wi
   await page.evaluate(() => {
     const header = document.body.appendChild(document.createElement('div'))
     header.id = 'header'
-    Object.assign(header.style, { position: 'fixed', inset: '0 0 auto', height: '80px', background: 'gray', zIndex: '99' })
+    Object.assign(header.style, {
+      position: 'fixed',
+      inset: '0 0 auto',
+      height: '80px',
+      background: 'gray',
+      zIndex: '99',
+    })
     Object.assign(document.querySelector<HTMLElement>('ubc-app')!.style, { paddingBlock: '900px' })
   })
   await settle(page)
   for (const block of ['start', 'center', 'end'] as const) {
-    await button(page, map).evaluate((el, block) => { el.scrollIntoView({ block, behavior: 'instant' }); (el as HTMLElement).click() }, block)
+    await button(page, map).evaluate((el, block) => {
+      el.scrollIntoView({ block, behavior: 'instant' })
+      ;(el as HTMLElement).click()
+    }, block)
     await settle(page)
     await isIn(page, panel(page), 8)
     expect(await seenFocus(page), block).toBe('Rename')
@@ -295,7 +373,9 @@ test('it stays in the window at each edge, over a header that stays, and in a wi
 
 test('it closes when its button scrolls away', async ({ page }) => {
   await openPage(page, 'table', [1280, 600])
-  await page.evaluate(() => { document.querySelector<HTMLElement>('ubc-app')!.style.paddingBlockEnd = '2000px' })
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('ubc-app')!.style.paddingBlockEnd = '2000px'
+  })
   await button(page).click()
   await page.evaluate(() => scrollBy({ top: 40, behavior: 'instant' }))
   await settle(page)
@@ -316,7 +396,12 @@ test('on a phone it is modal, has its heading and Close, and the row stays in si
     await expect(panel(page).getByRole('heading', { name })).toBeVisible()
     const sheet = await box(panel(page))
     expect([sheet.left, sheet.right, sheet.bottom]).toEqual([0, 390, 844])
-    const row = await box(page.locator('tbody tr', { has: button(page, name) }).or(page.locator('tbody tr', { hasText: name })).first())
+    const row = await box(
+      page
+        .locator('tbody tr', { has: button(page, name) })
+        .or(page.locator('tbody tr', { hasText: name }))
+        .first(),
+    )
     expect(row.top).toBeGreaterThanOrEqual(0)
     expect(row.bottom).toBeLessThanOrEqual(sheet.top)
     // A wheel or a finger does not move the page behind it.
@@ -345,7 +430,9 @@ test('a press above the sheet, and the back button of a phone, close it', async 
   await expect(panel(page)).toHaveCount(0)
   await expect(button(page)).toBeFocused()
   await button(page).click()
-  await panel(page).evaluate((el) => { el.dispatchEvent(new Event('cancel', { cancelable: true })) })
+  await panel(page).evaluate((el) => {
+    el.dispatchEvent(new Event('cancel', { cancelable: true }))
+  })
   await expect(panel(page)).toHaveCount(0)
   await expect(button(page)).toHaveAttribute('aria-expanded', 'false')
   await button(page).click()
@@ -364,12 +451,17 @@ test('with 200% text at 320 px the question and both buttons can be reached', as
   // No word is broken to stand beside Close.
   await button(page, 'Climate feedbacks, chapter 7').click()
   await line(page, 'Delete').click()
-  expect(await panel(page).locator('.ubc-menu-ask p').first().evaluate((el) => {
-    const range = document.createRange()
-    range.setStart(el.firstChild!, 8)
-    range.setEnd(el.firstChild!, 15)
-    return [range.toString(), range.getClientRects().length]
-  })).toEqual(['Climate', 1])
+  expect(
+    await panel(page)
+      .locator('.ubc-menu-ask p')
+      .first()
+      .evaluate((el) => {
+        const range = document.createRange()
+        range.setStart(el.firstChild!, 8)
+        range.setEnd(el.firstChild!, 15)
+        return [range.toString(), range.getClientRects().length]
+      }),
+  ).toEqual(['Climate', 1])
   await page.keyboard.press('Escape')
   // A very long one: the button with the focus is in sight, and the sheet scrolls to the rest.
   await button(page, long).click()
@@ -387,7 +479,10 @@ test('with 200% text at 320 px the question and both buttons can be reached', as
 })
 
 test('it fits a phone on its side', async ({ page }) => {
-  for (const [width, height] of [[844, 390], [568, 320]] as const) {
+  for (const [width, height] of [
+    [844, 390],
+    [568, 320],
+  ] as const) {
     await openPage(page, 'table', [width, height])
     await button(page, long).click()
     await wait(page)
@@ -417,14 +512,22 @@ test('a phone that turns, and a window that changes its width, keep one panel th
       await wait(page)
     }
     const focus = asks ? 'Keep it' : 'Add to my calendar'
-    for (const [width, height, modal] of [[844, 390, true], [1280, 800, false], [390, 844, true], [900, 700, false], [390, 844, true]] as const) {
+    for (const [width, height, modal] of [
+      [844, 390, true],
+      [1280, 800, false],
+      [390, 844, true],
+      [900, 700, false],
+      [390, 844, true],
+    ] as const) {
       await page.setViewportSize({ width, height })
       await expect.poll(() => isModal(page)).toBe(modal)
       await settle(page)
       await expect(panel(page)).toHaveCount(1)
       await isIn(page, panel(page))
       expect(await seenFocus(page), `${width} ${asks}`).toBe(focus)
-      expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe(modal ? 'hidden' : 'visible')
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe(
+        modal ? 'hidden' : 'visible',
+      )
     }
   }
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -433,7 +536,9 @@ test('a phone that turns, and a window that changes its width, keep one panel th
   await expect(page.locator('.ubc-menu-panel:modal, .ubc-menu-panel:popover-open')).toHaveCount(0)
   await expect(opener).toBeFocused()
   // Nothing is left behind.
-  expect(await page.evaluate(() => [document.documentElement, document.body].map((el) => el.getAttribute('style') || ''))).toEqual(['', ''])
+  expect(
+    await page.evaluate(() => [document.documentElement, document.body].map((el) => el.getAttribute('style') || '')),
+  ).toEqual(['', ''])
   await opener.click()
   await expect(panel(page)).toHaveCount(1)
   expect(await isModal(page)).toBe(false)
@@ -441,13 +546,17 @@ test('a phone that turns, and a window that changes its width, keep one panel th
 
 test('a row stays in sight when the phone turns, and the button is in the window after it closes', async ({ page }) => {
   await openPage(page, 'smallest', phone)
-  await page.evaluate(() => { document.querySelector<HTMLElement>('ubc-app')!.style.paddingBlock = '500px 900px' })
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('ubc-app')!.style.paddingBlock = '500px 900px'
+  })
   await button(page).evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }))
   await button(page).click()
   await wait(page)
   await page.setViewportSize({ width: 390, height: 640 })
   await wait(page)
-  expect((await box(button(page).or(page.locator('ubc-menu > button')).first())).bottom).toBeLessThanOrEqual((await box(panel(page))).top)
+  expect((await box(button(page).or(page.locator('ubc-menu > button')).first())).bottom).toBeLessThanOrEqual(
+    (await box(panel(page))).top,
+  )
   await page.keyboard.press('Escape')
   await isIn(page, button(page))
 })
@@ -470,11 +579,15 @@ test('a dialog of the app over the sheet has the focus, and the button gets it b
   await page.evaluate(() => {
     const own = document.body.appendChild(document.createElement('div'))
     own.innerHTML = '<button id="own">No</button>'
-    document.addEventListener('ubc-menu-ask', (event) => {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      own.querySelector('button')!.focus()
-    }, true)
+    document.addEventListener(
+      'ubc-menu-ask',
+      (event) => {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        own.querySelector('button')!.focus()
+      },
+      true,
+    )
   })
   await button(page).click()
   await line(page, 'Delete').click()
@@ -485,11 +598,18 @@ test('a dialog of the app over the sheet has the focus, and the button gets it b
 test('a double or held Enter on the button opens the sheet, and does not run the first line', async ({ page }) => {
   for (const size of [laptop, phone]) {
     await openPage(page, 'smallest', size)
-    await page.evaluate(() => addEventListener('click', (event) => { if ((event.target as Element).closest('li')) document.title = 'It ran' }))
+    await page.evaluate(() =>
+      addEventListener('click', (event) => {
+        if ((event.target as Element).closest('li')) document.title = 'It ran'
+      }),
+    )
     const rename = page.locator('li').first()
     const link = await rename.innerHTML()
-    for (const html of ['<button name="action" value="rename">Rename</button>', link]) { // Space presses a button, and not a link
-      await rename.evaluate((el, html) => { el.innerHTML = html }, html)
+    for (const html of ['<button name="action" value="rename">Rename</button>', link]) {
+      // Space presses a button, and not a link
+      await rename.evaluate((el, html) => {
+        el.innerHTML = html
+      }, html)
       for (const key of ['Enter', 'Space']) {
         await button(page).focus()
         await page.keyboard.press(key)
@@ -512,7 +632,9 @@ test('a double or held Enter on the button opens the sheet, and does not run the
     for (const name of ['Enter', 'End', 'Enter']) await page.keyboard.press(name)
     await expect(keep(page)).toBeFocused()
     await page.keyboard.press('Escape')
-    await page.route(/rename/, (route) => route.fulfill({ contentType: 'text/html', body: '<title>The next page</title>' }))
+    await page.route(/rename/, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>The next page</title>' }),
+    )
     await page.keyboard.press('Enter')
     await wait(page)
     await page.keyboard.press('Enter')
@@ -522,12 +644,22 @@ test('a double or held Enter on the button opens the sheet, and does not run the
 
 test('a double press on Delete, and a quick second press at the same spot, delete nothing', async ({ page }) => {
   // With one line and with a long note, yes can come where Delete was.
-  for (const [size, note] of [[laptop, 'Short.'], [laptop, 'A long note. '.repeat(9)], [[1280, 500], 'Short.'], [phone, 'Short.'], [[844, 390], 'Short.']] as const)
+  for (const [size, note] of [
+    [laptop, 'Short.'],
+    [laptop, 'A long note. '.repeat(9)],
+    [[1280, 500], 'Short.'],
+    [phone, 'Short.'],
+    [[844, 390], 'Short.'],
+  ] as const)
     for (const second of ['double', 'single'] as const) {
       await openPage(page, 'smallest', size)
       const sent: string[] = []
-      page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.url()) })
-      await page.locator('ubc-menu [data-asks]').evaluate((el, note) => { (el as HTMLElement).dataset.note = note }, note)
+      page.on('request', (request) => {
+        if (request.method() === 'POST') sent.push(request.url())
+      })
+      await page.locator('ubc-menu [data-asks]').evaluate((el, note) => {
+        ;(el as HTMLElement).dataset.note = note
+      }, note)
       await button(page).click()
       await wait(page)
       const { left, top, height } = await box(line(page, 'Delete'))
@@ -543,9 +675,15 @@ test('a double press on Delete, and a quick second press at the same spot, delet
 
 test('a press on a line that is half in sight counts', async ({ page }) => {
   await openPage(page, 'smallest', [568, 320])
-  await page.evaluate(() => addEventListener('submit', (event) => { event.preventDefault(); document.title = 'Sent' }))
+  await page.evaluate(() =>
+    addEventListener('submit', (event) => {
+      event.preventDefault()
+      document.title = 'Sent'
+    }),
+  )
   await page.locator('ubc-menu ul').evaluate((el) => {
-    for (let i = 0; i < 5; i++) el.insertAdjacentHTML('afterbegin', `<li><button name="action" value="n${i}">Number ${i}</button></li>`)
+    for (let i = 0; i < 5; i++)
+      el.insertAdjacentHTML('afterbegin', `<li><button name="action" value="n${i}">Number ${i}</button></li>`)
   })
   await button(page).click()
   await wait(page)
@@ -565,14 +703,22 @@ test('a press on a line that is half in sight counts', async ({ page }) => {
   await expect(page).toHaveTitle('Sent')
 })
 
-for (const [site, kind] of [['ubc.test', 'tall'], ['course.example', 'tall'], ['course.example', 'too tall']] as const)
-  test(`on a phone, in a frame of ${site} that is ${kind}${kind === 'tall' ? '' : ' for its page'}, it stands at the lower edge of the part in sight`, async ({ page }) => {
+for (const [site, kind] of [
+  ['ubc.test', 'tall'],
+  ['course.example', 'tall'],
+  ['course.example', 'too tall'],
+] as const)
+  test(`on a phone, in a frame of ${site} that is ${kind}${kind === 'tall' ? '' : ' for its page'}, it stands at the lower edge of the part in sight`, async ({
+    page,
+  }) => {
     await openPage(page, 'table', phone) // the files of the app
-    await page.route(`http://${site}/outer`, (route) => route.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><title>Course</title><body style="margin:0"><div style="height:300px">The course</div>
+    await page.route(`http://${site}/outer`, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><title>Course</title><body style="margin:0"><div style="height:300px">The course</div>
         <iframe title="The app" src="http://ubc.test/examples/menu/table.html" style="display:block;border:0;width:390px;height:2400px"></iframe><div style="height:900px"></div>`,
-    }))
+      }),
+    )
     await page.goto(`http://${site}/outer`)
     const frame = page.frames()[1]!
     await extrasReady(frame)
@@ -582,19 +728,31 @@ for (const [site, kind] of [['ubc.test', 'tall'], ['course.example', 'tall'], ['
     const high = await frame.evaluate(() => Math.ceil(document.documentElement.getBoundingClientRect().height))
     expect(high).toBeLessThan(2000)
     if (kind === 'tall') {
-      await page.locator('iframe').evaluate((el, high) => { el.style.height = `${high}px` }, high)
+      await page.locator('iframe').evaluate((el, high) => {
+        el.style.height = `${high}px`
+      }, high)
       await expect.poll(() => frame.evaluate(() => innerHeight)).toBe(high)
     }
     const outer = () => page.evaluate(() => Math.round(scrollY))
     const sheet = frame.locator('.ubc-menu-panel:modal')
     const isAtEdge = async () => {
-      const [frameBox, end] = [(await page.locator('iframe').boundingBox())!, async () => { const { y, height } = (await sheet.boundingBox())!; return y + height }]
+      const [frameBox, end] = [
+        (await page.locator('iframe').boundingBox())!,
+        async () => {
+          const { y, height } = (await sheet.boundingBox())!
+          return y + height
+        },
+      ]
       // The lower edge of the window, or of the frame when that is higher up.
       const edge = Math.min(844, frameBox.y + frameBox.height)
-      await expect.poll(async () => Math.abs(await end() - edge)).toBeLessThanOrEqual(1)
+      await expect.poll(async () => Math.abs((await end()) - edge)).toBeLessThanOrEqual(1)
       expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(44)
     }
-    for (const [name, at] of [[ice, 60], [ice, 700], [map, 400]] as const) {
+    for (const [name, at] of [
+      [ice, 60],
+      [ice, 700],
+      [map, 400],
+    ] as const) {
       const opener = frame.getByRole('button', { name: `Actions for ${name}`, exact: true })
       await page.evaluate((by) => scrollBy({ top: by, behavior: 'instant' }), (await opener.boundingBox())!.y - at)
       await settle(page)
@@ -615,7 +773,11 @@ for (const [site, kind] of [['ubc.test', 'tall'], ['course.example', 'tall'], ['
       await sheet.locator('.quiet').click()
       await expect(sheet).toHaveCount(0)
       expect(await outer()).toBe(from)
-      expect(await frame.evaluate(() => [document.documentElement, document.body].map((el) => el.getAttribute('style') || ''))).toEqual(['', ''])
+      expect(
+        await frame.evaluate(() =>
+          [document.documentElement, document.body].map((el) => el.getAttribute('style') || ''),
+        ),
+      ).toEqual(['', ''])
     }
   })
 
@@ -623,17 +785,29 @@ test('a question that comes again, about another thing, keeps the sheet, the foc
   for (const size of [phone, laptop]) {
     await openPage(page, 'table', size)
     const sent: string[] = []
-    page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.postData() ?? '') })
+    page.on('request', (request) => {
+      if (request.method() === 'POST') sent.push(request.postData() ?? '')
+    })
     const from = await scrolled(page)
     await button(page).click()
     await wait(page)
     await line(page, 'Delete').click()
-    for (const [name, asks] of [['Map', 'Delete “Map”?'], ['Plan', 'Delete the file?'], [long, `Delete “${long}”?`]] as const) {
+    for (const [name, asks] of [
+      ['Map', 'Delete “Map”?'],
+      ['Plan', 'Delete the file?'],
+      [long, `Delete “${long}”?`],
+    ] as const) {
       await wait(page)
-      await page.locator('ubc-menu').nth(1).evaluate((el, [name, asks]) => {
-        el.setAttribute('about', name)
-        el.querySelector<HTMLElement>('li [data-asks]')!.dataset.asks = asks
-      }, [name, asks] as const)
+      await page
+        .locator('ubc-menu')
+        .nth(1)
+        .evaluate(
+          (el, [name, asks]) => {
+            el.setAttribute('about', name)
+            el.querySelector<HTMLElement>('li [data-asks]')!.dataset.asks = asks
+          },
+          [name, asks] as const,
+        )
       await settle(page)
       await yes(page).click()
       await expect(panel(page).locator('.ubc-menu-ask p').first()).toHaveText(asks)
@@ -650,7 +824,9 @@ test('a question that comes again, about another thing, keeps the sheet, the foc
     await keep(page).click()
     await expect(panel(page)).toHaveCount(0)
     expect(await scrolled(page)).toBe(from)
-    expect(await page.evaluate(() => [document.documentElement, document.body].map((el) => el.getAttribute('style') || ''))).toEqual(['', ''])
+    expect(
+      await page.evaluate(() => [document.documentElement, document.body].map((el) => el.getAttribute('style') || '')),
+    ).toEqual(['', ''])
     page.removeAllListeners('request')
   }
 })
@@ -658,7 +834,10 @@ test('a question that comes again, about another thing, keeps the sheet, the foc
 test('on a page that is shorter than the window, the sheet does not cover its button', async ({ page }) => {
   const opener = page.locator('ubc-menu > button')
   const styles = {
-    'as it is': '', 'a margin': 'body { margin: 30px 0 }', 'a fixed height': 'html, body { height: 100% }', 'as high as the window': 'body { min-height: 100vh }',
+    'as it is': '',
+    'a margin': 'body { margin: 30px 0 }',
+    'a fixed height': 'html, body { height: 100% }',
+    'as high as the window': 'body { min-height: 100vh }',
     'in the middle': 'body { display: grid; align-content: center; min-height: 100vh }',
   }
   for (const [name, css] of Object.entries(styles)) {
@@ -670,7 +849,10 @@ test('on a page that is shorter than the window, the sheet does not cover its bu
     const [now, sheet] = [await box(opener), await box(panel(page))]
     expect(now.bottom, name).toBeLessThanOrEqual(sheet.top)
     expect(now.top, name).toBeGreaterThanOrEqual(0)
-    expect(Math.abs(now.top - (await box(page.locator('h1'))).top - (before.top - title.top)), `${name}: only a scroll moves the page`).toBeLessThan(1)
+    expect(
+      Math.abs(now.top - (await box(page.locator('h1'))).top - (before.top - title.top)),
+      `${name}: only a scroll moves the page`,
+    ).toBeLessThan(1)
     expect(await scrolled(page), name).toBeGreaterThan(0)
     await page.keyboard.press('Escape')
     expect((await box(opener)).top, name).toBe(before.top)
@@ -683,7 +865,11 @@ test('on a page that is shorter than the window, the sheet does not cover its bu
   expect(await page.evaluate(() => document.body.getAttribute('style') || '')).toBe('')
   // The phone turns while the question is open, and back.
   await line(page, 'Cancel the booking').click()
-  for (const size of [[844, 390], [390, 844], [844, 390]] as const) {
+  for (const size of [
+    [844, 390],
+    [390, 844],
+    [844, 390],
+  ] as const) {
     await page.setViewportSize({ width: size[0], height: size[1] })
     await wait(page)
     expect((await box(opener)).bottom, String(size)).toBeLessThanOrEqual((await box(panel(page))).top)
@@ -704,12 +890,21 @@ test.describe('with a finger', () => {
       await page.evaluate(() => {
         const seen = { taps: [] as number[], on: '', ran: [] as string[] }
         Object.assign(window, { seen })
-        addEventListener('pointerdown', (event) => {
-          seen.taps.push(event.timeStamp)
-          seen.on = document.elementFromPoint(event.clientX, event.clientY)!.closest('li') ? 'a line' : 'no line'
-        }, true)
-        const ran = (event: Event, part: Element | null | undefined) => { if (part) { event.preventDefault(); seen.ran.push(part.textContent!.trim()) } }
-        addEventListener('submit', (event) => ran(event, (event as SubmitEvent).submitter))
+        addEventListener(
+          'pointerdown',
+          (event) => {
+            seen.taps.push(event.timeStamp)
+            seen.on = document.elementFromPoint(event.clientX, event.clientY)!.closest('li') ? 'a line' : 'no line'
+          },
+          true,
+        )
+        const ran = (event: Event, part: Element | null | undefined) => {
+          if (part) {
+            event.preventDefault()
+            seen.ran.push(part.textContent.trim())
+          }
+        }
+        addEventListener('submit', (event) => ran(event, event.submitter))
         addEventListener('click', (event) => ran(event, (event.target as Element).closest('li a')))
       })
       const opener = button(page)
@@ -724,14 +919,18 @@ test.describe('with a finger', () => {
         await page.touchscreen.tap(other.left + 40, other.top + 20)
       } else await page.touchscreen.tap(x + 6, middle - 6)
       await page.waitForTimeout(150)
-      const { taps, on, ran } = await page.evaluate(() => (window as unknown as { seen: { taps: number[]; on: string; ran: string[] } }).seen)
+      const { taps, on, ran } = await page.evaluate(
+        () => (window as unknown as { seen: { taps: number[]; on: string; ran: string[] } }).seen,
+      )
       // A busy computer can be late. Then this was not the tap that the test is about.
-      if (taps[1]! - taps[0]! < 500) return { on, ran, isOpen: await panel(page).count() === 1 }
+      if (taps[1]! - taps[0]! < 500) return { on, ran, isOpen: (await panel(page).count()) === 1 }
     }
     throw new Error('The computer is too busy for two quick taps.')
   }
 
-  test('a second tap on the button does not run the line that came up below the finger, and does not close the sheet', async ({ page }) => {
+  test('a second tap on the button does not run the line that came up below the finger, and does not close the sheet', async ({
+    page,
+  }) => {
     test.slow()
     for (const ms of [60, 200, 320, 450])
       expect(await twice(page, ms, 640), `${ms} ms`).toEqual({ on: 'a line', ran: [], isOpen: true })
@@ -744,6 +943,8 @@ test.describe('with a finger', () => {
     await wait(page)
     const { left, top } = await box(line(page, 'Copy the link'))
     await page.touchscreen.tap(left + 40, top + 20)
-    await expect.poll(() => page.evaluate(() => (window as unknown as { seen: { ran: string[] } }).seen.ran)).toEqual(['Copy the link'])
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { seen: { ran: string[] } }).seen.ran))
+      .toEqual(['Copy the link'])
   })
 })

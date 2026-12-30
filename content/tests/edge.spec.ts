@@ -116,64 +116,90 @@ const perPage = 45
 test('the wall cuts nothing of any equation, in a line and alone', async ({ page, browserName }) => {
   test.setTimeout(90_000)
   const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
-  await page.setViewportSize({ width: 1500, height: 900 })
+  await page.setViewportSize({ width: 1600, height: 900 })
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)}
     body { margin: 0; background: #fff; color: #000; font: 17px/1.5 Arial }
     section { display: grid; grid-template-columns: 700px max-content; padding: 45px 60px }
     /* An equation alone at the left edge, in a box that is as wide as the equation: the hardest place. */
     .alone { inline-size: fit-content }
+    .alone .ubc-equation { max-inline-size: none !important } /* the widest equation does not scroll, because that cuts it too */
     .ubc-scroll { scrollbar-width: none }</style><main></main>`)
   const rows: { source: string; html: string }[] = []
   const skipped: string[] = []
   for (const source of all) {
     const [line, alone] = [await draw('formula', source), await draw('formula', source, { block: true })]
     if (!line.ok && !alone.ok) skipped.push(source)
-    else rows.push({ source, html: `<div>${line.ok ? `ab <ubc-formula>${line.html}</ubc-formula>, cd` : ''}</div><div class="alone" data-formulas="${['lines', 'textbook', 'board'][rows.length % 3]}">${alone.ok ? `<ubc-formula block>${alone.html}</ubc-formula>` : ''}</div>` })
+    else
+      rows.push({
+        source,
+        html: `<div>${line.ok ? `ab <ubc-formula>${line.html}</ubc-formula>, cd` : ''}</div><div class="alone" data-formulas="${['lines', 'textbook', 'board'][rows.length % 3]}">${alone.ok ? `<ubc-formula block>${alone.html}</ubc-formula>` : ''}</div>`,
+      })
   }
   expect(skipped).toEqual(refused)
-  const settle = () => page.evaluate(async () => {
-    await document.fonts.load('17px "STIX Two Math"')
-    await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)))
-  })
+  const settle = () =>
+    page.evaluate(async () => {
+      await document.fonts.load('17px "STIX Two Math"')
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)))
+    })
   // A line of a root at half a pixel is drawn in another way as soon as there is any clip. So the open wall is a very wide one.
   const open = `math:not(.ubc-line > math)${browserName === 'firefox' ? ' > *' : ''} { clip-path: inset(-9em) !important } .ubc-scroll, .ubc-line { overflow: visible !important }`
   const cut: string[] = []
   for (let from = 0; from < rows.length; from += perPage) {
     const part = rows.slice(from, from + perPage)
-    await page.evaluate((html) => { document.querySelector('main')!.innerHTML = html }, part.map(({ html }) => `<section>${html}</section>`).join(''))
+    await page.evaluate(
+      (html) => {
+        document.querySelector('main')!.innerHTML = html
+      },
+      part.map(({ html }) => `<section>${html}</section>`).join(''),
+    )
     await settle()
     const walled = (await page.screenshot({ fullPage: true, scale: 'css' })).toString('base64')
     const style = await page.addStyleTag({ content: open })
     await settle()
     const free = (await page.screenshot({ fullPage: true, scale: 'css' })).toString('base64')
     await style.evaluate((each) => (each as HTMLElement).remove())
-    const found = await page.evaluate(async (pictures) => {
-      const [a, b] = await Promise.all(pictures.map(async (each) => {
-        const image = new Image()
-        image.src = `data:image/png;base64,${each}`
-        await image.decode()
-        const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
-        context.drawImage(image, 0, 0)
-        return context.getImageData(0, 0, image.width, image.height)
-      }))
-      const tops = [...document.querySelectorAll('section')].map((each) => each.getBoundingClientRect().bottom + scrollY)
-      const counts = new Map<string, number>()
-      const width = b!.width
-      /** Ink that the wall takes away: a dark pixel, and nothing dark at its place or beside it. The edges of letters differ a little in two pictures of one page. */
-      const isCut = (i: number) => {
-        if (b!.data[i]! > 150) return false
-        for (const y of [-width, 0, width]) for (const x of [-1, 0, 1]) if ((a!.data[i + 4 * (y + x)] ?? 0) < 200) return false
-        return true
-      }
-      for (let i = 0; i < b!.data.length; i += 4) if (isCut(i)) {
-        const y = Math.floor(i / 4 / width), x = (i / 4) % width
-        const key = `${tops.findIndex((bottom) => y < bottom)} ${x < 740 ? 'in a line' : 'alone'}`
-        counts.set(key, (counts.get(key) ?? 0) + 1)
-      }
-      return [...counts]
-    }, [walled, free])
-    // One pixel is the soft edge of a letter that stands on another one, as in f\mathrlap{f}.
-    for (const [key, count] of found) if (count > 1) cut.push(`${part[Number.parseInt(key)]?.source} ${key.slice(key.indexOf(' ') + 1)}: ${count} pixels`)
+    const found = await page.evaluate(
+      async (pictures) => {
+        const [a, b] = await Promise.all(
+          pictures.map(async (each) => {
+            const image = new Image()
+            image.src = `data:image/png;base64,${each}`
+            await image.decode()
+            const context = Object.assign(document.createElement('canvas'), {
+              width: image.width,
+              height: image.height,
+            }).getContext('2d')!
+            context.drawImage(image, 0, 0)
+            return context.getImageData(0, 0, image.width, image.height)
+          }),
+        )
+        const tops = [...document.querySelectorAll('section')].map(
+          (each) => each.getBoundingClientRect().bottom + scrollY,
+        )
+        const counts = new Map<string, number>()
+        const width = b!.width
+        /** Ink that the wall takes away: a dark pixel, and nothing dark at its place or beside it. The edges of letters differ a little in two pictures of one page. */
+        const isCut = (i: number) => {
+          if (b!.data[i]! > 150) return false
+          for (const y of [-width, 0, width])
+            for (const x of [-1, 0, 1]) if ((a!.data[i + 4 * (y + x)] ?? 0) < 200) return false
+          return true
+        }
+        for (let i = 0; i < b!.data.length; i += 4)
+          if (isCut(i)) {
+            const y = Math.floor(i / 4 / width),
+              x = (i / 4) % width
+            const key = `${tops.findIndex((bottom) => y < bottom)} ${x < 740 ? 'in a line' : 'alone'}`
+            counts.set(key, (counts.get(key) ?? 0) + 1)
+          }
+        return [...counts]
+      },
+      [walled, free],
+    )
+    // Four pixels are the soft edge of a letter that stands on another one, as in f\mathrlap{f}: one on a Mac, and four on Linux.
+    for (const [key, count] of found)
+      if (count > 4)
+        cut.push(`${part[Number.parseInt(key)]?.source} ${key.slice(key.indexOf(' ') + 1)}: ${count} pixels`)
   }
   expect(cut).toEqual([])
 })
@@ -190,11 +216,15 @@ test('a brace or an arrow is drawn as long as what it covers', async ({ page }) 
     'arrow of a reaction': (inner) => String.raw`\ce{A ->[$${inner}$] B}`,
   }
   const cells: string[] = []
-  for (const [name, form] of Object.entries(forms)) for (const count of [3, 5, 8, 12, 20, 30]) for (const inner of [Array(count).fill('m').join('+'), 'm'.repeat(count)]) {
-    const { ok, html } = await draw('formula', form(inner), { block: true })
-    expect(ok, form(inner)).toBe(true)
-    cells.push(`<div data-name="${name}, ${inner[1] === '+' ? 'sum' : 'letters'} ${count}"><ubc-formula block>${html}</ubc-formula></div>`)
-  }
+  for (const [name, form] of Object.entries(forms))
+    for (const count of [3, 5, 8, 12, 20, 30])
+      for (const inner of [Array(count).fill('m').join('+'), 'm'.repeat(count)]) {
+        const { ok, html } = await draw('formula', form(inner), { block: true })
+        expect(ok, form(inner)).toBe(true)
+        cells.push(
+          `<div data-name="${name}, ${inner[1] === '+' ? 'sum' : 'letters'} ${count}"><ubc-formula block>${html}</ubc-formula></div>`,
+        )
+      }
   const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
   await page.setViewportSize({ width: 1300, height: 900 })
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)}
@@ -209,17 +239,32 @@ test('a brace or an arrow is drawn as long as what it covers', async ({ page }) 
     const image = new Image()
     image.src = `data:image/png;base64,${shot}`
     await image.decode()
-    const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+    const context = Object.assign(document.createElement('canvas'), {
+      width: image.width,
+      height: image.height,
+    }).getContext('2d')!
     context.drawImage(image, 0, 0)
     return [...document.querySelectorAll<HTMLElement>('[data-name]')].flatMap((cell) => {
       const { top, height } = cell.getBoundingClientRect()
       const { data } = context.getImageData(0, Math.round(top + scrollY), image.width, Math.round(height))
       let [from, to] = [Infinity, -Infinity]
-      for (let i = 0; i < data.length; i += 4) if (data[i]! < 140) { const x = (i / 4) % image.width; from = Math.min(from, x); to = Math.max(to, x) }
-      const letters = [...cell.querySelectorAll('mi')].filter((each) => each.textContent === 'm').map((each) => each.getBoundingClientRect())
-      const [left, right] = [Math.min(...letters.map((each) => each.left)), Math.max(...letters.map((each) => each.right))]
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i]! < 140) {
+          const x = (i / 4) % image.width
+          from = Math.min(from, x)
+          to = Math.max(to, x)
+        }
+      const letters = [...cell.querySelectorAll('mi')]
+        .filter((each) => each.textContent === 'm')
+        .map((each) => each.getBoundingClientRect())
+      const [left, right] = [
+        Math.min(...letters.map((each) => each.left)),
+        Math.max(...letters.map((each) => each.right)),
+      ]
       // The end of a brace is thin, and a little inside: 5 px.
-      return from <= left + 5 && to >= right - 5 ? [] : [`${cell.dataset.name}: ink ${from} to ${to}, letters ${Math.round(left)} to ${Math.round(right)}`]
+      return from <= left + 5 && to >= right - 5
+        ? []
+        : [`${cell.dataset.name}: ink ${from} to ${to}, letters ${Math.round(left)} to ${Math.round(right)}`]
     })
   }, shot)
   expect(wrong).toEqual([])
@@ -231,21 +276,39 @@ test.describe('on an ordinary screen', () => {
   test('each line of a fraction shows, also a small one', async ({ page }) => {
     // The letters keep their place, and nobody sees them. So all ink in a fraction is its line.
     const letters = (tex: string) => tex.replace(/\{([a-d])\}/g, String.raw`{\phantom{xx}}`)
-    const sources = [String.raw`1\frac{a}{b}`, String.raw`1\frac{a}{\frac{b}{c}}`, String.raw`1\frac{a}{\frac{b}{\frac{c}{d}}}`, String.raw`1^{\frac{a}{b}}`, String.raw`1^{1^{\frac{a}{b}}}`, String.raw`1\tfrac{a}{b}`]
-    const all = (await Promise.all(sources.flatMap((source) => [true, false].map(async (block) => (await draw('formula', letters(source), { block })).html)))).join(' ')
+    const sources = [
+      String.raw`1\frac{a}{b}`,
+      String.raw`1\frac{a}{\frac{b}{c}}`,
+      String.raw`1\frac{a}{\frac{b}{\frac{c}{d}}}`,
+      String.raw`1^{\frac{a}{b}}`,
+      String.raw`1^{1^{\frac{a}{b}}}`,
+      String.raw`1\tfrac{a}{b}`,
+    ]
+    const all = (
+      await Promise.all(
+        sources.flatMap((source) =>
+          [true, false].map(async (block) => (await draw('formula', letters(source), { block })).html),
+        ),
+      )
+    ).join(' ')
     const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
     await page.setViewportSize({ width: 1200, height: 1500 })
     await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)} body { background: #fff; color: #000 }</style>
       ${[15, 16, 17, 18, 20, 24].map((size) => `<div style="font-size: ${size}px"><ubc-formula>${all}</ubc-formula></div>`).join('')}`)
     /** The fractions with no line, and how many fractions there are. */
     const look = async () => {
-      await page.evaluate(() => document.fonts.load('17px "STIX Two Math"').then(() => new Promise((done) => setTimeout(done, 100))))
+      await page.evaluate(() =>
+        document.fonts.load('17px "STIX Two Math"').then(() => new Promise((done) => setTimeout(done, 100))),
+      )
       const shot = (await page.screenshot({ fullPage: true })).toString('base64')
       return page.evaluate(async (shot) => {
         const image = new Image()
         image.src = `data:image/png;base64,${shot}`
         await image.decode()
-        const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+        const context = Object.assign(document.createElement('canvas'), {
+          width: image.width,
+          height: image.height,
+        }).getContext('2d')!
         context.drawImage(image, 0, 0)
         const { data } = context.getImageData(0, 0, image.width, image.height)
         const fractions = [...document.querySelectorAll('mfrac')]
@@ -253,10 +316,17 @@ test.describe('on an ordinary screen', () => {
           const { left, right } = each.getBoundingClientRect()
           const [over, under] = [...each.children].map((part) => part.getBoundingClientRect())
           const x = Math.round((left + right) / 2)
-          for (let y = Math.floor(over!.bottom) - 2; y <= under!.top + 2; y++) if (data[(y * image.width + x) * 4]! < 190) return false
+          for (let y = Math.floor(over!.bottom) - 2; y <= under!.top + 2; y++)
+            if (data[(y * image.width + x) * 4]! < 190) return false
           return true
         })
-        return { count: fractions.length, missing: missing.map((each) => `${getComputedStyle(each.closest('div')!).fontSize}: ${each.closest('math')!.querySelector('annotation')!.textContent}`) }
+        return {
+          count: fractions.length,
+          missing: missing.map(
+            (each) =>
+              `${getComputedStyle(each.closest('div')!).fontSize}: ${each.closest('math')!.querySelector('annotation')!.textContent}`,
+          ),
+        }
       }, shot)
     }
     // Nine fractions in the six sources, alone and in a line, in six sizes.

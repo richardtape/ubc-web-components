@@ -13,9 +13,13 @@ import { pass, settle, stopClock } from './pages.ts'
 
 const require = createRequire(import.meta.url)
 // Without this, the decoder asks another site for its own code.
-prepareZXingModule({ overrides: { wasmBinary: new Uint8Array(readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'))).buffer } })
+prepareZXingModule({
+  overrides: {
+    wasmBinary: new Uint8Array(readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'))).buffer,
+  },
+})
 // The package is CommonJS, so its types and its value do not agree about `default`.
-const readWithJsqr = ((jsqr as any).default ?? jsqr) as typeof jsqr.default
+const readWithJsqr = jsqr.default ?? (jsqr as unknown as typeof jsqr.default)
 
 const letters = 'abcdefghijkmnpqrstuvwxyz23456789-_/?=&.~%'
 /** An address of exactly this many bytes, with different letters for each `seed`. */
@@ -33,7 +37,8 @@ function draw(svg: string, scale = 4) {
   const data = new Uint8ClampedArray(width * width * 4).fill(255)
   for (const [, x, y, run] of svg.matchAll(/M(\d+) (\d+)h(\d+)v1h-\3z/g))
     for (let py = Number(y) * scale; py < (Number(y) + 1) * scale; py++)
-      for (let px = Number(x) * scale; px < (Number(x) + Number(run)) * scale; px++) data.fill(0, (py * width + px) * 4, (py * width + px) * 4 + 3)
+      for (let px = Number(x) * scale; px < (Number(x) + Number(run)) * scale; px++)
+        data.fill(0, (py * width + px) * 4, (py * width + px) * 4 + 3)
   return { data, width, height: width, size }
 }
 
@@ -48,7 +53,14 @@ test('jsqr and zxing both read every length from 10 to 213 bytes, and versions 1
     const picture = draw(joinCode(address, 'QR code'))
     const found = readWithJsqr(picture.data, picture.width, picture.height, { inversionAttempts: 'dontInvert' })
     expect(found?.data, `jsqr, ${length} bytes`).toBe(address)
-    const [other, ...more] = await readBarcodes({ ...picture, colorSpace: 'srgb' } as ImageData, { formats: ['QRCode'], tryInvert: false, tryHarder: false })
+    const [other, ...more] = await readBarcodes(
+      { ...picture, colorSpace: 'srgb' },
+      {
+        formats: ['QRCode'],
+        tryInvert: false,
+        tryHarder: false,
+      },
+    )
     expect(more).toHaveLength(0)
     expect(other?.text, `zxing, ${length} bytes`).toBe(address)
     expect(other!.ecLevel).toBe('M')
@@ -77,25 +89,42 @@ test('it chooses one of the eight masks, and the same one each time', () => {
     const address = addressOf(length)
     const chosen = JSON.stringify(squaresOf(address))
     expect(JSON.stringify(squaresOf(address))).toBe(chosen)
-    expect([0, 1, 2, 3, 4, 5, 6, 7].filter((mask) => JSON.stringify(squaresOf(address, mask)) === chosen)).toHaveLength(1)
+    expect([0, 1, 2, 3, 4, 5, 6, 7].filter((mask) => JSON.stringify(squaresOf(address, mask)) === chosen)).toHaveLength(
+      1,
+    )
   }
 })
 
 test('the svg is black on its own white ground, says what it is, and has no style or script', () => {
   const svg = joinCode('https://poll.example.ca/KMPT', 'QR code for poll.example.ca, code KMPT')
-  expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 37 37" role="img" aria-label="QR code for poll\.example\.ca, code KMPT"/)
+  expect(svg).toMatch(
+    /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 37 37" role="img" aria-label="QR code for poll\.example\.ca, code KMPT"/,
+  )
   expect(svg).toContain('<path fill="#fff" d="M0 0h37v37H0z"/><path fill="#000"')
   expect(svg).not.toMatch(/style|script/)
 })
 
 test('a label with <img onerror> is words', () => {
   const svg = joinCode('https://poll.example.ca/KMPT', `"><img src=x onerror="alert(1)"> & 'more' &lt;`)
-  expect(svg).toContain('aria-label="&quot;&gt;&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &#39;more&#39; &amp;lt;"')
+  expect(svg).toContain(
+    'aria-label="&quot;&gt;&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &#39;more&#39; &amp;lt;"',
+  )
   expect(svg.match(/</g)).toHaveLength(4) // svg, two paths, and the end of svg
 })
 
 test('only a whole http or https address is accepted', () => {
-  for (const wrong of ['javascript:alert(1)', 'data:text/html,hello', 'mailto:a@example.ca', 'ftp://example.ca/a', 'poll.example.ca/KMPT', '/KMPT', 'https:poll.example.ca', 'https://', '', ' '])
+  for (const wrong of [
+    'javascript:alert(1)',
+    'data:text/html,hello',
+    'mailto:a@example.ca',
+    'ftp://example.ca/a',
+    'poll.example.ca/KMPT',
+    '/KMPT',
+    'https:poll.example.ca',
+    'https://',
+    '',
+    ' ',
+  ])
     expect(() => joinCode(wrong, 'QR code'), wrong).toThrow(/http:\/\/ or https:\/\//)
   expect(() => joinCode(undefined as unknown as string, 'QR code')).toThrow(/http:\/\/ or https:\/\//)
   expect(() => joinCode('HTTP://EXAMPLE.CA/KMPT', 'QR code')).not.toThrow()
@@ -110,27 +139,35 @@ test('an address over 213 bytes is refused, with its length', () => {
 
 test('an address with other letters is written as a browser sends it', () => {
   const picture = draw(joinCode('https://poll.example.ca/été 1', 'QR code'))
-  expect(readWithJsqr(picture.data, picture.width, picture.height)?.data).toBe('https://poll.example.ca/%C3%A9t%C3%A9%201')
+  expect(readWithJsqr(picture.data, picture.width, picture.height)?.data).toBe(
+    'https://poll.example.ca/%C3%A9t%C3%A9%201',
+  )
 })
 
 test('an empty label is refused, because a screen reader would say nothing', () => {
   for (const empty of ['', '  \n ', undefined as unknown as string, null as unknown as string])
-    expect(() => joinCode('https://poll.example.ca/KMPT', empty), JSON.stringify(empty)).toThrow(/joinCode: give the picture a label/)
+    expect(() => joinCode('https://poll.example.ca/KMPT', empty), JSON.stringify(empty)).toThrow(
+      /joinCode: give the picture a label/,
+    )
 })
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
-const withAPicture = globSync('examples/join/*.html', { cwd: new URL('../', import.meta.url).pathname }).sort().filter((path) => read(path).includes('<svg'))
+const withAPicture = globSync('examples/join/*.html', { cwd: new URL('../', import.meta.url).pathname })
+  .sort()
+  .filter((path) => read(path).includes('<svg'))
 
 test('the picture in each example is what joinCode makes now', () => {
   expect(withAPicture.length).toBeGreaterThan(6)
-  for (const path of withAPicture) expect(withPictures(read(path)) === read(path), `run \`node examples/join/build.ts\`: ${path}`).toBe(true)
+  for (const path of withAPicture)
+    expect(withPictures(read(path)) === read(path), `run \`node examples/join/build.ts\`: ${path}`).toBe(true)
 })
 
 test('each example with a picture shows the address and the code as text', () => {
   for (const path of withAPicture) {
     const html = read(path)
     const [, host, code] = /aria-label="QR code for ([^",]+), code (\w+)"/.exec(html)!
-    const textOf = (name: string) => new RegExp(`<(\\w+) class="${name}">(.*?)</\\1>`).exec(html)?.[2]!.replaceAll('<wbr>', '')
+    const textOf = (name: string) =>
+      new RegExp(`<(\\w+) class="${name}">(.*?)</\\1>`).exec(html)?.[2]!.replaceAll('<wbr>', '')
     expect(textOf('join-address'), path).toBe(host)
     expect(textOf('join-code'), path).toBe(code)
   }
@@ -140,7 +177,7 @@ test('each example with a picture shows the address and the code as text', () =>
 // the package itself, and a small stand-in for express, with no network.
 
 type Reply = { status: number; headers: Record<string, string>; body: string }
-type Handler = (request: any, response: any, next: () => void) => unknown
+type Handler = (request: unknown, response: unknown, next: () => void) => unknown
 
 function serve(env: Record<string, string> = {}) {
   const routes: { method?: string; path?: string; run: Handler[] }[] = []
@@ -149,16 +186,37 @@ function serve(env: Record<string, string> = {}) {
   const logged: unknown[] = []
   const through: Handler = (_, __, next) => next()
   const app = {
-    use: (...all: (Handler | string)[]) => { if (typeof all[0] === 'function') routes.push({ run: all as Handler[] }) },
-    get: (path: string, ...run: Handler[]) => { routes.push({ method: 'GET', path, run }) },
-    post: (path: string, ...run: Handler[]) => { routes.push({ method: 'POST', path, run }) },
+    use: (...all: (Handler | string)[]) => {
+      if (typeof all[0] === 'function') routes.push({ run: all as Handler[] })
+    },
+    get: (path: string, ...run: Handler[]) => {
+      routes.push({ method: 'GET', path, run })
+    },
+    post: (path: string, ...run: Handler[]) => {
+      routes.push({ method: 'POST', path, run })
+    },
     listen: (_port: unknown, ready?: () => void) => ready?.(),
   }
   const express = Object.assign(() => app, { static: () => through, urlencoded: () => through })
   const modules: Record<string, unknown> = { express, 'node:crypto': crypto, 'ubc-web-components': ubc }
-  const source = read('examples/join/server.js').replace(/^import (\{[^}]*\}|\w+) from '(.*?)'$/gm, "const $1 = modules['$2']")
-  const inside: { wrong: Map<string, unknown> } = new Function('modules', 'process', 'console', `${source}\nreturn { wrong }`)(
-    modules, { env }, { log: (words: string) => printed.push(words), warn: (words: string) => printed.push(words), error: (error: unknown) => logged.push(error) })
+  const source = read('examples/join/server.js').replace(
+    /^import (\{[^}]*\}|\w+) from '(.*?)'$/gm,
+    "const $1 = modules['$2']",
+  )
+  const inside: { wrong: Map<string, unknown> } = new Function(
+    'modules',
+    'process',
+    'console',
+    `${source}\nreturn { wrong }`,
+  )(
+    modules,
+    { env },
+    {
+      log: (words: string) => printed.push(words),
+      warn: (words: string) => printed.push(words),
+      error: (error: unknown) => logged.push(error),
+    },
+  )
 
   /** One browser, with its own cookies. */
   function browser() {
@@ -169,13 +227,31 @@ function serve(env: Record<string, string> = {}) {
       const response = {
         status: (status: number) => ((reply.status = status), response),
         set: (name: string, value: string) => ((reply.headers[name.toLowerCase()] = value), response),
-        cookie: (name: string, value: string, options: object) => { cookies.set(name, value); given.push({ name, options }); return response },
-        redirect: (status: number, to: string) => { reply.status = status; reply.headers.location = to },
-        send: (text: string) => { reply.body = text },
+        cookie: (name: string, value: string, options: object) => {
+          cookies.set(name, value)
+          given.push({ name, options })
+          return response
+        },
+        redirect: (status: number, to: string) => {
+          reply.status = status
+          reply.headers.location = to
+        },
+        send: (text: string) => {
+          reply.body = text
+        },
         end: () => {},
-        json: (data: unknown) => { reply.body = JSON.stringify(data) },
+        json: (data: unknown) => {
+          reply.body = JSON.stringify(data)
+        },
       }
-      const request = { method, headers: { cookie: [...cookies].map((each) => each.join('=')).join('; ') || undefined }, body, params: {} as Record<string, string>, query: Object.fromEntries(searchParams), originalUrl: url }
+      const request = {
+        method,
+        headers: { cookie: [...cookies].map((each) => each.join('=')).join('; ') || undefined },
+        body,
+        params: {} as Record<string, string>,
+        query: Object.fromEntries(searchParams),
+        originalUrl: url,
+      }
       // As in express: HEAD goes to the routes of GET, and a handler with four parts is for errors.
       const matches = routes.filter((route) => {
         if (!route.method) return true
@@ -193,18 +269,25 @@ function serve(env: Record<string, string> = {}) {
       const next = () => {
         let handler = handlers[at++]
         while (handler?.length === 4) handler = handlers[at++]
-        if (handler) handler(request, response, next); else reply.status = 404
+        if (handler) handler(request, response, next)
+        else reply.status = 404
       }
       try {
         // express reads the part of the address that a route names, and fails when it is not well formed.
-        if (matches.some((route) => route.path === '/:code')) request.params.code = decodeURIComponent(pathname.slice(1))
+        if (matches.some((route) => route.path === '/:code'))
+          request.params.code = decodeURIComponent(pathname.slice(1))
         next()
       } catch (error) {
         fail(Object.assign(error as Error, { status: error instanceof URIError ? 400 : undefined }))
       }
       return reply
     }
-    return { cookies, get: (url: string) => send('GET', url), head: (url: string) => send('HEAD', url), post: (url: string, body: Record<string, unknown> = {}) => send('POST', url, body) }
+    return {
+      cookies,
+      get: (url: string) => send('GET', url),
+      head: (url: string) => send('HEAD', url),
+      post: (url: string, body: Record<string, unknown> = {}) => send('POST', url, body),
+    }
   }
 
   /** The presenter opens the link that the server printed. */
@@ -221,7 +304,8 @@ function serve(env: Record<string, string> = {}) {
   return { browser, presenter, openClass, given, logged, wrong: inside.wrong }
 }
 
-const countOn = (host: ReturnType<ReturnType<typeof serve>['browser']>) => JSON.parse(host.get('/wall.json').body).count as number
+const countOn = (host: ReturnType<ReturnType<typeof serve>['browser']>) =>
+  JSON.parse(host.get('/wall.json').body).count as number
 /** A code of the right shape that is not the code of the class. */
 const otherThan = (code: string) => (code === 'ZZZZ' ? 'YYYY' : 'ZZZZ')
 
@@ -396,7 +480,9 @@ test.describe('the server of the join code', () => {
       const person = browser()
       person.cookies.set('browser', id)
       person.post('/join', { code: otherThan(code) })
-      expect(person.cookies.get('browser'), id.slice(0, 40)).toMatch(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/)
+      expect(person.cookies.get('browser'), id.slice(0, 40)).toMatch(
+        /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/,
+      )
       expect(wrong.has(id)).toBe(false)
     }
     const person = browser()
@@ -437,7 +523,9 @@ test.describe('the server of the join code', () => {
     expect(person.get('/in?new').headers.location).toBe('/?again')
     expect(person.get('/in').headers.location, 'a person who opens a link has done nothing wrong').toBe('/')
     const page = person.get('/?again').body
-    expect(page).toContain('<p id="wrong" class="join-wrong">This browser did not keep your place. Allow cookies, then type the code again.</p>')
+    expect(page).toContain(
+      '<p id="wrong" class="join-wrong">This browser did not keep your place. Allow cookies, then type the code again.</p>',
+    )
     expect(page).toContain('<title>Not joined, Join the poll</title>')
     expect(page).toContain('aria-describedby="wrong"')
     expect(page, 'no code was wrong').not.toContain('aria-invalid')
@@ -488,8 +576,16 @@ test.describe('the server of the join code', () => {
 
   /** A form as its tags and words, so that the order of attributes and the spaces between lines do not count. */
   const formOf = (page: string) =>
-    /<form[\s\S]*?<\/form>/.exec(page)![0]
-      .replace(/<(\w+)\s+([^>]*)>/g, (_, tag: string, all: string) => `<${tag} ${all.match(/[\w-]+(="[^"]*")?/g)!.sort().join(' ')}>`)
+    /<form[\s\S]*?<\/form>/
+      .exec(page)![0]
+      .replace(
+        /<(\w+)\s+([^>]*)>/g,
+        (_, tag: string, all: string) =>
+          `<${tag} ${all
+            .match(/[\w-]+(="[^"]*")?/g)!
+            .sort()
+            .join(' ')}>`,
+      )
       .replace(/>\s+</g, '><')
 
   test('the form of the server is the form of type.html and of wrong.html', () => {
@@ -500,7 +596,10 @@ test.describe('the server of the join code', () => {
   })
 
   test('cookies are HttpOnly and SameSite=Lax, Secure with https, and each page has the strict policy', () => {
-    for (const [PUBLIC_ADDRESS, secure] of [['https://poll.example.ca', true], ['http://localhost:3000', false]] as const) {
+    for (const [PUBLIC_ADDRESS, secure] of [
+      ['https://poll.example.ca', true],
+      ['http://localhost:3000', false],
+    ] as const) {
       const { browser, openClass, given } = serve({ PUBLIC_ADDRESS })
       openClass()
       const reply = browser().post('/join', { code: 'ZZZZ' })
@@ -516,20 +615,43 @@ test.describe('wall.js asks the app', () => {
   async function onTheWall(page: Page) {
     const server = serve()
     const { host, code } = server.openClass()
-    const app = { asked: 0, loaded: 0, status: 200, hang: false, join: () => { server.browser().post('/join', { code }) }, start: () => { host.post('/host/start') } }
+    const app = {
+      asked: 0,
+      loaded: 0,
+      status: 200,
+      hang: false,
+      join: () => {
+        server.browser().post('/join', { code })
+      },
+      start: () => {
+        host.post('/host/start')
+      },
+    }
     await stopClock(page)
     // `open` serves the files, and a route that comes later goes first.
     await open(page, 'examples/join/type.html')
     await page.route('http://ubc.test/wall', (route) => {
       app.loaded++
       const forbidden = app.status === 403
-      return route.fulfill({ status: app.status, contentType: 'text/html', body: forbidden ? '<!doctype html><title>Presenter only</title><h1>Presenter only</h1>' : host.get('/wall').body })
+      return route.fulfill({
+        status: app.status,
+        contentType: 'text/html',
+        body: forbidden
+          ? '<!doctype html><title>Presenter only</title><h1>Presenter only</h1>'
+          : host.get('/wall').body,
+      })
     })
-    await page.route('http://ubc.test/wall.js', (route) => route.fulfill({ contentType: 'text/javascript', body: read('examples/join/wall.js') }))
+    await page.route('http://ubc.test/wall.js', (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: read('examples/join/wall.js') }),
+    )
     await page.route('http://ubc.test/wall.json', async (route) => {
       app.asked++
       if (app.hang) return
-      await route.fulfill({ status: app.status, contentType: 'application/json', body: app.status === 200 ? host.get('/wall.json').body : '{}' })
+      await route.fulfill({
+        status: app.status,
+        contentType: 'application/json',
+        body: app.status === 200 ? host.get('/wall.json').body : '{}',
+      })
     })
     await page.goto('http://ubc.test/wall')
     await expect.poll(() => app.asked).toBe(1)
@@ -540,7 +662,10 @@ test.describe('wall.js asks the app', () => {
   test('it shows the count, with has for one and have for more', async ({ page }) => {
     const app = await onTheWall(page)
     const count = page.locator('.join-count')
-    for (const [asked, words] of [[2, '1 has joined'], [3, '2 have joined']] as const) {
+    for (const [asked, words] of [
+      [2, '1 has joined'],
+      [3, '2 have joined'],
+    ] as const) {
       app.join()
       await pass(page, 3000)
       await expect.poll(() => app.asked).toBe(asked)
