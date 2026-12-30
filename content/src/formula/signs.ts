@@ -61,7 +61,7 @@ function endNumber(all: Part[], run: string, commas: number[]): void {
     else if (isDigit(all[at + 1]) || isDigit(all[at + 1]?.base)) all[at] = { type: 'ordgroup', body: [all[at]] }
 }
 
-/** In the physics package, `\\div` is a divergence. */
+/** In the physics package, `\div` is a divergence. */
 function checkDivergence(part: Part | undefined): void {
   if (part?.text === '\\div' && part.family === 'open')
     throw new Wrong('a \\div needs something before it. For a divergence, write \\nabla\\cdot')

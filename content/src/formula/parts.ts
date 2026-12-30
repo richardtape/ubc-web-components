@@ -1,4 +1,4 @@
-// Reads over what Temml read, before it makes the MathML: it counts the parts, checks the signs and puts each label in its place.
+// The look at what Temml read, before it makes the MathML. signs.ts has the rules for the signs.
 import { Wrong } from '../physics.ts'
 import { tooMany } from './reasons.ts'
 import { checkSigns, type Part } from './signs.ts'
@@ -17,7 +17,7 @@ function placeLabels(group: { stack?: boolean; base?: { type?: string } }): void
   group.base = { type: 'op', limits: true, alwaysHandleSupSub: true, body: [base] } as object
 }
 
-/** Whether Temml read a `\\\\` here. */
+/** Whether Temml read a `\\` here. */
 export const isNewLine = (part?: Part) => part?.type === 'cr'
 
 /** Takes a new line away from the end of each cell. The last one in `equation` does nothing. */

@@ -50,7 +50,7 @@ function definitions(): Record<string, unknown> {
   return made
 }
 
-/** `\\ce` and `\\pu`, which chemistry.ts reads first. `count` stops a source that writes too much. */
+/** `\ce` and `\pu`, which chemistry.ts reads first. `count` stops a source that writes too much. */
 function chemistryCommands(warnings: Set<string>, count: (signs: number) => void): Record<string, unknown> {
   const made: Record<string, unknown> = {}
   for (const name of ['\\ce', '\\pu'])

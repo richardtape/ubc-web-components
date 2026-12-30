@@ -7,7 +7,7 @@ export const tooMany = 'it makes too many parts'
 /** After `it `: a refusal, or a warning when the rest can be drawn. */
 export const hides = 'has a "%" that hides the rest of its line. Write \\% for a per cent sign'
 
-/** A `\\not` with no sign, or with a sign that loses its line. */
+/** A `\not` with no sign, or with a sign that loses its line. */
 export const oneSign = 'a \\not goes before one sign'
 
 /** The reason in plain words, or nothing when we do not know one. */

@@ -15,7 +15,7 @@ export const emOf = (value = '0'): number => {
 }
 
 /** The tags whose second part and third part are smaller letters. */
-export const indexes = /^(?:msub|msup|msubsup|mmultiscripts|munder|mover|munderover)$/
+const indexes = /^(?:msub|msup|msubsup|mmultiscripts|munder|mover|munderover)$/
 
 /** The size of the letters in a part, beside the letters around it. An index is smaller. */
 export const sizeIn = (node: Node, i: number): number =>
@@ -32,7 +32,7 @@ const widths: [RegExp, number][] = [
 ]
 
 /** The width of a sign in the maths font, in em. The groups are not wrong by more than a tenth. */
-export const widthOfSign = (sign: string): number => widths.find(([group]) => group.test(sign))?.[1] ?? 0.51
+const widthOfSign = (sign: string): number => widths.find(([group]) => group.test(sign))?.[1] ?? 0.51
 
 /** The empty space that a part makes. A browser puts some at the sides of a sign such as `<`; Temml writes it when it is another one. */
 export const spaceOf = ({ type, attributes = {}, children }: Node): number => {
