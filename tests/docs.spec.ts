@@ -48,7 +48,7 @@ const tidy = (text: string) =>
 /** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
 const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
-  timer: 11_700, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
+  timer: 13_200, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back. Its parts are in src/timer/, one job in each file, and that takes 1.5 kB more. Only pages with a timer load it
   upload: 19_800, // four layouts that Rich chose, in parts that each have one job: on 2026-12-26 Rich chose clear code over bytes. It had 17,498 in one file. Only a page with an upload loads it
   menu: 12_900, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
   'ubc-notes': 16_300, // three layouts that Rich chose. A person can add a note by mouse, finger and keyboard. And what finds the words of a note again after an edit, or says that they are gone. Only pages with notes load it

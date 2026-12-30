@@ -4,7 +4,7 @@ A clock for a class activity or a quiz, with the same rules for everyone. It sho
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.5.3](accessibility.md#check-ubc-timer)
+- [↻ **Automated** changed since 0.5.3](accessibility.md#check-ubc-timer)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-timer)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-timer)
 - [↻ **Phone** changed since 0.3.0](accessibility.md#check-ubc-timer)

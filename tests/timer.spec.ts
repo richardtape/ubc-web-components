@@ -543,6 +543,74 @@ test.describe('the settings', () => {
     await expect(figures(page)).toHaveText('4:30')
   })
 
+  /** Takes the timer out of the page for this long, and puts it back. */
+  async function leaveFor(page: Page, ms: number) {
+    await timer(page).evaluate((el: UbcTimer) => {
+      Object.assign(window, { kept: el })
+      el.remove()
+    })
+    await pass(page, ms)
+    await page.evaluate(() => document.querySelector('main')!.append((window as unknown as { kept: Element }).kept))
+    await pass(page, 200)
+  }
+
+  test('what it was about to say or showed for a moment does not come back with it', async ({ page }) => {
+    await put(page, runs(300))
+    await set(page, runs(360))
+    await pass(page, 200)
+    await expect(shown(page)).toHaveText('1 minute added')
+    await leaveFor(page, second)
+    await expect(shown(page)).toHaveText('left')
+    await set(page, paused(300, undefined, 60))
+    await leaveFor(page, second)
+    await expect(shown(page)).toHaveText('Paused')
+    expect((await heard(page)).said).toEqual(['1 minute added.'])
+  })
+
+  test('back in the page it asks once, not once for each time that it came', async ({ page }) => {
+    await put(page, runs(300))
+    for (let i = 0; i < 3; i++) await leaveFor(page, second)
+    await page.evaluate(() => dispatchEvent(new Event('online')))
+    await pass(page, 20)
+    expect((await heard(page)).asked).toBe(1)
+  })
+
+  test('two timers on a page have their own time, words and voice', async ({ page }) => {
+    await put(page, runs(300, 300))
+    await timer(page).evaluate(
+      (el: UbcTimer, time) => {
+        const next = document.createElement('ubc-timer')
+        Object.assign(next, { exception: 'open', time })
+        el.after(next)
+      },
+      runs(100, 1800),
+    )
+    await pass(page, 20)
+    const [one, two] = [timer(page).first(), timer(page).last()]
+    const setOne = (time: TimerTime) =>
+      one.evaluate((el: UbcTimer, time) => {
+        el.time = time
+      }, time)
+    await expect(figures(page)).toHaveText(['5:00', '1:40'])
+
+    await setOne(runs(360, 360))
+    await pass(page, 200)
+    await expect(shown(page)).toHaveText(['1 minute added', 'left'])
+    await expect(voice(page)).toHaveText(['1 minute added.', ''])
+
+    await setOne(paused(350, 360, 10))
+    await pass(page, 41 * second)
+    await expect(figures(page)).toHaveText(['5:50', '0:59'])
+    await expect(shown(page)).toHaveText(['Paused', 'Last minute'])
+    await expect(voice(page)).toHaveText(['', '1 minute left.'])
+    expect(await two.evaluate((el: UbcTimer) => el.time)).toEqual(runs(100, 1800))
+
+    await pass(page, minute)
+    await expect(shown(page)).toHaveText(['Paused', 'Time is up'])
+    await expect(voice(page)).toHaveText(['', 'Time is up.'])
+    expect((await heard(page)).ended).toBe(1)
+  })
+
   test('the states say what it is', async ({ page }) => {
     await put(page, { ...runs(300), look: 'sentence' })
     const states = async () => {
@@ -734,6 +802,19 @@ test.describe('time that has passed does not come back', () => {
     await set(page, runs(300))
     await pass(page, 20)
     await expect(figures(page)).toHaveText('5:00')
+  })
+
+  test('a timer that waited in the page with no time gets one later: nothing less', async ({ page }) => {
+    const arrive = await openHeld(page, blank)
+    await page.evaluate(() => {
+      document.querySelector('main')!.innerHTML = '<ubc-timer exception="open"></ubc-timer>'
+    })
+    await arrive()
+    await pass(page, 40 * minute)
+    await set(page, runs(300))
+    await pass(page, 20)
+    await expect(figures(page)).toHaveText('5:00')
+    expect((await heard(page)).asked).toBe(0)
   })
 
   test('a slow answer does not move the clock, and more time in it counts in full', async ({ page }) => {
@@ -969,6 +1050,17 @@ test.describe('more time', () => {
       await pass(page, (ends - now) * second)
       await expect(shown(page)).toHaveText('Time is up')
     }
+  })
+
+  test('a second press soon after shows for its own 4 s', async ({ page }) => {
+    await put(page, runs(300))
+    await set(page, runs(360))
+    await pass(page, 3 * second)
+    await set(page, runs(480))
+    await pass(page, 2 * second)
+    await expect(shown(page)).toHaveText('2 minutes added')
+    await pass(page, 2100)
+    await expect(shown(page)).toHaveText('left')
   })
 
   test('while it is paused', async ({ page }) => {
@@ -1949,6 +2041,27 @@ test.describe('the strip', () => {
     expect(await stay()).toEqual([true, false, true])
     await change(page, () => document.querySelector('ubc-timer')!.remove())
     expect(await stay()).toEqual([true, true])
+  })
+
+  test('the first timer takes its place again when it leaves and comes back', async ({ page }) => {
+    await openQuiz(page)
+    await page.evaluate((time) => {
+      const next = document.createElement('ubc-timer')
+      Object.assign(next, { id: 'next', exception: 'open', time })
+      document.querySelector('h1')!.after(next)
+    }, runs(900))
+    await pass(page, 100)
+    const stay = () => timer(page).evaluateAll((all) => all.map((el) => !!el.shadowRoot!.querySelector('.stays')))
+    expect(await stay()).toEqual([true, false])
+    await change(page, () => {
+      const first = document.querySelector('ubc-timer')!
+      const place = document.createComment('')
+      first.replaceWith(place)
+      Object.assign(window, { comeBack: () => place.replaceWith(first) })
+    })
+    expect(await stay()).toEqual([true])
+    await change(page, () => (window as unknown as { comeBack(): void }).comeBack())
+    expect(await stay()).toEqual([true, false])
   })
 
   test('a hidden timer keeps no room', async ({ page }) => {
