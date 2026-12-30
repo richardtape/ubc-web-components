@@ -180,7 +180,8 @@ export class UbcTable extends UbcElement {
     tools.orders.addEventListener('change', () => sorting.choose())
     this.addEventListener('click', (event) => {
       const button = (event.target as Element).closest('.ubc-sort')
-      if (button && this.#table?.contains(button)) sorting.press(button)
+      // A cell can hold another ubc-table, which hears its own buttons.
+      if (button?.closest(UbcTable.tag) === this && this.#table?.contains(button)) sorting.press(button)
     })
   }
 

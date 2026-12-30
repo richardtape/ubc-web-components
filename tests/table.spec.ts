@@ -2697,3 +2697,48 @@ test('blocks become columns again when new rows need less space', async ({ page 
   await settle(page)
   await expect(page.locator('table')).not.toHaveAttribute('data-ubc-stacked')
 })
+
+for (const [what, spoil] of [
+  ['writes over', 'words'],
+  ['empties', 'nothing'],
+] as const)
+  test(`a page that ${what} a cell from the data: the words of the data come back, and new rows show`, async ({
+    page,
+  }) => {
+    await visit(page, bare)
+    await give(page, columns, people)
+    const before = await seen(page)
+    await page
+      .locator('ubc-table tbody td')
+      .first()
+      .evaluate((cell, spoil) => {
+        if (spoil === 'words') cell.textContent = 'mine'
+        else cell.replaceChildren()
+      }, spoil)
+    await settle(page)
+    expect(await seen(page)).toEqual(before)
+    await give(page, columns, [people[1]!, people[0]!])
+    expect(await seen(page)).toEqual([before[1], before[0]])
+    expect(said).toEqual([])
+  })
+
+test('a press on a heading of a table in a cell sorts that table, and leaves the one around it', async ({ page }) => {
+  await visit(page, bare)
+  await page.evaluate(() => {
+    const inner = `<ubc-table sortable id="inner"><table><thead><tr><th>Day</th></tr></thead><tbody><tr><td>Tue</td></tr><tr><td>Mon</td></tr></tbody></table></ubc-table>`
+    document.querySelector('ubc-table')!.outerHTML =
+      `<ubc-table sortable id="outer"><table><thead><tr><th>Name</th><th>Days</th></tr></thead><tbody><tr><td>Bo</td><td>${inner}</td></tr><tr><td>Ada</td><td>none</td></tr></tbody></table></ubc-table>`
+  })
+  await settle(page)
+  const words = (rows: string) =>
+    page.locator(rows).evaluateAll((all) => all.map((row) => (row as HTMLTableRowElement).cells[0]!.textContent.trim()))
+  await page.locator('#inner th button').click()
+  await settle(page)
+  expect(said).toEqual([])
+  expect(await words('#inner tbody tr')).toEqual(['Mon', 'Tue'])
+  expect(await words('#outer > table > tbody > tr')).toEqual(['Bo', 'Ada'])
+  await page.locator('#outer > table > thead th button').first().click()
+  await settle(page)
+  expect(await words('#outer > table > tbody > tr')).toEqual(['Ada', 'Bo'])
+  expect(said).toEqual([])
+})

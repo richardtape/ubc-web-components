@@ -59,6 +59,15 @@ function drawRows(body: HTMLTableSectionElement, columns: TableColumn[], rows: T
   return lines
 }
 
+/** The part of a cell that has its words. A page can write over it, and then the cell gets a new one. */
+function wordsPartOf(cell: HTMLTableCellElement): Element {
+  const found = cell.querySelector(':scope > bdi')
+  if (found) return found
+  const part = document.createElement('bdi') // words in Arabic or Hebrew keep their own direction
+  cell.replaceChildren(part)
+  return part
+}
+
 function drawCells(line: HTMLTableRowElement, columns: TableColumn[], row: TableRow): void {
   drawEach(
     line,
@@ -67,12 +76,12 @@ function drawCells(line: HTMLTableRowElement, columns: TableColumn[], row: Table
     (key) => {
       const cell = document.createElement(key.slice(0, 2)) as HTMLTableCellElement
       if (cell.localName === 'th') cell.scope = 'row'
-      cell.append(document.createElement('bdi')) // words in Arabic or Hebrew keep their own direction
       return cell
     },
     (cell, { key, sort }) => {
-      setText(cell.firstElementChild!, String(cellOf(row[key]) ?? ''))
-      setLanguage(cell.firstElementChild!, typeof row[key] === 'boolean' ? 'en' : undefined) // Yes and No are our words
+      const words = wordsPartOf(cell)
+      setText(words, String(cellOf(row[key]) ?? ''))
+      setLanguage(words, typeof row[key] === 'boolean' ? 'en' : undefined) // Yes and No are our words
       const order = cellOf(row[sort ?? key])
       const isGiven = sort !== undefined && row[sort] !== undefined
       setAttribute(cell, 'data-sort', isGiven || typeof order === 'number' ? String(order ?? '') : undefined)
