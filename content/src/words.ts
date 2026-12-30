@@ -8,9 +8,29 @@ import type erDiagram from '@mermaid-js/diagram-er'
 import type flowchartDiagram from '@mermaid-js/diagram-flowchart'
 import type sequenceDiagram from '@mermaid-js/diagram-sequence'
 import type stateDiagram from '@mermaid-js/diagram-state'
-import { inlineSpans, labelSource, layoutLabel, Style, type Measurer } from '@mermaid-js/core/text'
 import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic-types'
-import { clean, escape, partsOf } from './safe.ts'
+import { byHeading, namesOf, number, start, type Named } from './words/boxes.ts'
+import { fitting, generic, html, inTicks, read, toHtml } from './words/label.ts'
+import {
+  after,
+  answer,
+  bold,
+  heading,
+  inGroups,
+  item,
+  listed,
+  listOf,
+  markWords,
+  noCase,
+  noGroupName,
+  ref,
+  sentenceOf,
+  titleOf,
+  withoutIf,
+  type Clause,
+  type Group,
+} from './words/list.ts'
+import { Missing, missing } from './words/missing.ts'
 
 export type Type = 'flowchart' | 'sequence' | 'state' | 'class' | 'er'
 export type Mark = 'important' | 'warning' | 'quiet'
@@ -26,225 +46,6 @@ type Class = ModelOf<typeof classDiagram>
 type Er = ModelOf<typeof erDiagram>
 /** What Mermaid makes of a source of each type. */
 export type Models = { flowchart: Flow; sequence: Sequence; state: State; class: Class; er: Er }
-
-/** Something with no form in words. `wordsOf` catches it. */
-class Missing extends Error {}
-const missing = (what: string): never => {
-  throw new Missing(what)
-}
-
-// ---- One label
-
-/** We need the words of a label and not their size, so every word is 0 wide and no line breaks. */
-const noSizes: Measurer = { id: 'none', width: () => 0, metrics: () => ({ ascent: 1, descent: 0, lineHeight: 1 }) }
-const font = { family: '', size: 16, weight: 400 }
-/** Characters that no text can have. They keep the place of a tag while `clean` and `escape` read the words. */
-const tags: Record<string, [html: string, plain: string]> = {
-  '\u{1fffe}': ['<sup>', '^'],
-  '\u{1ffff}': ['</sup>', ''],
-  '\u{2fffe}': ['<sub>', '_'],
-  '\u{2ffff}': ['</sub>', ''],
-}
-const [supStart, supEnd, subStart, subEnd] = Object.keys(tags) as [string, string, string, string]
-const tagMarks = /[\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}]/gu
-/** The same, and `split` keeps each one. */
-const tagMark = new RegExp(`(${tagMarks.source})`, 'u')
-
-/** The words of a label, read by the code of Mermaid that reads them for the drawing. So `<br>`, `**` and `&lt;` mean the same in both.
- * That is true only when the renderer sets `markdownAlwaysOn: false`: the packages of states and entities turn it on by themselves. */
-function read(label: string, isMarkdown = false): string {
-  const source = labelSource(label.replace(tagMarks, ''), { markdown: isMarkdown })
-  const { lines } = layoutLabel(source.text, font, Infinity, noSizes, {
-    markup: source.markup,
-    inline: inlineSpans([], () => {}),
-  })
-  let all = ''
-  for (const line of lines) {
-    let isOut = false
-    for (const { text, style } of line) {
-      const isStruck = (style & Style.Strike) > 0
-      if (isOut && !isStruck) all += ' (crossed out)'
-      isOut = isStruck
-      const words = text.replace(tagMarks, '')
-      all += style & Style.Sup ? supStart + words + supEnd : style & Style.Sub ? subStart + words + subEnd : words
-    }
-    all += isOut ? ' (crossed out) ' : ' '
-  }
-  return clean(all)
-}
-/** Words of a person, each in its own `<bdi>`: a name in Arabic or Hebrew then moves nothing that stands beside it, such as its number. */
-function toHtml(words: string): string {
-  if (!words) return ''
-  const inside = words
-    .split(tagMark)
-    .map((each) => tags[each]?.[0] ?? escape(each))
-    .join('')
-  return isLarge && !isRightToLeft.test(words) ? inside : `<bdi>${inside}</bdi>`
-}
-/** `draw` allows 10,000 tags, and the drawings can have 9,000 of them. */
-const mostTags = 900
-const isRightToLeft = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
-/** A large list has `<bdi>` only where it changes something. It is known when the list is written, so it is written again then. */
-let isLarge = false
-function fitting(write: () => string): string {
-  isLarge = false
-  const list = write()
-  if (partsOf(list) <= mostTags) return list
-  isLarge = true
-  try {
-    return write()
-  } finally {
-    isLarge = false
-  }
-}
-const toPlain = (words: string) => words.replace(tagMarks, (each) => tags[each]![1])
-const html = (label: string, isMarkdown?: boolean) => toHtml(read(label, isMarkdown))
-/** Mermaid keeps the backticks of some labels, and says beside them that they are markdown. */
-const inTicks = (label: string, isMarkdown: boolean | undefined) =>
-  isMarkdown ? read(label.trim().slice(1, -1), true) : read(label)
-/** `List~int~` is `List<int>`. */
-const generic = (label: string) => read(parseGenericTypes(label, REFERENCES))
-
-// ---- The parts of a list
-
-const bold = (words: string) => `<b>${words}</b>`
-const ref = (number: number) => ` <span class="ubc-dia-ref">(${number})</span>`
-const mark = (words: string) => ` <span class="ubc-dia-mark">(${words})</span>`
-/** With no number, it has a class, or a browser gives it one. */
-const item = (words: string, number?: number) =>
-  number === undefined ? `<li class="ubc-dia-plain">${words}</li>` : `<li value="${number}">${words}</li>`
-const listOf = (items: string[]) =>
-  !items.length
-    ? ''
-    : items.some((each) => each.startsWith('<li value'))
-      ? `<ol class="ubc-dia-list">${items.join('')}</ol>`
-      : `<ul class="ubc-dia-list">${items.join('')}</ul>`
-/** A sentence that ends in the words of the author has no second full stop. */
-const stop = (words: string) => (/[.!?…。！？؟](?:<\/bdi>)?$/.test(words) ? words : `${words}.`)
-/** What a person wrote, after a colon, or nothing. */
-const after = (words: string) => (words ? `: ${stop(words)}` : '.')
-const listed = (all: string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')}, and ${all.at(-1)}`)
-const heading = (words: string, depth: number) => `<h${Math.min(4 + depth, 6)}>${words}</h${Math.min(4 + depth, 6)}>`
-
-const allMarks: readonly Mark[] = ['important', 'warning', 'quiet']
-const marksOf = (classes: readonly string[]) => allMarks.filter((each) => classes.includes(each))
-const markWords = (classes: readonly string[]) => marksOf(classes).map(mark).join('')
-
-/** `means` is what the shape says beside the words: "a store". The list says it once, at the box itself. */
-type Named = Box & { words: string; means?: string | undefined }
-const ordinals = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
-/** "Sam (the first of 2)", when two things have the same words. The drawing tells them apart by their place.
- * An author can write such a name too, so it goes on until all are different. It ends, because each round makes the equal ones longer. */
-function distinct(all: string[]): string[] {
-  const totals = new Map<string, number>()
-  for (const each of all) totals.set(each, (totals.get(each) ?? 0) + 1)
-  if (totals.size === all.length) return all
-  const met = new Map<string, number>()
-  return distinct(
-    all.map((each) => {
-      const total = totals.get(each)!
-      const at = met.get(each) ?? 0
-      met.set(each, at + 1)
-      return total === 1 ? each : `${each} (${ordinals[at] ? `the ${ordinals[at]}` : `number ${at + 1}`} of ${total})`
-    }),
-  )
-}
-/** The names as HTML. Only what the author wrote is in the `<bdi>`, and "(the first of 2)" is ours. `sign` is what the drawing shows in place of the words. */
-function namesIn(all: { words: string; sign?: string | undefined }[]): string[] {
-  const names = distinct(
-    all.map(({ words, sign }) => words + (sign ? ` (${sign[0]!.toLowerCase()}${sign.slice(1)})` : '')),
-  )
-  return all.map(({ words }, i) => toHtml(words) + names[i]!.slice(words.length))
-}
-/** Groups in the order of their headings. Mermaid can list a group before the one around it. */
-function byHeading<T extends { id: string }>(all: T[], parents: Map<string, string>): T[] {
-  const under = (parent: string | undefined): T[] =>
-    all.filter(({ id }) => parents.get(id) === parent).flatMap((each) => [each, ...under(each.id)])
-  return under(undefined)
-}
-/** The words of groups or participants by their id. */
-const namesOf = (all: { id: string; words: string }[]) => {
-  const names = namesIn(all.map(({ words }) => ({ words })))
-  return new Map(all.map(({ id }, i) => [id, names[i]!]))
-}
-/** The list says `sign`, and the plain name does not. */
-const number = (
-  all: {
-    id: string
-    words: string
-    classes: readonly string[]
-    sign?: string | undefined
-    means?: string | undefined
-  }[],
-): Named[] => {
-  const names = namesIn(all)
-  return all.map(({ id, words, classes, means }, i) => ({
-    id,
-    means,
-    name: toPlain(words),
-    number: i + 1,
-    marks: marksOf(classes),
-    words: names[i]!,
-  }))
-}
-const start = (box: Named, current: string) =>
-  bold(box.words) +
-  (box.means ? ` (${box.means})` : '') +
-  (box.id === current ? mark('you are here') : '') +
-  box.marks.map(mark).join('')
-
-type Clause = { verb: string; rest: string }
-/** "goes to B, and to C": the same verb stands there once. */
-const sentenceOf = (clauses: Clause[]) =>
-  !clauses.length
-    ? 'nothing follows'
-    : listed(clauses.map(({ verb, rest }, i) => (clauses[i - 1]?.verb === verb ? rest : `${verb} ${rest}`)))
-/** Words that cannot follow "if". */
-const noCase =
-  /^(?:else|otherwise|then|when|while|until|unless|after|before|because|default|is|are|was|were|has|have)\b/i
-const withoutIf = (words: string) => words.replace(/^if\b\s*/i, '')
-/** The words on an arrow. "if yes" is only for a short answer to a question. */
-function answer(words: string, isQuestion: boolean): string {
-  if (!words) return ''
-  return isQuestion && !/[,;:.()?]/.test(words) && !noCase.test(words) && withoutIf(words)
-    ? ` if ${toHtml(withoutIf(words))}`
-    : ` (${toHtml(words)})`
-}
-
-/** Groups with their own things, and groups in them. `parent` is empty for a group on the outside. */
-type Group = {
-  id: string
-  words: string
-  parent: string | undefined
-  before: string
-  items: string[]
-  isEmptyGood?: boolean
-  isPart?: boolean
-}
-function inGroups(groups: Group[], outside: string[]): string {
-  const under = (parent: string | undefined, depth: number): string =>
-    groups
-      .filter((each) => each.parent === parent)
-      .map((group) => {
-        const inside = under(group.id, depth + 1)
-        const isEmpty = !inside && !group.items.length && !group.isEmptyGood
-        const place = depth > 2 && !group.isPart ? groups.find(({ id }) => id === parent)?.words : ''
-        return (
-          heading(group.words + (place && `, in ${place}`), depth) +
-          group.before +
-          (isEmpty ? '<p>Nothing is in this group.</p>' : '') +
-          listOf(group.items) +
-          inside
-        )
-      })
-      .join('')
-  return (
-    under(undefined, 0) + (groups.length && outside.length ? heading('Outside the groups', 0) : '') + listOf(outside)
-  )
-}
-const noGroupName = 'A group'
-const titleOf = (model: { title?: string }) =>
-  model.title && read(model.title) ? `<p>${bold(html(model.title))}</p>` : ''
 
 // ---- Flowchart
 
