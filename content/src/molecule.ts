@@ -9,26 +9,29 @@ export { styles } from './molecule-styles.ts'
 import type { Drawing, Mistake, Renderer } from './draw.ts'
 import { formulaOf, noteOf, wordsOf, type Joined, type Place, type Shown, type Sides } from './molecule-words.ts'
 import { calledOf, isAbove, isMetal, own, readSmiles, type Smiles } from './smiles.ts'
+import { boxOf, coverOf, nearest, touches, type Box } from './molecule/boxes.ts'
+import { coveredIn, crossingsOf, crowdedIn, leastSeen, seenOf } from './molecule/clear.ts'
+import { checkLetters, readSvg, type Label, type Raw, type Text } from './molecule/letters.ts'
+import { markOf } from './molecule/mark.ts'
+import { ringOf } from './molecule/outline.ts'
+import {
+  besideOf,
+  different,
+  Different,
+  farFrom,
+  Hidden,
+  isOnlyHydrogen,
+  keyOf,
+  minus,
+  placeOf,
+  sideOf,
+  unit,
+  type Point,
+} from './molecule/shared.ts'
 
 /** What this renderer reads of the settings that `draw` gives. */
 type Options = Partial<Pick<Parameters<Renderer>[1], 'mark' | 'hydrogens' | 'stereo' | 'colors'>>
 
-/** The library or our own code made something else than the source says. */
-class Different {
-  mistake: string
-  constructor(mistake = 'the drawing does not agree with the source, so we do not show it') {
-    this.mistake = mistake
-  }
-}
-/** A letter covers a bond. Letters are wider than high, so another direction can help. */
-class Hidden extends Different {}
-const different = (mistake?: string): never => {
-  throw new Different(mistake)
-}
-
-const minus = '\u2212'
-/** The length of a bond in the units of the drawing, and so 1em on the page. */
-const unit = 24
 /** The library makes a drawing smaller when it does not fit in this. */
 const room = 20_000
 /** With its hydrogens. More are hard to read, and 300 take half of the quarter of a second that a drawing can have. */
@@ -40,7 +43,7 @@ const mostRings = 40
 const seeds = [1, 3, 4]
 /** A larger one gets only the first places, because each new try takes time. */
 const mostAgain = 60
-const { cBondTypeUp: up, cBondTypeDown: down, cBondTypeCross: cross } = Molecule
+const { cBondTypeCross: cross } = Molecule
 const depiction = {
   autoCrop: true,
   autoCropMargin: 6,
@@ -321,10 +324,6 @@ function tryOut(
   }
 }
 
-/** This end of a double bond has one hydrogen and nothing else, and the hydrogen is drawn. */
-const isOnlyHydrogen = ({ atoms }: Smiles, molecule: Molecule, end: number) =>
-  atoms[end]!.joins.length === 1 && atoms[end]!.hydrogens === 1 && molecule.getAllConnAtoms(end) === 2
-
 /** In `CC=N`, nobody knows on which side the hydrogen of the nitrogen is, and the library draws it on one. So that bond gets crossed lines.
  * An atom with two double bonds and nothing else is straight, as in `N=[N+]=[N-]`. There the sides mean nothing. */
 function crossUnknown(smiles: Smiles, molecule: Molecule, bonds: readonly number[]) {
@@ -368,35 +367,6 @@ function parse(source: string): Molecule {
 }
 
 // ---- The numbers of `mark`
-
-/** "2-4 7" and "2,3" as places in the list. It says which words it cannot use, and the good ones still work. */
-function markOf(text: string, count: number, warnings: string[]): Set<number> {
-  const marked = new Set<number>()
-  const missing: string[] = []
-  const odd: string[] = []
-  for (const each of String(text ?? '')
-    .replace(/\s*[-\u2013\u2212]\s*/g, '-')
-    .split(/[\s,;]+/)
-    .filter(Boolean)) {
-    const [, first, last = first] = /^(\d{1,6})(?:-(\d{1,6}))?$/.exec(each) ?? []
-    if (!first) {
-      odd.push(each)
-      continue
-    }
-    const [low, high] = [Number(first), Number(last)].sort((a, b) => a - b) as [number, number]
-    if (low < 1 || high > count) missing.push(each)
-    for (let at = Math.max(low, 1); at <= Math.min(high, count); at++) marked.add(at - 1)
-  }
-  if (missing.length)
-    warnings.push(
-      `has mark="${missing.slice(0, 5).join(' ')}", but its atoms have the numbers 1 to ${count}. Open "Read as text" to see them.`,
-    )
-  if (odd.length)
-    warnings.push(
-      `has a mark that we cannot read: "${odd.slice(0, 5).join(' ').slice(0, 60)}". Write the numbers of atoms, such as mark="2-4 7".`,
-    )
-  return marked
-}
 
 // ---- Is it the same molecule?
 
@@ -506,7 +476,6 @@ function canAlternate(atoms: Smiles['atoms'], bonds: Smiles['bonds'], at: number
   })
   return needs.length > 0 && needs.length % 2 === 0
 }
-const keyOf = (a: number, b: number) => (a < b ? `${a} ${b}` : `${b} ${a}`)
 
 /** What the source says about the atoms around `at`, against the places and the wedges of the drawing. */
 function checkTurn(
@@ -551,7 +520,6 @@ function checkTurn(
   // Seen from the first, the others go anticlockwise for @.
   if (Math.abs(volume) < 0.05 || volume < 0 !== (turn === '@')) different()
 }
-type Point = [number, number]
 type Vector = [number, number, number]
 
 /** The bond with a sign / or \ at one end of a double bond. */
@@ -562,16 +530,6 @@ const signAt = ({ bonds }: Smiles, end: number, next: number) =>
 /** Whether an atom at one end is above it, as the sign there says. The atom without a sign is on the other side. */
 const isGivenAbove = (sign: Smiles['bonds'][number], end: number, atom: number) =>
   isAbove(sign, end) === (sign.from === atom || sign.to === atom)
-/** The atoms around one, the first in the list first. */
-const besideOf = (molecule: Molecule, at: number, not = -1) =>
-  Array.from({ length: molecule.getAllConnAtoms(at) }, (_, i) => molecule.getConnAtom(at, i))
-    .filter((each) => each !== not)
-    .sort((a, b) => a - b)
-/** How far an atom is from the line through a and b. It is under 0 on one side. */
-const sideOf = (places: readonly Point[], a: number, b: number) => (at: number | Point) => {
-  const [[ax, ay], [bx, by], [x, y]] = [places[a]!, places[b]!, typeof at === 'number' ? places[at]! : at]
-  return ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / (Math.hypot(bx - ax, by - ay) || 1)
-}
 
 /** Whether the two parts at an end of a double bond are not the same, so that its sides mean something. */
 function isShapedAt({ atoms, bonds }: Smiles, ranks: readonly number[], end: number, next: number): boolean {
@@ -707,10 +665,6 @@ function checkChain(
 
 // ---- What the library decided
 
-const placeOf = (molecule: Molecule, bond: number): Place => {
-  const type = molecule.getBondType(bond)
-  return type === up ? 'front' : type === down ? 'behind' : ''
-}
 /**
  * The (R) and (S) of each atom. An atom that is different only because its two sides mirror each other, as in the middle of ribitol, has
  * (r) or (s). Its letter is the same in the mirror, and the library writes a capital one. So we ask it for the mirror too.
@@ -772,94 +726,6 @@ function sidesOf(
   return { atoms: [first, second], isSame: side(first) > 0 === side(second) > 0 }
 }
 
-/** The least length of a bond that a person sees between two letters. */
-const leastSeen = 3
-/** How much of the line between two atoms has ink on it. The short lines of a dashed bond stand across it, so this looks at how far they go. */
-function seenOf({ at, ink }: Raw, from: number, to: number): number {
-  const [[ax, ay], [bx, by]] = [at[from]!, at[to]!]
-  const long = Math.hypot(bx - ax, by - ay) || 1
-  const side = sideOf(at, from, to)
-  const along = ([x, y]: Point) => ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long
-  // A line can end a little beyond the atom. One that has its middle there is of the next bond.
-  const seen = ink
-    .filter((points) => points.every((each) => Math.abs(side(each)) < 6))
-    .map((points) => points.map(along))
-    .filter((all) => {
-      const middle = (Math.max(...all) + Math.min(...all)) / 2
-      return middle > 0 && middle < long
-    })
-    .flat()
-    .map((each) => Math.min(long, Math.max(0, each)))
-  return seen.length ? Math.max(...seen) - Math.min(...seen) : 0
-}
-
-/** The number of pairs of bonds that cross. */
-function crossingsOf(molecule: Molecule, places: readonly Point[]): number {
-  const bonds = Array.from(
-    { length: molecule.getAllBonds() },
-    (_, bond) => [molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)] as const,
-  )
-  const turn = (a: number, b: number, c: number) =>
-    (places[b]![0] - places[a]![0]) * (places[c]![1] - places[a]![1]) -
-    (places[b]![1] - places[a]![1]) * (places[c]![0] - places[a]![0])
-  let count = 0
-  for (const [i, [a, b]] of bonds.entries())
-    for (const [c, d] of bonds.slice(0, i)) {
-      if (
-        a !== c &&
-        a !== d &&
-        b !== c &&
-        b !== d &&
-        turn(a, b, c) * turn(a, b, d) < 0 &&
-        turn(c, d, a) * turn(c, d, b) < 0
-      )
-        count++
-    }
-  return count
-}
-
-/** From a point to the nearest place of a line. */
-function farFrom([x, y]: Point, [[ax, ay], [bx, by]]: readonly [Point, Point]): number {
-  const along = Math.min(
-    1,
-    Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)),
-  )
-  return Math.hypot(ax + (bx - ax) * along - x, ay + (by - ay) * along - y)
-}
-
-/** Atoms that stand on another atom, or on a bond that is not theirs. There the drawing shows a bond that is not in the molecule. */
-function crowdedIn(molecule: Molecule, places: readonly Point[], lettered: ReadonlySet<number>): number[] {
-  const bonds = Array.from(
-    { length: molecule.getAllBonds() },
-    (_, bond) => [molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)] as const,
-  )
-  return places.flatMap(([x, y], at) => {
-    if (
-      places.some(
-        ([ox, oy], other) =>
-          other !== at && Math.hypot(x - ox, y - oy) < (lettered.has(at) && lettered.has(other) ? 10 : 5),
-      )
-    )
-      return [at]
-    return bonds.some(([a, b]) => {
-      if (a === at || b === at) return false
-      return farFrom([x, y], [places[a]!, places[b]!]) < (lettered.has(at) ? 6 : 3)
-    })
-      ? [at]
-      : []
-  })
-}
-
-/** Atoms with letters that stand on the letters of another atom. The sign of a charge is not here, because it goes to a free place later. */
-function coveredIn({ texts }: Raw, labels: readonly Label[], room: number): number[] {
-  const all = texts.flatMap((each, i) =>
-    labels[i]!.what === 'charge' ? [] : [{ atom: labels[i]!.atom, box: boxOf(each) }],
-  )
-  return all.flatMap(({ atom, box }) =>
-    all.some((other) => other.atom !== atom && touches(box, other.box, room)) ? [atom] : [],
-  )
-}
-
 /** The small rings, each as its atoms. */
 function ringsOf(molecule: Molecule, count: number): number[][] {
   const rings = molecule.getRingSet()
@@ -870,289 +736,7 @@ function ringsOf(molecule: Molecule, count: number): number[][] {
 
 // ---- The drawing
 
-type Text = { x: number; y: number; size: number; text: string; name?: string; isCentred?: boolean }
-type Raw = {
-  at: Point[]
-  texts: Text[]
-  lines: string[]
-  ink: Point[][]
-  dots: Point[]
-  box: { left: number; top: number; right: number; bottom: number }
-}
-
 const short = (value: number) => String(+value.toFixed(2))
-
-/** Reads the SVG of the library, and takes only the numbers and the letters from it. */
-function readSvg(svg: string): Raw {
-  const [, left = 0, top = 0, width = 0, height = 0] = (
-    /viewBox="([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+)"/.exec(svg) ?? different()
-  ).map(Number)
-  const raw: Raw = {
-    at: [],
-    texts: [],
-    lines: [],
-    ink: [],
-    dots: [],
-    box: { left, top, right: left + width, bottom: top + height },
-  }
-  for (const [, name = '', written = '', text = ''] of svg.matchAll(/<(\w+)([^>]*)>([^<]*)/g)) {
-    const of = (each: string) => new RegExp(` ${each}="([^"]*)"`).exec(written)?.[1] ?? different()
-    const number = (each: string) => {
-      const value = Number(of(each))
-      return Number.isFinite(value) ? value : different()
-    }
-    if (name === 'svg' || name === 'style') continue
-    if (written.includes('class="event"')) {
-      const place = / id="x:Atom:(\d+)"/.exec(written)?.[1]
-      if (place) raw.at[Number(place)] = [number('cx'), number('cy')]
-    } else if (name === 'text') raw.texts.push({ x: number('x'), y: number('y'), size: number('font-size'), text })
-    else if (name === 'line') {
-      const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(number) as [number, number, number, number]
-      raw.lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`)
-      raw.ink.push([
-        [x1, y1],
-        [x2, y2],
-      ])
-    } else if (name === 'polygon') {
-      const points = of('points')
-        .trim()
-        .split(' ')
-        .map((each) => each.split(',').map(Number) as Point)
-      if (points.length < 3 || points.flat().some((each) => !Number.isFinite(each))) different()
-      raw.lines.push(`<polygon points="${points.map((each) => each.join(',')).join(' ')}"/>`)
-      raw.ink.push([...points, points[0]!])
-    } else if (name === 'circle') {
-      raw.lines.push(`<circle cx="${number('cx')}" cy="${number('cy')}" r="${number('r')}"/>`)
-      raw.dots.push([number('cx'), number('cy')])
-    } else different()
-  }
-  return raw
-}
-
-type Label = { atom: number; what: 'symbol' | 'charge' | 'mass' | 'count' | 'hydrogen' }
-/** Each letter that the source asks for, in the order in which the library writes them. The drawing must have these and no other. */
-function checkLetters(
-  { atoms }: Smiles,
-  molecule: Molecule,
-  { texts, dots }: Raw,
-): { labels: Label[]; dots: number[] } {
-  const labels: Label[] = []
-  const expected: string[] = []
-  const add = (atom: number, what: Label['what'], text: string) => {
-    labels.push({ atom, what })
-    expected.push(text)
-  }
-  const alone = atoms.map(({ symbol, mass, charge, hydrogens, joins }, at) => {
-    const isDrawn = molecule.getAllConnAtoms(at) > 0
-    const radical = molecule.getAtomRadical(at)
-    const drawn = Array.from({ length: molecule.getAllConnAtoms(at) }, (_, i) => molecule.getConnAtom(at, i)).filter(
-      (each) => each >= atoms.length,
-    ).length
-    const left = hydrogens - drawn
-    if (symbol !== 'C' || mass || charge || (radical && left) || !isDrawn) {
-      add(at, 'symbol', symbol)
-      if (charge) add(at, 'charge', `${Math.abs(charge) > 1 ? Math.abs(charge) : ''}${charge > 0 ? '+' : '-'}`)
-      if (mass) add(at, 'mass', String(mass))
-      if (left > 1) add(at, 'count', String(left))
-      if (left) add(at, 'hydrogen', 'H')
-    }
-    // The library has a number for one and for two dots. A third state shows a line, and then the letters are not the same.
-    const count =
-      radical === Molecule.cAtomRadicalStateD
-        ? 1
-        : radical === Molecule.cAtomRadicalStateT
-          ? 2
-          : radical
-            ? different()
-            : 0
-    const isAllene =
-      symbol === 'C' &&
-      !mass &&
-      !charge &&
-      !radical &&
-      joins.length === 2 &&
-      [0, 1].every((i) => molecule.getConnBondOrder(at, i) === 2)
-    return { count, isAllene }
-  })
-  for (let at = atoms.length; at < molecule.getAllAtoms(); at++) add(at, 'hydrogen', 'H')
-  if (texts.length !== expected.length || texts.some(({ text }, at) => text !== expected[at])) different()
-  if (dots.length !== alone.reduce((sum, { count, isAllene }) => sum + count + Number(isAllene), 0)) different()
-  return { labels, dots: alone.map(({ count }) => count) }
-}
-
-type Box = { left: number; top: number; right: number; bottom: number }
-/** The widths of letters in Arial, for a size of 1. All others are 0.56. */
-const widths = [
-  [/[CHNRDKU]/, 0.72],
-  [/[OGQ]/, 0.78],
-  [/[ABEPSVXY]/, 0.67],
-  [/[FTZ]/, 0.61],
-  [/[Mm]/, 0.83],
-  [/W/, 0.94],
-  [/[Iiltf]/, 0.28],
-  [/[()r]/, 0.33],
-  [/[+\u2212]/, 0.58],
-] as const
-const widthOf = (text: string) =>
-  [...text].reduce((sum, each) => sum + (widths.find(([letter]) => letter.test(each))?.[1] ?? 0.56), 0)
-const boxOf = ({ x, y, size, text, isCentred }: Text): Box => {
-  const width = widthOf(text) * size
-  const left = isCentred ? x - width / 2 : x
-  // A plus and a minus are lower than a letter.
-  return {
-    left,
-    right: left + width,
-    top: y - (/^[+\u2212]$/.test(text) ? 0.56 : 0.73) * size,
-    bottom: y - (text === '+' ? 0.08 : text === minus ? 0.25 : 0) * size,
-  }
-}
-const touches = (a: Box, b: Box, room = 0.4) =>
-  a.left < b.right + room && b.left < a.right + room && a.top < b.bottom + room && b.top < a.bottom + room
-
-/** The space between a box and the nearest of some others. */
-const nearest = (box: Box, others: readonly Box[]) =>
-  others.reduce(
-    (least, each) =>
-      Math.min(
-        least,
-        Math.hypot(
-          Math.max(0, box.left - each.right, each.left - box.right),
-          Math.max(0, box.top - each.bottom, each.top - box.bottom),
-        ),
-      ),
-    Infinity,
-  )
-/** How much of the ink and of the letters a box covers. `room` is half a line, and a little. */
-function coverOf(
-  box: Box,
-  ink: readonly Point[][],
-  letters: readonly Box[],
-  dots: readonly Point[],
-  room = 1.3,
-): number {
-  let cover = letters.filter((each) => touches(box, each)).length * 10
-  const isIn = (x: number, y: number) =>
-    x > box.left - room && x < box.right + room && y > box.top - room && y < box.bottom + room
-  for (const points of ink)
-    for (const [i, [x, y]] of points.entries()) {
-      const [fromX, fromY] = points[i - 1] ?? [x, y]
-      if (
-        Math.max(x, fromX) < box.left - room ||
-        Math.min(x, fromX) > box.right + room ||
-        Math.max(y, fromY) < box.top - room ||
-        Math.min(y, fromY) > box.bottom + room
-      )
-        continue
-      const steps = Math.ceil(Math.hypot(x - fromX, y - fromY)) || 1
-      for (let step = 0; step <= steps; step++)
-        if (isIn(fromX + ((x - fromX) * step) / steps, fromY + ((y - fromY) * step) / steps)) cover++
-    }
-  return cover + dots.filter(([x, y]) => isIn(x, y)).length * 5
-}
-
-/** The line around a band that is `radius` wide on each side of these parts. Each part has two sides and two round ends. What is inside another part goes.
- * It has no contour inside a ring of atoms: that one looks like more bonds. Each contour is closed, so the styles can fill it.
- * It is more than one path when it is long, because safe.ts takes at most 20,000 characters in one. */
-function ringOf(all: readonly (readonly [Point, Point])[], radius: number): string[] {
-  const write = (point: Point) => point.map((each) => Math.round(each * 10) / 10).join(' ')
-  const isDot = ([a, b]: readonly [Point, Point]) => Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.1
-  const lines = all.filter((each) => !isDot(each))
-  const parts = [
-    ...lines,
-    ...all.filter(
-      (dot) =>
-        isDot(dot) && !lines.some((line) => line.some(([x, y]) => Math.hypot(x - dot[0][0], y - dot[0][1]) < 0.1)),
-    ),
-  ]
-  /** The pieces of the contours, all in one direction. `points` are only for the area. */
-  const pieces: { from: Point; to: Point; line: string; points: Point[] }[] = []
-  for (const [i, [a, b]] of parts.entries()) {
-    const near = parts.flatMap((part, at) =>
-      at !== i &&
-      [0, 1].every(
-        (axis) =>
-          Math.min(part[0][axis]!, part[1][axis]!) - Math.max(a[axis]!, b[axis]!) < 2 * radius + 1 &&
-          Math.min(a[axis]!, b[axis]!) - Math.max(part[0][axis]!, part[1][axis]!) < 2 * radius + 1,
-      )
-        ? [{ part, isBefore: at < i }]
-        : [],
-    )
-    const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
-    const around = (from: Point, turn: number): Point => [
-      from[0] + Math.cos(angle + turn) * radius,
-      from[1] + Math.sin(angle + turn) * radius,
-    ]
-    const side =
-      (from: Point, to: Point) =>
-      (t: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]
-    const half = Math.PI / 2
-    // Where two ends are the same circle, only the first part draws it.
-    const isOut = (point: Point) =>
-      near.every(({ part, isBefore }) => farFrom(point, part) > radius + (isBefore ? 0.02 : -0.02))
-    for (const [at, steps, isRound] of [
-      [side(around(a, half), around(b, half)), 60, false],
-      [(t: number) => around(b, half - t * Math.PI), 24, true],
-      [side(around(b, -half), around(a, -half)), 60, false],
-      [(t: number) => around(a, -half - t * Math.PI), 24, true],
-    ] as const) {
-      /** The place between two steps where it goes into another part. */
-      const edge = (out: number, inside: number) => {
-        for (let i = 0; i < 6; i++) {
-          const middle = (out + inside) / 2
-          if (isOut(at(middle))) out = middle
-          else inside = middle
-        }
-        return out
-      }
-      let run: Point[] = []
-      const end = () => {
-        const [from, to] = [run[0], run.at(-1)]
-        if (from && to && run.length > 1)
-          pieces.push({ from, to, line: `${isRound ? `A${radius} ${radius} 0 0 0 ` : 'L'}${write(to)}`, points: run })
-        run = []
-      }
-      for (let step = 0; step <= steps; step++) {
-        const [t, before] = [step / steps, (step - 1) / steps]
-        if (isOut(at(t))) {
-          if (!run.length && step) run.push(at(edge(t, before)))
-          run.push(at(t))
-        } else if (run.length) {
-          run.push(at(edge(before, t)))
-          end()
-        }
-      }
-      end()
-    }
-  }
-  const ring = ['']
-  const far = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1])
-  for (let first = pieces.shift(); first; first = pieces.shift()) {
-    const contour = [first]
-    // The next piece begins where the last one ends. The contour is closed when nothing begins nearer than its own first point.
-    for (;;) {
-      const { to } = contour.at(-1)!
-      let next = -1
-      let least = far(to, first.from)
-      for (const [at, { from }] of pieces.entries())
-        if (far(to, from) < least) {
-          next = at
-          least = far(to, from)
-        }
-      if (next < 0) break
-      contour.push(...pieces.splice(next, 1))
-    }
-    // A contour inside the band goes the other way round, so its area has the other sign.
-    const points = contour.flatMap((each) => each.points)
-    const area = points.reduce((sum, [x, y], at) => {
-      const [nextX, nextY] = points[(at + 1) % points.length]!
-      return sum + x * nextY - nextX * y
-    }, 0)
-    if (area > 0) continue
-    if (ring.at(-1)!.length > 9000) ring.push('')
-    ring[ring.length - 1] += `M${write(first.from)}${contour.map(({ line }) => line).join('')}Z`
-  }
-  return ring
-}
 
 function svgOf(
   raw: Raw,
