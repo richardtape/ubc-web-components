@@ -277,13 +277,7 @@
   },
   "src/elements/timer.ts": {
     "complexity": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 5
+      "count": 1
     }
   },
   "src/elements/turn.ts": {
