@@ -51,9 +51,4 @@ export const limits = {
     reason: 'The words in a line, the blocks and the writing of HTML are one reader, in one file.',
   },
   'src/notes/write.ts': { lines: 537, reason: 'One function makes the parts, finds the selection and sends the form.' },
-  'src/question/lines.ts': {
-    lines: 560,
-    reason: 'The styles, the drawing of each kind and the marked result are together.',
-  },
-  'src/question/turns.ts': { lines: 704, reason: 'The styles, the turns, the focus and the movement are together.' },
 }

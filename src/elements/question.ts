@@ -5,7 +5,8 @@ import { languageOf } from '../language.ts'
 import { readNumber } from '../number.ts'
 import { closedStyles } from '../question/closed.ts'
 import { show } from '../question/draw.ts'
-import { look as lines, styles as linesStyles } from '../question/lines.ts'
+import { look as lines } from '../question/lines.ts'
+import { styles as linesStyles } from '../question/lines-looks.ts'
 import {
   askAgain,
   fieldsIn,
@@ -19,7 +20,8 @@ import {
   type Question,
 } from '../question/model.ts'
 import { look as pieces, styles as piecesStyles } from '../question/pieces.ts'
-import { look as turns, styles as turnsStyles } from '../question/turns.ts'
+import { look as turns } from '../question/turns.ts'
+import { styles as turnsStyles } from '../question/turns-looks.ts'
 import { addSheet } from '../sheet.ts'
 
 const kinds = ['order', 'match', 'blank', 'number']
