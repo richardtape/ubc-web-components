@@ -1670,6 +1670,24 @@ test.describe('what a change of the code must not break', () => {
       expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1)
     })
 
+  test('at the very top, older messages that are folded do not make the page scroll later', async ({ page }) => {
+    await start(page, 'smallest', 1280, 300)
+    await page.evaluate(() => {
+      document.querySelector('ubc-chat')!.history = 'last'
+    })
+    await give(page, many(40, 100))
+    await page.evaluate(() => scrollTo(0, 0))
+    await settle(page)
+    await give(page, [...many(10, 50), ...many(40, 100)])
+    await page.evaluate(() => {
+      const banner = document.createElement('p')
+      banner.style.blockSize = '200px'
+      document.querySelector('ubc-chat')!.before(banner)
+    })
+    await give(page, [...many(10, 50), ...many(41, 100)])
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
   test('the button of the earlier messages stays in its place, on a page that is scrolled a little', async ({
     page,
   }) => {

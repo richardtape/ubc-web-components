@@ -59,10 +59,9 @@ function drawRows(body: HTMLTableSectionElement, columns: TableColumn[], rows: T
   return lines
 }
 
-/** The part of a cell that has its words. A page can write over it, and then the cell gets a new one. */
+/** The part of a cell that has its words. A page can put its own there, such as a link. When it wrote only words, the cell gets a new part. */
 function wordsPartOf(cell: HTMLTableCellElement): Element {
-  const found = cell.querySelector(':scope > bdi')
-  if (found) return found
+  if (cell.firstElementChild) return cell.firstElementChild
   const part = document.createElement('bdi') // words in Arabic or Hebrew keep their own direction
   cell.replaceChildren(part)
   return part

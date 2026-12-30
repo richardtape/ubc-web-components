@@ -2722,6 +2722,19 @@ for (const [what, spoil] of [
     expect(said).toEqual([])
   })
 
+test('a link that the page puts in a cell from the data stays, and gets the new words', async ({ page }) => {
+  await visit(page, bare)
+  await give(page, columns, people)
+  const cell = page.locator('ubc-table tbody td').first()
+  await cell.evaluate((el) => {
+    const link = Object.assign(document.createElement('a'), { href: '#there', textContent: el.textContent })
+    el.replaceChildren(link)
+  })
+  await settle(page)
+  await give(page, columns, [{ ...people[0]!, place: 'Room 9' }, ...people.slice(1)])
+  await expect(cell.locator('a[href="#there"]')).toHaveText('Room 9')
+})
+
 test('a press on a heading of a table in a cell sorts that table, and leaves the one around it', async ({ page }) => {
   await visit(page, bare)
   await page.evaluate(() => {

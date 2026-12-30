@@ -81,7 +81,8 @@ class ScrollOfChat implements Scroll {
     else if (!isFirst) {
       // Older messages can come in above, also when the person is at the very top. They still grow after this, as a script draws their
       // words. So the page keeps to the same part until the person scrolls.
-      if (this.#anchor && wasFirst && turns[0] !== wasFirst && turns.includes(wasFirst)) this.#anchor.isFixed = true
+      const isOlderAbove = turns[0] !== wasFirst && !turns[0]?.hidden && !!wasFirst && turns.includes(wasFirst)
+      if (this.#anchor && isOlderAbove) this.#anchor.isFixed = true
       this.#keep()
       if (wasAtEnd && this.#fresh.length) this.#showNews()
     }
