@@ -75,7 +75,7 @@ class FindingOfPick implements Finding {
   #onInput(event: Event): void {
     const { asking, voice } = this.#desk
     event.stopPropagation() // a search is no answer, so the app does not hear it
-    asking.typed()
+    asking.askSoon()
     voice.forgetLater()
     if (this.typed && !asking.isLong)
       voice.sayLater(() => {

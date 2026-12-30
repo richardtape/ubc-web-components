@@ -60,7 +60,7 @@ export type Choices = {
   standIn(isRequired: boolean): void
 }
 
-/** made.ts owns the boxes that the element made from an answer of the app. Only it makes one, or removes one. */
+/** boxes-made.ts owns the boxes that the element made from an answer of the app. Only it makes one, or removes one. */
 export type Made = {
   has(input: HTMLInputElement): boolean
   /** Makes real boxes in the form of the app, and returns their values. A box that is there already stays the only one with its value. */
@@ -85,8 +85,8 @@ export type Asking = {
   readonly answered: string | undefined
   /** What the page shows. On a server, that is the last answer, until the next one comes or is slow. */
   found(): Choice[]
-  /** The person typed other words. */
-  typed(): void
+  /** The person typed other words, so the question to the app goes after a short pause. */
+  askSoon(): void
   /** Searches the words in the field, and asks the app soon. An older question ends here. */
   look(): void
   /** Asks the app now. When it does not answer, the search in the page counts. */

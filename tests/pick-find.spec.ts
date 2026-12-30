@@ -21,19 +21,8 @@ const chosen = (page: Page) => page.getByRole('list', { name: 'Chosen' }).getByR
 const posts = (page: Page, name = 'who') =>
   page.evaluate((name) => new FormData(document.querySelector('form')!).getAll(name), name)
 
-type Choice = {
-  value: string
-  label: string
-  group?: string
-  note?: string
-  lang?: string
-}
-type Asked = {
-  words: string
-  signal: AbortSignal
-  give: (choices: Choice[]) => void
-  fail: () => void
-}
+type Choice = { value: string; label: string; group?: string; note?: string; lang?: string }
+type Asked = { words: string; signal: AbortSignal; give: (choices: Choice[]) => void; fail: () => void }
 const people =
   '<fieldset><legend>People in this group</legend><label><input type="checkbox" name="who" value="ada" checked> Ada Park</label><label><input type="checkbox" name="who" value="sam"> Sam Lee <small>Physics</small></label></fieldset>'
 const noScript =
@@ -59,12 +48,7 @@ async function start(page: Page, attributes = '', inside = people) {
     document.addEventListener('ubc-pick-find', ({ detail: { words, signal, answer } }: CustomEventInit) => {
       answer(
         new Promise<Choice[]>((give, fail) => {
-          asked.push({
-            words,
-            signal,
-            give,
-            fail: () => fail(new Error('The network is away')),
-          })
+          asked.push({ words, signal, give, fail: () => fail(new Error('The network is away')) })
         }),
       )
     })
@@ -101,12 +85,7 @@ test('a person types, and the answer of the app becomes real boxes of the form, 
     { value: 'sam', label: 'Sam Lee', note: 'Physics' }, // it is in the page already
     { value: 'ana', label: 'Ana Lee', group: 'Teachers', note: 'Geography' },
     { value: 'li', label: '李雷', group: 'Teachers', lang: 'zh' },
-    {
-      value: 'bad',
-      label: '<img src=x onerror=alert(1)>',
-      note: '<b>note</b>',
-      group: '<i>group</i>',
-    },
+    { value: 'bad', label: '<img src=x onerror=alert(1)>', note: '<b>note</b>', group: '<i>group</i>' },
   ])
   await expect(boxes(page)).toHaveCount(4)
   await expect(status(page)).toHaveText('4 found')
@@ -268,13 +247,7 @@ for (const inside of ['', noScript])
     <fieldset><legend>Students</legend><label><input type="checkbox" name="who" value="ada"> Ada Park</label></fieldset>
     <fieldset><legend>Teachers</legend><label><input type="checkbox" name="who" value="tom"> Tom Ito</label></fieldset></fieldset></ubc-pick><button>Save</button></form></main>`
     const found = [
-      {
-        value: 'bea',
-        label: 'Bea <img src=x onerror=alert(1)>',
-        group: 'Students',
-        note: 'Physics',
-        lang: 'fr',
-      },
+      { value: 'bea', label: 'Bea <img src=x onerror=alert(1)>', group: 'Students', note: 'Physics', lang: 'fr' },
     ]
     const server = await startClass({
       routes: {
@@ -286,10 +259,7 @@ for (const inside of ['', noScript])
         'GET /late.js': async ({ response }) => {
           await new Promise((done) => setTimeout(done, late))
           response
-            .writeHead(200, {
-              'content-type': 'text/javascript',
-              'cache-control': 'no-store',
-            })
+            .writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' })
             .end("import '/ui/ubc.js'")
         },
         'GET /app.js': ({ response }) => {
@@ -826,9 +796,7 @@ test.describe('the server of the example', () => {
       expect(await answer.text()).not.toMatch(aName)
     }
     // The same question of someone who is signed in has names, so the test above proves something.
-    const real = await fetch(`${server.url}/people/find?words=sam+lee`, {
-      headers: { cookie: 'person=ada' },
-    })
+    const real = await fetch(`${server.url}/people/find?words=sam+lee`, { headers: { cookie: 'person=ada' } })
     expect(await real.json()).toEqual([{ value: 'p1941', label: 'Sam Lee', note: 'Chemistry, year 1' }])
     expect(real.headers.get('cache-control')).toBe('no-store')
     await server.close()
@@ -848,13 +816,7 @@ test.describe('the server of the example', () => {
       expect(html).toContain(words)
       expect(html).not.toContain('<img')
     }
-    expect(
-      (
-        await server.post('ada', 'person=p1037', {
-          'sec-fetch-site': 'cross-site',
-        })
-      ).status,
-    ).toBe(403)
+    expect((await server.post('ada', 'person=p1037', { 'sec-fetch-site': 'cross-site' })).status).toBe(403)
     expect(server.groups.of('ada')).toEqual(['p1037'])
     expect((await server.post('ada', 'person=p1037&person=p1037&person=p1941')).status).toBe(303)
     expect(server.groups.of('ada')).toEqual(['p1037', 'p1941'])

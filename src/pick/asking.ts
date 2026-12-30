@@ -62,7 +62,7 @@ class AskingOfPick implements Asking {
     return this.#state ? [] : all.filter(({ input }) => this.#answer?.values.has(input.value) ?? true)
   }
 
-  typed(): void {
+  askSoon(): void {
     this.#isAgain = false
     this.look()
   }

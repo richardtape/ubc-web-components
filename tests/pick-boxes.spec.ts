@@ -196,12 +196,7 @@ test('the element comes to rest, also at the most and with an error', async ({ p
       count += records.length
     })
     for (const root of [element, element.shadowRoot])
-      watcher.observe(root, {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        characterData: true,
-      })
+      watcher.observe(root, { subtree: true, childList: true, attributes: true, characterData: true })
     await new Promise((done) => setTimeout(done, 300))
     return count
   })

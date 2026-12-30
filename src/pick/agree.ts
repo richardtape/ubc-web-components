@@ -43,9 +43,10 @@ function hear(input: HTMLInputElement, tell: Ways['tell']): void {
   })
 }
 
-// Its field stays in the form: the browser knows a form by its first names, and gives nothing back after Back when they changed.
-// A closed button would stop Enter in the other fields, so it leaves the form.
-/** The search of a page with no script posts nothing now. */
+/**
+ * The search of a page with no script posts nothing now. Its field stays in the form: the browser knows a form by its first names, and
+ * gives nothing back after Back when they changed. A closed button would stop Enter in the other fields, so it leaves the form.
+ */
 export function quietOldSearch(pick: Element): void {
   for (const part of pick.querySelectorAll<HTMLInputElement>('[slot="find"] input:enabled')) part.disabled = true
   for (const part of pick.querySelectorAll('[slot="find"] button:not([form=""])')) part.setAttribute('form', '')
