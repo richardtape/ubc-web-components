@@ -4,7 +4,7 @@ A person chooses one or several from a long list, such as people, courses or lea
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.5.2](accessibility.md#check-ubc-pick)
+- [✓ **Automated** passed 0.5.3](accessibility.md#check-ubc-pick)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-pick)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-pick)
 - [✓ **Phone** passed 0.5.0](accessibility.md#check-ubc-pick)

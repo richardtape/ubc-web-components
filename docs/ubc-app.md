@@ -4,7 +4,7 @@ The frame around your pages. It gives each page the name of the app, the main li
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.5.2](accessibility.md#check-ubc-app)
+- [✓ **Automated** passed 0.5.3](accessibility.md#check-ubc-app)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-app)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-app)
 - [✓ **Phone** passed 0.2.0](accessibility.md#check-ubc-app)

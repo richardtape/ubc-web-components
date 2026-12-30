@@ -52,7 +52,7 @@ Clearer code inside. No page needs a change for this version, and nothing that a
 - `chat.js` is about 1.4 KB larger, and `ubc.js` about 1 KB.
 
 **Known, and the same in 0.5.2**
-- `ubc-chat`: when the first reply of a page is complete before `prose.js` has loaded, a screen reader does not hear the reply, or hears "0 words".
+- `ubc-chat`: the first reply can be complete before `prose.js` has loaded. Then a screen reader hears "0 words", or nothing.
 - `ubc-chat`: "Show earlier messages" can move the page when a person has scrolled a little. Older messages that arrive at the very top can do so too.
 - `ubc-table`: when a page writes over a cell that came from `rows`, the table shows no new rows after that. A sortable table in a cell of another one gives an error in the console.
 
