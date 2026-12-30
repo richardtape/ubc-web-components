@@ -398,6 +398,8 @@ The element sends nothing. So your app decides the address, and what your server
 
 ### The voice of a person is private {#safe}
 
+Always ask before a voice goes to another service, such as one that writes the words. Do not send the name of the person with it.
+
 Tell the person where the voice goes, before the first press. Write one short sentence near the box, with `slot="below"`:
 
 - Name who gets the sound, such as “UBC sends your voice to Example Speech, which writes it down.”

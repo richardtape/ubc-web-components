@@ -78,6 +78,8 @@ app.listen(process.env.PORT ?? 3000)
 
 This example has no sign-in, so anyone can open each page. In your app, check on the server who can see the laptop page and its data.
 
+This server takes the fields of a plain form. A form with files is another kind of post: [the server of ubc-upload](ubc-upload-build.md#example) reads it.
+
 ### Words of people in HTML {#escape}
 
 When the server puts words in HTML itself, a person can write a tag there. Another person's browser then runs it. So put all such words through `escape`, as the page for a wrong address does.

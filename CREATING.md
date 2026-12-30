@@ -57,7 +57,7 @@ The files, in order:
 | `src/extras.ts` | One line: the tag, and the name of the script. The name must be free in `src/` |
 | `src/types.ts` | The class of the element, in the same three places as the others |
 | `src/theme.css` | How it looks without the script, at the end of the file: before the script comes, when it never comes, and on paper |
-| `pages/<tag>.html` | The page for people. The first comment of `scripts/docs.ts` lists its marks, such as `live` |
+| `pages/<tag>.html` | The words for people: an overview, the line `<!-- build -->`, then the eight headings of `scripts/docs/parts.ts`. The build makes three pages. Each example has its place there, with `live`. The first comment of `scripts/docs.ts` lists the marks |
 | `pages/EXTRAS.md` | A section for agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what. It has at most 1,000 characters, with the example |
 
 Then run `npm run docs`. It makes `dist/`, `docs/`, `EXTRAS.md` and `custom-elements.json`. Never edit the last three, but commit them. Each page of `docs/` changes, because its menu has the new element: `git add docs` is right. `npx tsc` must print nothing. A test measures your sentences: keep them under 20 words.
@@ -194,12 +194,28 @@ define(ArtsRaffle)
 ```html
 <h1>Raffle <code>arts-raffle</code></h1>
 <p class="lead">Picks one line of a list, such as the group that speaks next.</p>
-<h2 id="not">When not to use it</h2>
+<!-- pair raffle/smallest.html wide | The group that speaks next | <arts-raffle | </arts-raffle> -->
+<h2 id="not">Use something else when</h2>
 <ul>
-<li>Do not use it when a person must choose. Use <a href="ubc-choice.html">ubc-choice</a>.</li>
+<li>A person must choose. Use <a href="ubc-choice.html">ubc-choice</a>.</li>
 </ul>
+<!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <!-- live raffle/smallest.html wide | The group that speaks next -->
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout.</p>
+<h2 id="data">Data and events</h2>
+<p>Each <code>&lt;li&gt;</code> is one line. <code>arts-raffled</code> comes after each press.</p>
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing, so it needs no server.</p>
+<h2 id="wrong">When things go wrong</h2>
+<p>With no <code>&lt;li&gt;</code>, the console warns.</p>
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests that Enter picks a line. No person has tried this element with a real screen reader yet.</p>
+<h2 id="no-script">Without the script</h2>
+<p>The list shows, and nothing picks a line.</p>
+<h2 id="limits">Limits</h2>
+<p>Each line has one turn before a line has a second one.</p>
 ```
 
 `pages/EXTRAS.md`, at the end:

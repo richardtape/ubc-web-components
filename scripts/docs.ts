@@ -18,7 +18,7 @@
 //                                                              The build then makes three pages. scripts/docs/parts.ts has the headings.
 // pages/GUIDE.md is the guide for AI agents, and pages/EXTRAS.md is the one for the extras. They take only `part`, and EXTRAS.md takes
 // <!-- extras -->, the list of them. Change them there, and not in the files that this makes.
-// The page of an element also gets its other examples, its documentation comment and its reference.
+// The page of an element becomes three pages: its overview, “Build with it”, and the reference with its documentation comment.
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
@@ -562,8 +562,6 @@ export async function build(): Promise<Map<string, string | Buffer>> {
         })
       return { fill, seen }
     }
-    const titleOf = (path: string) => /<title>(.*?)<\/title>/.exec(read(`examples/${path}`))![1]!
-    const isStage = (path: string) => read(`examples/${path}`).includes('<ubc-stage')
     /** The examples of an element that its page does not put in a place. */
     const othersOf = (seen: string[]) =>
       examples.filter(
@@ -603,14 +601,12 @@ export async function build(): Promise<Map<string, string | Buffer>> {
       continue
     }
 
-    const { fill, seen } = filler()
-    let content = fill(words)
-    if (element) {
-      const others = othersOf(seen)
-      if (others.length)
-        content += `\n<h2>More examples</h2>\n${others.map((path) => live(path, isStage(path) ? 'stage' : 'wide', titleOf(path), false)).join('')}`
-      content += `\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values, elements)}`
-    }
+    if (element)
+      throw new Error(
+        `${source}: the page of an element has an overview, then the line <!-- build -->, then the eight headings of scripts/docs/parts.ts. pages/ubc-upload.html shows how.`,
+      )
+    const { fill } = filler()
+    const content = fill(words)
     put({ file, title, content, menu, ...(/^<!-- contents -->$/m.test(words) && { contents: headingsOf(content) }) })
   }
   files.set('docs/llms.txt', llmsOf(menu, inThree))

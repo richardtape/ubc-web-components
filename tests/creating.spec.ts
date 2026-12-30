@@ -32,7 +32,7 @@ test.describe('the words', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
 
   test('CREATING.md, STANDARDS.md and AGENTS.md are short, and CLAUDE.md is one line that gives AGENTS.md', () => {
-    expect(read('CREATING.md').length).toBeLessThanOrEqual(14_000)
+    expect(read('CREATING.md').length).toBeLessThanOrEqual(15_000) // 14,000 until the example got its eight headings
     expect(read('STANDARDS.md').length).toBeLessThanOrEqual(8_000)
     expect(read('AGENTS.md').trimEnd().split('\n').length).toBeLessThanOrEqual(40)
     expect(read('CLAUDE.md')).toMatch(/^[^\n]*AGENTS\.md[^\n]*\n$/)
@@ -181,6 +181,13 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
       .replace('</ubc-app>', '</ubc-stage>')
       .replace('<h1>', '<h1 slot="title">'),
   )
+  // Each example has its place on the page of the element, as step 4 says. The build stops for one that has none.
+  change('pages/arts-raffle.html', (text) =>
+    text.replace(
+      '<p>This element has one layout.</p>',
+      '<p>This element has one layout.</p>\n<!-- live raffle/pictures.html wide | With pictures -->\n<!-- live raffle/projector.html stage | On a projector -->',
+    ),
+  )
   // It says that its room changed. That event is the one that has our prefix in the element of another.
   change('src/elements/raffle.ts', (text) =>
     text
@@ -236,7 +243,10 @@ test('the pictures of an example are there, and a projector has large words', as
   )
   expect(out).toMatch(/each line has one turn/)
   expect(out).not.toMatch(/\d+ failed/)
-  expect(readFileSync(join(copy, 'docs/arts-raffle.html'), 'utf8')).toMatch(
+  // The page of the example becomes three pages. The reference has its named value.
+  for (const part of ['', '-build', '-reference'])
+    expect(existsSync(join(copy, `docs/arts-raffle${part}.html`)), part).toBe(true)
+  expect(readFileSync(join(copy, 'docs/arts-raffle-reference.html'), 'utf8')).toMatch(
     /--arts-raffle-size[\s\S]*The size of the picked line/,
   )
 

@@ -8,8 +8,6 @@ From 0.1.0 on, the page of each release has the package file. It is the same fil
 
 ## What a version number means {#what-a-version-number-means}
 
-This part is a draft. It can change before version 1.0.
-
 A version has three numbers, such as 0.5.0. The first number is 0 until version 1.0.
 
 - **The middle number** goes up when a release adds something: an element, a layout or a setting.

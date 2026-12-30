@@ -7,7 +7,7 @@ Accessibility checks:
 - [✓ **Automated** passed 0.5.0](accessibility.md#check-ubc-app)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-app)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-app)
-- [– **Phone** not yet](accessibility.md#check-ubc-app)
+- [✓ **Phone** passed 0.2.0](accessibility.md#check-ubc-app)
 
 [Example: A page with two links, and a person who is signed in](examples/app/signed-in.html)
 

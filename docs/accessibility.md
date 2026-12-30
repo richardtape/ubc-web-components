@@ -2,7 +2,7 @@
 
 This page shows what was checked for each element, and in which version. We build and test the elements against WCAG 2.2, levels A and AA.
 
-We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Our accessibility tester did not check the elements by hand yet. Until then, the tests of a program are most of what we know.
+We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Our accessibility tester did not check the elements by hand yet. Until then, programmatic tests, which do not capture all of the potential conformance issues, are reported in the “Automated” column.
 
 ## The checks of each element {#checks}
 
@@ -12,7 +12,7 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 
 | Element | Automated | Expert, keyboard | Expert, screen reader | Phone |
 |---|---|---|---|---|
-| <a id="check-ubc-app"></a>[App frame](ubc-app.md) `ubc-app` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-app"></a>[App frame](ubc-app.md) `ubc-app` | ✓ Passed 0.5.0 | – Not yet | – Not yet | ✓ Passed 0.2.0 |
 | <a id="check-ubc-stage"></a>[Projector page](ubc-stage.md) `ubc-stage` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-chart"></a>[Bar chart](ubc-chart.md) `ubc-chart` | ✓ Passed 0.5.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-cards"></a>[Cards](ubc-cards.md) `ubc-cards` | ↻ Changed since 0.5.0 | – Not yet | – Not yet | – Not yet |
@@ -54,10 +54,10 @@ The results are in the file `accessibility/results.json` of the repository. `npm
 
 | Element | Check | Result | Version | Date | Who | With | More |
 |---|---|---|---|---|---|---|---|
-| Writing `ubc-writing` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project |  | One person tried the tools of the writing box on a real phone, and not the rest of it. The phone and its browser are not on record. The date is that of the release, in UTC. |
-| Long list `ubc-pick` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
-| Plot `ubc-plot` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
-| Notes on a text `ubc-notes` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
+| Writing `ubc-writing` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project | Safari on an iPhone | One person tried the tools of the writing box on a real phone, and not the rest of it. The date is that of the release, in UTC. |
+| Long list `ubc-pick` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project | Safari on an iPhone | One person tried it on a real phone. The date is that of the release, in UTC. |
+| Plot `ubc-plot` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project | Safari on an iPhone | One person tried it on a real phone. The date is that of the release, in UTC. |
+| Notes on a text `ubc-notes` | Phone | Passed | 0.5.0 | 2026-12-27 | a person of the project | Safari on an iPhone | One person tried it on a real phone. The date is that of the release, in UTC. |
 | Writing `ubc-writing` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
 | File upload `ubc-upload` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
 | Chat message `ubc-turn` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
@@ -80,9 +80,10 @@ The results are in the file `accessibility/results.json` of the repository. `npm
 | Bar chart `ubc-chart` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
 | Cards `ubc-cards` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
 | App frame `ubc-app` | Automated | Passed | 0.5.0 | 2026-12-26 | program | Chromium, Firefox and WebKit, with Playwright 1.66 | The whole suite passed for this version. |
-| Timer `ubc-timer` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
-| File upload `ubc-upload` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
-| Conversation `ubc-chat` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project |  | One person tried it on a real phone. The phone and its browser are not on record. The date is that of the release, in UTC. |
+| Timer `ubc-timer` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project | Safari on an iPhone | One person tried it on a real phone. The date is that of the release, in UTC. |
+| File upload `ubc-upload` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project | Safari on an iPhone | One person tried it on a real phone. The date is that of the release, in UTC. |
+| Conversation `ubc-chat` | Phone | Passed | 0.3.0 | 2026-12-25 | a person of the project | Safari on an iPhone | One person tried it on a real phone. The date is that of the release, in UTC. |
+| App frame `ubc-app` | Phone | Passed | 0.2.0 | 2026-12-25 | a person of the project | Safari on an iPhone | One person tried it on a real phone. The date is that of the release, in UTC. |
 
 ## What we tested, and how {#tested}
 
@@ -103,7 +104,7 @@ An AI agent also reviewed the elements against each rule of WCAG 2.2 A and AA. W
 ## What we did not test {#not}
 
 - A real screen reader, such as NVDA, JAWS, VoiceOver or TalkBack.
-- A real tablet, and the zoom and the voice control of a phone. One person tried the frame, the chat, the upload, the timer, the tools of `ubc-writing`, `ubc-notes`, `ubc-pick` and `ubc-plot` on a real phone. Nobody tried the other parts there.
+- A real tablet, and the zoom and the voice control of a phone. One person tried the frame, the chat, the upload, the timer, the tools of `ubc-writing`, `ubc-notes`, `ubc-pick` and `ubc-plot` on a real phone. It was an iPhone with Safari. Nobody tried the other parts there.
 - A real voice on a phone. One person tried `ubc-record` and `ubc-speak` with a real microphone on a laptop.
 - The real Safari. WebKit is the engine of Safari, but it is not the same program.
 - A Windows contrast theme. We used only the same setting in a test browser.
