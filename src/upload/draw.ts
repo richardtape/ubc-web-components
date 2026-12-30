@@ -4,7 +4,7 @@
 import { arrange, childrenFor, drawEach } from '../base.ts'
 import { plain, setWords, type Theirs, type Words } from '../language.ts'
 import type { Desk, Drawing, Form, List, Sending } from './desk.ts'
-import { drawLine, make, makeButton, makeLine, nextNumber, type Line } from './line.ts'
+import { drawLine, make, makeButton, makeLine, nextNumber, type Line } from './file-line.ts'
 import { wordsOf } from './places.ts'
 import { isInSight, isWrong, storedOf, takes, totalOf, type Place, type Row } from './rows.ts'
 import type { WordName } from './words.ts'
