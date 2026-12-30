@@ -35,7 +35,9 @@ export function read(label: string, isMarkdown = false): string {
       if (isOut && !isStruck) all += ' (crossed out)'
       isOut = isStruck
       const words = text.replace(tagMarks, '')
-      all += style & Style.Sup ? supStart + words + supEnd : style & Style.Sub ? subStart + words + subEnd : words
+      if (style & Style.Sup) all += supStart + words + supEnd
+      else if (style & Style.Sub) all += subStart + words + subEnd
+      else all += words
     }
     all += isOut ? ' (crossed out) ' : ' '
   }
@@ -55,6 +57,7 @@ const mostTags = 900
 const isRightToLeft = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
 /** A large list has `<bdi>` only where it changes something. It is known when the list is written, so it is written again then. */
 let isLarge = false
+/** Writes a list, and writes it again with fewer tags when it has too many for one drawing. */
 export function fitting(write: () => string): string {
   isLarge = false
   const list = write()
@@ -66,7 +69,9 @@ export function fitting(write: () => string): string {
     isLarge = false
   }
 }
+/** Words that were read, as plain text: `x^2`. */
 export const toPlain = (words: string) => words.replace(tagMarks, (each) => tags[each]![1])
+/** A label as HTML. */
 export const html = (label: string, isMarkdown?: boolean) => toHtml(read(label, isMarkdown))
 /** Mermaid keeps the backticks of some labels, and says beside them that they are markdown. */
 export const inTicks = (label: string, isMarkdown: boolean | undefined) =>

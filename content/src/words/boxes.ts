@@ -61,6 +61,7 @@ export const number = (
     words: names[i]!,
   }))
 }
+/** How the line of a box begins: its name, what its shape means, and its marks. */
 export const start = (box: Named, current: string) =>
   bold(box.words) +
   (box.means ? ` (${box.means})` : '') +
