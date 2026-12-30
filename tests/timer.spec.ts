@@ -1052,6 +1052,17 @@ test.describe('more time', () => {
     }
   })
 
+  test('a second press soon after shows for its own 4 s', async ({ page }) => {
+    await put(page, runs(300))
+    await set(page, runs(360))
+    await pass(page, 3 * second)
+    await set(page, runs(480))
+    await pass(page, 2 * second)
+    await expect(shown(page)).toHaveText('2 minutes added')
+    await pass(page, 2100)
+    await expect(shown(page)).toHaveText('left')
+  })
+
   test('while it is paused', async ({ page }) => {
     await put(page, paused(100))
     await set(page, paused(160))
