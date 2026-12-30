@@ -44,6 +44,45 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## 0.5.4 {#v0-5-4}
+
+Released on 2026-12-30. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.4).
+
+Mended faults in `ubc-chat`, `ubc-table` and `ubc-question`. No page needs a change for this version.
+
+\*\*Mended in `ubc-chat`\*\*
+
+- A screen reader reads out the first reply also when `prose.js` loads after the reply is complete. Before, it said "0 words", or nothing.
+- "Show earlier messages" stays in its place on a page that is scrolled a little.
+- Older messages that arrive above a person at the very top do not move the page.
+
+\*\*Mended in `ubc-table`\*\*
+
+- When a page writes over a cell that came from `rows`, the words come back, and new rows show.
+- A sortable table in a cell of another one sorts alone, and gives no error.
+
+\*\*Mended in `ubc-question`\*\*
+
+- A field that the page disables keeps its answer in the layout "lines" too. A disabled line of an order stays at its place, and the others move around it.
+- When a page disables the field that a person is in, the focus goes on to one that takes an answer.
+- A change by the page while a person types gives no error in Chromium.
+
+**Good to know**
+
+- When `prose.js` does not load in 5 seconds, a screen reader hears "has finished", with no number of words.
+- Sizes, compressed: `timer.js` is about 1.6 KB larger, and `pick.js` and `question.js` about 1.2 KB. They have clearer code inside, as `ubc-chat` has since 0.5.3.
+
+**For people who change the code**
+
+- `ubc-timer`, `ubc-pick`, two looks of `ubc-question` and the formula are in small files now, one job each.
+
+**Not tested**
+
+- A real screen reader, and a real phone.
+- We make no claim of accessibility conformance.
+
+`ubc-web-components-content` stays at 0.1.0.
+
 ## 0.5.3 {#v0-5-3}
 
 Released on 2026-12-30. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.3).
