@@ -585,18 +585,15 @@ test('before the first answer, the page does not say that there is nothing', asy
   await server.close()
 })
 
-/** Keeps each sentence that a screen reader gets from an element, in order. */
+/** Keeps each sentence that a screen reader gets from the element, in order. */
 const hear = async (page: Page) => {
   await page.evaluate(() => {
     const heard: string[] = []
     Object.assign(window, { heard })
-    for (const pick of document.querySelectorAll('ubc-pick'))
-      new MutationObserver(() => {
-        const words = pick.shadowRoot!.querySelector('[role="status"]')!.textContent!
-        if (words) heard.push(words)
-      }).observe(pick.shadowRoot!.querySelector('[role="status"]')!, {
-        childList: true,
-      })
+    const region = document.querySelector('ubc-pick')!.shadowRoot.querySelector('[role="status"]')!
+    new MutationObserver(() => {
+      if (region.textContent) heard.push(region.textContent)
+    }).observe(region, { childList: true })
   })
   return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard)
 }

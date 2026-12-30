@@ -319,7 +319,7 @@ test('an unknown layout warns and gives the default, and a wrong name is put rig
 const hear = async (page: Page) => {
   await page.evaluate(() => {
     const heard: string[] = []
-    const region = document.querySelector('ubc-pick')!.shadowRoot!.querySelector('[role="status"]')!
+    const region = document.querySelector('ubc-pick')!.shadowRoot.querySelector('[role="status"]')!
     Object.assign(window, { heard })
     new MutationObserver(() => {
       if (region.textContent) heard.push(region.textContent)
