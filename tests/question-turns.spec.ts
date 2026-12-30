@@ -1445,3 +1445,32 @@ test('a field that the page disabled keeps what it has', async ({ page }) => {
   await expect(face(page).getByRole('button', { name: 'No answer' })).toHaveCount(0)
   expect(await axe(page)).toEqual([])
 })
+
+test('number: a screen reader hears the number with its unit, and that the unit is gone', async ({ page }) => {
+  await put(page, html('map').replace(' required>', '>'), { map: ['3.2', ''] })
+  await hear(page)
+  await press(page, 'km')
+  await expect.poll(() => said(page)).toEqual(['3.2 km'])
+  await press(page, 'No answer')
+  await expect.poll(() => said(page)).toEqual(['3.2 km', 'No unit.'])
+})
+
+test('two questions on a page keep their own turn, their own old answer and their own field', async ({ page }) => {
+  await put(page, html('french') + html('french'), { one: all.french!, two: ['est allé', 'a acheté'] })
+  const [one, two] = [0, 1].map((i) => page.locator('ubc-question').nth(i).locator('.ubc-face'))
+  const fields = () =>
+    page.locator('ubc-question input[name]').evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value))
+  await one!.getByRole('button', { name: /^sommes allés/ }).click()
+  await two!.getByRole('button', { name: /^a acheté/ }).click()
+  await one!.getByRole('textbox').fill('avons')
+  await two!.getByRole('textbox').fill('avait')
+  expect(await fields()).toEqual(['avons', 'ai acheté', 'est allé', 'avait'])
+  // New HTML in the first is no news for the second.
+  await renew(page)
+  await expect(one!.getByRole('textbox')).toHaveAccessibleName('Blank 1 of 2')
+  await expect(two!.getByRole('textbox')).toHaveAccessibleName('Blank 2 of 2')
+  await one!.getByRole('textbox').press('Escape')
+  expect(await fields()).toEqual([...all.french!, 'est allé', 'avait'])
+  await two!.getByRole('textbox').press('Escape')
+  expect(await fields()).toEqual([...all.french!, 'est allé', 'a acheté'])
+})
