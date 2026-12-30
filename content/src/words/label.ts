@@ -1,4 +1,5 @@
 // One label of a diagram, as words: what it says, and the HTML of those words.
+// `fitting` keeps the tags of a whole list under a limit. It is here because `toHtml` decides about each tag.
 
 import { inlineSpans, labelSource, layoutLabel, Style, type Measurer } from '@mermaid-js/core/text'
 import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic-types'
