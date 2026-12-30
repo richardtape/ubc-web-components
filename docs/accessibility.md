@@ -31,7 +31,7 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 | <a id="check-ubc-record"></a>[Spoken answer](ubc-record.md) `ubc-record` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-sources"></a>[Sources](ubc-sources.md) `ubc-sources` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-speak"></a>[Dictation](ubc-speak.md) `ubc-speak` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-timer"></a>[Timer](ubc-timer.md) `ubc-timer` | ✓ Passed 0.5.3 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
+| <a id="check-ubc-timer"></a>[Timer](ubc-timer.md) `ubc-timer` | ↻ Changed since 0.5.3 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 | <a id="check-ubc-turn"></a>[Chat message](ubc-turn.md) `ubc-turn` | ✓ Passed 0.5.3 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-upload"></a>[File upload](ubc-upload.md) `ubc-upload` | ✓ Passed 0.5.3 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 
