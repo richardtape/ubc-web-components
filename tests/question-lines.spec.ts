@@ -1258,3 +1258,51 @@ test('small blanks in a formula: the shape stands at the blank, and the words of
     /Blank 2 of 2:\s+Not right\.\s+The answer is 1\./,
   ])
 })
+
+test('match: open choices show an answer that a script writes, and new HTML gives the focus back to the chosen one', async ({
+  page,
+}) => {
+  await put(page, question('match', graphs))
+  const choice = (n: number) => page.getByRole('radiogroup', { name: 'Graph B' }).getByRole('radio').nth(n)
+  await choice(0).check()
+  await page.locator('select[name="c2"]').evaluate((field: HTMLSelectElement) => {
+    field.value = '3'
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await expect(choice(2)).toBeChecked()
+  await choice(2).focus()
+  await page.evaluate((html) => {
+    const fieldset = document.querySelector('fieldset')!
+    fieldset.innerHTML = html
+    fieldset.querySelector<HTMLSelectElement>('[name="c2"]')!.value = '3'
+  }, `<legend><h2>The question</h2></legend>${graphs}`)
+  await settle(page)
+  await expect(choice(2)).toBeChecked()
+  await expect(choice(2)).toBeFocused()
+})
+
+test('match: a screen reader hears of a double once, and not again at each other answer', async ({ page }) => {
+  await put(page, question('match', match(cell, jobs)))
+  await hear(page)
+  await page.getByLabel('Ribosome').selectOption('4')
+  await page.getByLabel('Nucleus').selectOption('4')
+  const text = '“Builds proteins” is with Ribosome and Nucleus. Each answer fits one line.'
+  await expect.poll(() => log(page)).toEqual([text])
+  // The voice empties itself after 7 s. Then the same words would be heard again.
+  await page.locator('ubc-question').evaluate((el) => {
+    el.shadowRoot!.querySelector('[role="status"]')!.textContent = ''
+  })
+  await page.getByLabel('Chloroplast').selectOption('5')
+  await page.waitForTimeout(600)
+  expect(await log(page)).toEqual([text])
+})
+
+test('number: a look that is gone says nothing late', async ({ page }) => {
+  await put(page, question('number', `<p>${numeral()} m/s</p>`))
+  await hear(page)
+  await page.getByLabel('Your number').fill('3e8')
+  await page.locator('ubc-question').evaluate((el) => el.toggleAttribute('required'))
+  await page.waitForTimeout(1600)
+  await expect(page.locator('.ubc-face')).toContainText('We read this as 3 × 10⁸.')
+  expect(await log(page)).toEqual([])
+})

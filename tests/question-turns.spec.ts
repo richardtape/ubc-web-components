@@ -1474,3 +1474,74 @@ test('two questions on a page keep their own turn, their own old answer and thei
   await two!.getByRole('textbox').press('Escape')
   expect(await fields()).toEqual([...all.french!, 'est allé', 'a acheté'])
 })
+
+test('blank: words that a script writes show in the large field, and it stays the same field', async ({ page }) => {
+  await ask(page, 'french')
+  const field = face(page).getByRole('textbox')
+  await field.pressSequentially('som')
+  await field.evaluate((el) => Object.assign(window, { field: el }))
+  await page.locator('input[name="v1"]').evaluate((el: HTMLInputElement) => {
+    el.value = 'sommes allés'
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await expect(field).toHaveValue('sommes allés')
+  await expect(field).toBeFocused()
+  expect(await field.evaluate((el) => (window as unknown as { field: Element }).field === el)).toBe(true)
+})
+
+test('blank: the app hears each letter once, from the field of the page, and the large field is in no form', async ({
+  page,
+}) => {
+  await ask(page, 'french')
+  await page.evaluate(() => {
+    const heard: string[] = []
+    Object.assign(window, { heard })
+    document.addEventListener('input', ({ target }) => heard.push((target as HTMLInputElement).name))
+  })
+  const field = face(page).getByRole('textbox')
+  await field.pressSequentially('so')
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(['v1', 'v1'])
+  expect(await field.evaluate((el: HTMLInputElement) => el.form)).toBeNull()
+})
+
+test('order: a screen reader hears that other lines moved, and that no line has a place', async ({ page }) => {
+  await put(page, html('water').replace(' required>', '>'), { water: all.water! })
+  await hear(page)
+  await press(page, /Condensation/)
+  await press(page, /Runoff/)
+  expect(await values(page)).toEqual(['3', '2', '1', '4'])
+  await expect.poll(() => said(page)).toEqual(['Runoff, now 2 of 4. Other lines moved.'])
+  await press(page, /Runoff/)
+  await press(page, 'No answer')
+  await expect.poll(() => said(page)).toEqual(['Runoff, now 2 of 4. Other lines moved.', 'No line has a place now.'])
+})
+
+test('the question of the next turn is in sight, also when that turn is far above', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 560 })
+  await ask(page, 'cell')
+  await press(page, /Mitochondrion/)
+  await face(page).getByRole('button', { name: 'Captures light' }).focus()
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await press(page, 'Captures light')
+  await expect(face(page).getByRole('group')).toHaveAccessibleName('Ribosome 1 of 4')
+  await expect(face(page).locator('.ubc-ask')).toBeInViewport({ ratio: 1 })
+  await expect(face(page).locator('.ubc-pick').first()).toBeFocused()
+})
+
+test('a turn that is open closes when the page disables its field', async ({ page }) => {
+  await ask(page, 'cell', all.cell)
+  await press(page, /Chloroplast/)
+  await page.getByRole('button', { name: 'Send' }).focus()
+  await page
+    .locator('select')
+    .nth(2)
+    .evaluate((field: HTMLSelectElement) => {
+      field.disabled = true
+    })
+  await settle(page)
+  await expect(face(page).getByRole('group')).toHaveCount(0)
+  await expect(face(page).getByRole('button', { name: /Chloroplast/ })).toHaveCount(0)
+  await expect(face(page).locator('.ubc-row').nth(2)).toHaveText(/Chloroplast\s+Captures light/)
+  expect(await values(page)).toEqual(all.cell)
+})
