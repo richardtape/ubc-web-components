@@ -4,7 +4,7 @@ More than a choice: put in order, match, fill the blank, or write a number with 
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.5.0](accessibility.md#check-ubc-question)
+- [✓ **Automated** passed 0.5.2](accessibility.md#check-ubc-question)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-question)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-question)
 - [– **Phone** not yet](accessibility.md#check-ubc-question)

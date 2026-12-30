@@ -4,7 +4,7 @@ An answer in the words of the person. It counts the characters, gives more room 
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.5.0](accessibility.md#check-ubc-writing)
+- [✓ **Automated** passed 0.5.2](accessibility.md#check-ubc-writing)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-writing)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-writing)
 - [✓ **Phone** passed 0.5.0](accessibility.md#check-ubc-writing)

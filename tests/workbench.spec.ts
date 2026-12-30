@@ -218,18 +218,20 @@ test.describe('the search at the side', () => {
     await expect(page.locator('.side').getByRole('status')).toHaveText('')
   })
 
-  test('works with a keyboard alone: Enter opens the first page that it found', async ({ page }) => {
+  test('works with a keyboard alone: Enter opens the first page that it found', async ({ page, browserName }) => {
+    // Safari gives a link the focus with Option and Tab, unless a person changed its setting.
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
     await visit(page, 'docs/index.html')
     await page.getByRole('link', { name: 'Skip to the content' }).focus()
     // The name of the site comes first. Firefox also stops at the list itself, because it scrolls.
     const find = page.getByRole('searchbox', { name: 'Find' })
     for (let stop = 0; stop < 3 && !(await find.evaluate((box) => box === document.activeElement)); stop++)
-      await page.keyboard.press('Tab')
+      await page.keyboard.press(tab)
     await expect(find).toBeFocused()
     await page.keyboard.type('homework')
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(tab)
     await expect(page.getByRole('link', { name: 'File upload ubc-upload' })).toBeFocused()
-    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press(`Shift+${tab}`)
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/docs\/ubc-upload\.html$/)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('File upload ubc-upload')
@@ -243,7 +245,7 @@ test.describe('the search at the side', () => {
     }
   })
 
-  test('on a phone the list is folded, and the search opens it', async ({ page }) => {
+  test('on a phone the list is folded, and the search opens it', async ({ page, browserName }) => {
     await visit(page, 'docs/ubc-upload.html', 390, 844)
     const links = page.locator('.side nav a:visible')
     // Start here, Accessibility, this element and its three pages.
@@ -272,7 +274,7 @@ test.describe('the search at the side', () => {
     await expect(links).toHaveCount(6)
     // A person who goes through the page with Tab does not open all of the list on the way.
     await page.getByRole('link', { name: 'Skip to the content' }).focus()
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab') // Safari: Option and Tab for a link
     await expect(page.getByRole('link', { name: 'UBC Web Components' })).toBeFocused()
     await expect(links).toHaveCount(6)
     await page.getByRole('searchbox', { name: 'Find' }).fill('table')
