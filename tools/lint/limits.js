@@ -25,10 +25,6 @@ export const limits = {
     lines: 586,
     reason: 'The list of notes, the marks in the text and the buttons are together.',
   },
-  'src/elements/pick.ts': {
-    lines: 766,
-    reason: 'The chosen values, the search and the drawing of the list are together.',
-  },
   'src/elements/plot.ts': {
     lines: 528,
     reason: 'The settings, the panels and what a pointer or a key shows are together.',
