@@ -39,6 +39,29 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## 0.5.3
+Released on 2026-12-30. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.3).
+
+Clearer code inside. No page needs a change for this version, and nothing that a person sees or an app uses is different.
+
+**For people who change the code**
+- `ubc-chat` and `ubc-table` are in small files now, one job each, in `src/chat/` and `src/table/`. In the second package, the code of a molecule and the words of a diagram are too.
+- 26 new tests guard the rules of `ubc-chat` and `ubc-table`.
+
+**Good to know**
+- `chat.js` is about 1.4 KB larger, and `ubc.js` about 1 KB.
+
+**Known, and the same in 0.5.2**
+- `ubc-chat`: when the first reply of a page is complete before `prose.js` has loaded, a screen reader does not hear the reply, or hears "0 words".
+- `ubc-chat`: "Show earlier messages" can move the page when a person has scrolled a little. Older messages that arrive at the very top can do so too.
+- `ubc-table`: when a page writes over a cell that came from `rows`, the table shows no new rows after that. A sortable table in a cell of another one gives an error in the console.
+
+**Not tested**
+- A real screen reader, and a real phone.
+- We make no claim of accessibility conformance.
+
+`ubc-web-components-content` stays at 0.1.0.
+
 ## 0.5.2
 Released on 2026-12-30. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.2).
 
