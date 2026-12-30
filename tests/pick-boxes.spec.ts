@@ -378,9 +378,16 @@ test('Back with radio buttons: the choice of the person stays, and not the one t
   await page.getByRole('radio', { name: 'Ice' }).check()
   await save(page)
   await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+  // The app writes another default now, below the choice of the person.
+  await page.route('**/choose', async (route) => {
+    const response = await route.fetch()
+    const html = (await response.text()).replace(' checked', '').replace('value="carbon"', 'value="carbon" checked')
+    await route.fulfill({ response, body: html })
+  })
   await page.goBack()
   await extrasReady(page)
   await settle(page)
+  await expect(page.locator('input[value="carbon"]')).toHaveAttribute('checked')
   await same(page, ['Ice'])
   await server.close()
 })
