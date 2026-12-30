@@ -357,6 +357,31 @@ test('a new search takes the place of the old count, and each count is said once
   await page.getByRole('button', { name: 'Clear the search' }).click()
   await page.waitForTimeout(800)
   expect(await heard(), 'a search that the person cleared says nothing').toEqual(['1 found', '1 found'])
+  await search.fill('water')
+  await page.evaluate(() => {
+    const pick = document.querySelector('ubc-pick')!
+    const form = pick.parentElement!
+    pick.remove()
+    setTimeout(() => form.prepend(pick), 800)
+  })
+  await expect(search).toHaveValue('water')
+  await page.waitForTimeout(300)
+  expect(await heard(), 'an element that left the page says nothing').toEqual(['1 found', '1 found'])
+  await server.close()
+})
+
+test('Back with radio buttons: the choice of the person stays, and not the one that the app wrote', async ({
+  page,
+}) => {
+  const radios = boxes('radio').replace('value="cities"', 'value="cities" checked')
+  const server = await start(page, pick('', `<fieldset><legend>Topic</legend>${radios}</fieldset>`))
+  await page.getByRole('radio', { name: 'Ice' }).check()
+  await save(page)
+  await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+  await page.goBack()
+  await extrasReady(page)
+  await settle(page)
+  await same(page, ['Ice'])
   await server.close()
 })
 
