@@ -1,6 +1,6 @@
-// The rules for the files of ubc-upload: what is sent next, what an answer means, and what may leave the list. It knows no page, so a test needs none.
-import type { WordName } from './elements/upload.ts'
-import type { Sent } from './send-file.ts'
+// The rules for the files of ubc-upload: what a file is, each change of its `state`, what is sent next, and what may leave
+// the list. It knows no page and no other part, so a test needs none.
+import type { Sent } from '../send-file.ts'
 
 /** An input of the app, with its label and the list of what the server has. On a page that only shows files, the input is one that is not in the page. */
 export type Place = {
@@ -11,6 +11,13 @@ export type Place = {
   /** What the app wrote for it: a child of the element, or the element itself when there are no places. */
   holder: HTMLElement
 }
+/** Why a file is not stored. Each one is the name of a sentence in words.ts. */
+export type Why = 'tooLarge' | 'wrongKind' | 'empty' | 'changed' | 'folder' | 'tooMany' | 'lost' | 'server' | 'large'
+/** What else there is to say about a file. Each one is the name of a sentence in words.ts. */
+export type Note = 'notRemoved' | 'mayStay' | 'detailsKept'
+/** A file as it comes from an input or a drop. A folder has no file. */
+export type Chosen = { name: string; file: File | null; isFolder?: boolean }
+/** One file in the list of an upload. */
 export type Row = {
   place: Place
   name: string
@@ -22,8 +29,8 @@ export type Row = {
   state: 'ready' | 'sending' | 'stored' | 'refused' | 'failed'
   percent: number
   /** Why it is not stored, and what else to say about it. */
-  why: WordName | ''
-  note: WordName | ''
+  why: Why | ''
+  note: Note | ''
   /** The limit that it is over: that of its place, or of all places together. */
   limit?: number
   canRemove: boolean
@@ -46,6 +53,84 @@ export type Row = {
 }
 /** What came of one file. A photo can be too large after its details are taken out, and a file can change on the disk. */
 export type Answer = Sent | { ok: false; why: 'tooLarge' | 'changed'; words?: undefined }
+
+/** A file that nothing is known about yet. */
+export const makeRow = (place: Place, id: string): Row => ({
+  id,
+  place,
+  name: '',
+  size: '',
+  state: 'ready',
+  percent: 0,
+  why: '',
+  note: '',
+  canRemove: true,
+  asked: false,
+  tried: false,
+})
+
+/** Why the page does not take a chosen file, or nothing. `most` is the largest size, in bytes. */
+export function whyNot({ file, isFolder }: Chosen, accept: string, most: number): Why | '' {
+  if (isFolder || !file) return 'folder'
+  if (!file.size) return 'empty'
+  if (file.size > most) return 'tooLarge'
+  return takes(accept, file) ? '' : 'wrongKind'
+}
+
+/** The row of a file that a person chose. It is refused at once when the page does not take it. With `asked`, it goes with no new press. */
+export function makeChosenRow(place: Place, id: string, chosen: Chosen, most: number, asked: boolean): Row {
+  const { name, file, isFolder } = chosen
+  const why = whyNot(chosen, place.input.accept, most)
+  return {
+    ...makeRow(place, id),
+    name,
+    size: file && !isFolder ? sizeOf(file.size) : '',
+    file: file ?? undefined,
+    state: why ? 'refused' : 'ready',
+    why,
+    asked,
+  }
+}
+
+/** The list of the app has this file, so it is stored, whatever we thought of it. `line` is what that list says. */
+export function markStored(row: Row, line: Pick<Row, 'place' | 'id' | 'name' | 'size' | 'canRemove' | 'from'>): Row {
+  return Object.assign(row, line, {
+    state: 'stored',
+    note: row.note === 'mayStay' ? '' : row.note,
+    why: '',
+    said: undefined,
+    file: undefined,
+  })
+}
+
+/** The person asks for this file. One that failed is ready again. */
+export function askFor(row: Row): void {
+  row.asked = true
+  if (row.state === 'failed') Object.assign(row, { state: 'ready', why: '', said: undefined, note: '' })
+}
+
+/** The post of this file begins. */
+export function startRow(row: Row): void {
+  Object.assign(row, { state: 'sending', percent: 0 })
+}
+
+/** The post of this file stops, and the file stays in the list. As `failed`, it says that the connection is lost. */
+export function stopRow(row: Row, state: 'ready' | 'failed'): void {
+  Object.assign(row, { state, why: state === 'failed' ? 'lost' : '', percent: 0, asked: false })
+}
+
+/** The element left the page. Nothing is asked for now, and a file that was on its way is ready again. */
+export function unask(rows: readonly Row[]): void {
+  for (const row of rows) {
+    row.asked = row.retried = false
+    if (row.state === 'sending') Object.assign(row, { state: 'ready', percent: 0 })
+  }
+}
+
+/** A mistake of ours ended the run. No file stays "Sending". */
+export function failSending(rows: readonly Row[]): void {
+  for (const row of rows) if (row.state === 'sending') Object.assign(row, { state: 'failed', why: 'server' })
+}
 
 /** When the new file leaves the list, the old one counts again. */
 export const isReplaced = ({ replacedBy }: Row, rows: readonly Row[]): boolean =>
@@ -128,6 +213,11 @@ export function limitRows(places: readonly Place[], rows: readonly Row[], most =
   }
 }
 
+/** Safari makes a new `File` each time that it reads an input. */
+export const isSame = (a: File, b: File): boolean =>
+  a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
+
+/** The bytes of one MB. */
 export const megabyte = 1024 * 1024
 
 /** It rounds up, so a file that is a little too large does not show the size of the limit. */
@@ -162,18 +252,17 @@ export function takes(accept: string, file: { name: string; type: string }): boo
       .replace(/\bjpeg$/, 'jpg')
   const kinds = accept.split(',').map(same).filter(Boolean)
   const [name, type] = [same(file.name), same(file.type)]
+  const isKind = (kind: string) => {
+    if (kind.startsWith('.')) return name.endsWith(kind)
+    if (kind.endsWith('/*')) return type.startsWith(kind.slice(0, -1))
+    return type === kind || name.endsWith(`.${kind.split('/').pop()}`)
+  }
   return (
     !kinds.length ||
     kinds.some((kind) => /^(\*\/)?\*$/.test(kind)) ||
     !type ||
     type === 'application/octet-stream' ||
     !name.includes('.') ||
-    kinds.some((kind) =>
-      kind.startsWith('.')
-        ? name.endsWith(kind)
-        : kind.endsWith('/*')
-          ? type.startsWith(kind.slice(0, -1))
-          : type === kind || name.endsWith(`.${kind.split('/').pop()}`),
-    )
+    kinds.some(isKind)
   )
 }

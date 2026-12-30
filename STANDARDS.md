@@ -25,7 +25,7 @@ Some old code breaks these rules. Do not copy it. New code follows them, and a c
 
 - A folder does not import from the folder of another element. What two elements need is a file in `src/`, such as `src/announce.ts`.
 - A part takes only types from `src/elements/`, with `import type`.
-- Decisions stay apart from the page, so a test can call them. `src/upload-rows.ts` does this for `ubc-upload`.
+- Decisions stay apart from the page, so a test can call them. `src/upload/rows.ts` does this for `ubc-upload`.
 - A file has at most 500 lines of code. Blank lines and comments do not count. `[lint]`
 - A function has at most 60 lines of code, and at most 15 paths through it. `[lint]`
 - Each name and import is in use. `[lint]`
@@ -94,6 +94,22 @@ Part 5 of [CREATING.md](CREATING.md#5-what-always-holds) has the rules, and how 
 - A pull request runs all tests in Chromium. A release needs all tests in three browsers.
 - A test that opens only the page in its title, and adds no element, gets the mark `onePage` of `tests/pages.ts`.
 - `npm run test:changed` runs a test with that mark only for the elements of its page. Any other test is as wide as its file.
+
+## To split a large file
+`ubc-upload` was the first: see `src/upload/`.
+
+1. Write down who owns each private field. Only that part changes it.
+2. First move what needs no other part: the decisions, the words, what reads the page.
+3. Parts that call each other get `src/<name>/desk.ts`, with the face of each. None imports another.
+4. The element keeps its settings, its events and the wires.
+5. A part takes the browser and the server from the desk, so a test can call it in Node.
+6. Move code with its comments. Split a long function into named steps, in the same order.
+7. A field of the element stays one for each element. A function at the top of a file is one for all.
+8. Before a rule moves, take it out in a copy, and see a test fail.
+9. Run all tests of the element after each step.
+10. Then a person who did not see your reasons reads the whole change.
+
+Move parts that call each other in one step.
 
 ## Exceptions
 The limit of 500 lines can be wrong for one file. Then ask for an exception:
