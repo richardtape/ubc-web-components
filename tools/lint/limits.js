@@ -9,10 +9,6 @@ export const limits = {
     lines: 655,
     reason: 'The three elements of the package are in one file, with the loading of their renderers and fonts.',
   },
-  'content/src/formula.ts': {
-    lines: 649,
-    reason: 'The checks before Temml, the sizes of its result and the reasons for a refusal are together.',
-  },
   'src/elements/app.ts': {
     lines: 592,
     reason: 'The choice of a bar, the menu of a phone and the name of the person are together.',
