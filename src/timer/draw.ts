@@ -4,6 +4,7 @@ import { figures, inWords } from '../clock.ts'
 import type { Desk, Drawing } from './desk.ts'
 import { buttonOf, endOf, leadOf, saidOf } from './words.ts'
 
+/** Makes what writes the words and figures of one timer. */
 export function makeDrawing(desk: Pick<Desk, 'parts' | 'time' | 'news' | 'stage'>): Drawing {
   const { parts } = desk
 

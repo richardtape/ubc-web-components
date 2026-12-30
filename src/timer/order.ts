@@ -14,6 +14,7 @@ function fill(place: Element, parts: Element[], before: Element | null = null): 
   }
 }
 
+/** Makes what puts the parts of one timer in their places. */
 export function makeOrder(timer: HTMLElement, desk: Pick<Desk, 'host' | 'parts'>): Order {
   const { host, parts } = desk
   /** The strip would be too high with the buttons of the app, so they are below it. */

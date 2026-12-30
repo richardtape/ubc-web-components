@@ -275,11 +275,6 @@
       "count": 4
     }
   },
-  "src/elements/timer.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/elements/turn.ts": {
     "complexity": {
       "count": 1

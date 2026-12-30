@@ -1,9 +1,11 @@
 // What the parts of ubc-timer give to each other. The element makes the parts, and gives each one the desk: all of them together.
 // A part on this page reads another one only when it works, and never imports its file. So this page is the map of who owns what.
-// The other files are helpers that a part may import: looks.ts, parts.ts, room.ts and words.ts. hidden.ts is only for the element.
+// The other files are helpers that a part may import: parts.ts, room.ts and words.ts. Only the element uses these three: hidden.ts (one
+// choice for all timers of the visit), looks.ts (the styles) and press.ts (a press that was not meant for the button for more time).
 import type { TimerTime } from '../elements/timer.ts'
 import type { Parts } from './parts.ts'
 
+/** How the timer looks: the setting `look`, with its default. */
 export type Look = 'clock' | 'line' | 'sentence'
 
 /** What the parts need of the element. */
@@ -133,6 +135,7 @@ export type Place = {
   leave(): void
 }
 
+/** What has the focus below the strip: how far below it starts, and where the strip ended then, in px. */
 export type FocusBelow = { part: Element; distance: number; stripBottom: number }
 /** The page before a drawing: how far it is scrolled, the focus, where the timer ends when that is above what the person reads, and whether the buttons of the app
  * are in a strip that stays. */

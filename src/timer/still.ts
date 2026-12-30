@@ -2,6 +2,7 @@
 import type { Desk, FocusBelow, Still } from './desk.ts'
 import { extra } from './room.ts'
 
+/** Makes what keeps the page under one timer still. */
 export function makeStill(timer: HTMLElement, desk: Pick<Desk, 'parts'>): Still {
   const { strip, below, controls } = desk.parts
 

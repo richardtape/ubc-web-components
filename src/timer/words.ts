@@ -24,8 +24,10 @@ export function endOf(said: string, isSentence: boolean, hasFigures: boolean): s
   return hasFigures ? 'left.' : `${said}.`
 }
 
+/** The words on the button that hides or shows the time. */
 export const buttonOf = (isHid: boolean): string => (isHid ? 'Show the time' : 'Hide the time')
 
+/** How much time was added, such as "1 minute added". */
 export const addedOf = (ms: number): string => `${inWords(ms)} added`
 
 /** What is left, for a screen reader. */

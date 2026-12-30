@@ -221,13 +221,10 @@ export class UbcTimer extends UbcElement {
 
   /** Shows the time that is left, in this order: the voice, the page as it was, the words, the places, and what the app hears. */
   #draw({ look, finish, isOnStage }: View): void {
-    const { time, news, draw, order, place } = this.#desk
+    const { news, draw, order, place } = this.#desk
     this.#checkExceptions(isOnStage)
-    const left = time.left()
-    const { isRunning, whole } = time
-    const isUp = !left
-    const isLast = !isUp && isRunning && left <= minute && whole > minute
-    const moment: Moment = { look, isOnStage, left, isRunning, isUp, isLast, isHid: isTimeHidden() && !isUp }
+    const moment = this.#readMoment(look, isOnStage)
+    const { left, isRunning, isUp } = moment
     const isNewlyUp = news.check(left)
     const states = statesOf(moment, finish)
     const before = this.#readBefore(states, isOnStage)
@@ -247,6 +244,16 @@ export class UbcTimer extends UbcElement {
     if (before.more) this.#presses.compare(before.more.box, before.more.part.getBoundingClientRect())
     if (isOther) this.send('ubc-refit', null)
     if (isNewlyUp) this.send('ubc-time-up', {})
+  }
+
+  /** The time that is left now, and what that means for the drawing. */
+  #readMoment(look: Look, isOnStage: boolean): Moment {
+    const { time } = this.#desk
+    const left = time.left()
+    const { isRunning, whole } = time
+    const isUp = !left
+    const isLast = !isUp && isRunning && left <= minute && whole > minute
+    return { look, isOnStage, left, isRunning, isUp, isLast, isHid: isTimeHidden() && !isUp }
   }
 
   /** The page as it is before anything changes, and where the button for more time is. A tick measures nothing. */

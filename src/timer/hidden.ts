@@ -12,6 +12,7 @@ const inStorage = (use: (storage: Storage) => void) => {
   }
 }
 
+/** Whether the person hid the time, in every timer of this visit. */
 export const isTimeHidden = (): boolean => isHidden
 
 /** Reads the choice that the person made on another page of this visit. */

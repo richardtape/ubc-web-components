@@ -2,6 +2,7 @@
 import type { Desk, Stage } from './desk.ts'
 import { controls } from './parts.ts'
 
+/** Makes what one timer does on a stage. */
 export function makeStage(timer: HTMLElement, desk: Pick<Desk, 'host' | 'parts'>): Stage {
   const { host, parts } = desk
   return {

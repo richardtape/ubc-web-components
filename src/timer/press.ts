@@ -5,6 +5,7 @@
 /** How long a press can be a mistake, in ms. */
 const moment = 500
 
+/** What the element needs to stop a press that was not meant. */
 export type Presses = {
   /** After a drawing: the button was at `before`, and `now` is where it is. */
   compare(before: DOMRect, now: DOMRect): void
@@ -12,6 +13,7 @@ export type Presses = {
   listen(signal: AbortSignal): void
 }
 
+/** Makes the watch over the presses in one timer. Only the element uses it, so it is not on the desk. */
 export function makePresses(timer: HTMLElement): Presses {
   /** The button for more time went up or down: where it was, and when it went. */
   let wasAt: DOMRect

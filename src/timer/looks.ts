@@ -4,6 +4,7 @@ import { quietButton } from '../quiet.ts'
 // The forms and paragraphs belong to the page, so theme.css styles them.
 // The element has no box of its own, so the strip can stay at the top of the whole page. An open menu of ubc-app goes over it.
 // A quiet button of the app takes the colour of the strip while it is in it. The line is a border, which forced colours keep.
+/** All styles in the shadow root of ubc-timer. */
 export const timerStyles = `
     :host { display: contents }
     .strip {

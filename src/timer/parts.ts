@@ -7,6 +7,7 @@ export const controls =
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) =>
   Object.assign(document.createElement(tag), { className })
 
+/** The parts in the shadow root, by name. */
 export type Parts = ReturnType<typeof makeParts>
 
 /** Makes the parts of one timer, and puts them together as they are before the first drawing. `voice` is what a screen reader reads. */
