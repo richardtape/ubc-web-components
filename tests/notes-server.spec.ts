@@ -329,7 +329,8 @@ test('in the browser, a note on words that stand twice stands on the right ones,
   await page.context().addCookies([{ name: 'person', value: 'priya', url }])
   await page.goto(url + essay)
   await extrasReady(page)
-  const box = page.getByRole('textbox', { name: 'Your note' })
+  // The whole name: "The words that your note is about" has these words too, and that field is there until ubc-notes hides it.
+  const box = page.getByRole('textbox', { name: 'Your note', exact: true })
   /** Two presses on the second "heat" of the essay. */
   const write = async (words: string) => {
     const [x, y] = await page
