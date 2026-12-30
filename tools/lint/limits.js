@@ -13,10 +13,6 @@ export const limits = {
     lines: 649,
     reason: 'The checks before Temml, the sizes of its result and the reasons for a refusal are together.',
   },
-  'content/src/molecule.ts': {
-    lines: 1204,
-    reason: 'The places of the atoms, the check of the result and the drawing are together.',
-  },
   'src/elements/app.ts': {
     lines: 592,
     reason: 'The choice of a bar, the menu of a phone and the name of the person are together.',

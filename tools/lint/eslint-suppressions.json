@@ -94,17 +94,6 @@
       "count": 5
     }
   },
-  "content/src/molecule.ts": {
-    "complexity": {
-      "count": 8
-    },
-    "max-lines-per-function": {
-      "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 6
-    }
-  },
   "content/src/more.ts": {
     "no-nested-ternary": {
       "count": 1

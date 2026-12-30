@@ -154,11 +154,22 @@ With no script, or before it, nothing does this. So a server that writes maths i
 
 ## A molecule
 
-`src/molecule.ts` draws with OpenChemLib. A wrong drawing that looks right is the worst fault, so three files watch it:
+`src/molecule.ts` draws with OpenChemLib, and its parts are in `src/molecule/`. A wrong drawing that looks right is the worst fault, so three things watch it:
 
 - `src/smiles.ts` reads the source on its own, and refuses a wrong one in our words. The library takes some wrong ones in silence. It also refuses a dense net of rings, and an atom that joins more than 8 others: the library can take minutes for one, and nobody can stop it.
-- `molecule.ts` compares each atom, hydrogen, charge, bond, wedge and side of a double bond in the SVG of the library with that. When one is not the same, there is no drawing. **Never mend a line.** When letters cover a bond or other letters, it turns the places of all atoms, and the library draws again. A crowded drawing of at most 60 atoms also gets other places, and the clearest one stays. It refuses a molecule with more than 40 small rings, because the time for the places grows with the square of that number. A side that only a drawn hydrogen would show, as in `CC=N`, gets crossed lines.
+- The checks in `src/molecule/` compare the drawing of the library with that: each atom, hydrogen, charge and bond in `atoms.ts`, the wedges in `turns.ts`, the sides of a double bond in `sides.ts` and `chains.ts`, and the letters of its SVG in `letters.ts`. When one is not the same, there is no drawing. **Never mend a line.** When letters cover a bond or other letters, `layout.ts` turns the places of all atoms, and the library draws again. A crowded drawing of at most 60 atoms also gets other places, and the clearest one stays. `places.ts` refuses a molecule with more than 40 small rings, because the time for the places grows with the square of that number. A side that only a drawn hydrogen would show, as in `CC=N`, gets crossed lines.
 - `src/molecule-words.ts` writes the list from what the drawing shows.
+
+| Other parts in `src/molecule/` | What it does |
+|---|---|
+| `try-out.ts` | One try: takes the places, lets the library draw, and runs the checks |
+| `from-library.ts` | Reads the bonds, the letters of `stereo` and the small rings from the library |
+| `clear.ts` | Finds hidden bonds, crossed bonds, and atoms or letters that stand on others |
+| `svg.ts` | Writes the SVG again, with no style |
+| `charges.ts`, `stereo.ts`, `band.ts`, `outline.ts` | The signs of charges, the letters of `stereo`, the band of `mark` and the line around it |
+| `boxes.ts` | The space that each letter takes, and the clearest place for one |
+| `mark.ts` | Reads the numbers of `mark` |
+| `shared.ts` | The refusal, the sizes and the sums with places that the parts share |
 
 The library gets a fixed seed, so one source gives one drawing. After a new version of the library, look at each molecule of `tests/molecule-list.ts` again. A chemist looks at `review/for-a-chemist/for-a-chemist.html` before a release. `make.ts` beside it makes that page.
 

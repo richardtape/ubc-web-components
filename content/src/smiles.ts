@@ -1,6 +1,6 @@
 // A strict reader of SMILES. The library that draws takes some wrong sources in silence, such as `CC(=O`, and a wrong drawing that looks
-// right is the worst that can happen. So this reads the source first, on its own, and says in our words what is wrong. molecule.ts then
-// compares each atom, bond, hydrogen and shape of the library with what this found.
+// right is the worst that can happen. So this reads the source first, on its own, and says in our words what is wrong. The files of molecule/ then
+// compare each atom, bond, hydrogen and shape of the library with what this found.
 
 export type Atom = {
   symbol: string
