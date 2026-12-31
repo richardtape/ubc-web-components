@@ -277,6 +277,15 @@ test.describe('ubc-app', () => {
     expect(await marks()).toEqual([null, 'true'])
   })
 
+  test('an app that changes the mark on the link that we marked keeps its own value', async ({ page }) => {
+    await visit(page, signedIn)
+    const link = page.getByRole('link', { name: 'This week' })
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    await link.evaluate((el) => el.setAttribute('aria-current', 'step'))
+    await settle(page)
+    await expect(link).toHaveAttribute('aria-current', 'step')
+  })
+
   test('an app that changes its address without a new page moves the mark', async ({ page }) => {
     await visit(page, signedIn)
     await page.evaluate(() => history.pushState(null, '', 'grades.html'))
