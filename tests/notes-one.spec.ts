@@ -33,8 +33,9 @@ for (const [width, height, css] of [
   [1280, 500, ''],
   [390, 700, ''],
   [320, 640, ':root { font-size: 200% }'],
+  [320, 640, ':root { font-size: 200%; --ubc-font: Arial }'], // its words are wider than those of a Mac
 ] as const)
-  test(`Before and Next show each note with its words, and the focus stays on the button, at ${width} px`, async ({
+  test(`Before and Next show each note with its words, and the focus stays on the button, at ${width} px ${css}`, async ({
     page,
   }) => {
     const said = listen(page)
@@ -201,6 +202,7 @@ test('with two elements the page keeps room for the panel that is there, and non
   await settle(page)
   const other = page.locator('ubc-notes').last()
   await other.locator('.ubc-notes-number').click()
+  await expect(other.locator('[data-note="s"]')).toBeFocused() // the focus goes there in the next frame, and would take the press
   await number(page, 1).first().press('Enter')
   await expect(page.locator('.ubc-notes-panel')).toHaveCount(2)
   await page

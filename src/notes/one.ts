@@ -26,7 +26,7 @@ const oneStyles = `
         @container (width < 14rem) {
           > div > p { padding: 0 }
           .ubc-notes-close { position: static }
-          button { padding-inline: 0.5rem; overflow-wrap: normal }
+          button { padding-inline: 0.25rem; overflow-wrap: normal }
         }
       }
     }
