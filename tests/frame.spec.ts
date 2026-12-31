@@ -884,6 +884,27 @@ test.describe('the menu', () => {
     await menuButton(page).click()
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true')
   })
+
+  test('two on one page: each has its own menu and its own mark', async ({ page }) => {
+    await visit(page, course, 390, 844)
+    await page.evaluate(() => {
+      const other = document.querySelector('ubc-app')!.cloneNode(true) as Element
+      other.querySelector('[slot="nav"] [aria-current]')!.removeAttribute('aria-current')
+      document.body.append(other)
+    })
+    await settle(page)
+    const [first, second] = [menuButton(page).nth(0), menuButton(page).nth(1)]
+    await expect(page.locator('[slot="nav"] [aria-current="page"]')).toHaveText(['This week', 'This week'])
+    await first.click()
+    await expect(first).toHaveAttribute('aria-expanded', 'true')
+    await expect(second).toHaveAttribute('aria-expanded', 'false')
+    await second.click()
+    await expect(first, 'a press outside closes it').toHaveAttribute('aria-expanded', 'false')
+    await expect(second).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(second).toHaveAttribute('aria-expanded', 'false')
+    await expect(second).toBeFocused()
+  })
 })
 
 test.describe('the aside', () => {
