@@ -232,14 +232,6 @@
       "count": 1
     }
   },
-  "src/elements/speak.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 9
-    }
-  },
   "src/elements/stage.ts": {
     "no-nested-ternary": {
       "count": 4
