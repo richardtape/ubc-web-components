@@ -35,7 +35,7 @@ for (const [width, height, css] of [
   [320, 640, ':root { font-size: 200% }'],
   [320, 640, ':root { font-size: 200%; --ubc-font: Arial }'], // its words are wider than those of a Mac
 ] as const)
-  test(`Before and Next show each note with its words, and the focus stays on the button, at ${width} px ${css}`, async ({
+  test(`Before and Next show each note with its words, and the focus stays on the button, at ${width} px${css && ` ${css}`}`, async ({
     page,
   }) => {
     const said = listen(page)
