@@ -578,6 +578,86 @@ test.describe('data', () => {
     await expect(page.getByText('No data yet')).toBeVisible()
   })
 
+  test('live data with another wrong value each time warns once', async ({ page }) => {
+    const said = listen(page)
+    await plot(page, { data: { series: [{ name: 'Air', points: [['Mon', 1]] }] } })
+    for (const wrong of ['n/a', 'none', 'lost']) {
+      await page
+        .locator('ubc-plot')
+        .evaluate(
+          (element, y) => Object.assign(element, { data: { series: [{ name: 'Air', points: [['Mon', y]] }] } }),
+          wrong,
+        )
+      await settle(page)
+    }
+    expect(said).toEqual([expect.stringContaining('"n/a"')])
+    await expect(page.locator('ubc-plot .mark')).toHaveCount(1)
+  })
+
+  test('it asks for another space when its words change, and not for each new value', async ({ page }) => {
+    await plot(page, { data: { series: [{ name: 'Air', points: [['Mon', 1]] }] } })
+    const asks = (name: string, y: number) =>
+      page.locator('ubc-plot').evaluate(
+        async (element, [name, y]) => {
+          let count = 0
+          const hear = () => count++
+          element.addEventListener('ubc-refit', hear)
+          Object.assign(element, { data: { series: [{ name, points: [['Mon', y]] }] } })
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          element.removeEventListener('ubc-refit', hear)
+          return count
+        },
+        [name, y] as const,
+      )
+    expect(await asks('Air', 2)).toBe(0)
+    expect(await asks('Air in the city', 2)).toBe(1)
+    expect(await asks('Air in the city', 3)).toBe(0)
+  })
+
+  test('the data of the app takes the place of the table of the page, also for a screen reader', async ({ page }) => {
+    await plot(page, {
+      html: table([
+        ['Month', 'Vancouver'],
+        ['Jan', '4'],
+      ]),
+      data: { series: [{ name: 'Air', points: [['Mon', 1]] }] },
+    })
+    await page.getByText('The numbers').click()
+    await expect(page.getByRole('table')).toHaveCount(1)
+    await expect(page.getByRole('cell', { name: '4' })).toBeHidden()
+    await expect(page.getByRole('row', { name: 'Mon 1' })).toBeVisible()
+  })
+
+  test('live data that goes over an end each time warns once', async ({ page }) => {
+    const said = listen(page)
+    await plot(page, { max: '5', data: { series: [{ name: 'Air', points: [['Mon', 7]] }] } })
+    for (const y of [8, 9]) {
+      await page
+        .locator('ubc-plot')
+        .evaluate(
+          (element, y) => Object.assign(element, { data: { series: [{ name: 'Air', points: [['Mon', y]] }] } }),
+          y,
+        )
+      await settle(page)
+    }
+    expect(said).toEqual([expect.stringContaining('has max="5", and a value of 7')])
+  })
+
+  test('the name of the picture has the language of its caption, or of its series in a panel', async ({ page }) => {
+    const html = table(
+      [
+        ['Month', 'Vancouver'],
+        ['Jan', '4'],
+      ],
+      'Temps',
+    ).replace('<caption>', '<caption lang="fr">')
+    await plot(page, { html, data: { series: [{ name: 'Air', lang: 'ar', points: [['Mon', 1]] }] } })
+    const svg = page.locator('ubc-plot .picture svg[role]')
+    await expect(svg).toHaveAttribute('lang', 'fr')
+    await page.locator('ubc-plot').evaluate((element) => element.setAttribute('layout', 'panels'))
+    await expect(svg).toHaveAttribute('lang', 'ar')
+  })
+
   test('two values at one place are both in the table and in the tip', async ({ page }) => {
     await plot(page, {
       unit: '°C',
@@ -873,6 +953,98 @@ test.describe('the tip', () => {
     const row = (await boxes(page, '.box'))[0]!
     await page.mouse.move(row.x, row.y)
     await expect(tip).toHaveText('Clouds: middle 71, half are from 67 to 79, all from 52 to 91')
+  })
+
+  test('it stays where it is while the pointer moves in one bar', async ({ page }) => {
+    await visit(page, histogram, 1000)
+    const bar = (await boxes(page, '.bar'))[1]!
+    await page.mouse.move(bar.x, bar.y)
+    const at = await boxes(page, '.tip')
+    expect(at).toHaveLength(1)
+    await page.mouse.move(bar.x + 8, bar.y + 8)
+    expect(await boxes(page, '.tip')).toEqual(at)
+  })
+
+  test('a plot that leaves the page takes its tip and its listeners away, and draws again when it is back', async ({
+    page,
+  }) => {
+    await visit(page, line, 1000)
+    await page.evaluate(() => {
+      const heard = new Set<unknown>()
+      Object.assign(window, { heard })
+      const { addEventListener: add, removeEventListener: remove } = document
+      Object.assign(document, {
+        addEventListener(name: string, listener: () => void) {
+          if (name === 'keydown' || name === 'pointerdown') heard.add(listener)
+          add.call(document, name, listener)
+        },
+        removeEventListener(name: string, listener: () => void) {
+          heard.delete(listener)
+          remove.call(document, name, listener)
+        },
+      })
+    })
+    const listeners = () => page.evaluate(() => (window as unknown as { heard: Set<unknown> }).heard.size)
+    const tip = page.locator('ubc-plot .tip')
+    await page.locator('ubc-plot .picture').hover()
+    await expect(tip).toBeVisible()
+    expect(await listeners()).toBe(1)
+    await page.locator('ubc-plot').evaluate((element) => {
+      const parent = element.parentElement!
+      element.remove()
+      Object.assign(window, { left: (window as unknown as { heard: Set<unknown> }).heard.size })
+      parent.append(element)
+    })
+    expect(await page.evaluate(() => (window as unknown as { left: number }).left)).toBe(0)
+    await expect(tip).toBeHidden()
+    // It still follows the size of its room.
+    await page.setViewportSize({ width: 390, height: 900 })
+    await settle(page)
+    const [picture] = await boxes(page, '.picture')
+    await expect(page.locator('ubc-plot .picture svg[role]')).toHaveAttribute(
+      'viewBox',
+      new RegExp(`^0 0 ${Math.round(picture!.right - picture!.left)}`),
+    )
+  })
+
+  test('its upright line goes away with it', async ({ page }) => {
+    await visit(page, line, 1000)
+    const rule = page.locator('ubc-plot .rule[visibility=visible]')
+    await page.locator('ubc-plot .picture').hover()
+    await expect(rule).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(rule).toHaveCount(0)
+  })
+
+  test('it goes away when there is no value any more', async ({ page }) => {
+    await plot(page, { data: { series: [{ name: 'Air', points: [['Mon', 1]] }] } })
+    await page.locator('ubc-plot .picture').hover()
+    await expect(page.locator('ubc-plot .tip')).toBeVisible()
+    await page.locator('ubc-plot').evaluate((element) => Object.assign(element, { data: { series: [] } }))
+    await expect(page.getByText('No data yet')).toBeVisible()
+    await expect(page.locator('ubc-plot .tip')).toBeHidden()
+  })
+
+  test('two plots on one page each have their own data and their own tip', async ({ page }) => {
+    const data = (y: unknown) => ({ series: [{ name: 'Air', points: [['Mon', y]] }] })
+    await plot(page, { data: data(1) })
+    await page.locator('ubc-plot').evaluate((element, data) => {
+      const other = Object.assign(document.createElement('ubc-plot'), { data })
+      element.after(other)
+    }, data(2))
+    await settle(page)
+    const [first, second] = [page.locator('ubc-plot').first(), page.locator('ubc-plot').last()]
+    await first.locator('.mark').hover()
+    await expect(first.locator('.tip')).toHaveText('Mon: 1')
+    await expect(second.locator('.tip')).toBeHidden()
+    await second.locator('.mark').hover()
+    await expect(second.locator('.tip')).toHaveText('Mon: 2')
+    await expect(first.locator('.tip')).toBeHidden()
+    // Wrong data of one keeps its own last good data.
+    await second.evaluate((element, data) => Object.assign(element, { data }), data('n/a'))
+    await settle(page)
+    await expect(second.locator('.tip')).toHaveText('Mon: 2')
+    await expect(first.locator('.mark')).toHaveCount(1)
   })
 
   test('on a phone it leaves the values at the touched place in sight, and stays in the window', async ({
