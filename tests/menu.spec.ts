@@ -1700,6 +1700,7 @@ test('a menu that leaves the page and comes back hears each press and each chang
     }
   })
   await isClosed(page)
+  await settle(page) // it draws once when it comes back, and what follows is a change after that
   await page.locator('ubc-menu [value="copy"]').evaluate((el) => el.setAttribute('disabled', ''))
   await expect(page.locator('ubc-menu [value="copy"]')).toHaveAttribute('aria-disabled', 'true')
   await button(page).click()
