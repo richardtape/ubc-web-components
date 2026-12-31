@@ -63,4 +63,5 @@ class BelowOfSpeak implements Below {
   }
 }
 
+/** Makes the line below one ubc-speak. */
 export const makeBelow = (desk: Desk): Below => new BelowOfSpeak(desk)

@@ -250,4 +250,5 @@ class RecordingsOfSpeak implements Recordings {
   }
 }
 
+/** Makes the recordings of one ubc-speak. */
 export const makeRecordings = (speak: HTMLElement, desk: Desk): Recordings => new RecordingsOfSpeak(speak, desk)

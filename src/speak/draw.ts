@@ -168,4 +168,5 @@ class DrawingOfSpeak implements Drawing {
   }
 }
 
+/** Makes the tools of one ubc-speak. */
 export const makeDrawing = (speak: HTMLElement, desk: Desk): Drawing => new DrawingOfSpeak(speak, desk)

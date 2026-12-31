@@ -277,6 +277,15 @@ test.describe('ubc-app', () => {
     expect(await marks()).toEqual([null, 'true'])
   })
 
+  test('an app that changes the mark on the link that we marked keeps its own value', async ({ page }) => {
+    await visit(page, signedIn)
+    const link = page.getByRole('link', { name: 'This week' })
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    await link.evaluate((el) => el.setAttribute('aria-current', 'step'))
+    await settle(page)
+    await expect(link).toHaveAttribute('aria-current', 'step')
+  })
+
   test('an app that changes its address without a new page moves the mark', async ({ page }) => {
     await visit(page, signedIn)
     await page.evaluate(() => history.pushState(null, '', 'grades.html'))
@@ -383,6 +392,37 @@ test.describe('ubc-app', () => {
     expect(await listening()).toBe(1)
     await page.locator('ubc-app').evaluate((el) => el.remove())
     expect(await listening()).toBe(0)
+  })
+
+  test('an app that leaves the page stops listening to the window, and one that comes back listens once', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const heard: string[] = []
+      const { addEventListener: add, removeEventListener: remove } = EventTarget.prototype
+      const wanted = ['resize', 'popstate', 'currententrychange']
+      Object.assign(window, { heard })
+      Object.assign(EventTarget.prototype, {
+        addEventListener(this: EventTarget, name: string, ...rest: [EventListener]) {
+          if (wanted.includes(name)) heard.push(name)
+          add.call(this ?? window, name, ...rest)
+        },
+        removeEventListener(this: EventTarget, name: string, ...rest: [EventListener]) {
+          if (wanted.includes(name)) heard.splice(heard.indexOf(name), 1)
+          remove.call(this ?? window, name, ...rest)
+        },
+      })
+    })
+    await visit(page, signedIn)
+    const listening = () => page.evaluate(() => [...(window as unknown as { heard: string[] }).heard].sort())
+    const all = await listening()
+    expect(all).toEqual(expect.arrayContaining(['popstate', 'resize']))
+    expect(new Set(all).size, 'one of each').toBe(all.length)
+    const app = await page.locator('ubc-app').elementHandle()
+    await app.evaluate((el) => el.remove())
+    expect(await listening()).toEqual([])
+    await app.evaluate((el) => document.body.append(el))
+    expect(await listening()).toEqual(all)
   })
 
   test('long names and many links stay in view at 320 px, and everything to press is 44 px high', async ({ page }) => {

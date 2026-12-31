@@ -1,5 +1,6 @@
 // The styles of ubc-speak: those of its tools, and those of the page around it. scripts/styles.ts makes a string small when its name ends in `Styles`.
 
+/** The styles of ubc-speak. */
 export const speakStyles = `
     :host { display: inline-flex; min-inline-size: 0; max-inline-size: 100% }
     :host(:state(listening)) { flex: 1 }

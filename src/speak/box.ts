@@ -192,4 +192,5 @@ class BoxOfSpeak implements Box {
   }
 }
 
+/** Makes the hold of one ubc-speak on its textarea. */
 export const makeBox = (speak: HTMLElement, desk: Desk): Box => new BoxOfSpeak(speak, desk)

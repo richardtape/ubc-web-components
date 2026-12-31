@@ -604,6 +604,23 @@ test.describe('the menu', () => {
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false')
   })
 
+  test('it closes when the focus goes from the button back to Sign out, which is in the header too', async ({
+    page,
+    browserName,
+  }) => {
+    await visit(page, manyLinks, 800, 600)
+    await page.locator('ubc-app').evaluate((app) => {
+      for (const link of app.querySelectorAll(':scope > a[slot="nav"]')) app.append(link.cloneNode(true)) // so they never fit
+    })
+    await settle(page)
+    await menuButton(page).click()
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true')
+    await menuButton(page).focus() // a press gives no focus to a button in Safari
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab')
+    expect((await focused(page)).name).toBe('Sign out')
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false')
+  })
+
   test('a press outside closes it, and still does what it presses', async ({ page }) => {
     await visit(page, manyLinks, 390, 844)
     await page.locator('ubc-app').evaluate((el) => {
@@ -883,6 +900,34 @@ test.describe('the menu', () => {
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false')
     await menuButton(page).click()
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('two on one page: each has its own menu and its own mark', async ({ page }) => {
+    await visit(page, course, 390, 844)
+    await page.evaluate(() => {
+      const other = document.querySelector('ubc-app')!.cloneNode(true) as Element
+      other.querySelector('[slot="nav"] [aria-current]')!.removeAttribute('aria-current')
+      document.body.append(other)
+    })
+    await settle(page)
+    const [first, second] = [menuButton(page).nth(0), menuButton(page).nth(1)]
+    await expect(page.locator('[slot="nav"] [aria-current="page"]')).toHaveText(['This week', 'This week'])
+    await first.click()
+    await expect(first).toHaveAttribute('aria-expanded', 'true')
+    await expect(second).toHaveAttribute('aria-expanded', 'false')
+    await page
+      .locator('ubc-app')
+      .nth(1)
+      .evaluate((el) => el.setAttribute('person', 'Sam'))
+    await settle(page)
+    await expect(page.locator('ubc-app .links').nth(0)).toBeVisible()
+    await expect(page.locator('ubc-app .links').nth(1), 'a drawing does not open it').toBeHidden()
+    await second.click()
+    await expect(first, 'a press outside closes it').toHaveAttribute('aria-expanded', 'false')
+    await expect(second).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(second).toHaveAttribute('aria-expanded', 'false')
+    await expect(second).toBeFocused()
   })
 })
 

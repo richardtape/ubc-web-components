@@ -96,4 +96,5 @@ class AskOfSpeak implements Ask {
   }
 }
 
+/** Makes what one ubc-speak asks the app. */
 export const makeAsk = (desk: Desk): Ask => new AskOfSpeak(desk)

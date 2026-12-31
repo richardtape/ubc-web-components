@@ -50,4 +50,5 @@ class SendOfSpeak implements Send {
   }
 }
 
+/** Makes what holds Send for one ubc-speak. */
 export const makeSend = (desk: Desk): Send => new SendOfSpeak(desk)
