@@ -37,6 +37,10 @@
 
 <h2 id="layouts">Layouts</h2>
 <p>This element has one layout. One card shows at a time, and it turns in its place.</p>
+<h3 id="projector">On a projector</h3>
+<!-- live flashcards/projector.html stage | A class says the answer, and then the card turns -->
+<p>In <code>ubc-stage</code>, the words are as large as the card that shows allows. So they can have another size on the next card.</p>
+<p>There, a diagram gets a part of the height of the window. So the words of a high flowchart are small. Give it <code>direction="right"</code>.</p>
 
 <h2 id="data">Data and events</h2>
 <p>The cards are the HTML in the list. The element sends these events:</p>
@@ -44,6 +48,7 @@
 <li><code>ubc-flip</code>: a person turned a card. Its <code>detail</code> is <code>{ id, side }</code>. The side is “front” or “back”.</li>
 <li><code>ubc-card</code>: a person came to another card. Its <code>detail</code> is <code>{ id }</code>.</li>
 <li><code>ubc-end</code>: a person pressed <em>Next</em> on the last card.</li>
+<li><code>ubc-refit</code>: another card shows, or a picture came. <code>ubc-stage</code> uses it.</li>
 </ul>
 <p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a <code>data-choice</code>.</p>
 

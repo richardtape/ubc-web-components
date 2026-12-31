@@ -255,6 +255,11 @@ ${widths
         --_dia-display: flex; --_dia-align: stretch; --_dia-position: absolute; --_dia-least: 6em; --_dia-full: 100%; --_dia-wide: auto; --_dia-room: 0px;
         display: flex; flex-direction: column; flex: 1 1 0; min-block-size: 10em; margin: 0;
       }
+      /* On a card there, the card is as high as what is on it. So the drawing has a height of its own, and all of it is in sight. */
+      ubc-stage:defined ubc-flashcards ubc-diagram {
+        ${onlyWritten};
+        --_dia-position: absolute; --_dia-least: 40vh; --_dia-full: 100%; --_dia-wide: auto; --_dia-room: 0px;
+      }
     }
   `,
 }

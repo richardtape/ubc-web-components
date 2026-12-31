@@ -10,6 +10,8 @@ export const flashcardsStyles = `
     .bar { justify-content: space-between; margin-block-end: 0.75em }
     .where { font-weight: 700; font-variant-numeric: tabular-nums }
     .moves { display: flex; flex-wrap: wrap; gap: 0.5em }
+    .deck { flex: auto; display: flex; flex-direction: column }
+    ::slotted(:is(ol, ul)) { flex: auto }
     .foot { justify-content: center; min-block-size: var(--ubc-control-height, 3rem); margin-block-start: 0.875em }
     .end { min-block-size: 1.5em; margin-block-start: 0.5em; line-height: 1.5; text-align: center }
     ${quietButton}
@@ -55,6 +57,7 @@ export const pageStyles = `
   ubc-flashcards > :is(ol, ul) > li > details > summary { display: none !important }
   :where(ubc-flashcards [data-ubc-face]) :where(p, img, table) { margin-inline: auto }
   :where(ubc-flashcards [data-ubc-face]) :where(img) { display: block }
+  :where(ubc-flashcards [data-ubc-face]) :where(ubc-molecule) { inline-size: fit-content; margin-inline: auto }
   :where(ubc-flashcards [data-ubc-face]) :where(table) { font-size: 0.875em }
   ubc-flashcards > :is(ol, ul) > li > div > :last-child, ubc-flashcards > :is(ol, ul) > li > details > div > :last-child { margin-block-end: 0 }
   ubc-flashcards > [data-choices] { display: none }

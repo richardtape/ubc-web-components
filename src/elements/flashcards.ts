@@ -5,6 +5,7 @@ import type { Desk, Host } from '../flashcards/desk.ts'
 import { makeFocus } from '../flashcards/focus.ts'
 import { flashcardsStyles, pageStyles } from '../flashcards/looks.ts'
 import { makeMoves } from '../flashcards/moves.ts'
+import { stageStyles, watchSize } from '../flashcards/stage.ts'
 import { makeTurning } from '../flashcards/turning.ts'
 import { addSheet } from '../sheet.ts'
 
@@ -19,6 +20,7 @@ import { addSheet } from '../sheet.ts'
  * @fires {CustomEvent<{ id: string, side: "front" | "back" }>} ubc-flip - A person turned a card. `side` is the side that shows now, and "back" is the answer.
  * @fires {CustomEvent<{ id: string }>} ubc-card - A person came to another card.
  * @fires {CustomEvent<{ choices: { id: string, value: string }[] }>} ubc-end - A person pressed Next on the last card. `choices` has each card with a `data-choice`.
+ * @fires {CustomEvent<null>} ubc-refit - Another card shows, or a picture came. `<ubc-stage>` uses this.
  * @slot - The list of cards.
  */
 export class UbcFlashcards extends UbcElement {
@@ -33,6 +35,7 @@ export class UbcFlashcards extends UbcElement {
   constructor() {
     super()
     this.shadowRoot.append(this.#desk.controls.part)
+    watchSize(this, () => this.send('ubc-refit', null))
   }
 
   connectedCallback(): void {
@@ -86,7 +89,7 @@ export class UbcFlashcards extends UbcElement {
     return {
       element: this,
       warn: (text) => this.warn(text),
-      addStyles: () => addSheet(this, pageStyles),
+      addStyles: () => addSheet(this, pageStyles + stageStyles),
       tell: (name, detail) => this.#send[name](detail),
     }
   }

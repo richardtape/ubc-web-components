@@ -7,16 +7,24 @@ const kinds: Record<string, string> = {
   js: 'text/javascript; charset=utf-8',
   woff2: 'font/woff2',
 }
-type Settings = { script?: boolean; core?: boolean; block?: RegExp; head?: string; real?: boolean; hash?: string }
+type Settings = {
+  script?: boolean
+  core?: boolean
+  block?: RegExp
+  head?: string
+  real?: boolean
+  hash?: string
+  before?: (path: string) => Promise<void> | undefined
+}
 
 /**
  * Opens a page of an app under the strict policy, with the core at /ui and this package at /ui/content.
- * It returns what the page asked for, what the console and the policy said, and the errors that nobody caught. `said` has these errors too. `block` breaks the requests that it matches. `real` uses the renderers of src/, and not those of the tests. `hash` is the end of the address, such as `#equation-2.2`.
+ * It returns what the page asked for, what the console and the policy said, and the errors that nobody caught. `said` has these errors too. `block` breaks the requests that it matches. `real` uses the renderers of src/, and not those of the tests. `hash` is the end of the address, such as `#equation-2.2`. `before` can keep the answer to a path back, so a file comes late.
  */
 export async function open(
   page: Page,
   body: string,
-  { script = true, core = true, block, head = '', real = false, hash = '' }: Settings = {},
+  { script = true, core = true, block, head = '', real = false, hash = '', before }: Settings = {},
 ) {
   const asked: string[] = []
   const said: string[] = []
@@ -42,6 +50,7 @@ ${script && core ? '<script type="module" src="/ui/ubc.js"></script>' : ''}${scr
       })
     if (pathname === '/favicon.ico') return route.fulfill({ status: 204 })
     asked.push(pathname)
+    await before?.(pathname)
     if (block?.test(pathname)) return route.fulfill({ status: 404 })
     const file = pathname.startsWith('/ui/content/')
       ? `${real ? './real/dist' : './dist'}/content/${pathname.slice(12)}`
@@ -49,6 +58,7 @@ ${script && core ? '<script type="module" src="/ui/ubc.js"></script>' : ''}${scr
     const found = await readFile(new URL(file, import.meta.url)).catch(() => undefined)
     return route.fulfill(found ? { body: found, contentType: kinds[file.split('.').at(-1)!]! } : { status: 404 })
   })
-  await page.goto(`http://ubc.test/${hash}`)
+  // A page can wait with `load` for a file that a script asked for.
+  await page.goto(`http://ubc.test/${hash}`, { waitUntil: before ? 'domcontentloaded' : 'load' })
   return { asked, said, errors }
 }

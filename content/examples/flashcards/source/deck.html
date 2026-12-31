@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cards from eight courses, First-Year Review</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="First-Year Review">
+    <h1>Cards from eight courses</h1>
+    <ubc-flashcards>
+      <ol>
+        <li data-card="aspirin">
+          <div>
+            <p>Which medicine is this?</p>
+            <ubc-molecule name="A common medicine">CC(=O)Oc1ccccc1C(=O)O</ubc-molecule>
+          </div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <p><strong>Aspirin</strong>, or acetylsalicylic acid.</p>
+              <p>Look for the ester and the carboxylic acid, side by side on the ring.</p>
+            </div>
+          </details>
+        </li>
+        <li data-card="chain">
+          <div>
+            <p>Find the derivative.</p>
+            <ubc-formula block look="textbook">f(x) = \sin(x^2)</ubc-formula>
+          </div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <p>The chain rule:</p>
+              <ubc-formula block look="textbook">f'(x) = 2x\cos(x^2)</ubc-formula>
+              <p>The outer derivative at <ubc-formula>x^2</ubc-formula>, times the inner one.</p>
+            </div>
+          </details>
+        </li>
+        <li data-card="demand">
+          <div><p>More people want bicycles. Supply stays the same. What happens to the price, and to the number sold?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <p><strong>Both rise.</strong> Demand moves to the right, along the supply curve.</p>
+              <img src="demand.svg" width="420" height="300" alt="Demand moves to the right. The new crossing with supply has a higher price and a larger quantity.">
+            </div>
+          </details>
+        </li>
+        <li data-card="signin">
+          <div><p>A person opens a private page and is not signed in. What does the server do?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <ubc-diagram name="A request for a private page">flowchart TD
+  A[Request arrives] --> B{Signed in?}
+  B -- yes --> C[Show the page]
+  B -- no --> D[Ask to sign in]
+  D --> A</ubc-diagram>
+            </div>
+          </details>
+        </li>
+        <li data-card="library">
+          <div><p lang="fr"><strong>la bibliothèque</strong></p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <p><strong>the library</strong></p>
+              <p><span lang="fr">« Je travaille à la bibliothèque. »</span><br>I am working at the library.</p>
+              <p>Not <span lang="fr">la librairie</span>, which is a bookshop.</p>
+            </div>
+          </details>
+        </li>
+        <li data-card="error">
+          <div><p>What is the standard error of a mean, and what makes it smaller?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <ubc-formula block look="textbook">\mathrm{SE} = \frac{s}{\sqrt{n}}</ubc-formula>
+              <p>A larger sample makes it smaller. For half the error, you need four times as many people.</p>
+            </div>
+          </details>
+        </li>
+        <li data-card="caffeine">
+          <div>
+            <p>What is this molecule, and which receptor does it block?</p>
+            <ubc-molecule name="A molecule from a drink">Cn1cnc2c1c(=O)n(C)c(=O)n2C</ubc-molecule>
+          </div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Caffeine.</strong> It blocks the adenosine receptor, so a person feels less tired.</p></div>
+          </details>
+        </li>
+        <li data-card="meiosis">
+          <div><p>How does meiosis differ from mitosis?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <table>
+                <thead>
+                  <tr><td></td><th scope="col">Mitosis</th><th scope="col">Meiosis</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Divisions</th><td>One</td><td>Two</td></tr>
+                  <tr><th scope="row">New cells</th><td>Two</td><td>Four</td></tr>
+                  <tr><th scope="row">Chromosomes</th><td>The same number</td><td>Half</td></tr>
+                  <tr><th scope="row">Makes</th><td>Body cells</td><td>Eggs and sperm</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </li>
+      </ol>
+    </ubc-flashcards>
+  </ubc-app>
+</body>
+</html>
