@@ -14,10 +14,6 @@ export const limits = {
     reason: 'The settings, the panels and what a pointer or a key shows are together.',
   },
   'src/elements/record.ts': { lines: 514, reason: 'The recording, the form and the drawing are together.' },
-  'src/elements/writing.ts': {
-    lines: 525,
-    reason: 'The tools in the frame, the draft and the offer to put words back are together.',
-  },
   'src/markdown.ts': {
     lines: 534,
     reason: 'The words in a line, the blocks and the writing of HTML are one reader, in one file.',

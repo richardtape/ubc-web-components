@@ -223,14 +223,6 @@
       "count": 5
     }
   },
-  "src/elements/writing.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/join.ts": {
     "complexity": {
       "count": 1
