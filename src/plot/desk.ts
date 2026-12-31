@@ -3,7 +3,7 @@
 // The other files have no state, so each file can call them. In the order of the work: data.ts reads a table or the data, choose.ts
 // decides what the plot shows, labels.ts finds the words of the axes, around.ts and key.ts write what stands around the picture,
 // numbers.ts fills the table, and draw.ts draws one picture with the sums of sums.ts. parts.ts makes the elements in the shadow
-// root, and looks.ts has the styles.
+// root with make.ts, and looks.ts has the styles.
 import type { PlotData } from '../elements/plot.ts'
 import type { Theirs } from '../language.ts'
 import type { Kind, Plotted, Series } from './data.ts'
@@ -19,7 +19,7 @@ export type Host = {
   warn(text: string): void
 }
 
-/** What the plot shows now. choose.ts makes a new one for each drawing. */
+/** What the plot shows now. choose.ts makes a new one for each `render`, and a new size keeps it. */
 export type View = {
   kind: Kind
   /** The layout that it draws. It is "panels" for more than four lines, also when the app asks for another one. */

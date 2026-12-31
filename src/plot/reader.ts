@@ -15,7 +15,7 @@ import {
   xWriter,
   type Settings,
 } from './draw.ts'
-import { makePart } from './parts.ts'
+import { makePart } from './make.ts'
 import { binsOfEach, binWords, numberWords, sumOf } from './sums.ts'
 
 /** `at` is where the place is, when it is a number. */

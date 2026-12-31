@@ -1,9 +1,7 @@
 // Makes the parts of ubc-plot once, and puts them in each other. The drawings only change them.
 import { setWords } from '../language.ts'
+import { makePart } from './make.ts'
 import type { Reader } from './reader.ts'
-
-/** Makes one element with a class. */
-export const makePart = (name: string, tag = 'p') => Object.assign(document.createElement(tag), { className: name })
 
 /** The part that opens to show the table: the one of the page in `slot`, or the one that numbers.ts fills in `made`. */
 function makeNumbers() {

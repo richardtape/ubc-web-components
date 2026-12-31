@@ -3,7 +3,7 @@ import { setLanguage } from '../language.ts'
 import type { Kind, Plotted } from './data.ts'
 import type { Desk, Pictures, View } from './desk.ts'
 import { drawPanel, move, widthOf, type Options, type Picture } from './draw.ts'
-import { makePart } from './parts.ts'
+import { makePart } from './make.ts'
 
 type Needs = Pick<Desk, 'host' | 'parts' | 'reader' | 'tip'>
 
