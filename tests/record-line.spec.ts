@@ -576,7 +576,8 @@ test('the recording stays in the form when the app draws a new input, or takes a
   for (const layout of ['takes', 'button', 'line']) {
     await page.evaluate((layout) => document.querySelector('ubc-record')!.setAttribute('layout', layout), layout)
     await expect(page.getByRole('radio', { name: 'Take 1' })).toHaveCount(layout === 'takes' ? 1 : 0)
-    await expect(button(page, 'Listen')).toBeVisible()
+    // With several takes, the name says which one. In the other layouts there is only one.
+    await expect(button(page, layout === 'takes' ? 'Listen to take 1' : 'Listen')).toBeVisible()
     expect(await posted(page)).toEqual(before)
   }
 })

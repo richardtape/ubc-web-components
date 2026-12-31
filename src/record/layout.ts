@@ -80,10 +80,10 @@ class LayoutOfRecord implements Layout {
         note.write,
         (stop) => sound.claim(stop),
         () => note.say(['noSound']),
-        number,
       )
       this.#players.set(take, player)
     }
+    player.setNumber(number) // another layout can give it a number, or take it away
     queueMicrotask(player.draw) // it is in its place then, and the words can look for their language
     return player.all
   }
