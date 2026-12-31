@@ -915,6 +915,13 @@ test.describe('the menu', () => {
     await first.click()
     await expect(first).toHaveAttribute('aria-expanded', 'true')
     await expect(second).toHaveAttribute('aria-expanded', 'false')
+    await page
+      .locator('ubc-app')
+      .nth(1)
+      .evaluate((el) => el.setAttribute('person', 'Sam'))
+    await settle(page)
+    await expect(page.locator('ubc-app .links').nth(0)).toBeVisible()
+    await expect(page.locator('ubc-app .links').nth(1), 'a drawing does not open it').toBeHidden()
     await second.click()
     await expect(first, 'a press outside closes it').toHaveAttribute('aria-expanded', 'false')
     await expect(second).toHaveAttribute('aria-expanded', 'true')
