@@ -4,7 +4,7 @@ Notes that belong to exact words of a text, such as the comments of a reader on 
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.5.5](accessibility.md#check-ubc-notes)
+- [✓ **Automated** passed 0.5.6](accessibility.md#check-ubc-notes)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-notes)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-notes)
 - [↻ **Phone** changed since 0.5.0](accessibility.md#check-ubc-notes)
