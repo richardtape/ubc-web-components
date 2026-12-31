@@ -1581,3 +1581,35 @@ test('an element that leaves the page and comes back works one time for each pre
   await expect(below(page)).toHaveCount(1)
   expect(await page.evaluate(() => [window.speaking.asked, window.speaking.heard.length])).toEqual([1, 1])
 })
+
+test('the focus stays on the tools when the button that has it goes', async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  await say(page)
+  await button(page, 'Drop it').focus()
+  await fail(page)
+  await expect(below(page)).toContainText('We could not write it down.')
+  await expect(speak(page)).toBeFocused()
+})
+
+test('the server has the message from before while the person speaks: the new recording goes on', async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  await listening(page)
+  await page.evaluate(() => document.querySelector('ubc-speak')!.dispatchEvent(new Event('sent'))) // as ubc-writing does
+  await page.waitForTimeout(200)
+  expect(await states(page)).toEqual(['live'])
+  await expect(below(page)).toContainText('Listening')
+})
+
+test('the second press of a double click does not stop what the first one started', async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  await listening(page)
+  await page
+    .locator('ubc-speak')
+    .getByRole('button', { name: /^Stop, and use/ })
+    .evaluate((each) => each.dispatchEvent(new MouseEvent('click', { detail: 2 })))
+  await page.waitForTimeout(200)
+  expect(await states(page)).toEqual(['live'])
+})
