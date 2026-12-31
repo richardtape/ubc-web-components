@@ -7,17 +7,26 @@ export function makeFocus({ host: { element } }: Desk): Focus {
   const active = () => (element.getRootNode() as Document | ShadowRoot).activeElement
   const isNowhere = () => (active() ?? document.body) === document.body
   let last: Element | undefined
-  /** An app can disable a choice while its server works. A browser takes the focus from it, and tells nobody. */
-  const isOff = () => last !== undefined && last.matches(':disabled') && element.contains(last)
-  const isInCards = () =>
-    element.contains(active()?.closest('[data-ubc-face], [data-choices]') ?? null) || (isNowhere() && isOff())
+  const isOnCards = () => element.contains(active()?.closest('[data-ubc-face], [data-choices]') ?? null)
+  /** An app can disable a choice while its server works. A browser then takes the focus from it. So the focus counts as there,
+   * also when the app enables the choice again, until it goes somewhere else or the person presses elsewhere. */
+  const isInCards = () => isOnCards() || (isNowhere() && last !== undefined && element.contains(last))
+  const onPress = (event: Event) => {
+    if (isNowhere() && !event.composedPath().includes(element)) forget()
+  }
+  function forget(): void {
+    last = undefined
+    document.removeEventListener('pointerdown', onPress, true)
+  }
   element.addEventListener('focusin', () => {
-    last = isInCards() ? (active() ?? undefined) : undefined
+    if (!isOnCards()) return forget()
+    last = active() ?? undefined
+    document.addEventListener('pointerdown', onPress, true) // the same listener is there only once
   })
   // The focus left. When the app took it away, its records come before this, so `wasTaken` still knows.
   element.addEventListener('focusout', () =>
     setTimeout(() => {
-      if (!isInCards()) last = undefined
+      if (!isOnCards() && !last?.matches(':disabled')) forget()
     }),
   )
   return {

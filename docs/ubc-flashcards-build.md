@@ -175,6 +175,8 @@ Set `current` to the `data-card` of a card. You can also write it in the HTML, f
 - When your app knows the next card at once, set `current` in the listener of `ubc-choose`.
 - When your server must answer first, call `preventDefault()`. Then nothing moves, and nothing counts. Write `data-choice` and set `current` when the answer is there.
 
+To ask the same card again after a choice, set `current` to that card. It then shows its question.
+
 The focus goes to the new question only when it was in the cards or on a choice.
 
 ### Choices that your app knows {#known}

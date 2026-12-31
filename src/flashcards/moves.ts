@@ -10,6 +10,8 @@ class MovesOfDeck implements Moves {
   #wanted: string | undefined
   /** The app chose a card since the last choice of the person. */
   #isByApp = false
+  /** The card of a choice that the app did not answer yet. The app can answer with the same card. */
+  #asked: string | undefined
   /** The order of the cards at the last look, to find the next one when a card is gone. */
   #before: string[] = []
 
@@ -52,9 +54,11 @@ class MovesOfDeck implements Moves {
     if (id === undefined) return
     if (!focus.isInCards()) controls.focusCard() // Safari gives no focus to a button that a mouse presses
     this.#isByApp = false
+    this.#asked = id
     const keep = choices.press(id, value)
     if (!host.tell('ubc-choose', { id, value })) return
     keep()
+    this.#asked = undefined
     host.look() // the app can have written a choice, taken the card away, or chosen another one
     if (this.#isByApp || this.#current !== id) return
     const next = this.#next(1)
@@ -66,10 +70,11 @@ class MovesOfDeck implements Moves {
     const { host, focus, controls } = this.#desk
     const old = this.#current
     const needsFocus = focus.isInCards()
+    const isAnswer = id === this.#asked
     this.#wanted = id
     if (old !== undefined) host.look() // the app can have written that card just now
     if (this.#wanted !== undefined) host.changed()
-    else if (needsFocus && old !== this.#current) controls.bringIntoView()
+    else if (needsFocus && (isAnswer || old !== this.#current)) controls.bringIntoView()
   }
 
   giveUp(): void {
@@ -83,10 +88,12 @@ class MovesOfDeck implements Moves {
     const { all } = cards
     // With no card of before, the app put another deck here, and it starts at its first card.
     const isSameDeck = this.#before.some((id) => cards.find(id))
-    const next = this.#take() ?? stay(this.#before, all, host.kind, isSameDeck ? this.#current : undefined)
+    const taken = this.#take()
+    const isAnswer = taken !== undefined && taken === this.#asked
+    const next = taken ?? stay(this.#before, all, host.kind, isSameDeck ? this.#current : undefined)
     this.#before = all.map(({ id }) => id)
     if (next === undefined) this.#current = undefined
-    else if (next !== this.#current) this.#show(next, hasLostFocus || focus.isInCards())
+    else if (next !== this.#current || isAnswer) this.#show(next, hasLostFocus || focus.isInCards())
     else this.#mark(hasLostFocus)
     if (this.#next(1) !== undefined) this.#isAtEnd = false
   }
@@ -117,6 +124,7 @@ class MovesOfDeck implements Moves {
     const { cards } = this.#desk
     const old = this.#current
     this.#current = id
+    this.#asked = undefined
     this.#isAtEnd = false
     cards.show(id, 'front')
     this.#mark(needsFocus)

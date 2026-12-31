@@ -114,7 +114,8 @@ export type Moves = {
   step(by: 1 | -1): void
   /** A person chose. The app hears it, and then the next card comes. */
   choose(value: string): void
-  /** The app wants this card. When the card is not there yet, it shows as soon as it comes. The app hears no event. */
+  /** The app wants this card. When the card is not there yet, it shows as soon as it comes. The app hears no event. The card
+   * that shows stays as it is. But when it is the answer of the app to a choice, it shows its question again. */
   want(id: string): void
   /** The cards had their time to come. When the card that the app wants is still not there, this warns, and forgets it. */
   giveUp(): void

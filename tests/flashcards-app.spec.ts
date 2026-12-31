@@ -138,6 +138,68 @@ test('with preventDefault() nothing moves and nothing counts, and then the app c
   expect(await heard(page, 'ubc-end')).toEqual([['ubc-end', { choices: [] }]])
 })
 
+/** The app disables its choices while its server works, and enables them when the answer is there. */
+const setDisabled = async (page: Page, isDisabled: boolean) => {
+  await page.locator('[data-choices] button').evaluateAll((all, value) => {
+    for (const each of all as HTMLButtonElement[]) each.disabled = value
+  }, isDisabled)
+  await settle(page)
+}
+
+test('an app that enables its choices before it sets `current` brings the focus to the new question', async ({
+  page,
+}) => {
+  await begin(page)
+  await deck(page).evaluate((element) => element.addEventListener('ubc-choose', (event) => event.preventDefault()))
+  const save = async () => {
+    await setDisabled(page, true)
+    await setDisabled(page, false)
+  }
+  await open(page)
+  await button(page, 'Know it').focus()
+  await page.keyboard.press('Enter')
+  await save()
+  await setCurrent(page, 'c')
+  await expect(side(page, 'Question')).toHaveText('Question c')
+  await expect(side(page, 'Question')).toBeFocused()
+  // A person who pressed elsewhere meanwhile is not in the cards any more.
+  await open(page)
+  await button(page, 'Know it').focus()
+  await page.keyboard.press('Enter')
+  await save()
+  await page.getByRole('heading', { level: 1 }).click()
+  await setCurrent(page, 'b')
+  await expect(side(page, 'Question')).toHaveText('Question b')
+  await expect(side(page, 'Question')).not.toBeFocused()
+})
+
+for (const when of ['in the listener', 'later'])
+  test(`an app that answers a choice with the same card shows its question again, ${when}`, async ({ page }) => {
+    await begin(page)
+    await deck(page).evaluate((element: Element, isLater) => {
+      element.addEventListener('ubc-choose', (event) => {
+        if (isLater) event.preventDefault()
+        else element.current = 'a'
+      })
+    }, when === 'later')
+    await open(page)
+    await button(page, 'Review again').click()
+    if (when === 'later') {
+      await expect(side(page, 'Answer')).toBeVisible()
+      await setCurrent(page, 'a')
+    }
+    expect(await page.evaluate(() => document.getAnimations().length), 'it does not turn').toBe(0)
+    await expect(side(page, 'Question')).toHaveText('Question a')
+    await expect(side(page, 'Question')).toBeFocused()
+    expect(await read(page)).not.toContain('Secret')
+    expect((await heard(page)).map(([name]) => name)).toEqual(['ubc-flip', 'ubc-choose'])
+    // The choice has its answer, so the next time is no answer to it.
+    await page.waitForTimeout(400) // else it is a double click on the choice
+    await open(page)
+    await setCurrent(page, 'a')
+    await expect(side(page, 'Answer')).toBeVisible()
+  })
+
 test('`current` takes no focus from another part of the page, warns about an unknown card, and leaves the one that shows', async ({
   page,
 }) => {
