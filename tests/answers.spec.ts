@@ -2038,6 +2038,28 @@ test.describe('what a browser keeps of the words', () => {
     await expect(draftOffer(page)).toBeVisible()
   })
 
+  test('if the copy cannot be written when the form is sent, the draft stays: new words, and an earlier draft', async ({
+    page,
+  }) => {
+    for (const isEarlier of [false, true]) {
+      if (isEarlier) await withEarlierDraft(page)
+      else {
+        await go(page)
+        await box(page).fill(words)
+      }
+      await page.evaluate(() => {
+        const set = Storage.prototype.setItem
+        Storage.prototype.setItem = function (key, value) {
+          if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError')
+          set.call(this, key, value)
+        }
+      })
+      await press(page)
+      await page.waitForURL(/done/)
+      expect(await stored(page), isEarlier ? 'an earlier draft' : 'new words').toEqual({ draft: words, copy: '' })
+    }
+  })
+
   test('one failed save does not change autocomplete', async ({ page }) => {
     await go(page)
     await page.evaluate(() => {
