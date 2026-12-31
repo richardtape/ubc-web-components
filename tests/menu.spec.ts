@@ -1346,6 +1346,19 @@ test('ubc-menu-ask: preventDefault asks nothing, and go() sends once', async ({ 
   expect(said).toHaveLength(1) // it asks once
 })
 
+test('ubc-menu-ask: go() at once, with no preventDefault, sends once and asks nothing', async ({ page }) => {
+  await start(page)
+  await page.evaluate(() =>
+    addEventListener('ubc-menu-ask', (event) => (event as CustomEvent<{ go(): void }>).detail.go()),
+  )
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+  await quiet(page)
+  await isClosed(page)
+  expect(sent).toHaveLength(1)
+})
+
 test('ubc-menu-ask: a dialog of the app keeps the focus, and gives it back to the button', async ({ page }) => {
   await start(page, `${menu('f2')}<dialog id="app" aria-label="Sure?"><button>No</button></dialog>`)
   await page.evaluate(() => {
