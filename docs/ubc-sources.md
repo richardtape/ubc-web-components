@@ -4,7 +4,7 @@ What your app says about a text from an AI: its sources, what you checked, and t
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.5.4](accessibility.md#check-ubc-sources)
+- [✓ **Automated** passed 0.5.5](accessibility.md#check-ubc-sources)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-sources)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-sources)
 - [– **Phone** not yet](accessibility.md#check-ubc-sources)

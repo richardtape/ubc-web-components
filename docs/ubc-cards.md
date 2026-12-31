@@ -4,7 +4,7 @@ What people wrote, as a list of cards. Use it for questions, comments and short 
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.5.4](accessibility.md#check-ubc-cards)
+- [✓ **Automated** passed 0.5.5](accessibility.md#check-ubc-cards)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-cards)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-cards)
 - [– **Phone** not yet](accessibility.md#check-ubc-cards)

@@ -100,15 +100,14 @@ Part 5 of [CREATING.md](CREATING.md#5-what-always-holds) has the rules, and how 
 
 1. Write down who owns each private field. Only that part changes it.
 2. First move what needs no other part: the decisions, the words, what reads the page.
-3. Parts that call each other get `src/<name>/desk.ts`: the map, with the face of each. It names each file of the folder.
-4. No part imports another, except its types. What two parts need goes in a helper file.
-5. The element keeps its settings, its events and the wires.
-6. A part takes the browser and the server from the desk, so a test can call it in Node.
-7. Move code with its comments. Split a long function into named steps, in the same order.
-8. A field of the element stays one for each element. A function at the top of a file is one for all.
-9. Before a rule moves, take it out in a copy, and see a test fail.
-10. Run all tests of the element after each step.
-11. Then a person who did not see your reasons reads the whole change.
+3. Parts that call each other get `src/<name>/desk.ts`: it names each file, and has the face of each part. None imports another, except types.
+4. The element keeps its settings, its events and the wires.
+5. A part takes the browser and the server from the desk, so a test can call it in Node.
+6. Move code with its comments. Split a long function into named steps, in the same order.
+7. A field of the element stays one for each element. A function at the top of a file is one for all.
+8. Before a rule moves, take it out in a copy, and see a test fail.
+9. Run all tests of the element after each step.
+10. Then a person who did not see your reasons reads the whole change.
 
 Move parts that call each other in one step.
 
