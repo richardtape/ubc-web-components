@@ -5,6 +5,8 @@ import type { WordName } from './words.ts'
 
 /** The element gives this to its layout. */
 export type ForLook = {
+  /** The takes of the layout `takes`. The element holds them, so they are there again after another layout. A reset empties them. */
+  kept: { number: number; recording: Recording }[]
   /** It records now. */
   readonly isOn: boolean
   /** The recording that the form posts. A new one comes here by itself, and a reset takes it away. */

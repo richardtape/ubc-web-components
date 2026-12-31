@@ -177,6 +177,44 @@ test('a take that is removed can come back, and the numbers stay. A reset emptie
   expect((await inForm(page)).files).toBe(0)
 })
 
+test('the takes are there again after the app shows another layout, and a reset empties them there too', async ({
+  page,
+}) => {
+  await start(page)
+  await record(page, 1, 2300)
+  await record(page, 2)
+  await record(page, 3)
+  await button(page, 'Remove take 2').click()
+  await page.getByText('Take 1', { exact: true }).click()
+  const { seconds } = await inForm(page)
+  const show = async (layout: string) => {
+    await page.evaluate((layout) => document.querySelector('ubc-record')!.setAttribute('layout', layout), layout)
+    await settle(page)
+  }
+  await show('line')
+  await expect(button(page, 'Listen')).toBeVisible()
+  await show('takes')
+  await expect(page.getByRole('radio')).toHaveCount(2)
+  await expect(take(page, 1)).toBeChecked()
+  await expect(button(page, 'Listen to take 3')).toBeVisible()
+  expect((await inForm(page)).seconds).toBe(seconds)
+
+  // A recording from the other layout is one more take.
+  await show('button')
+  await speak(page)
+  await button(page, 'Stop').click()
+  await expect(button(page, 'Listen')).toBeVisible()
+  await show('takes')
+  await expect(take(page, 4)).toBeChecked()
+  await expect(page.getByRole('radio')).toHaveCount(3)
+
+  await show('line')
+  await page.evaluate(() => document.querySelector('form')!.reset())
+  await expect(page.getByText('Nothing recorded yet')).toBeVisible()
+  await show('takes')
+  await expect(page.getByRole('radio')).toHaveCount(0)
+})
+
 test('a take that comes back does not take the place of one that a person chose since', async ({ page }) => {
   await start(page)
   for (const number of [1, 2, 3]) await record(page, number, number === 1 ? 3300 : undefined)

@@ -52,6 +52,7 @@ class LayoutOfRecord implements Layout {
       get most() {
         return desk.host.most
       },
+      kept: [],
       add: undefined,
       use: (take) => {
         if (desk.note.said.includes('chosen')) desk.note.say([]) // these words name another take
@@ -120,6 +121,7 @@ class LayoutOfRecord implements Layout {
 
   forget(): void {
     this.#look = undefined
+    this.#given.kept = []
   }
 
   keep(take: Recording): Recording {

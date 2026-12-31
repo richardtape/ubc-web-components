@@ -34,7 +34,9 @@ export const takes: Look = (given, face) => {
   const undo = make('button')
   const most = make('span', 'muted')
   const foot = make('div', 'foot', main, undo, most)
+  const before = given.kept
   const all: Take[] = []
+  given.kept = all
   let part = given.hint
   let count = 0
   /** The last take that a person removed, until the next recording. */
@@ -45,8 +47,8 @@ export const takes: Look = (given, face) => {
   /** It gets the focus when it is in the page. */
   let next: HTMLElement | undefined
 
-  const add = (recording: Recording): void => {
-    const number = ++count
+  const add = (recording: Recording, number = count + 1): void => {
+    count = number
     const [radio, name, remove, seen, voice] = [
       make('input'),
       make('span'),
@@ -97,7 +99,8 @@ export const takes: Look = (given, face) => {
     // A second press by accident on Stop must not record again.
     if (main.matches(':focus')) next = row.querySelector('button')!
   }
-  if (given.take) add(given.take)
+  for (const { recording, number } of before) add(recording, number)
+  if (given.take && !all.some(({ recording }) => recording === given.take)) add(given.take) // from another layout
   given.add = (recording) => {
     add(recording)
     return picked && all.includes(picked) ? picked.recording : recording
