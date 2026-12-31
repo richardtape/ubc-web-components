@@ -56,7 +56,7 @@ export type Ask = {
   /** The app reads the pieces. It is there when they begin. */
   readonly begun: Promise<void> | undefined
   /** Tells the app that a person speaks, and gives what the app answered. With no `mic`, the sound is there already. */
-  ask(recording: Speak['recording'], signal: AbortSignal, mic?: Microphone): Given | undefined
+  ask(sound: Speak['recording'], signal: AbortSignal, mic?: Microphone): Given | undefined
   /** The words come while the person speaks. */
   isList(words: Given): boolean
   /** Waits for the last words of the app. The words of a list go in the box as they come. */

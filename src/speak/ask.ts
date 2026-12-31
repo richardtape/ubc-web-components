@@ -26,14 +26,14 @@ class AskOfSpeak implements Ask {
     return isList(words)
   }
 
-  ask(recording: Speak['recording'], signal: AbortSignal, mic?: Microphone): Given | undefined {
+  ask(sound: Speak['recording'], signal: AbortSignal, mic?: Microphone): Given | undefined {
     const { host } = this.#desk
     let words: Given | undefined
     let pieces: ReadableStream<ArrayBuffer> | undefined
     let isLate = false
     this.#begun = undefined // until the app reads the pieces
     const makePieces = () => {
-      if (!mic) return cut(recording, signal)
+      if (!mic) return cut(sound, signal)
       let begun = () => {}
       this.#begun = new Promise((done) => {
         begun = done
@@ -41,7 +41,7 @@ class AskOfSpeak implements Ask {
       return listenTo(mic, signal, begun)
     }
     host.tellSpeak({
-      recording,
+      recording: sound,
       signal,
       get pieces() {
         return (pieces ??= makePieces())
