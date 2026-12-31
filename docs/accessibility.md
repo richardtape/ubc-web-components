@@ -12,8 +12,8 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 
 | Element | Automated | Expert, keyboard | Expert, screen reader | Phone |
 |---|---|---|---|---|
-| <a id="check-ubc-app"></a>[App frame](ubc-app.md) `ubc-app` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ✓ Passed 0.2.0 |
-| <a id="check-ubc-stage"></a>[Projector page](ubc-stage.md) `ubc-stage` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-app"></a>[App frame](ubc-app.md) `ubc-app` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.2.0 |
+| <a id="check-ubc-stage"></a>[Projector page](ubc-stage.md) `ubc-stage` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-chart"></a>[Bar chart](ubc-chart.md) `ubc-chart` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-cards"></a>[Cards](ubc-cards.md) `ubc-cards` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-table"></a>[Table](ubc-table.md) `ubc-table` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
