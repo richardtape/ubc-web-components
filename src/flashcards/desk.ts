@@ -68,6 +68,8 @@ export type Controls = {
   draw(): void
   /** Gives the focus to the side that shows. */
   focusCard(): void
+  /** Brings the top of the cards into view, when it is out of sight. A person can stand far below it in a very high card. */
+  bringIntoView(): void
 }
 
 /** All parts of one ubc-flashcards. */

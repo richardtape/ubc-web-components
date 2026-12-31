@@ -51,6 +51,13 @@ export function makeControls(desk: Desk): Controls {
     side?.focus({ preventScroll: true })
   }
 
+  function bringIntoView(): void {
+    // The list, and not the card: a list can scroll its cards sideways, and this is only up and down.
+    const list = desk.cards.find(desk.moves.current)?.item.parentElement
+    const top = list?.getBoundingClientRect().top ?? 0
+    if (top < 0 || top > innerHeight) list?.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' })
+  }
+
   function draw(): void {
     const { cards, moves } = desk
     const card = cards.find(moves.current)
@@ -68,5 +75,5 @@ export function makeControls(desk: Desk): Controls {
     turn.hidden = !card.hasBack
   }
 
-  return { part, draw, focusCard }
+  return { part, draw, focusCard, bringIntoView }
 }

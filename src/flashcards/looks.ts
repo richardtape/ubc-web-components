@@ -34,10 +34,11 @@ export const flashcardsStyles = `
  * What keeps an answer out of sight is important, so a rule of the app cannot undo it.
  */
 export const pageStyles = `
-  ubc-flashcards > :is(ol, ul) { display: grid; grid-template-columns: minmax(0, 1fr); max-inline-size: none; margin: 0; padding: 0; list-style: none }
-  ubc-flashcards > :is(ol, ul) > li { display: grid; grid-template-columns: minmax(0, 1fr); max-inline-size: none; min-block-size: 19em; margin: 0; padding: 0; border: 0; scroll-margin-block-start: 1rem }
+  ubc-flashcards > :is(ol, ul) { display: grid; grid-template-columns: minmax(0, 1fr); max-inline-size: none; margin: 0; padding: 0; list-style: none; scroll-margin-block-start: 1rem }
+  ubc-flashcards > :is(ol, ul) > li { display: grid; grid-template-columns: minmax(0, 1fr); max-inline-size: none; min-block-size: 19em; margin: 0; padding: 0; border: 0 }
   ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] {
-    align-content: center;
+    align-content: safe center;
+    overflow-y: clip;
     padding: 1.5em 1.25em;
     border: 1px solid var(--ubc-color-line);
     border-radius: calc(var(--ubc-radius) * 2 + 0.25rem);
@@ -47,6 +48,9 @@ export const pageStyles = `
     text-align: center;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 18px rgb(0 0 0 / 0.07);
   }
+  /* In a very high card, short words are in the middle of its first 34em, or of half a screen. Else a person comes to an empty
+     card. This takes the room below that. Beside long words it reaches out of the side, and the side clips it. */
+  ubc-flashcards > :is(ol, ul) > li > [data-ubc-face]::after { content: ""; display: block; block-size: max(0px, 100% - min(34em / 1.125 - 3em, 50svh)) }
   ubc-flashcards > :is(ol, ul) > li > [data-ubc-face="back"] { background: var(--ubc-color-surface) }
   ubc-flashcards > :is(ol, ul) > li > details > summary { display: none !important }
   :where(ubc-flashcards [data-ubc-face]) :where(p, img, table) { margin-inline: auto }

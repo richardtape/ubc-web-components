@@ -364,6 +364,28 @@ for (const width of [1200, 390])
     }
   })
 
+test('on a very high card, a person sees the question when it comes, and the start of the answer after the turn', async ({
+  page,
+}) => {
+  const lines = Array.from({ length: 30 }, (_, at) => `<p>Line ${at + 1} of a long answer</p>`).join('')
+  await start(page, three + cardOf('tall', '<p>Tell all</p>', lines), 320, 640)
+  for (let at = 0; at < 3; at++) await button(page, 'Next').click()
+  await expect(page.getByText('Tell all')).toBeInViewport({ ratio: 1 })
+  await button(page, 'Show the answer').click() // it scrolls to the button first, far below
+  await expect(page.getByText('Line 1 of a long answer')).toBeInViewport({ ratio: 1 })
+  // Turned back, it is the same.
+  await still(page)
+  await button(page, 'Show the question').click()
+  await expect(page.getByText('Tell all')).toBeInViewport({ ratio: 1 })
+  // In a card of the usual height, the words are in the middle.
+  await start(page)
+  const off = await page.getByText('Question a').evaluate((words) => {
+    const [a, b] = [words.getBoundingClientRect(), words.closest('li')!.getBoundingClientRect()]
+    return Math.abs(a.top + a.bottom - b.top - b.bottom) / 2
+  })
+  expect(off).toBeLessThan(2)
+})
+
 test('a card much taller than the others is not cut, at 320 px with text of 200%', async ({ page }) => {
   const lines = Array.from({ length: 60 }, (_, at) => `<p>Line ${at + 1} of a long answer</p>`).join('')
   await start(page, three + cardOf('tall', '<p>Tell all</p>', lines), 320, 640)
@@ -374,6 +396,7 @@ test('a card much taller than the others is not cut, at 320 px with text of 200%
   expect(await sideways(page)).toBe(0)
   for (let at = 0; at < 3; at++) await button(page, 'Next').click()
   expect(await height()).toBeGreaterThan(usual + 1000)
+  await expect(page.getByText('Tell all')).toBeInViewport()
   await button(page, 'Show the answer').click()
   await still(page)
   expect(await sideways(page)).toBe(0)

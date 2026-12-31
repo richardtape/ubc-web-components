@@ -13,6 +13,7 @@ export function makeTurning(desk: Desk): Turning {
     const card = cards.find(id)
     if (!card?.hasBack) return
     addStyles()
+    controls.bringIntoView() // first, so nothing is measured or scrolled while the card turns
     const side = cards.sideOf(id) === 'front' ? 'back' : 'front'
     cards.show(id, side, true)
     controls.focusCard()

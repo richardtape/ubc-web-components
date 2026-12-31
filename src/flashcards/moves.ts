@@ -30,7 +30,7 @@ class MovesOfDeck implements Moves {
     const needsFocus = isByPerson || focus.isInCards()
     this.#show(id, needsFocus)
     controls.draw()
-    if (needsFocus) this.#bringIntoView()
+    if (needsFocus) controls.bringIntoView()
     if (isByPerson) host.tell('ubc-card', { id })
   }
 
@@ -85,13 +85,6 @@ class MovesOfDeck implements Moves {
       item.inert = true
       delete item.dataset.ubcNow
     }
-  }
-
-  /** After a very high card, the page can stand far below the next one. The page moves only when the top of the card is out of sight. */
-  #bringIntoView(): void {
-    const item = this.#desk.cards.find(this.#current)?.item
-    const top = item?.getBoundingClientRect().top ?? 0
-    if (top < 0 || top > innerHeight) item?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }
 }
 
