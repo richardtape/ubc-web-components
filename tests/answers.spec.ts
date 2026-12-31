@@ -1927,6 +1927,22 @@ test.describe('what a browser keeps of the words', () => {
     })
   })
 
+  test('page cache: after clear() alone, the back button does not show the words', async ({
+    browserName,
+    playwright,
+  }) => {
+    await withPageCache(browserName, playwright, async (browser) => {
+      const back = await untilCached(browser, [
+        { do: 'open', what: '/box' },
+        { do: 'type', what: 'a1' },
+        { do: 'clear' },
+        { do: 'open', what: '/other' },
+        { do: 'back' },
+      ])
+      expect(back).toMatchObject({ box: '', isOffered: false, drafts: {}, copies: {} })
+    })
+  })
+
   test('page cache: with no sign-out the words stay, also when they were sent', async ({ browserName, playwright }) => {
     await withPageCache(browserName, playwright, async (browser) => {
       const write: Step[] = [
