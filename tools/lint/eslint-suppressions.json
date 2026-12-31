@@ -154,17 +154,6 @@
       "count": 1
     }
   },
-  "src/elements/app.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 7
-    }
-  },
   "src/elements/chart.ts": {
     "complexity": {
       "count": 1
