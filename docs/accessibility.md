@@ -22,7 +22,7 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 | <a id="check-ubc-writing"></a>[Writing](ubc-writing.md) `ubc-writing` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
 | <a id="check-ubc-chat"></a>[Conversation](ubc-chat.md) `ubc-chat` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 | <a id="check-ubc-cite"></a>[Citation](ubc-cite.md) `ubc-cite` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-menu"></a>[Actions menu](ubc-menu.md) `ubc-menu` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-menu"></a>[Actions menu](ubc-menu.md) `ubc-menu` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-notes"></a>[Notes on a text](ubc-notes.md) `ubc-notes` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-pick"></a>[Long list](ubc-pick.md) `ubc-pick` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-plot"></a>[Plot](ubc-plot.md) `ubc-plot` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
