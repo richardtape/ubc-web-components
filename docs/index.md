@@ -69,6 +69,7 @@ Each page here has a copy as Markdown, for an agent that reads text. [llms.txt](
 - **[Writing](ubc-writing.md) `ubc-writing`**: An answer in the words of the person.
 - **[Conversation](ubc-chat.md) `ubc-chat`**: A conversation with an AI, between people, or both.
 - **[Citation](ubc-cite.md) `ubc-cite`**: The number after a sentence that has a source.
+- **[Flashcards](ubc-flashcards.md) `ubc-flashcards`**: A deck of cards that a person turns: first the question, and then the answer.
 - **[Actions menu](ubc-menu.md) `ubc-menu`**: A button that opens a short list of actions about one thing, such as a file, a post or a booking.
 - **[Notes on a text](ubc-notes.md) `ubc-notes`**: Notes that belong to exact words of a text, such as the comments of a reader on an essay.
 - **[Long list](ubc-pick.md) `ubc-pick`**: A person chooses one or several from a long list, such as people, courses or learning objectives.

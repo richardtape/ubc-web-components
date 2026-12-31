@@ -1,0 +1,81 @@
+<h1>Flashcards <code>ubc-flashcards</code></h1>
+<!-- find flashcard flash card deck study self-test review revise turn flip question answer -->
+<p class="lead">A deck of cards that a person turns: first the question, and then the answer.</p>
+<!-- pair flashcards/smallest.html wide | Three cards of a course | <ubc-flashcards | </li> -->
+<p>A side holds ordinary HTML, such as words, a table or a picture. Your app hears each turn and each move.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
+<ul>
+<li>A student tests what they know, alone, on a phone or a laptop.</li>
+<li>Each question has an answer that the student compares with their own.</li>
+</ul>
+</div>
+<div>
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>It is a test or an exam. The answer is in the page, so anybody can find it. Use <a href="ubc-question.html">ubc-question</a>.</li>
+<li>The student chooses one of several answers. Use <a href="ubc-choice.html">ubc-choice</a>.</li>
+</ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>A list, with an <code>&lt;li&gt;</code> for each card. It has a question and an answer.</li>
+<li>A name for each card, in <code>data-card</code>. The events have this name.</li>
+</ul>
+<!-- build -->
+<h2 id="smallest">The smallest example</h2>
+<!-- live flashcards/smallest.html wide | Three cards of a course -->
+<ul>
+<li>The question is one <code>&lt;div&gt;</code>. The answer is in a <code>&lt;details&gt;</code> after it.</li>
+<li>Give each <code>&lt;li&gt;</code> a <code>data-card</code> of its own.</li>
+<li>A card with no <code>&lt;details&gt;</code> has one side, and does not turn.</li>
+<li>Your app can add, move and remove cards at any time. The card that shows stays.</li>
+</ul>
+<p>A screen reader says the <code>alt</code> of a picture in a question. So those words must not give the answer.</p>
+
+<h2 id="layouts">Layouts</h2>
+<p>This element has one layout. One card shows at a time, and it turns in its place.</p>
+
+<h2 id="data">Data and events</h2>
+<p>The cards are the HTML in the list. The element sends these events:</p>
+<ul>
+<li><code>ubc-flip</code>: a person turned a card. Its <code>detail</code> is <code>{ id, side }</code>. The side is “front” or “back”.</li>
+<li><code>ubc-card</code>: a person came to another card. Its <code>detail</code> is <code>{ id }</code>.</li>
+<li><code>ubc-end</code>: a person pressed <em>Next</em> on the last card.</li>
+</ul>
+<p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a <code>data-choice</code>.</p>
+
+<h2 id="server">What your server does</h2>
+<p>This element sends nothing to a server. Your server writes the cards in the page.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>A card has no <code>data-card</code>, or the name of another card.</strong> The console warns, and the card still shows.</li>
+<li><strong>A question has several parts.</strong> Only the first part shows, and the console warns. Put them in one <code>&lt;div&gt;</code>.</li>
+</ul>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>After a turn, the focus goes to the side that shows. It is a group with the name “Question” or “Answer”.</li>
+<li>After a move, the focus goes to the question of the new card.</li>
+<li>On a side with the focus, Space turns the card. The left and right arrows go to another card.</li>
+<li>A screen reader and the Tab key do not find the side that nobody sees.</li>
+<li>With less motion set on the device, a card changes sides at once.</li>
+</ul>
+
+<h2 id="no-script">Without the script</h2>
+<p>The cards are a list. Each question has a closed answer below it, and a person can open it.</p>
+<p>When the script comes, one card takes the place of the list. So the page below moves up once.</p>
+<p>On paper, each question has its answer below it, with the script and without it.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>The answer is in the page, so a person who looks for it finds it.</li>
+<li>The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.</li>
+<li>The element saves nothing. Your app does that.</li>
+<li>The words that the element adds are in English.</li>
+<li>Nobody has tried it on an old phone yet.</li>
+</ul>

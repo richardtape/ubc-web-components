@@ -3135,6 +3135,163 @@
     },
     {
       "kind": "javascript-module",
+      "path": "dist/flashcards.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcFlashcards",
+          "tagName": "ubc-flashcards",
+          "description": "A deck of cards that a person turns: a question, and then its answer.\n\nPut an `<ol>` inside, with an `<li data-card=\"…\">` for each card. The question is one `<div>`. The answer is in a `<details>` after\nit. A side holds ordinary HTML: words, tables, pictures and our own elements. A card with no `<details>` has one side.\n\nThe answer is in the page, so anybody can find it there. Do not use it for an exam.",
+          "attributes": [],
+          "members": [],
+          "events": [
+            {
+              "name": "ubc-flip",
+              "type": {
+                "text": "CustomEvent<{ id: string, side: \"front\" | \"back\" }>"
+              },
+              "description": "A person turned a card. `side` is the side that shows now, and \"back\" is the answer."
+            },
+            {
+              "name": "ubc-card",
+              "type": {
+                "text": "CustomEvent<{ id: string }>"
+              },
+              "description": "A person came to another card."
+            },
+            {
+              "name": "ubc-end",
+              "type": {
+                "text": "CustomEvent<{ choices: { id: string, value: string }[] }>"
+              },
+              "description": "A person pressed Next on the last card. `choices` has each card with a `data-choice`."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The list of cards."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-background",
+              "description": "The background of a main button.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-button-text",
+              "description": "The words on a main button.",
+              "default": "var(--ubc-color-on-action)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-flashcards",
+          "declaration": {
+            "name": "UbcFlashcards",
+            "module": "dist/flashcards.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "dist/menu.js",
       "declarations": [
         {

@@ -1,0 +1,83 @@
+// The styles of ubc-flashcards: for the shadow root, and for the cards, which stay in the page. scripts/styles.ts makes a string
+// small when its name ends in `Styles`.
+import { quietButton } from '../quiet.ts'
+
+/** The styles for the shadow root. The bar and the button stay above a card that turns, so a person can press them then. */
+export const flashcardsStyles = `
+    :host { display: block; isolation: isolate; max-inline-size: 44em; margin-inline: auto }
+    p { margin: 0 }
+    .bar, .foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em }
+    .bar { justify-content: space-between; margin-block-end: 0.75em }
+    .where { font-weight: 700; font-variant-numeric: tabular-nums }
+    .moves { display: flex; flex-wrap: wrap; gap: 0.5em }
+    .foot { justify-content: center; min-block-size: var(--ubc-control-height, 3rem); margin-block-start: 0.875em }
+    .end { min-block-size: 1.5em; margin-block-start: 0.5em; line-height: 1.5; text-align: center }
+    ${quietButton}
+    button { border-color: var(--ubc-color-action); color: var(--ubc-color-action) }
+    button.main { border-color: var(--ubc-button-background, var(--ubc-color-action)); background: var(--ubc-button-background, var(--ubc-color-action)); color: var(--ubc-button-text, var(--ubc-color-on-action)) }
+    button:hover { border-color: var(--ubc-color-text) }
+    button[aria-disabled] { border-color: var(--ubc-color-line); color: var(--ubc-color-muted); cursor: default }
+    @media (forced-colors: active) {
+      button[aria-disabled] { border-color: GrayText; color: GrayText }
+    }
+    @media print {
+      .bar, .foot, .end { display: none }
+    }
+  `
+
+/**
+ * The styles for the cards. All cards are in one cell of a grid, so the place is as high as the highest one, and nothing is measured.
+ *
+ * The `<li>` turns, and its two sides lie back to back in it. Never give a card that shows an `opacity` below 1, an `overflow`,
+ * a `filter` or a `clip-path`: it becomes flat then, and a turned card shows its question in mirror writing. Its sides can have them.
+ *
+ * What keeps an answer out of sight is important, so a rule of the app cannot undo it.
+ */
+export const pageStyles = `
+  ubc-flashcards > :is(ol, ul) { display: grid; grid-template-columns: minmax(0, 1fr); max-inline-size: none; margin: 0; padding: 0; list-style: none }
+  ubc-flashcards > :is(ol, ul) > li { display: grid; grid-template-columns: minmax(0, 1fr); max-inline-size: none; min-block-size: 19em; margin: 0; padding: 0; border: 0; scroll-margin-block-start: 1rem }
+  ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] {
+    align-content: center;
+    padding: 1.5em 1.25em;
+    border: 1px solid var(--ubc-color-line);
+    border-radius: calc(var(--ubc-radius) * 2 + 0.25rem);
+    background: var(--ubc-color-page);
+    color: var(--ubc-color-text);
+    font-size: 1.125em;
+    text-align: center;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 18px rgb(0 0 0 / 0.07);
+  }
+  ubc-flashcards > :is(ol, ul) > li > [data-ubc-face="back"] { background: var(--ubc-color-surface) }
+  ubc-flashcards > :is(ol, ul) > li > details > summary { display: none !important }
+  :where(ubc-flashcards [data-ubc-face]) :where(p, img, table) { margin-inline: auto }
+  :where(ubc-flashcards [data-ubc-face]) :where(img) { display: block }
+  :where(ubc-flashcards [data-ubc-face]) :where(table) { font-size: 0.875em }
+  ubc-flashcards > :is(ol, ul) > li > div > :last-child, ubc-flashcards > :is(ol, ul) > li > details > div > :last-child { margin-block-end: 0 }
+  ubc-flashcards > [data-choices] { display: none }
+  @media not print {
+    ubc-flashcards > :is(ol, ul) > li { grid-area: 1 / 1; transform: perspective(1600px) rotateY(0deg); transition: none !important }
+    ubc-flashcards > :is(ol, ul) > li:not([data-ubc-now]) { max-block-size: 34em; overflow: hidden; visibility: hidden !important; opacity: 0 }
+    ubc-flashcards > :is(ol, ul) > li[data-ubc-now] { transform-style: preserve-3d }
+    ubc-flashcards > :is(ol, ul) > li[data-ubc-now]:has(> details) { cursor: pointer }
+    ubc-flashcards > :is(ol, ul) > li[data-ubc-side="back"] { transform: perspective(1600px) rotateY(180deg) }
+    ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { grid-area: 1 / 1; backface-visibility: hidden !important; transition: none !important }
+    /* Not each way to draw a page knows backface-visibility: a picture that WebKit makes shows both sides. So the side that
+       nobody may see is clear too. It is not 0, because a browser draws nothing at 0, and the turn would wait for the drawing. */
+    ubc-flashcards > :is(ol, ul) > li > [data-ubc-face][inert] { opacity: 0.001 !important }
+    ubc-flashcards > :is(ol, ul) > li > details { transform: rotateY(180deg) }
+    ubc-flashcards > :is(ol, ul) > li > :not([data-ubc-face]) { display: none !important }
+  }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    ubc-flashcards > :is(ol, ul) > li[data-ubc-turning] { transition: transform 420ms cubic-bezier(0.3, 0.1, 0.25, 1) !important }
+    /* The side that goes away stays until the end of the turn. */
+    ubc-flashcards > :is(ol, ul) > li[data-ubc-turning] > [data-ubc-face][inert] { transition: opacity 0s 420ms !important }
+  }
+  @media (forced-colors: active) {
+    ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { border: 2px solid CanvasText }
+  }
+  @media print {
+    ubc-flashcards > :is(ol, ul) { gap: 1.5em }
+    ubc-flashcards > :is(ol, ul) > li { min-block-size: 0; break-inside: avoid }
+    ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { padding: 0.75em 1em; box-shadow: none }
+  }
+`

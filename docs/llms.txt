@@ -52,6 +52,9 @@ An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) firs
 - [Citation, ubc-cite](ubc-cite.md): The number after a sentence that has a source.
 - [Citation: build with it](ubc-cite-build.md): Examples and rules for `ubc-cite`, from the smallest example to the limits.
 - [Citation: reference](ubc-cite-reference.md): Each setting, event, slot, part and named value of `ubc-cite`.
+- [Flashcards, ubc-flashcards](ubc-flashcards.md): A deck of cards that a person turns: first the question, and then the answer.
+- [Flashcards: build with it](ubc-flashcards-build.md): Examples and rules for `ubc-flashcards`, from the smallest example to the limits.
+- [Flashcards: reference](ubc-flashcards-reference.md): Each setting, event, slot, part and named value of `ubc-flashcards`.
 - [Actions menu, ubc-menu](ubc-menu.md): A button that opens a short list of actions about one thing, such as a file, a post or a booking.
 - [Actions menu: build with it](ubc-menu-build.md): Examples and rules for `ubc-menu`, from the smallest example to the limits.
 - [Actions menu: reference](ubc-menu-reference.md): Each setting, event, slot, part and named value of `ubc-menu`.

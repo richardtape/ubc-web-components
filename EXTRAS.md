@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-notes`, `ubc-pick`, `ubc-plot`, `ubc-prose`, `ubc-question`, `ubc-record`, `ubc-sources`, `ubc-speak`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-flashcards`, `ubc-menu`, `ubc-notes`, `ubc-pick`, `ubc-plot`, `ubc-prose`, `ubc-question`, `ubc-record`, `ubc-sources`, `ubc-speak`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -164,6 +164,28 @@ A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.
 - When sending fails, a plain form can lose the recording. Copy send.js of the example server in the page ubc-record.
 - Time is up: `form.noValidate = true`, then `form.requestSubmit()`. Never `form.submit()`: it posts an old recording or none.
 - `words`: your own. Slots `heard`, `error`, `wrong`: ours.
+
+## ubc-flashcards
+Cards that a person turns: a question, then its answer. Do not use it for an exam: the answer is in the page.
+
+```html
+<ubc-flashcards>
+<ol>
+<li data-card="osmosis">
+<div><p>What is osmosis?</p></div>
+<details>
+<summary>Show the answer</summary>
+<div><p><strong>Water moves through a membrane</strong> to the side with more salt.</p></div>
+</details>
+</li>
+
+</ol>
+</ubc-flashcards>
+```
+
+- `data-card`: its own name. With no `<details>`: one side.
+- `ubc-flip` `{ id, side }`: "front" or "back". `ubc-card` `{ id }`: another card. `ubc-end` `{ choices }`: Next on the last card.
+- Give no answer in the `alt` of a question.
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.

@@ -16,6 +16,7 @@ export const extras: Record<string, string> = {
   'ubc-plot': 'plot',
   'ubc-record': 'record',
   'ubc-speak': 'speak',
+  'ubc-flashcards': 'flashcards',
 }
 
 /** An element of an extra has this property: when it came into the page, by performance.now(), in ms. It is 0 for the first HTML of the page.

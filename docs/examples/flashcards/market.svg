@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" font-family="system-ui, sans-serif" font-size="16">
+  <rect width="360" height="240" rx="8" fill="#ffffff"/>
+  <path d="M48 20V200H340" fill="none" stroke="#002145" stroke-width="2"/>
+  <path d="M72 180 300 40" stroke="#0055b7" stroke-width="4"/>
+  <path d="M72 40 300 180" stroke="#8a4b00" stroke-width="4" stroke-dasharray="10 6"/>
+  <g fill="#002145">
+    <text x="8" y="28">Price</text>
+    <text x="270" y="224">Quantity</text>
+    <text x="308" y="44" font-weight="700">A</text>
+    <text x="308" y="186" font-weight="700">B</text>
+  </g>
+</svg>

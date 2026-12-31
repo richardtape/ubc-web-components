@@ -4649,6 +4649,7 @@ An element sets these values for the elements inside it. Read them, and do not s
       ubc-pick,
       ubc-plot,
       ubc-record,
+      ubc-flashcards,
       table,
       .table-scroll,
       :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)
@@ -4687,6 +4688,7 @@ An element sets these values for the elements inside it. Read them, and do not s
             ubc-pick,
             ubc-plot,
             ubc-record,
+            ubc-flashcards,
             table,
             .table-scroll,
             ol.steps,
@@ -5330,6 +5332,41 @@ An element sets these values for the elements inside it. Read them, and do not s
   @media (scripting: enabled) {
     ubc-record[layout="button"]:not(:defined):has(input) {
       padding-block-end: 18.5rem;
+    }
+  }
+}
+
+/* ubc-flashcards before its script comes, and without it: a list of questions, each with a closed answer. */
+@layer ubc {
+  ubc-flashcards {
+    display: block;
+  }
+  ubc-flashcards:not(:defined) > :is(ol, ul) {
+    max-inline-size: 44em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ubc-flashcards:not(:defined) > :is(ol, ul) > li {
+    max-inline-size: none;
+    padding-block: var(--ubc-space-3);
+    border-block-end: 1px solid var(--ubc-color-line);
+  }
+  ubc-flashcards:not(:defined) > :is(ol, ul) > li > details > summary {
+    min-block-size: 2.75rem;
+    padding-block: 0.625rem;
+    color: var(--ubc-color-action);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  /* Nobody hears a choice without the script. */
+  ubc-flashcards:not(:defined) > [data-choices] {
+    display: none;
+  }
+  @media print {
+    ubc-flashcards:not(:defined) > :is(ol, ul) > li > details::details-content {
+      block-size: auto;
+      content-visibility: visible;
     }
   }
 }

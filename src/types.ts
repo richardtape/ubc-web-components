@@ -6,6 +6,7 @@ import type { UbcChart } from './elements/chart.ts'
 import type { UbcChat } from './elements/chat.ts'
 import type { UbcChoice } from './elements/choice.ts'
 import type { UbcCite } from './elements/cite.ts'
+import type { UbcFlashcards } from './elements/flashcards.ts'
 import type { UbcMenu } from './elements/menu.ts'
 import type { UbcMessage } from './elements/message.ts'
 import type { UbcNotes } from './elements/notes.ts'
@@ -58,6 +59,7 @@ export type {
   UbcChat,
   UbcChoice,
   UbcCite,
+  UbcFlashcards,
   UbcMenu,
   UbcMessage,
   UbcNotes,
@@ -84,6 +86,7 @@ declare global {
     'ubc-chat': UbcChat
     'ubc-choice': UbcChoice
     'ubc-cite': UbcCite
+    'ubc-flashcards': UbcFlashcards
     'ubc-menu': UbcMenu
     'ubc-message': UbcMessage
     'ubc-notes': UbcNotes

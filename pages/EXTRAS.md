@@ -105,6 +105,15 @@ A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.
 - Time is up: `form.noValidate = true`, then `form.requestSubmit()`. Never `form.submit()`: it posts an old recording or none.
 - `words`: your own. Slots `heard`, `error`, `wrong`: ours.
 
+## ubc-flashcards
+Cards that a person turns: a question, then its answer. Do not use it for an exam: the answer is in the page.
+
+<!-- part flashcards/smallest.html | <ubc-flashcards | </li> | </ol> | </ubc-flashcards> -->
+
+- `data-card`: its own name. With no `<details>`: one side.
+- `ubc-flip` `{ id, side }`: "front" or "back". `ubc-card` `{ id }`: another card. `ubc-end` `{ choices }`: Next on the last card.
+- Give no answer in the `alt` of a question.
+
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
 

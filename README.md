@@ -85,6 +85,7 @@ These have a script of their own. `ubc.js` loads it only on a page that has the 
 | [ubc-notes](docs/ubc-notes.html) | Notes on exact words of a text |
 | [ubc-plot](docs/ubc-plot.html) | A line, scatter, histogram or box plot, with its numbers as a table |
 | [ubc-pick](docs/ubc-pick.html) | A search in a long list, to choose one or several |
+| [ubc-flashcards](docs/ubc-flashcards.html) | Cards with a question and an answer, which a person turns |
 | [ubc-menu](docs/ubc-menu.html) | A button that opens the actions of one thing, such as a file |
 
 [Times to book](docs/times.html), [a join code](docs/join.html) and [steps](docs/steps.html) need only a setting or ordinary HTML.
