@@ -881,6 +881,25 @@ test('a script that hears the focus and changes the form cannot change what a ye
   expect(sent).toEqual([])
 })
 
+test('a script that hears the focus and closes the action stops what a yes sends', async ({ page }) => {
+  await start(page)
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await read(page)
+  await button(page).evaluate((el) =>
+    el.addEventListener(
+      'focus',
+      () => {
+        document.querySelector('ubc-menu [value="delete"]')!.ariaDisabled = 'true'
+      },
+      { once: true },
+    ),
+  )
+  await yes(page).click()
+  await quiet(page)
+  expect(sent).toEqual([])
+})
+
 test('a form with no change sends, also with an empty file field, and the question makes no formdata for the app', async ({
   page,
 }) => {
@@ -1200,6 +1219,37 @@ test('the 500 ms begin when the question is painted, and not before', async ({ p
   await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
 })
 
+test('the frames of an older question do not make the wait of a new one shorter', async ({ page }) => {
+  await start(page)
+  await page.evaluate(() => {
+    // a page that is slow to paint: each frame comes when the test says so
+    let held: FrameRequestCallback[] = []
+    window.requestAnimationFrame = (act) => held.push(act)
+    Object.assign(window, {
+      frame: () => {
+        const now = held
+        held = []
+        for (const act of now) act(performance.now())
+      },
+    })
+  })
+  const frame = () => page.evaluate(() => (window as unknown as { frame(): void }).frame())
+  const ask = async () => {
+    await button(page).click()
+    await line(page, 'Delete').click()
+  }
+  await ask()
+  await frame()
+  await page.keyboard.press('Escape')
+  await ask()
+  await frame() // the second frame of the older question, and the first one of this
+  await read(page)
+  await yes(page).click()
+  await quiet(page)
+  expect(sent).toEqual([])
+  await expect(keep(page)).toBeVisible()
+})
+
 test('what is safe counts at once: Keep it, Close, a press outside, and yes with a key', async ({ page }) => {
   await start(page)
   const ask = async () => {
@@ -1294,6 +1344,19 @@ test('ubc-menu-ask: preventDefault asks nothing, and go() sends once', async ({ 
   await quiet(page)
   expect(sent).toEqual([`/files/f2 ${asked}`])
   expect(said).toHaveLength(1) // it asks once
+})
+
+test('ubc-menu-ask: go() at once, with no preventDefault, sends once and asks nothing', async ({ page }) => {
+  await start(page)
+  await page.evaluate(() =>
+    addEventListener('ubc-menu-ask', (event) => (event as CustomEvent<{ go(): void }>).detail.go()),
+  )
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+  await quiet(page)
+  await isClosed(page)
+  expect(sent).toHaveLength(1)
 })
 
 test('ubc-menu-ask: a dialog of the app keeps the focus, and gives it back to the button', async ({ page }) => {
@@ -1634,6 +1697,33 @@ test('the menu closes when its row moves, is hidden or goes', async ({ page }) =
     await expect(page.locator('ubc-table [tabindex]:not(.ubc-menu-panel)'), act).toHaveCount(0)
   }
   await expect(page.locator(':popover-open')).toHaveCount(0)
+})
+
+test('a menu that leaves the page and comes back hears each press and each change once', async ({ page }) => {
+  await start(page)
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await page.evaluate(async () => {
+    const form = document.querySelector('#f2')!
+    const main = document.querySelector('main')!
+    for (let i = 0; i < 2; i++) {
+      form.remove()
+      await new Promise((done) => requestAnimationFrame(done))
+      main.append(form)
+    }
+  })
+  await isClosed(page)
+  await settle(page) // it draws once when it comes back, and what follows is a change after that
+  await page.locator('ubc-menu [value="copy"]').evaluate((el) => el.setAttribute('disabled', ''))
+  await expect(page.locator('ubc-menu [value="copy"]')).toHaveAttribute('aria-disabled', 'true')
+  await button(page).click()
+  await isOpen(page)
+  await line(page, 'Delete').click()
+  await read(page)
+  await yes(page).click()
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+  await quiet(page)
+  expect(sent).toHaveLength(1)
 })
 
 test('the menu sees that its row is hidden, also when its layout does not look', async ({ page }) => {
