@@ -18,8 +18,4 @@ export const limits = {
     lines: 525,
     reason: 'The tools in the frame, the draft and the offer to put words back are together.',
   },
-  'src/markdown.ts': {
-    lines: 534,
-    reason: 'The words in a line, the blocks and the writing of HTML are one reader, in one file.',
-  },
 }

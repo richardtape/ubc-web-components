@@ -58,7 +58,7 @@ const limits: Record<string, number> = {
   question: 27_100, // four kinds of question in three looks that Rich chose, each with its own drawing for a phone, a laptop and a projector. Its parts are in src/question/, one job in each file, and that takes 1 kB more. Only pages with a question load it. On 2026-12-30: what keeps the lines that a page disabled
   plot: 18_100, // four kinds of plot in three layouts that Rich chose, with dates, a bar for each whole number, the numbers as a table, a move to new data, and what stops a wrong table from drawing a wrong plot. Only pages with a plot load it
   record: 13_000, // three layouts that Rich chose, the microphone, a player that needs no `blob:` in the policy, and what keeps a recording from being lost. Only pages with a spoken answer load it
-  prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
+  prose: 19_100, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Its reader is in src/markdown/, one job in each file, and that takes 350 bytes more. Only pages with the text of an AI load it
 }
 
 test.describe('the files', () => {

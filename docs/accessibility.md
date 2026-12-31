@@ -20,19 +20,19 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 | <a id="check-ubc-message"></a>[Message](ubc-message.md) `ubc-message` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-choice"></a>[Choice](ubc-choice.md) `ubc-choice` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-writing"></a>[Writing](ubc-writing.md) `ubc-writing` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
-| <a id="check-ubc-chat"></a>[Conversation](ubc-chat.md) `ubc-chat` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
-| <a id="check-ubc-cite"></a>[Citation](ubc-cite.md) `ubc-cite` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-chat"></a>[Conversation](ubc-chat.md) `ubc-chat` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
+| <a id="check-ubc-cite"></a>[Citation](ubc-cite.md) `ubc-cite` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-menu"></a>[Actions menu](ubc-menu.md) `ubc-menu` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-notes"></a>[Notes on a text](ubc-notes.md) `ubc-notes` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-pick"></a>[Long list](ubc-pick.md) `ubc-pick` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-plot"></a>[Plot](ubc-plot.md) `ubc-plot` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ✓ Passed 0.5.0 |
-| <a id="check-ubc-prose"></a>[AI text](ubc-prose.md) `ubc-prose` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-prose"></a>[AI text](ubc-prose.md) `ubc-prose` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-question"></a>[Question](ubc-question.md) `ubc-question` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-record"></a>[Spoken answer](ubc-record.md) `ubc-record` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-sources"></a>[Sources](ubc-sources.md) `ubc-sources` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-sources"></a>[Sources](ubc-sources.md) `ubc-sources` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-speak"></a>[Dictation](ubc-speak.md) `ubc-speak` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-timer"></a>[Timer](ubc-timer.md) `ubc-timer` | ✓ Passed 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
-| <a id="check-ubc-turn"></a>[Chat message](ubc-turn.md) `ubc-turn` | ✓ Passed 0.5.4 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-turn"></a>[Chat message](ubc-turn.md) `ubc-turn` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-upload"></a>[File upload](ubc-upload.md) `ubc-upload` | ↻ Changed since 0.5.4 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 
 ## What each state means {#states}
