@@ -419,9 +419,9 @@ test.describe('ubc-app', () => {
     expect(all).toEqual(expect.arrayContaining(['popstate', 'resize']))
     expect(new Set(all).size, 'one of each').toBe(all.length)
     const app = await page.locator('ubc-app').elementHandle()
-    await app!.evaluate((el) => el.remove())
+    await app.evaluate((el) => el.remove())
     expect(await listening()).toEqual([])
-    await app!.evaluate((el) => document.body.append(el))
+    await app.evaluate((el) => document.body.append(el))
     expect(await listening()).toEqual(all)
   })
 

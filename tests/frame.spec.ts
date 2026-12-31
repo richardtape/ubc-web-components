@@ -604,6 +604,23 @@ test.describe('the menu', () => {
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false')
   })
 
+  test('it closes when the focus goes from the button back to Sign out, which is in the header too', async ({
+    page,
+    browserName,
+  }) => {
+    await visit(page, manyLinks, 800, 600)
+    await page.locator('ubc-app').evaluate((app) => {
+      for (const link of app.querySelectorAll(':scope > a[slot="nav"]')) app.append(link.cloneNode(true)) // so they never fit
+    })
+    await settle(page)
+    await menuButton(page).click()
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true')
+    await menuButton(page).focus() // a press gives no focus to a button in Safari
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab')
+    expect((await focused(page)).name).toBe('Sign out')
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false')
+  })
+
   test('a press outside closes it, and still does what it presses', async ({ page }) => {
     await visit(page, manyLinks, 390, 844)
     await page.locator('ubc-app').evaluate((el) => {
