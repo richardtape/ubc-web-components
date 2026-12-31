@@ -763,3 +763,110 @@ test('an app that writes its text again and takes the element away at once finds
   }, words)
   expect(text).toBe(`Big ${words}`)
 })
+
+test('two notes with one id both show, each with its own number', async ({ page }) => {
+  await write(
+    page,
+    `<ubc-notes layout="between"><article><p>Cities store heat at night.</p></article><ol>${note('a', 'store heat')}${note('a', 'at night')}</ol></ubc-notes>`,
+  )
+  expect(await numbers(page)).toEqual(['1', '2'])
+  await number(page, 2).click()
+  await expect(number(page, 2)).toHaveAttribute('aria-expanded', 'true')
+  await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('beside the text, a note whose words come back stands in the list again', async ({ page }) => {
+  await write(
+    page,
+    `<ubc-notes><article><p>Cities store heat at night.</p></article><ol>${note('a', 'store heat')}</ol></ubc-notes>`,
+  )
+  const set = async (text: string) => {
+    await page.evaluate((text) => {
+      document.querySelector('article p')!.textContent = text
+    }, text)
+    await settle(page)
+  }
+  await set('Snow melts.')
+  await expect(page.locator('ubc-notes > section [data-note="a"]')).toBeVisible()
+  await set('Cities store heat at night.')
+  await expect(page.locator('ubc-notes > ol > [data-note="a"]')).toBeVisible()
+  await expect(page.locator('ubc-notes > section')).toHaveCount(0)
+})
+
+test('the same `notes` again keep a selection in a note', async ({ page }) => {
+  await visit(page, path)
+  const give = () =>
+    page.evaluate(() => {
+      document.querySelector('ubc-notes')!.notes = [{ id: 'a', quote: 'store heat', text: 'Which one?' }]
+    })
+  await give()
+  await settle(page)
+  await number(page, 1).click()
+  await expect(item(page, 'a')).toBeFocused()
+  await page.evaluate(() => getSelection()!.selectAllChildren(document.querySelector('[data-note="a"] > p')!))
+  await give()
+  await settle(page)
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('Which one?')
+})
+
+test('Escape that a menu of the app in the note took does not close the note', async ({ page }) => {
+  await visit(page, path)
+  await number(page, 1).click()
+  await expect(item(page, 'n1')).toBeFocused()
+  await page.evaluate(() => {
+    const menu = Object.assign(document.createElement('button'), { textContent: 'Menu' })
+    menu.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
+    document.querySelector('[data-note="n1"]')!.append(menu)
+    menu.focus()
+  })
+  await page.keyboard.press('Escape')
+  await settle(page)
+  await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('new `words` go in the notes that the app gave before', async ({ page }) => {
+  await visit(page, path)
+  await page.evaluate(() => {
+    document.querySelector('ubc-notes')!.notes = [{ id: 'a', quote: 'store heat', text: 'Which one?', by: 'Priya' }]
+  })
+  await settle(page)
+  await expect(item(page, 'a')).toContainText('From Priya')
+  await page.evaluate(() => {
+    document.querySelector('ubc-notes')!.words = { from: 'De {by}' }
+  })
+  await settle(page)
+  await expect(item(page, 'a')).toContainText('De Priya')
+})
+
+test('from a layout with several open notes to one with one, only the last one stays open', async ({ page }) => {
+  await visit(page, path)
+  for (const n of [1, 4]) {
+    await number(page, n).click()
+    await settle(page)
+  }
+  await page.locator('ubc-notes').evaluate((notes) => notes.setAttribute('layout', 'one'))
+  await settle(page)
+  await expect(number(page, 4)).toHaveAttribute('aria-expanded', 'true')
+  await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('Escape that ends a word of an input method does not close a note', async ({ page }) => {
+  await visit(page, path)
+  await number(page, 1).click()
+  await expect(item(page, 'n1')).toBeFocused()
+  const escape = (isComposing: boolean) =>
+    item(page, 'n1').evaluate(
+      (note, isComposing) =>
+        note.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', isComposing, bubbles: true, cancelable: true }),
+        ),
+      isComposing,
+    )
+  await escape(true)
+  await settle(page)
+  await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'true')
+  await escape(false)
+  await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'false')
+})

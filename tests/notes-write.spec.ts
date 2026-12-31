@@ -1022,3 +1022,48 @@ test('the app puts a new form in the place of the old one, or takes it away', as
   await expect(pick(page)).toHaveCount(0)
   expect(said).toEqual([])
 })
+
+test('the button of a selection comes when the mouse lets go, and not for all of the page', async ({ page }) => {
+  await visit(page, path)
+  const [x, y] = await page
+    .locator('article > p')
+    .first()
+    .evaluate((p) => {
+      const { left, top } = p.getBoundingClientRect()
+      return [left, top] as const
+    })
+  await page.mouse.move(x + 4, y + 10)
+  await page.mouse.down()
+  await page.mouse.move(x + 150, y + 10, { steps: 4 })
+  await settle(page)
+  await expect(pick(page)).toBeHidden()
+  await page.mouse.up()
+  await expect(pick(page)).toBeVisible()
+  await page.evaluate(() => getSelection()!.selectAllChildren(document.body))
+  await settle(page)
+  await expect(pick(page)).toBeHidden()
+})
+
+test('while a person chooses again, a press on a link in the text takes the sentence, and their words stay', async ({
+  page,
+}) => {
+  await visit(page, path)
+  await select(page, 'store heat')
+  await begin(page)
+  await page.keyboard.type('Half a note')
+  await page.evaluate(() => {
+    const paragraph = document.querySelector('article')!.lastElementChild!
+    const link = Object.assign(document.createElement('a'), { href: '/other', textContent: 'Read more here.' })
+    paragraph.append(' ', link)
+    // The words of the note are gone, so the person chooses again.
+    const all = document.createTreeWalker(document.querySelector('article')!, NodeFilter.SHOW_TEXT)
+    while (all.nextNode())
+      all.currentNode.textContent = all.currentNode.textContent!.replace('they store heat', 'it is so')
+  })
+  await button(page, 'Choose the words again').click()
+  const address = page.url()
+  await page.getByRole('link', { name: 'Read more here.' }).click()
+  await expect(quoted(page)).toHaveText('Read more here.')
+  await expect(box(page)).toHaveValue('Half a note')
+  expect(page.url()).toBe(address)
+})
