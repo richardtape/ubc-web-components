@@ -832,3 +832,238 @@ for (const colorScheme of ['light', 'dark'] as const)
         expect((await tooSmall(page)).filter((each) => !each.includes('ubc-notes-number'))).toEqual([])
       }
   })
+
+/** A second element with notes, after the first. */
+const addOther = (page: Page) =>
+  page.evaluate(() => {
+    const other = document.createElement('ubc-notes')
+    other.id = 'other'
+    other.innerHTML =
+      '<article><p>Snow melts in spring. Rivers rise then.</p></article><ol></ol>' +
+      '<form slot="write"><label>Words <input name="quote"></label><label>Your thought <textarea name="note"></textarea></label><button>Keep</button></form>'
+    document.querySelector('ubc-notes')!.after(other)
+  })
+
+test('two elements each keep their own note, their own words and their own choice', async ({ page }) => {
+  await visit(page, path)
+  await addOther(page)
+  await settle(page)
+  const [first, other] = [page.locator('ubc-notes').first(), page.locator('#other')]
+  const thought = page.getByRole('textbox', { name: 'Your thought' })
+  await select(page, 'store heat')
+  await expect(other.locator('.ubc-notes-pick')).toBeHidden()
+  await begin(page)
+  await page.keyboard.type('First')
+  await page.evaluate(() => {
+    const words = document.querySelector('#other article p')!.firstChild!
+    getSelection()!.setBaseAndExtent(words, 5, words, 10) // melts
+  })
+  await settle(page)
+  await expect(first.locator('.ubc-notes-pick')).toBeHidden()
+  await other.locator('.ubc-notes-pick').click()
+  await expect(thought).toBeFocused()
+  await page.keyboard.type('Second')
+  await expect(box(page)).toHaveValue('First')
+  await expect(quoted(page).first()).toHaveText('store heat')
+  await expect(other.locator('blockquote')).toHaveText('melts')
+  expect(await lit(page)).toBe('store heatmelts')
+  // One closes, and the other one stays. Then one chooses, and the other one does not.
+  await other.getByRole('button', { name: 'Do not add it' }).click()
+  await expect(thought).toBeHidden()
+  await expect(box(page)).toBeVisible()
+  await other.getByRole('button', { name: 'Add a note', exact: true }).click()
+  await expect(other).toHaveAttribute('data-ubc-choosing')
+  await expect(first).not.toHaveAttribute('data-ubc-choosing')
+  await other.evaluate((each) => each.remove())
+  await settle(page)
+  await expect(box(page)).toHaveValue('First')
+  expect(await lit(page)).toBe('store heat')
+})
+
+for (const layout of layouts)
+  test(`${layout}: a note that a person writes is still there when the element leaves the page and comes back`, async ({
+    page,
+  }) => {
+    await visit(page, path)
+    await setLayout(page, layout)
+    await select(page, 'block the view')
+    await begin(page)
+    await page.keyboard.type('Which view?')
+    const isHome = await page.evaluate(() => {
+      const notes = document.querySelector('ubc-notes')!
+      Object.assign(window, { notes })
+      const { parentNode, nextSibling } = notes
+      notes.remove()
+      Object.assign(window, { putBack: () => parentNode!.insertBefore(notes, nextSibling) })
+      return notes.querySelector('form')!.parentNode === notes
+    })
+    expect(isHome).toBe(true)
+    await settle(page)
+    await page.evaluate(() => {
+      ;(window as unknown as { putBack(): void }).putBack()
+    })
+    await settle(page)
+    await expect(box(page)).toHaveValue('Which view?')
+    await expect(quoted(page)).toHaveText('block the view')
+    expect(await lit(page)).toBe('block the view')
+    await expect(form(page)).toHaveCount(1)
+    await expect(button(page, 'Do not add it')).toHaveCount(1)
+    // The selection and its button work once more, and only once.
+    await button(page, 'Do not add it').click()
+    await select(page, 'store heat')
+    await begin(page)
+    await expect(quoted(page)).toHaveText('store heat')
+  })
+
+test('another layout keeps the note that a person writes, with its words and the focus', async ({ page }) => {
+  await visit(page, path)
+  await select(page, 'block the view')
+  await begin(page)
+  await page.keyboard.type('Which vew?')
+  for (const layout of ['one', 'between', 'margin']) {
+    await setLayout(page, layout)
+    await expect(box(page)).toBeFocused()
+    await expect(box(page)).toHaveValue('Which vew?')
+    await expect(quoted(page)).toHaveText('block the view')
+    expect(await lit(page)).toBe('block the view')
+  }
+})
+
+test('while a person writes, words that they select to copy do not change what the note is about', async ({ page }) => {
+  await visit(page, path)
+  await select(page, 'store heat')
+  await begin(page)
+  await page.keyboard.type('See')
+  await select(page, 'Tall buildings')
+  await expect(pick(page)).toBeHidden()
+  await expect(quoted(page)).toHaveText('store heat')
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('Tall buildings')
+})
+
+test('a server that fails loses nothing: the form stays open with its words and what it is about', async ({ page }) => {
+  const server = await startClass({
+    routes: { 'POST /essays/7/notes': ({ response }) => void response.writeHead(500).end() },
+  })
+  await page.goto(`${server.url}/examples/notes/send.html`)
+  await extrasReady(page)
+  await settle(page)
+  await select(page, 'store heat')
+  await begin(page)
+  await page.keyboard.type('My work')
+  await button(page, 'Save the note').click()
+  await expect(page.locator('#failed')).toBeVisible()
+  await expect(box(page)).toHaveValue('My work')
+  await expect(quoted(page)).toHaveText('store heat')
+  expect(await lit(page)).toBe('store heat')
+  await server.close()
+})
+
+test('a reset that the app stopped keeps the note, and a reset takes the focus only from its own form', async ({
+  page,
+}) => {
+  await visit(page, path)
+  await select(page, 'store heat')
+  await begin(page)
+  await page.keyboard.type('Mine')
+  const reset = (isStopped: boolean) =>
+    page.evaluate((isStopped) => {
+      const form = document.querySelector<HTMLFormElement>('form[slot="write"]')!
+      if (isStopped) form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+      form.reset()
+    }, isStopped)
+  await reset(true)
+  await page.waitForTimeout(50)
+  await settle(page)
+  await expect(box(page)).toHaveValue('Mine')
+  await expect(box(page)).toBeFocused()
+  // The form of another part of the page, or of a note, is not this one.
+  await page.evaluate(() => {
+    const reply = document.createElement('form')
+    document.querySelector('[data-note="n1"]')!.append(reply)
+    reply.reset()
+  })
+  await page.waitForTimeout(50)
+  await settle(page)
+  await expect(box(page)).toHaveValue('Mine')
+  await expect(box(page)).toBeVisible()
+  // The answer came late, and the person is somewhere else.
+  const number = page.getByRole('button', { name: /^Note 4, on: / })
+  await number.focus()
+  await reset(false)
+  await expect(box(page)).toBeHidden()
+  await expect(number).toBeFocused()
+})
+
+test('the app puts a new form in the place of the old one, or takes it away', async ({ page }) => {
+  const said = listen(page)
+  await visit(page, path)
+  await select(page, 'store heat')
+  await begin(page)
+  await page.keyboard.type('Old')
+  await page.evaluate(() => {
+    const now = document.createElement('form')
+    now.slot = 'write'
+    now.innerHTML = '<label>Your thought <textarea name="note"></textarea></label><button>Keep</button>'
+    document.querySelector('ubc-notes form')!.replaceWith(now)
+  })
+  await settle(page)
+  await expect(page.locator('ubc-notes form')).toHaveCount(1)
+  await expect(page.locator('ubc-notes form')).toBeHidden()
+  await select(page, 'Tall buildings')
+  await pick(page).click()
+  await expect(page.getByRole('textbox', { name: 'Your thought' })).toBeFocused()
+  await expect(quoted(page)).toHaveText('Tall buildings')
+  await page.locator('ubc-notes form').evaluate((form) => form.remove())
+  await settle(page)
+  await expect(page.locator('ubc-notes form')).toHaveCount(0)
+  await expect(button(page, 'Add a note')).toHaveCount(0)
+  expect(await lit(page)).toBe('')
+  await select(page, 'store heat')
+  await expect(pick(page)).toHaveCount(0)
+  expect(said).toEqual([])
+})
+
+test('the button of a selection comes when the mouse lets go, and not for all of the page', async ({ page }) => {
+  await visit(page, path)
+  const [x, y] = await page
+    .locator('article > p')
+    .first()
+    .evaluate((p) => {
+      const { left, top } = p.getBoundingClientRect()
+      return [left, top] as const
+    })
+  await page.mouse.move(x + 4, y + 10)
+  await page.mouse.down()
+  await page.mouse.move(x + 150, y + 10, { steps: 4 })
+  await settle(page)
+  await expect(pick(page)).toBeHidden()
+  await page.mouse.up()
+  await expect(pick(page)).toBeVisible()
+  await page.evaluate(() => getSelection()!.selectAllChildren(document.body))
+  await settle(page)
+  await expect(pick(page)).toBeHidden()
+})
+
+test('while a person chooses again, a press on a link in the text takes the sentence, and their words stay', async ({
+  page,
+}) => {
+  await visit(page, path)
+  await select(page, 'store heat')
+  await begin(page)
+  await page.keyboard.type('Half a note')
+  await page.evaluate(() => {
+    const paragraph = document.querySelector('article')!.lastElementChild!
+    const link = Object.assign(document.createElement('a'), { href: '/other', textContent: 'Read more here.' })
+    paragraph.append(' ', link)
+    // The words of the note are gone, so the person chooses again.
+    const all = document.createTreeWalker(document.querySelector('article')!, NodeFilter.SHOW_TEXT)
+    while (all.nextNode())
+      all.currentNode.textContent = all.currentNode.textContent!.replace('they store heat', 'it is so')
+  })
+  await button(page, 'Choose the words again').click()
+  const address = page.url()
+  await page.getByRole('link', { name: 'Read more here.' }).click()
+  await expect(quoted(page)).toHaveText('Read more here.')
+  await expect(box(page)).toHaveValue('Half a note')
+  expect(page.url()).toBe(address)
+})

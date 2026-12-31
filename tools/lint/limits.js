@@ -9,10 +9,6 @@ export const limits = {
     lines: 543,
     reason: 'The button, the keys, the question before Delete and the sending are together.',
   },
-  'src/elements/notes.ts': {
-    lines: 586,
-    reason: 'The list of notes, the marks in the text and the buttons are together.',
-  },
   'src/elements/plot.ts': {
     lines: 528,
     reason: 'The settings, the panels and what a pointer or a key shows are together.',
@@ -26,5 +22,4 @@ export const limits = {
     lines: 534,
     reason: 'The words in a line, the blocks and the writing of HTML are one reader, in one file.',
   },
-  'src/notes/write.ts': { lines: 537, reason: 'One function makes the parts, finds the selection and sends the form.' },
 }

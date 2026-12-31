@@ -175,17 +175,6 @@
       "count": 1
     }
   },
-  "src/elements/notes.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/elements/plot.ts": {
     "complexity": {
       "count": 1
@@ -319,14 +308,6 @@
   "src/notes/panel.ts": {
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/notes/write.ts": {
-    "complexity": {
-      "count": 2
     },
     "max-lines-per-function": {
       "count": 1
