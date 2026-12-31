@@ -537,6 +537,8 @@ test('Escape does not close a field with words. "Do not add it" closes it, and t
   await begin(page)
   await page.keyboard.type('Long work')
   await page.keyboard.press('Escape')
+  await settle(page) // the form would close in the next frame
+  await expect(form(page)).toBeVisible()
   await expect(box(page)).toBeFocused()
   // On a button of the form, Escape puts the note away as another note does, with its place.
   await button(page, 'Start one word later').press('Escape')
