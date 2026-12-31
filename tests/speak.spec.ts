@@ -1410,3 +1410,174 @@ for (const path of [answer, toolbar, line])
       expect(await axe(page), colorScheme).toEqual([])
     }
   })
+
+test('a person who leaves before it listens: the microphone goes off, the box is free, and nothing says that it failed', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // the sound device wakes only when the test says so
+    const { resume } = AudioContext.prototype
+    const waking = new Promise<void>((done) => Object.assign(window, { wake: done }))
+    AudioContext.prototype.resume = async function (this: AudioContext) {
+      await this.suspend()
+      await waking
+      return resume.call(this)
+    }
+  })
+  await start(page, answer)
+  await page.evaluate(() => {
+    window.speaking.isOwn = true
+    window.speaking.isHeld = true
+    addEventListener('ubc-speak', (event) => {
+      const { pieces, answer } = (event as CustomEvent).detail
+      answer((pieces as ReadableStream).pipeTo(new WritableStream()).then(() => ({ text: 'Words.' })))
+    })
+  })
+  const reset = () => page.evaluate(() => document.querySelector('form')!.reset())
+  const isFree = async () => {
+    await expect(speak(page)).toBeVisible()
+    await expect(box(page)).toBeEditable()
+    await expect(below(page)).toHaveCount(0)
+  }
+  // The browser still asks.
+  await speak(page).click()
+  await expect(below(page)).toContainText('Allow')
+  await reset()
+  await page.evaluate(() => window.speaking.allow())
+  await expect.poll(() => states(page)).toEqual(['ended'])
+  await settle(page)
+  await isFree()
+  expect(await page.evaluate(() => window.speaking.heard.length)).toBe(0)
+
+  // The microphone is there, and the pieces are not.
+  await page.evaluate(() => {
+    window.speaking.isHeld = false
+  })
+  await speak(page).click()
+  await expect.poll(() => page.evaluate(() => window.speaking.heard.length)).toBe(1)
+  await reset()
+  expect(new Set(await states(page))).toEqual(new Set(['ended']))
+  await page.evaluate(() => (window as unknown as { wake: () => void }).wake())
+  await page.waitForTimeout(300)
+  await isFree()
+})
+
+test('when a new microphone does not come, Try again still puts the words in the place of the ones that came', async ({
+  page,
+}) => {
+  await start(page, answer)
+  await live(page)
+  await box(page).fill('I read.')
+  await listening(page)
+  await hear(page, 'Some')
+  await expect(box(page)).toHaveValue('I read. Some')
+  await fail(page)
+  await page.waitForTimeout(300)
+  await button(page, 'Stop, and use the words').click()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await page.evaluate(() => {
+    window.speaking.error = 'NotReadableError'
+  })
+  await speak(page).click()
+  await expect(below(page)).toContainText('Another app uses the microphone.')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await hear(page, 'Some gases')
+  await end(page)
+  await expect(below(page)).toContainText('Check the words.')
+  await expect(box(page)).toHaveValue('I read. Some gases')
+})
+
+test('what the app writes and closes in that time is its own: the text, the box and its buttons', async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  await page.evaluate(() => {
+    const waits = Object.assign(document.createElement('button'), { id: 'waits', textContent: 'Not yet' })
+    waits.setAttribute('aria-disabled', 'true')
+    document.querySelector('form')!.append(waits)
+  })
+  const waits = page.locator('#waits')
+  await say(page)
+  await give(page, { text: 'Spoken.' })
+  await expect(takeOut(page)).toBeVisible()
+  await expect(waits).toHaveAttribute('aria-disabled', 'true')
+  await box(page).evaluate((each: HTMLTextAreaElement) => {
+    each.value = 'From the app.' // and no event says so
+  })
+  await takeOut(page).click()
+  await expect(box(page)).toHaveValue('From the app.')
+
+  await page.evaluate(() => {
+    window.speaking.isHeld = true
+  })
+  await speak(page).click()
+  await box(page).evaluate((each: HTMLTextAreaElement) => {
+    each.readOnly = true
+  })
+  await page.evaluate(() => window.speaking.allow())
+  await expect(below(page)).toContainText('Listening')
+  await button(page, 'Drop it').click()
+  await expect(speak(page)).toBeVisible()
+  expect(await box(page).evaluate((each: HTMLTextAreaElement) => each.readOnly)).toBe(true)
+})
+
+test('a sound device that never wakes does not stop the person: after two seconds it listens', async ({ page }) => {
+  await page.addInitScript(() => {
+    AudioContext.prototype.resume = () => new Promise(() => {})
+  })
+  await start(page, answer)
+  await page.evaluate(() => {
+    window.speaking.isOwn = true
+    addEventListener('ubc-speak', (event) => {
+      const { pieces, answer } = (event as CustomEvent).detail
+      answer((pieces as ReadableStream).pipeTo(new WritableStream()).then(() => ({ text: 'Words.' })))
+    })
+  })
+  await listening(page)
+  expect(await states(page)).toEqual(['live'])
+})
+
+test('a person speaks in the second box while the browser asks for the first: only the second listens, and another form can go', async ({
+  page,
+}) => {
+  await start(page, 'two')
+  await own(page)
+  const at = (name: string) => page.locator(`ubc-writing[name="${name}"]`)
+  await page.evaluate(() => {
+    window.speaking.isHeld = true
+    document.querySelector('main')!.append(document.createElement('form'))
+  })
+  await at('a').getByRole('button', { name: 'Speak' }).click()
+  await expect(at('a').locator('.ubc-spoken')).toContainText('Allow')
+  await page.evaluate(() => {
+    window.speaking.isHeld = false
+  })
+  await at('b').getByRole('button', { name: 'Speak' }).click()
+  await expect(at('b').locator('.ubc-spoken')).toContainText('Listening')
+  await page.evaluate(() => window.speaking.allow())
+  await expect.poll(() => states(page)).toEqual(['live', 'ended'])
+  expect(await page.evaluate(() => window.speaking.heard.length)).toBe(1)
+  await expect(at('a').getByRole('button', { name: 'Speak' })).toBeVisible()
+  await expect(at('a').locator('.ubc-spoken')).toHaveCount(0)
+  await expect(page.locator('#a')).toBeEditable()
+  await page.evaluate(() => document.querySelector<HTMLFormElement>('form:last-of-type')!.requestSubmit())
+  expect(await page.evaluate(() => window.speaking.sent)).toBe(1)
+})
+
+test('an element that leaves the page and comes back works one time for each press', async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  for (let n = 0; n < 2; n++)
+    await page.evaluate(async () => {
+      const speak = document.querySelector('ubc-speak')!
+      const writing = speak.parentElement!
+      speak.remove()
+      await new Promise((done) => setTimeout(done, 50))
+      writing.append(speak)
+    })
+  await settle(page)
+  await say(page)
+  await give(page, { text: 'Once.' })
+  await expect(box(page)).toHaveValue('Once.')
+  await expect(below(page)).toHaveCount(1)
+  expect(await page.evaluate(() => [window.speaking.asked, window.speaking.heard.length])).toEqual([1, 1])
+})
