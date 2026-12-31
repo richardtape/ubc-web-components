@@ -1,4 +1,4 @@
-// Opens and closes the menu, and hears the keys and the presses while it is open.
+// What happens while the menu is open: it opens, hears the keys and the presses, and closes.
 import type { Desk, Opening } from './desk.ts'
 import { control, focusedAround, pressable } from './read.ts'
 

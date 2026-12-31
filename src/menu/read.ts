@@ -25,7 +25,7 @@ export const focusedAround = (host: HTMLElement): HTMLElement | null =>
 export const theirs = (host: HTMLElement, words: string): Theirs => ({ theirs: words, lang: languageOf(host) })
 
 /** The words of an action, without the reason that it is not available. */
-export const wordsOf = (line: HTMLButtonElement): string | null =>
+export const wordsOf = (line: HTMLButtonElement): string =>
   [...line.childNodes]
     .filter((part) => part.nodeName !== 'SMALL')
     .map((part) => part.textContent)
