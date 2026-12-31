@@ -8,16 +8,16 @@ export const lineStyles = `
   .line .first { order: -1 }
 `
 
-export const line: Look = (desk, face) => {
-  let part = desk.hint
-  let last = desk.take
-  face.append(part, desk.main)
+export const line: Look = (given, face) => {
+  let part = given.hint
+  let last = given.take
+  face.append(part, given.main)
   return () => {
-    const { isOn, take, main } = desk
-    const now = isOn ? desk.meter : take ? desk.player(take) : desk.hint
+    const { isOn, take, main } = given
+    const now = isOn ? given.meter : take ? given.player(take) : given.hint
     if (now !== part) part.replaceWith((part = now))
     main.classList.toggle('first', isOn || !take)
-    desk.write(main, isOn ? 'stop' : take ? 'again' : 'record')
+    given.write(main, isOn ? 'stop' : take ? 'again' : 'record')
     // A second press by accident on Stop must not record again.
     if (take && take !== last && main.matches(':focus')) now.querySelector('button')!.focus()
     last = take

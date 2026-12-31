@@ -6,7 +6,7 @@ import { makeForm } from '../record/form.ts'
 import { makeLayout } from '../record/layout.ts'
 import { recordStyles } from '../record/looks.ts'
 import { makeNote } from '../record/note.ts'
-import type { Host, Parts } from '../record/parts.ts'
+import type { Host, Desk } from '../record/desk.ts'
 import { makeSound } from '../record/sound.ts'
 import { standIn } from '../record/stand-in.ts'
 import { makeTaking } from '../record/taking.ts'
@@ -51,15 +51,15 @@ export class UbcRecord extends UbcAnswer {
   declare required: boolean | null | undefined
   static styles = recordStyles
 
-  /** The parts. src/record/parts.ts says what each one owns. */
-  #parts = this.#makeParts()
+  /** The parts. src/record/desk.ts says what each one owns. */
+  #desk = this.#makeDesk()
   #root: Node | undefined
 
   constructor() {
     super()
-    const { sound, draw } = this.#parts
+    const { sound, draw } = this.#desk
     this.shadowRoot.append(draw.all)
-    standIn(this, this.#parts)
+    standIn(this, this.#desk)
     this.addEventListener('play', () => sound.takeOver(), true) // the player of the app
   }
 
@@ -78,48 +78,48 @@ export class UbcRecord extends UbcAnswer {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback()
-    this.#parts.sound.halt()
+    this.#desk.sound.halt()
     this.#root?.removeEventListener('submit', this.#onSubmit, true)
     removeEventListener('beforeunload', this.#onLeave)
     removeEventListener('pageshow', this.#onReturn)
   }
 
   // Each listener is one function for the whole life of the element, so the page has it once, and it can go again.
-  #onSubmit = (event: Event): void => this.#parts.form.onSubmit(event)
-  #onLeave = (event: BeforeUnloadEvent): void => this.#parts.form.onLeave(event)
-  #onReturn = (event: PageTransitionEvent): void => this.#parts.form.onReturn(event)
+  #onSubmit = (event: Event): void => this.#desk.form.onSubmit(event)
+  #onLeave = (event: BeforeUnloadEvent): void => this.#desk.form.onLeave(event)
+  #onReturn = (event: PageTransitionEvent): void => this.#desk.form.onReturn(event)
 
   /** The app's own words, by name. Without a name, the English words stay. */
   get words(): RecordWords {
-    return this.#parts.note.words
+    return this.#desk.note.words
   }
   set words(words: RecordWords | null | undefined) {
-    this.#parts.note.words = ownWords(words, (text) => this.warn(text))
+    this.#desk.note.words = ownWords(words, (text) => this.warn(text))
     this.changed()
   }
 
   // ---- What UbcAnswer asks ----
 
   protected controls(): HTMLInputElement[] {
-    const input = this.#parts.form.find()
+    const input = this.#desk.form.find()
     return input ? [input] : []
   }
 
   protected check(): void {
-    this.#parts.form.check()
+    this.#desk.form.check()
   }
 
   protected override refresh(): void {
     super.refresh()
-    this.#parts.form.afterRefresh()
+    this.#desk.form.afterRefresh()
   }
 
   protected place(error: HTMLElement): void {
-    this.#parts.form.place(error)
+    this.#desk.form.place(error)
   }
 
   protected override wasReset(): void {
-    const { sound, taking, form, note, layout } = this.#parts
+    const { sound, taking, form, note, layout } = this.#desk
     taking.drop()
     sound.hush()
     layout.forget() // a layout that keeps more than one recording begins again
@@ -129,21 +129,21 @@ export class UbcRecord extends UbcAnswer {
 
   protected render(): void {
     this.refresh()
-    this.#parts.draw.draw()
+    this.#desk.draw.draw()
   }
 
   // ---- The parts ----
 
-  #makeParts(): Parts {
+  #makeDesk(): Desk {
     // Each part reads another part only when it works, and all of them are here by then. Only `draw` needs `note` and `layout` at once.
-    const parts = { host: this.#makeHost() } as Parts
-    parts.sound = makeSound(this, parts)
-    parts.taking = makeTaking(this, parts)
-    parts.form = makeForm(this, parts)
-    parts.note = makeNote(parts)
-    parts.layout = makeLayout(this, parts)
-    parts.draw = makeDrawing(this, parts)
-    return parts
+    const desk = { host: this.#makeHost() } as Desk
+    desk.sound = makeSound(this, desk)
+    desk.taking = makeTaking(this, desk)
+    desk.form = makeForm(this, desk)
+    desk.note = makeNote(desk)
+    desk.layout = makeLayout(this, desk)
+    desk.draw = makeDrawing(this, desk)
+    return desk
   }
 
   /** What the parts need of the element. The event of the element goes from here. */

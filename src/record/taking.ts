@@ -1,6 +1,6 @@
 // One recording from the press to its end: it asks for the microphone, watches while a person speaks, and lets it go.
 import { openMicrophone, type Microphone, type MicProblem, type Recording } from '../microphone.ts'
-import type { Parts, Taking } from './parts.ts'
+import type { Desk, Taking } from './desk.ts'
 import type { WordName } from './words.ts'
 
 /** What can be known before a person presses. */
@@ -19,7 +19,7 @@ const endings: Record<Awaited<Microphone['ended']>, WordName> = {
 
 class TakingOfRecord implements Taking {
   #record: HTMLElement
-  #parts: Parts
+  #desk: Desk
   #problem = earlyProblem()
   /** It waits for the browser and the person. */
   #asking: AbortController | undefined
@@ -29,9 +29,9 @@ class TakingOfRecord implements Taking {
   /** The recording that goes on now. It is true when it is kept. */
   #run: Promise<boolean> | undefined
 
-  constructor(record: HTMLElement, parts: Parts) {
+  constructor(record: HTMLElement, desk: Desk) {
     this.#record = record
-    this.#parts = parts
+    this.#desk = desk
   }
 
   get isOn(): boolean {
@@ -71,7 +71,7 @@ class TakingOfRecord implements Taking {
   }
 
   async #start(): Promise<boolean> {
-    const { host, sound, form, note } = this.#parts
+    const { host, sound, form, note } = this.#desk
     sound.takeOver()
     note.say([])
     const asking = (this.#asking = new AbortController())
@@ -95,7 +95,7 @@ class TakingOfRecord implements Taking {
 
   /** The person speaks now, until something ends it. */
   async #listen(mic: Microphone): Promise<boolean> {
-    const { host, layout, note } = this.#parts
+    const { host, layout, note } = this.#desk
     this.#mic = mic
     layout.showTime(0)
     note.say(['start'], host.max)
@@ -110,7 +110,7 @@ class TakingOfRecord implements Taking {
 
   /** The recording goes in the form, when it is long enough. */
   #keep(take: Recording, why: Awaited<Microphone['ended']>): boolean {
-    const { host, form, layout, note } = this.#parts
+    const { host, form, layout, note } = this.#desk
     const isGood = take.seconds >= 1 && take.file.size > 0
     if (isGood) {
       form.use(layout.keep(take))
@@ -123,7 +123,7 @@ class TakingOfRecord implements Taking {
 
   /** What changes while it records: the time, the bars, and what the person must know. */
   #watch(mic: Microphone): () => void {
-    const { host, layout, note } = this.#parts
+    const { host, layout, note } = this.#desk
     let heard = 0
     let isLate = host.max <= 10
     return () => {
@@ -144,4 +144,4 @@ class TakingOfRecord implements Taking {
 }
 
 /** Makes the part of one ubc-record that records. */
-export const makeTaking = (record: HTMLElement, parts: Parts): Taking => new TakingOfRecord(record, parts)
+export const makeTaking = (record: HTMLElement, desk: Desk): Taking => new TakingOfRecord(record, desk)

@@ -4,7 +4,7 @@ import type { Recording } from '../microphone.ts'
 import type { WordName } from './words.ts'
 
 /** The element gives this to its layout. */
-export type Desk = {
+export type ForLook = {
   /** It records now. */
   readonly isOn: boolean
   /** The recording that the form posts. A new one comes here by itself, and a reset takes it away. */
@@ -34,4 +34,4 @@ export type Desk = {
  * It fills `face` once, and returns `draw`. The element calls `draw` after each change. `face` is hidden while there is no
  * microphone and no recording. When a recording is new, `draw` can move the focus from `main` to another part.
  */
-export type Look = (desk: Desk, face: HTMLElement) => () => void
+export type Look = (given: ForLook, face: HTMLElement) => () => void

@@ -1,11 +1,11 @@
 // The form posts the recording as a chosen file: it fills the input of the page, holds the form while a person records, and asks before the page closes.
 import { setProblem } from '../answer.ts'
 import type { Recording } from '../microphone.ts'
-import type { Form, Parts } from './parts.ts'
+import type { Form, Desk } from './desk.ts'
 
 class FormOfRecord implements Form {
   #record: HTMLElement
-  #parts: Parts
+  #desk: Desk
   #input: HTMLInputElement | null = null
   /** The last input that got the recording. A page can write its HTML again. */
   #filled: HTMLInputElement | null = null
@@ -19,9 +19,9 @@ class FormOfRecord implements Form {
   #sent: Event | undefined
   #error: HTMLElement | undefined
 
-  constructor(record: HTMLElement, parts: Parts) {
+  constructor(record: HTMLElement, desk: Desk) {
     this.#record = record
-    this.#parts = parts
+    this.#desk = desk
   }
 
   get input(): HTMLInputElement | null {
@@ -34,7 +34,7 @@ class FormOfRecord implements Form {
     return this.#take ? undefined : this.#input?.files![0]
   }
   get isOff(): boolean {
-    return Boolean(this.#input && this.#parts.taking.problem && !this.#take)
+    return Boolean(this.#input && this.#desk.taking.problem && !this.#take)
   }
   get error(): HTMLElement | undefined {
     return this.#error
@@ -47,7 +47,7 @@ class FormOfRecord implements Form {
   }
 
   check(): void {
-    const { host, taking, note } = this.#parts
+    const { host, taking, note } = this.#desk
     const input = this.find()
     if (!input) return
     // The browser would hold a form that is sent while it records, because the field is empty until the end.
@@ -70,7 +70,7 @@ class FormOfRecord implements Form {
   }
 
   afterRefresh(): void {
-    const { host, note, draw } = this.#parts
+    const { host, note, draw } = this.#desk
     // UbcAnswer takes the message for our English.
     if (note.words[this.#missing] !== undefined) this.#error?.removeAttribute('lang')
     if (this.#input && this.chosen !== draw.shownFile) host.changed() // a script can change it with no event
@@ -86,8 +86,8 @@ class FormOfRecord implements Form {
   use(take?: Recording): void {
     this.#take = take
     this.#fill()
-    this.#parts.host.refresh()
-    this.#parts.host.changed()
+    this.#desk.host.refresh()
+    this.#desk.host.changed()
   }
 
   fillNew(): void {
@@ -112,7 +112,7 @@ class FormOfRecord implements Form {
   // ---- The form goes ----
 
   onSubmit(event: Event): void {
-    const { sound, taking } = this.#parts
+    const { sound, taking } = this.#desk
     const form = this.#input?.form
     const { submitter } = event as SubmitEvent
     if (
@@ -135,14 +135,14 @@ class FormOfRecord implements Form {
 
   /** Sends the form when the recording is in it. It rejects only when the app took the button out of the form. The console says so, and the next press sends. */
   async #sendAfter(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
-    const isKept = await this.#parts.taking.finish()
+    const isKept = await this.#desk.taking.finish()
     this.#isHeld = false
     if (isKept || form.noValidate) form.requestSubmit(submitter) // with no checks, such as when the time is up, the other answers go too
   }
 
   /** The page opens, or comes back after its form went. "Nothing is sent yet" and "Not sent yet" can be false now. */
   onReturn({ persisted }: PageTransitionEvent): void {
-    const { host, note, draw } = this.#parts
+    const { host, note, draw } = this.#desk
     draw.putBack(this.chosen)
     if (persisted) note.say([])
     host.changed()
@@ -152,11 +152,11 @@ class FormOfRecord implements Form {
   onLeave(event: BeforeUnloadEvent): void {
     const isGoing = this.#sent && !this.#sent.defaultPrevented
     this.#sent = undefined // when the page is still here after this, the form was refused
-    if (!this.#parts.taking.isOn && (isGoing || !this.#take)) return
+    if (!this.#desk.taking.isOn && (isGoing || !this.#take)) return
     event.preventDefault()
     event.returnValue = true // older browsers
   }
 }
 
 /** Makes the part of one ubc-record that fills and sends the form. */
-export const makeForm = (record: HTMLElement, parts: Parts): Form => new FormOfRecord(record, parts)
+export const makeForm = (record: HTMLElement, desk: Desk): Form => new FormOfRecord(record, desk)

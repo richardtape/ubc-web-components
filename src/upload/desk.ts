@@ -1,6 +1,7 @@
 // What the parts of ubc-upload give to each other. The element makes the parts, and gives each one the desk: all of them
-// together. A part reads another part only when it works, and never imports its file. So this page is the map of who owns what.
-// rows.ts, words.ts, places.ts and voice.ts need no other part, and say their own face.
+// together. A part reads another part only when it works. So this page is the map of who owns what.
+// rows.ts, words.ts, places.ts and voice.ts need no other part, and say their own face. A part can call the functions of places.ts,
+// because they have no state. Three helpers have no state: file-line.ts (the line of one file), looks.ts (the styles) and post.ts (the fields of a post).
 import type { cleanPhoto } from '../clean-photo.ts'
 import type { isOurs, makeId, removeFile, sendFile } from '../send-file.ts'
 import type { Page } from './places.ts'

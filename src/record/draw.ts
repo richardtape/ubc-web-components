@@ -1,10 +1,10 @@
 // What is in the shadow root of ubc-record: it brings each part up to date, and decides which part shows.
 import { filePart, make } from './file.ts'
 import { makeHeard } from './heard.ts'
-import type { Drawing, Parts } from './parts.ts'
+import type { Drawing, Desk } from './desk.ts'
 
 class DrawingOfRecord implements Drawing {
-  #parts: Parts
+  #desk: Desk
   #limit = make('span', 'muted limit')
   #again = make('button')
   #file: ReturnType<typeof filePart>
@@ -12,10 +12,10 @@ class DrawingOfRecord implements Drawing {
   readonly all: HTMLElement
 
   /** It puts the parts of `note` and `layout` in the page, so make those first. */
-  constructor(record: HTMLElement, parts: Parts) {
-    const { note, layout } = parts
-    this.#parts = parts
-    this.#file = filePart(note.write, (stop) => parts.sound.claim(stop))
+  constructor(record: HTMLElement, desk: Desk) {
+    const { note, layout } = desk
+    this.#desk = desk
+    this.#file = filePart(note.write, (stop) => desk.sound.claim(stop))
     this.#heard = makeHeard(record, note)
     this.all = make(
       'div',
@@ -30,14 +30,14 @@ class DrawingOfRecord implements Drawing {
       this.#heard.part,
     )
     this.#again.type = 'button'
-    this.#again.onclick = () => parts.taking.press(false)
+    this.#again.onclick = () => desk.taking.press(false)
   }
 
   get hasFile(): boolean {
     return !this.#file.all.hidden
   }
   get button(): HTMLButtonElement {
-    return this.hasFile ? this.#file.choose : this.#parts.layout.main
+    return this.hasFile ? this.#file.choose : this.#desk.layout.main
   }
   get shownFile(): File | undefined {
     return this.#file.file
@@ -48,7 +48,7 @@ class DrawingOfRecord implements Drawing {
   }
 
   draw(): void {
-    const { form, taking, layout, note } = this.#parts
+    const { form, taking, layout, note } = this.#desk
     form.fillNew()
     const { input } = form
     const root = this.all.getRootNode() as ShadowRoot
@@ -69,7 +69,7 @@ class DrawingOfRecord implements Drawing {
 
   /** The input of the page is hidden, and the file field shows it. */
   #drawField(input: HTMLInputElement, isClosed: boolean): void {
-    const { host, form, layout } = this.#parts
+    const { host, form, layout } = this.#desk
     input.hidden = true
     this.#file.draw(input, form.chosen, isClosed)
     if (!input.name) host.warn('has an input with no name, so the form does not post it.')
@@ -78,7 +78,7 @@ class DrawingOfRecord implements Drawing {
 
   /** Which parts a person sees. */
   #show(): void {
-    const { form, layout, note } = this.#parts
+    const { form, layout, note } = this.#desk
     const { input, isOff } = form
     this.all.className = input ? `${layout.name}${isOff ? ' off' : ''}` : ''
     note.part.hidden = !input
@@ -88,7 +88,7 @@ class DrawingOfRecord implements Drawing {
 
   /** The words that change only with a setting, and Try again. */
   #write(): void {
-    const { host, taking, form, layout, note } = this.#parts
+    const { host, taking, form, layout, note } = this.#desk
     note.write(this.#limit, 'limit', host.max)
     layout.write()
     note.write(this.#again, 'retry')
@@ -97,7 +97,7 @@ class DrawingOfRecord implements Drawing {
 
   /** The error of the form is beside the button that a person needs. */
   #placeError(): void {
-    const { form, taking, layout } = this.#parts
+    const { form, taking, layout } = this.#desk
     const { error } = form
     if (!error) return
     if (this.hasFile) error.slot = 'file'
@@ -108,10 +108,10 @@ class DrawingOfRecord implements Drawing {
 
   /** The part with the focus is hidden now, so the next button gets it. */
   #giveFocus(): void {
-    const buttons = [this.#parts.layout.main, this.#again, this.#file.choose]
+    const buttons = [this.#desk.layout.main, this.#again, this.#file.choose]
     buttons.find((each) => each.checkVisibility())?.focus()
   }
 }
 
 /** Makes what is in the shadow root of one ubc-record. */
-export const makeDrawing = (record: HTMLElement, parts: Parts): Drawing => new DrawingOfRecord(record, parts)
+export const makeDrawing = (record: HTMLElement, desk: Desk): Drawing => new DrawingOfRecord(record, desk)

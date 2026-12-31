@@ -26,8 +26,8 @@ export const takesStyles = `
 
 type Take = { number: number; recording: Recording; row: HTMLElement; radio: HTMLInputElement; draw(): void }
 
-export const takes: Look = (desk, face) => {
-  const { main, meter } = desk
+export const takes: Look = (given, face) => {
+  const { main, meter } = given
   const legend = make('legend')
   const list = make('div')
   const group = make('fieldset', '', legend, list)
@@ -35,7 +35,7 @@ export const takes: Look = (desk, face) => {
   const most = make('span', 'muted')
   const foot = make('div', 'foot', main, undo, most)
   const all: Take[] = []
-  let part = desk.hint
+  let part = given.hint
   let count = 0
   /** The last take that a person removed, until the next recording. */
   let gone: { take: Take; at: number; wasChosen: boolean } | undefined
@@ -58,14 +58,14 @@ export const takes: Look = (desk, face) => {
     radio.name = 'take'
     // A click comes from the keyboard too, and also on the one that is chosen already.
     radio.onclick = () => {
-      if (desk.isOn) picked = take
+      if (given.isOn) picked = take
       if (gone) gone.wasChosen = false // this choice is newer than the one that can come back
-      desk.use(recording)
+      given.use(recording)
     }
     remove.type = 'button'
     remove.append(seen, voice)
     seen.ariaHidden = 'true'
-    const player = desk.player(recording, number)
+    const player = given.player(recording, number)
     const row = make('div', 'take', make('label', '', radio, name), player, remove)
     const take: Take = {
       number,
@@ -73,11 +73,11 @@ export const takes: Look = (desk, face) => {
       row,
       radio,
       draw() {
-        radio.checked = desk.take === recording
-        desk.player(recording, number)
-        desk.write(name, 'take', number)
-        desk.write(seen, 'remove')
-        desk.write(voice, 'removeTake', number)
+        radio.checked = given.take === recording
+        given.player(recording, number)
+        given.write(name, 'take', number)
+        given.write(seen, 'remove')
+        given.write(voice, 'removeTake', number)
       },
     }
     remove.onclick = ({ detail }) => {
@@ -89,16 +89,16 @@ export const takes: Look = (desk, face) => {
       undo.focus()
       row.remove()
       const newest = gone.wasChosen ? all.at(-1) : undefined
-      if (gone.wasChosen) desk.use(newest?.recording)
-      desk.say('removed', number, newest?.number)
+      if (gone.wasChosen) given.use(newest?.recording)
+      given.say('removed', number, newest?.number)
     }
     all.push(take)
     list.append(row)
     // A second press by accident on Stop must not record again.
     if (main.matches(':focus')) next = row.querySelector('button')!
   }
-  if (desk.take) add(desk.take)
-  desk.add = (recording) => {
+  if (given.take) add(given.take)
+  given.add = (recording) => {
     add(recording)
     return picked && all.includes(picked) ? picked.recording : recording
   }
@@ -111,8 +111,8 @@ export const takes: Look = (desk, face) => {
     all.splice(at, 0, take)
     gone = undefined
     next = take.radio
-    if (wasChosen) desk.use(take.recording)
-    desk.say('isBack', take.number)
+    if (wasChosen) given.use(take.recording)
+    given.say('isBack', take.number)
   }
   // At the most takes, a keyboard still finds the button and hears why. Its press does not reach the element.
   foot.addEventListener(
@@ -125,23 +125,23 @@ export const takes: Look = (desk, face) => {
   face.append(part, foot)
 
   return () => {
-    const { isOn } = desk
+    const { isOn } = given
     if (isOn && !wasOn) gone = picked = undefined
     wasOn = isOn
-    const now = all.length ? group : desk.hint
+    const now = all.length ? group : given.hint
     if (now !== part) part.replaceWith((part = now))
     if (!isOn) meter.remove()
     else if (!meter.isConnected) main.after(meter)
     for (const each of all) each.draw()
 
-    const isFull = !isOn && all.length >= desk.most
+    const isFull = !isOn && all.length >= given.most
     main.ariaDisabled = isFull ? 'true' : null
     main.classList.toggle('on', isOn || !all.length)
-    desk.write(main, isOn ? 'stop' : all.length ? 'another' : 'record')
-    desk.write(legend, 'takes')
-    desk.write(undo, 'putBack')
+    given.write(main, isOn ? 'stop' : all.length ? 'another' : 'record')
+    given.write(legend, 'takes')
+    given.write(undo, 'putBack')
     if (isFull) {
-      desk.write(most, 'most', desk.most)
+      given.write(most, 'most', given.most)
       // The element writes the error of the form first. This can come twice after one drawing.
       queueMicrotask(() => {
         main.ariaDescribedByElements = [...new Set([...(main.ariaDescribedByElements ?? []), most])]

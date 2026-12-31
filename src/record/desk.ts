@@ -1,6 +1,6 @@
-// What the parts of ubc-record give to each other. The element makes the parts, and gives each one `Parts`: all of them together.
+// What the parts of ubc-record give to each other. The element makes the parts, and gives each one the desk: all of them together.
 // A part on this page reads another one only when it works, and never imports its file. So this page is the map of who owns what.
-// Do not mix `Parts` up with the `Desk` in look.ts: that one is what a layout gets, and layout.ts makes it.
+// layout.ts makes what a look gets: `ForLook`, in look.ts.
 // The other files are helpers that a part may import: looks.ts (the styles, and the layouts by name: line.ts, button.ts and takes.ts),
 // file.ts (the file field), player.ts (Listen), heard.ts (after it is sent), stand-in.ts (only the element) and words.ts.
 import type { Theirs } from '../language.ts'
@@ -146,7 +146,7 @@ export type Drawing = {
 }
 
 /** All parts of one ubc-record. */
-export type Parts = {
+export type Desk = {
   host: Host
   sound: Sound
   taking: Taking

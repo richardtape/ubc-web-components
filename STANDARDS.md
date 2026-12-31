@@ -100,16 +100,19 @@ Part 5 of [CREATING.md](CREATING.md#5-what-always-holds) has the rules, and how 
 
 1. Write down who owns each private field. Only that part changes it.
 2. First move what needs no other part: the decisions, the words, what reads the page.
-3. Parts that call each other get `src/<name>/desk.ts`, with the face of each. None imports another.
-4. The element keeps its settings, its events and the wires.
-5. A part takes the browser and the server from the desk, so a test can call it in Node.
-6. Move code with its comments. Split a long function into named steps, in the same order.
-7. A field of the element stays one for each element. A function at the top of a file is one for all.
-8. Before a rule moves, take it out in a copy, and see a test fail.
-9. Run all tests of the element after each step.
-10. Then a person who did not see your reasons reads the whole change.
+3. Parts that call each other get `src/<name>/desk.ts`. It is the map: it has the types `Desk` and `Host`, and the face of each part. Its comments name each file of the folder. A folder with only helpers needs no desk.
+4. A part never imports another part, except for types. A function with no state that two parts need goes in a helper file.
+5. The element keeps its settings, its events and the wires.
+6. A part takes the browser and the server from the desk, so a test can call it in Node.
+7. Move code with its comments. Split a long function into named steps, in the same order.
+8. A field of the element stays one for each element. A function at the top of a file is one for all.
+9. Before a rule moves, take it out in a copy, and see a test fail.
+10. Run all tests of the element after each step.
+11. Then a person who did not see your reasons reads the whole change.
 
 Move parts that call each other in one step.
+
+Before you write a helper, look for the same one in `src/` and in the folder.
 
 ## Exceptions
 The limit of 500 lines can be wrong for one file. Then ask for an exception:

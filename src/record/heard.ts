@@ -1,7 +1,7 @@
 // The words of the recording, after it is sent: a heading, the `data-heard` of the app, and a warning that a computer wrote it.
 import { setWords } from '../language.ts'
 import { make } from './file.ts'
-import type { Note } from './parts.ts'
+import type { Note } from './desk.ts'
 
 /** Makes the section for the words that a computer heard. Its `draw` shows it when the app put them in the element. */
 export function makeHeard(record: HTMLElement, note: Note): { part: HTMLElement; draw(): void } {

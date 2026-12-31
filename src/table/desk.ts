@@ -1,5 +1,6 @@
 // What the parts of ubc-table give to each other. The element makes the parts, and gives each one the desk: all of them
-// together. A part reads another part only when it works, and never imports its file. So this page is the map of who owns what.
+// together. A part reads another part only when it works. So this page is the map of who owns what.
+// draw.ts puts the data of data.ts in the page, and calls its `cellOf`. tools.ts makes the parts in the shadow root, and looks.ts has the styles.
 // grid.ts reads a table, complete.ts completes one, names.ts keeps the names in place, and write.ts makes small changes.
 // These four have no state, so each part can call them.
 import type { Shown, TableColumn, TableRow } from './data.ts'

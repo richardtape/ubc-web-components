@@ -1,11 +1,11 @@
 // The words of one ubc-record: ours or those of the app, and the line below that says what goes on.
 import { setWords, type Theirs } from '../language.ts'
 import { make } from './file.ts'
-import type { Note, Parts } from './parts.ts'
+import type { Note, Desk } from './desk.ts'
 import { clock, defaults, spoken, type RecordWords, type WordName } from './words.ts'
 
 class NoteOfRecord implements Note {
-  #parts: Parts
+  #desk: Desk
   words: RecordWords = {}
   /** What is said below: names of words, and the time or the number in them. */
   #said: readonly WordName[] = []
@@ -20,8 +20,8 @@ class NoteOfRecord implements Note {
     role: 'status',
   })
 
-  constructor(parts: Parts) {
-    this.#parts = parts
+  constructor(desk: Desk) {
+    this.#desk = desk
   }
 
   get said(): readonly WordName[] {
@@ -44,11 +44,11 @@ class NoteOfRecord implements Note {
     this.#said = names
     this.#time = amount
     this.#pick = chosen
-    this.#parts.host.changed()
+    this.#desk.host.changed()
   }
 
   draw(press: string): void {
-    const { taking, form } = this.#parts
+    const { taking, form } = this.#desk
     const { problem, isAsking } = taking
     const { isOff } = form
     this.#press = press
@@ -67,4 +67,4 @@ class NoteOfRecord implements Note {
 }
 
 /** Makes the words of one ubc-record. */
-export const makeNote = (parts: Parts): Note => new NoteOfRecord(parts)
+export const makeNote = (desk: Desk): Note => new NoteOfRecord(desk)

@@ -27,21 +27,21 @@ export const buttonStyles = `
   .button slot[name] > span { display: none } /* the words above say more than "Nothing recorded yet" */
 `
 
-export const button: Look = (desk, face) => {
-  const { main, meter, hint } = desk
+export const button: Look = (given, face) => {
+  const { main, meter, hint } = given
   const make = (tag: string, className = '') => Object.assign(document.createElement(tag), { className })
   const [top, of, name, help] = [make('p', 'clock'), make('span', 'muted'), make('span'), make('p', 'help')]
   const time = meter.querySelector<HTMLElement>('.time')!
   let part: HTMLElement | undefined
-  let last = desk.take
+  let last = given.take
   of.ariaHidden = 'true' // the limit says it in words
   top.append(time, ' ', of)
   main.replaceChildren(name)
   face.append(top, main, help, hint)
   return () => {
-    const { isOn, take } = desk
+    const { isOn, take } = given
     const isRound = isOn || !take
-    const now = isOn ? meter : take && desk.player(take)
+    const now = isOn ? meter : take && given.player(take)
     if (now !== part) {
       part?.remove()
       if (now) main.before(now)
@@ -51,9 +51,9 @@ export const button: Look = (desk, face) => {
     of.hidden = help.hidden = !isRound
     main.classList.toggle('round', isRound)
     main.classList.toggle('on', isRound)
-    desk.write(of, 'of', desk.max)
-    desk.write(name, isOn ? 'stop' : take ? 'again' : 'record')
-    desk.write(help, isOn ? 'stopHelp' : 'recordHelp')
+    given.write(of, 'of', given.max)
+    given.write(name, isOn ? 'stop' : take ? 'again' : 'record')
+    given.write(help, isOn ? 'stopHelp' : 'recordHelp')
     // A second press by accident on Stop must not record again.
     if (take && take !== last && main.matches(':focus')) now!.querySelector('button')!.focus()
     last = take
