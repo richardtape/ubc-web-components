@@ -94,7 +94,7 @@ test('all panels have the counts of a histogram, or none has them', async ({ pag
   await page.locator('ubc-plot').evaluate((element) => element.setAttribute('layout', 'panels'))
   for (const [size, counts] of [
     ['100%', 12],
-    ['200%', 0],
+    ['300%', 0], // at 200% the letters of Arial still have room
   ] as const) {
     await adjust(page, `:root { font-size: ${size} }`)
     await expect(page.locator('ubc-plot .count')).toHaveCount(counts)

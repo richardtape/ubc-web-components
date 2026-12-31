@@ -400,17 +400,21 @@ for (const layout of layouts)
       await inSight(page)
       lab.slow(60)
       // The lines are drawn again at this press. Safari scrolled the page to its top then.
-      const isAtTop = page.evaluate(
-        () =>
-          new Promise<boolean>((done) => {
-            const before = scrollY
-            addEventListener('click', () => setTimeout(() => done(before > 0 && scrollY === 0)), { once: true })
-          }),
-      )
+      await page.evaluate(() => {
+        const before = scrollY
+        addEventListener(
+          'click',
+          () =>
+            setTimeout(() => {
+              if (before > 0 && scrollY === 0) document.body.dataset.top = ''
+            }),
+          { once: true },
+        )
+      })
       await page.keyboard.press('Enter')
-      expect(await isAtTop, 'the page went to its top').toBe(false)
       await expect(page.locator('ubc-upload [data-state="sending"]')).toHaveCount(1)
       expect(await inSight(page)).toBe('Try again photo.jpg')
+      await expect(page.locator('body'), 'the page did not go to its top').not.toHaveAttribute('data-top')
       lab.slow()
       await page.waitForURL('**/next')
       expect(lab.stored.map(({ name }) => name)).toEqual(['photo.jpg', 'second.jpg'])

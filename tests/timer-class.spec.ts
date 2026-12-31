@@ -759,6 +759,7 @@ test.describe('with the element', () => {
     await app.post('/room/clock', { do: 'pause' }, 'Ada Lee')
     let tries = 0
     await page.route('**/time', (route) => (++tries < 3 ? route.abort() : route.continue()))
+    await page.evaluate(() => customElements.whenDefined('ubc-timer')) // before that, nobody hears that the network is back
     await page.evaluate(() => dispatchEvent(new Event('online')))
     await expect.poll(() => tries).toBe(3)
     await isIn(page, 'paused')
