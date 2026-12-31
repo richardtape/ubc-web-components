@@ -4,10 +4,10 @@ Draws numbers as a line, a scatter, a histogram or a box plot. The same numbers 
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.5.4](accessibility.md#check-ubc-plot)
+- [↻ **Automated** changed since 0.5.4](accessibility.md#check-ubc-plot)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-plot)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-plot)
-- [✓ **Phone** passed 0.5.0](accessibility.md#check-ubc-plot)
+- [↻ **Phone** changed since 0.5.0](accessibility.md#check-ubc-plot)
 
 [Example: A line for each city](examples/plot/smallest.html)
 

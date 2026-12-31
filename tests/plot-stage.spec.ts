@@ -204,6 +204,14 @@ test('other data, new data in a move, and reduced motion are there at once', asy
   await still([0, 30, 40, 10])
 })
 
+test('with reduced motion, other values of the same shape are there at once', async ({ page }) => {
+  await stage(page, 'smallest', 'plain')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await give(page, points([0, 20, 40]))
+  const all = await give(page, points([0, 35, 40]))
+  for (const each of all) expect(each).toEqual(all[0])
+})
+
 test('a move with letters of another size does not change a style, which the policy of the page forbids in Firefox', async ({
   page,
 }) => {

@@ -15,6 +15,7 @@ import {
   xWriter,
   type Settings,
 } from './draw.ts'
+import { makePart } from './make.ts'
 import { binsOfEach, binWords, numberWords, sumOf } from './sums.ts'
 
 /** `at` is where the place is, when it is a number. */
@@ -78,8 +79,6 @@ function readingsOf(p: Plotted, { kind, bins, isTukey, unit, x, y }: Settings): 
     }
   })
 }
-
-export const makePart = (name: string, tag = 'p') => Object.assign(document.createElement(tag), { className: name })
 
 /** Makes the parts once, so the slider keeps the focus and a drag goes on. `onStep` draws the picture. */
 export function makeReader(onStep: () => void) {
@@ -191,3 +190,6 @@ export function makeReader(onStep: () => void) {
     },
   }
 }
+
+/** The reader of one ubc-plot. */
+export type Reader = ReturnType<typeof makeReader>
