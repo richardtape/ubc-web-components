@@ -386,6 +386,32 @@ test('`words` replaces our words by name, and an unknown name warns', async ({ p
   await expect(side(page, 'Answer')).toBeFocused()
 })
 
+test('an unknown layout, and piles with no choices, warn and act as turn. The app can change it at any time', async ({
+  page,
+}) => {
+  await begin(page)
+  const said = listen(page)
+  await open(page)
+  await button(page, 'Know it').click()
+  await page.waitForTimeout(400)
+  await button(page, 'Show the answer').click()
+  const change = async (layout: string) => {
+    await deck(page).evaluate((element, value) => element.setAttribute('layout', value), layout)
+    await settle(page)
+    await expect(deck(page)).toHaveAttribute('data-ubc-layout', 'turn')
+    await place(page, 'Card 2 of 3')
+    await expect(side(page, 'Answer')).toContainText('Secret b')
+  }
+  await change('pile')
+  expect(said.filter((each) => each.includes('layout="pile"'))).toHaveLength(1)
+  await page.locator('[data-choices]').evaluate((box) => box.replaceChildren())
+  await change('piles')
+  expect(said.filter((each) => each.includes('needs a <div data-choices>'))).toHaveLength(1)
+  await button(page, 'Next').click()
+  await button(page, 'Next').click()
+  expect(await heard(page, 'ubc-end')).toEqual([['ubc-end', { choices: [{ id: 'a', value: 'know' }] }]])
+})
+
 test('a card with one side shows its choices at once', async ({ page }) => {
   await begin(page, cardOf('a', '<p>Only this</p>') + three.replace('data-card="a"', 'data-card="d"'))
   await expect(button(page, 'Show the question')).toHaveCount(0)

@@ -28,15 +28,15 @@ export const flashcardsStyles = `
     }
   `
 
-/**
- * The styles for the cards. All cards are in one cell of a grid, so the place is as high as the highest one, and nothing is measured.
- *
- * The `<li>` turns, and its two sides lie back to back in it. Never give a card that shows an `opacity` below 1, an `overflow`,
- * a `filter` or a `clip-path`: it becomes flat then, and a turned card shows its question in mirror writing. Its sides can have them.
- *
- * What keeps an answer out of sight is important, so a rule of the app cannot undo it.
- */
-export const pageStyles = `
+// The styles for the cards, in three groups. Before the script says which layout is in use, all of them hold.
+// `:where` adds no weight, so a rule is as strong in each group.
+/** The layouts that show one card at a time: `turn`, `piles` and `beside`. */
+const one = 'ubc-flashcards:where(:not([data-ubc-layout="strip"]))'
+/** The layouts in which a card turns: `turn`, `piles` and `strip`. */
+const turning = 'ubc-flashcards:where(:not([data-ubc-layout="beside"]))'
+
+/** For each layout. What keeps an answer out of sight is important, so a rule of the app cannot undo it. */
+const allStyles = `
   ubc-flashcards > :is(ol, ul) { display: grid; grid-template-columns: minmax(0, 1fr); max-inline-size: none; margin: 0; padding: 0; list-style: none; scroll-margin-block-start: 1rem }
   ubc-flashcards > :is(ol, ul) > li { display: grid; grid-template-columns: minmax(0, 1fr); max-inline-size: none; min-block-size: 19em; margin: 0; padding: 0; border: 0 }
   ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] {
@@ -73,22 +73,12 @@ export const pageStyles = `
   ubc-flashcards > [data-choices] button:hover { border-color: var(--ubc-color-text) }
   ubc-flashcards > [data-choices] button:disabled { border-color: var(--ubc-color-line); color: var(--ubc-color-muted) }
   @media not print {
-    ubc-flashcards > :is(ol, ul) > li { grid-area: 1 / 1; transform: perspective(1600px) rotateY(0deg); transition: none !important }
-    ubc-flashcards > :is(ol, ul) > li:not([data-ubc-now]) { max-block-size: 34em; overflow: hidden; visibility: hidden !important; opacity: 0 }
-    ubc-flashcards > :is(ol, ul) > li[data-ubc-now] { transform-style: preserve-3d }
+    ubc-flashcards > :is(ol, ul) > li, ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { transition: none !important }
     ubc-flashcards > :is(ol, ul) > li[data-ubc-now]:has(> details) { cursor: pointer }
-    ubc-flashcards > :is(ol, ul) > li[data-ubc-side="back"] { transform: perspective(1600px) rotateY(180deg) }
-    ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { grid-area: 1 / 1; backface-visibility: hidden !important; transition: none !important }
     /* Not each way to draw a page knows backface-visibility: a picture that WebKit makes shows both sides. So the side that
        nobody may see is clear too. It is not 0, because a browser draws nothing at 0, and the turn would wait for the drawing. */
     ubc-flashcards > :is(ol, ul) > li > [data-ubc-face][inert] { opacity: 0.001 !important }
-    ubc-flashcards > :is(ol, ul) > li > details { transform: rotateY(180deg) }
     ubc-flashcards > :is(ol, ul) > li > :not([data-ubc-face]) { display: none !important }
-  }
-  @media screen and (prefers-reduced-motion: no-preference) {
-    ubc-flashcards > :is(ol, ul) > li[data-ubc-turning] { transition: transform 420ms cubic-bezier(0.3, 0.1, 0.25, 1) !important }
-    /* The side that goes away stays until the end of the turn. */
-    ubc-flashcards > :is(ol, ul) > li[data-ubc-turning] > [data-ubc-face][inert] { transition: opacity 0s 420ms !important }
   }
   @media (forced-colors: active) {
     ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { border: 2px solid CanvasText }
@@ -99,3 +89,35 @@ export const pageStyles = `
     ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { padding: 0.75em 1em; box-shadow: none }
   }
 `
+
+/** For the layouts with one card at a time. All cards are in one cell of a grid, so the place is as high as the highest one, and
+ * nothing is measured. */
+const oneStyles = `
+  @media not print {
+    ${one} > :is(ol, ul) > li { grid-area: 1 / 1 }
+    ${one} > :is(ol, ul) > li:not([data-ubc-now]) { max-block-size: 34em; overflow: hidden; visibility: hidden !important; opacity: 0 }
+  }
+`
+
+/**
+ * For the layouts in which a card turns. The `<li>` turns, and its two sides lie back to back in it. Never give a card that shows
+ * an `opacity` below 1, an `overflow`, a `filter` or a `clip-path`: it becomes flat then, and a turned card shows its question in
+ * mirror writing. Its sides can have them.
+ */
+const turningStyles = `
+  @media not print {
+    ${turning} > :is(ol, ul) > li { transform: perspective(1600px) rotateY(0deg) }
+    ${turning} > :is(ol, ul) > li[data-ubc-now] { transform-style: preserve-3d }
+    ${turning} > :is(ol, ul) > li[data-ubc-side="back"] { transform: perspective(1600px) rotateY(180deg) }
+    ${turning} > :is(ol, ul) > li > [data-ubc-face] { grid-area: 1 / 1; backface-visibility: hidden !important }
+    ${turning} > :is(ol, ul) > li > details { transform: rotateY(180deg) }
+  }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    ${turning} > :is(ol, ul) > li[data-ubc-turning] { transition: transform 420ms cubic-bezier(0.3, 0.1, 0.25, 1) !important }
+    /* The side that goes away stays until the end of the turn. */
+    ${turning} > :is(ol, ul) > li[data-ubc-turning] > [data-ubc-face][inert] { transition: opacity 0s 420ms !important }
+  }
+`
+
+/** The styles for the cards that the layouts share. layouts.ts adds those of one layout. */
+export const pageStyles = allStyles + oneStyles + turningStyles

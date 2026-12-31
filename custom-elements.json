@@ -3145,6 +3145,14 @@
           "description": "A deck of cards that a person turns: a question, and then its answer.\n\nPut an `<ol>` inside, with an `<li data-card=\"…\">` for each card. The question is one `<div>`. The answer is in a `<details>` after\nit. A side holds ordinary HTML: words, tables, pictures and our own elements. A card with no `<details>` has one side.\n\nFor choices after the answer, add `<div data-choices>` after the list, with a `<button type=\"button\" value=\"…\">` for each one. The\napp writes `data-choice=\"…\"` on an `<li>` for a choice that it knows. The last one to write wins: the person, or the app.\n\nThe answer is in the page, so anybody can find it there. Do not use it for an exam.",
           "attributes": [
             {
+              "name": "layout",
+              "type": {
+                "text": "\"turn\" | \"piles\" | \"beside\" | \"strip\""
+              },
+              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. The three others are not there yet, and act as \"turn\".",
+              "fieldName": "layout"
+            },
+            {
               "name": "current",
               "type": {
                 "text": "string"
@@ -3154,6 +3162,15 @@
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "\"turn\" | \"piles\" | \"beside\" | \"strip\" | null"
+              },
+              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. The three others are not there yet, and act as \"turn\"."
+            },
             {
               "kind": "field",
               "name": "current",

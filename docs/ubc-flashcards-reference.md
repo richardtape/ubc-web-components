@@ -14,10 +14,11 @@ The answer is in the page, so anybody can find it there. Do not use it for an ex
 
 ### Settings {#attributes}
 
-Write these in the HTML, as attributes. In a script, each one is also a property: `element.current = '…'`. The value `null` removes it.
+Write these in the HTML, as attributes. In a script, each one is also a property: `element.layout = '…'`. The value `null` removes it.
 
 | Name | Value | What it does |
 |---|---|---|
+| `layout` | `"turn" \| "piles" \| "beside" \| "strip"` | The design of the deck. The default is "turn": one card that turns in its place. The three others are not there yet, and act as "turn". |
 | `current` | `string` | The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows. |
 
 ### Data {#properties}

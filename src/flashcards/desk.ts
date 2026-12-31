@@ -1,16 +1,40 @@
 // What the parts of ubc-flashcards give to each other. The element makes the parts, and gives each one the desk: all of them together.
 // A part on this page reads another one only when it works, and never imports its file. So this page is the map of who owns what.
 // The other files are helpers that a part may import: order.ts (which card comes), looks.ts (the styles) and words.ts.
+// layouts.ts knows the layouts, and only the element uses it.
 import type { Theirs } from '../language.ts'
-import type { Card } from './order.ts'
+import type { Card, Kind } from './order.ts'
 import type { WordName } from './words.ts'
 
 /** The side of a card that a person sees: `front` is the question, and `back` is the answer. */
 export type Side = 'front' | 'back'
 
+/** The design of the deck. */
+export type Layout = 'turn' | 'piles' | 'beside' | 'strip'
+
+/**
+ * What a layout adds to the parts that each layout shares. To add one, write one file with its name, such as piles.ts:
+ * 1. It exports a function that takes the desk and makes this. Name it in `makers` of layouts.ts.
+ * 2. It exports its styles for the cards. Name them in `cardStyles` of layouts.ts. Each rule begins with
+ *    `ubc-flashcards[data-ubc-layout="piles"]`. looks.ts says which rules a layout shares.
+ * A part that must behave otherwise in one layout asks `host.layout`. When a layout must hear more, add a function here.
+ */
+export type LayoutPart = {
+  /** The layout comes into use. The cards are read, and the controls are drawn. */
+  start?(): void
+  /** After each drawing of the controls. */
+  draw?(): void
+  /** The app chose another layout. Take away all that this one added to the page. */
+  stop?(): void
+}
+
 /** What the parts need of the element. */
 export type Host = {
   readonly element: HTMLElement
+  /** The layout that is really in use. `data-ubc-layout` on the element is the same, for the styles. */
+  readonly layout: Layout
+  /** What order.ts needs to know of the layout. */
+  readonly kind: Kind
   /** Tells the developer what is wrong, in the console. */
   warn(text: string): void
   /** Puts the styles for the cards in the page, when they are not there. An app can write a new list of sheets at any time. */
@@ -119,4 +143,5 @@ export type Desk = {
   offer: Offer
   moves: Moves
   controls: Controls
+  layout: LayoutPart
 }

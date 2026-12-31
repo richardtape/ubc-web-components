@@ -79,11 +79,11 @@ class MovesOfDeck implements Moves {
   }
 
   stay(hasLostFocus: boolean): void {
-    const { cards, focus } = this.#desk
+    const { host, cards, focus } = this.#desk
     const { all } = cards
     // With no card of before, the app put another deck here, and it starts at its first card.
     const isSameDeck = this.#before.some((id) => cards.find(id))
-    const next = this.#take() ?? stay(this.#before, all, 'row', isSameDeck ? this.#current : undefined)
+    const next = this.#take() ?? stay(this.#before, all, host.kind, isSameDeck ? this.#current : undefined)
     this.#before = all.map(({ id }) => id)
     if (next === undefined) this.#current = undefined
     else if (next !== this.#current) this.#show(next, hasLostFocus || focus.isInCards())
@@ -108,7 +108,8 @@ class MovesOfDeck implements Moves {
   }
 
   #next(by: 1 | -1): string | undefined {
-    return this.#current === undefined ? undefined : step(this.#desk.cards.all, 'row', this.#current, by)
+    const { host, cards } = this.#desk
+    return this.#current === undefined ? undefined : step(cards.all, host.kind, this.#current, by)
   }
 
   /** Another card shows, on its question. The one that leaves goes back to its question, out of sight. */

@@ -153,7 +153,9 @@ A screen reader says the `alt` of a picture in a question. So those words must n
 
 ## Layouts {#layouts}
 
-This element has one layout. One card shows at a time, and it turns in its place.
+`layout="turn"` is the default. One card shows at a time, and it turns in its place.
+
+The names `piles`, `beside` and `strip` are for later. Now they act as `turn`.
 
 ## Data and events {#data}
 

@@ -65,12 +65,17 @@ export function makeControls(desk: Desk): Controls {
   }
 
   function draw(): void {
+    drawParts()
+    desk.layout.draw?.()
+  }
+
+  function drawParts(): void {
     const { host, cards, moves, offer } = desk
     const card = cards.find(moves.current)
     bar.hidden = foot.hidden = !card
     setWords(end, moves.isAtEnd ? [host.word('end')] : [])
     if (!card) return offer.draw(false)
-    const { at, of } = placeOf(cards.all, 'row', card.id)
+    const { at, of } = placeOf(cards.all, host.kind, card.id)
     setWords(where, [host.word('card', { number: at, count: of })])
     setWords(previous, [host.word('previous')])
     setWords(next, [host.word('next')])

@@ -2,9 +2,10 @@ import { UbcElement, type Setting } from '../base.ts'
 import { makeCards } from '../flashcards/cards.ts'
 import { makeChoices } from '../flashcards/choices.ts'
 import { makeControls } from '../flashcards/controls.ts'
-import type { Desk, Host } from '../flashcards/desk.ts'
+import type { Desk, Host, Layout } from '../flashcards/desk.ts'
 import { makeFocus } from '../flashcards/focus.ts'
-import { flashcardsStyles, pageStyles } from '../flashcards/looks.ts'
+import { cardStyles, kindOf, layoutOf, makeLayout } from '../flashcards/layouts.ts'
+import { flashcardsStyles } from '../flashcards/looks.ts'
 import { makeMoves } from '../flashcards/moves.ts'
 import { makeOffer } from '../flashcards/offer.ts'
 import { makeTurning } from '../flashcards/turning.ts'
@@ -23,6 +24,7 @@ import { addSheet } from '../sheet.ts'
  *
  * The answer is in the page, so anybody can find it there. Do not use it for an exam.
  * @element ubc-flashcards
+ * @attr {"turn" | "piles" | "beside" | "strip"} layout - The design of the deck. The default is "turn": one card that turns in its place. The three others are not there yet, and act as "turn".
  * @attr {string} current - The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows.
  * @fires {CustomEvent<{ id: string, side: "front" | "back" }>} ubc-flip - A person turned a card. `side` is the side that shows now, and "back" is the answer.
  * @fires {CustomEvent<{ id: string }>} ubc-card - A person came to another card.
@@ -33,10 +35,12 @@ import { addSheet } from '../sheet.ts'
  */
 export class UbcFlashcards extends UbcElement {
   static tag = 'ubc-flashcards'
-  static observedAttributes = ['current']
+  static observedAttributes = ['layout', 'current']
   static styles = flashcardsStyles
 
+  declare layout: Setting
   #words: FlashcardsWords = {}
+  #layout: Layout = 'turn'
   /** The parts. src/flashcards/desk.ts says what each one owns. */
   #desk = this.#makeDesk()
   /** At once, and not in the next frame: the app can write another card where an answer shows now. */
@@ -75,8 +79,9 @@ export class UbcFlashcards extends UbcElement {
     this.changed()
   }
 
-  attributeChangedCallback(_name: string, _before: string | null, now: string | null): void {
-    this.current = now
+  attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+    if (name === 'current') this.current = now
+    else super.attributeChangedCallback(name, before, now)
   }
 
   disconnectedCallback(): void {
@@ -92,9 +97,22 @@ export class UbcFlashcards extends UbcElement {
   #read(records: readonly MutationRecord[]): void {
     const { host, cards, focus, moves, controls } = this.#desk
     host.addStyles()
+    const isNew = this.#readLayout()
     cards.read(records)
     moves.stay(focus.wasTaken(records))
     controls.draw()
+    if (isNew) this.#desk.layout.start?.()
+  }
+
+  /** Which layout is in use now. It says if that is another one than before. */
+  #readLayout(): boolean {
+    const layout = layoutOf(this, this.#desk.host.warn)
+    this.dataset.ubcLayout = layout
+    if (layout === this.#layout) return false
+    this.#desk.layout.stop?.()
+    this.#layout = layout
+    this.#desk.layout = makeLayout(layout, this.#desk)
+    return true
   }
 
   #makeDesk(): Desk {
@@ -107,6 +125,7 @@ export class UbcFlashcards extends UbcElement {
     desk.moves = makeMoves(desk)
     desk.turning = makeTurning(desk)
     desk.controls = makeControls(desk)
+    desk.layout = makeLayout('turn', desk)
     return desk
   }
 
@@ -120,10 +139,18 @@ export class UbcFlashcards extends UbcElement {
 
   /** What the parts need of the element. */
   #makeHost(): Host {
+    // A getter has no `this` of the element.
+    const layout = () => this.#layout
     return {
       element: this,
+      get layout() {
+        return layout()
+      },
+      get kind() {
+        return kindOf(layout())
+      },
       warn: (text) => this.warn(text),
-      addStyles: () => addSheet(this, pageStyles),
+      addStyles: () => addSheet(this, cardStyles),
       tell: (name, detail) => this.#send[name](detail),
       look: () => {
         if (this.isConnected) this.#read(this.#observer.takeRecords())
