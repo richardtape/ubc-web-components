@@ -5,10 +5,6 @@
 
 /** @type {Record<string, { lines: number, reason: string }>} */
 export const limits = {
-  'src/elements/menu.ts': {
-    lines: 543,
-    reason: 'The button, the keys, the question before Delete and the sending are together.',
-  },
   'src/elements/plot.ts': {
     lines: 528,
     reason: 'The settings, the panels and what a pointer or a key shows are together.',
