@@ -9,10 +9,6 @@ export const limits = {
     lines: 543,
     reason: 'The button, the keys, the question before Delete and the sending are together.',
   },
-  'src/elements/plot.ts': {
-    lines: 528,
-    reason: 'The settings, the panels and what a pointer or a key shows are together.',
-  },
   'src/elements/record.ts': { lines: 514, reason: 'The recording, the form and the drawing are together.' },
   'src/elements/writing.ts': {
     lines: 525,
