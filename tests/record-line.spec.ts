@@ -504,6 +504,257 @@ test('a key that is held down is one press', async ({ page }) => {
   expect(await live(page)).toEqual(['ended'])
 })
 
+/** What the form would post now: each name, with the size of the file or the text. */
+const posted = (page: Page) =>
+  page.evaluate(() =>
+    [...new FormData(document.querySelector('form')!)].map(([name, value]) => [
+      name,
+      typeof value === 'string' ? value : value.size,
+    ]),
+  )
+/** The browser asks the person for the microphone, and the answer comes only after `allow`. */
+const askSlowly = (page: Page) =>
+  page.evaluate(() => {
+    const give = MediaDevices.prototype.getUserMedia
+    MediaDevices.prototype.getUserMedia = async function (asked) {
+      await new Promise((done) => addEventListener('test-allow', done, { once: true }))
+      return give.call(this, asked)
+    }
+  })
+const allow = (page: Page) => page.evaluate(() => void dispatchEvent(new Event('test-allow')))
+
+test('two presses on Send while it records send the form once. After a press by accident, Send works again', async ({
+  page,
+}) => {
+  await start(page)
+  posts()
+  const sendTwice = () =>
+    page.evaluate(() => {
+      const form = document.querySelector('form')!
+      form.requestSubmit()
+      form.requestSubmit()
+    })
+  await speak(page, 0)
+  await sendTwice()
+  await expect(note(page)).toHaveText('That was too short. Speak for at least 1 second.')
+  await page.waitForTimeout(300)
+  expect(posts(), 'there is no recording to send').toEqual([])
+  await speak(page)
+  await sendTwice()
+  await expect.poll(() => server.posts.length).toBe(1)
+  await page.waitForTimeout(700)
+  const all = posts()
+  expect(all).toHaveLength(1)
+  expect(all[0]).toMatch(/name="morning"; filename="morning\.\w+"/)
+})
+
+test('the recording stays in the form when the app draws a new input, or takes another layout', async ({ page }) => {
+  await start(page)
+  await record(page)
+  const before = await posted(page)
+  expect(before).toEqual([
+    ['morning', expect.any(Number)],
+    ['morning-seconds', expect.stringMatching(/^1(\.\d)?$/)],
+  ])
+  expect(before[0]![1]).toBeGreaterThan(500)
+  await page.evaluate(() => {
+    const old = document.querySelector('ubc-record input[type=file]')!
+    const next = old.cloneNode() as HTMLInputElement
+    next.value = ''
+    old.replaceWith(next)
+  })
+  await expect.poll(() => posted(page)).toEqual(before)
+  for (const layout of ['takes', 'button', 'line']) {
+    await page.evaluate((layout) => document.querySelector('ubc-record')!.setAttribute('layout', layout), layout)
+    await expect(page.getByRole('radio', { name: 'Take 1' })).toHaveCount(layout === 'takes' ? 1 : 0)
+    await expect(button(page, 'Listen')).toBeVisible()
+    expect(await posted(page)).toEqual(before)
+  }
+})
+
+test('the microphone goes off when it comes after the element left, was closed or was reset', async ({ page }) => {
+  await start(page)
+  await askSlowly(page)
+  const ways = [
+    () => {
+      const element = document.querySelector('ubc-record')!
+      const { parentElement: parent, nextSibling: next } = element
+      element.remove()
+      setTimeout(() => parent!.insertBefore(element, next), 200)
+    },
+    () => {
+      const input = document.querySelector<HTMLInputElement>('ubc-record input[type=file]')!
+      input.disabled = true
+      setTimeout(() => {
+        input.disabled = false
+      }, 200)
+    },
+    () => document.querySelector('form')!.reset(),
+  ]
+  for (const [at, leave] of ways.entries()) {
+    await button(page, 'Record').click()
+    await page.waitForTimeout(100)
+    await page.evaluate(leave)
+    await page.waitForTimeout(400)
+    await allow(page)
+    await expect.poll(() => page.evaluate(() => window.given.length)).toBe(at + 1)
+    await expect.poll(() => live(page)).toEqual(Array(at + 1).fill('ended'))
+    await expect(button(page, 'Record')).toBeEnabled()
+  }
+  // It came back, and it still records.
+  await button(page, 'Record').click()
+  await page.waitForTimeout(100)
+  await allow(page)
+  await expect(button(page, 'Stop')).toBeVisible()
+  await page.waitForTimeout(1300)
+  await button(page, 'Stop').click()
+  await expect(button(page, 'Listen')).toBeVisible()
+  expect(await page.evaluate(() => window.heard.length)).toBe(1)
+})
+
+test('a reset while it records keeps nothing, and the microphone goes off', async ({ page }) => {
+  await start(page)
+  await speak(page)
+  await page.evaluate(() => document.querySelector('form')!.reset())
+  await expect.poll(() => live(page)).toEqual(['ended'])
+  await expect(page.getByText('Nothing recorded yet')).toBeVisible()
+  await expect(note(page)).toHaveText('')
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.heard)).toEqual([])
+  expect(await posted(page)).toEqual([['morning', 0]])
+})
+
+test('an element that left the page holds nothing there. One that comes back sends once', async ({ page }) => {
+  await start(page)
+  posts()
+  await speak(page, 2500)
+  await button(page, 'Stop').click()
+  await button(page, 'Listen').click()
+  await expect(button(page, 'Pause')).toBeVisible()
+  const asks = () =>
+    page.evaluate(() => {
+      const event = new Event('beforeunload', { cancelable: true })
+      dispatchEvent(event)
+      return event.defaultPrevented
+    })
+  expect(await asks()).toBe(true)
+  await page.evaluate(() => {
+    const element = document.querySelector('ubc-record')!
+    Object.assign(window, { element, parent: element.parentElement })
+    element.remove()
+  })
+  const says = () =>
+    page.evaluate(
+      () => (window as unknown as { element: HTMLElement }).element.shadowRoot!.querySelector('.player')!.textContent,
+    )
+  // The sound has 2 seconds more, so it cannot be at its end yet.
+  await expect.poll(says, { timeout: 1200 }).toContain('Listen')
+  expect(await asks()).toBe(false)
+  await page.evaluate(() => {
+    const { element, parent } = window as unknown as { element: HTMLElement; parent: HTMLElement }
+    parent.prepend(element)
+  })
+  await expect(button(page, 'Listen')).toBeVisible()
+  expect(await asks()).toBe(true)
+  await speak(page)
+  await button(page, 'Send answer').click()
+  await expect.poll(() => server.posts.length).toBe(1)
+  await page.waitForTimeout(500)
+  expect(posts()).toHaveLength(1)
+})
+
+test('a screen reader hears the same problem again', async ({ page }) => {
+  await start(page)
+  await page.evaluate(() => {
+    window.gives = 'NotFoundError'
+    const status = document.querySelector('ubc-record')!.shadowRoot.querySelector('[role=status]')!
+    new MutationObserver(() => {
+      const text = status.textContent.trim()
+      if (window.spoken.at(-1) !== text) window.spoken.push(text)
+    }).observe(status, { subtree: true, childList: true, characterData: true })
+  })
+  await button(page, 'Record').click()
+  await expect(note(page)).toContainText('We found no microphone.')
+  await button(page, 'Try again').click()
+  const problem = expect.stringContaining('We found no microphone.')
+  await expect.poll(() => page.evaluate(() => window.spoken)).toEqual([problem, '', problem])
+})
+
+test('after a press by accident, a required recording is still required', async ({ page }) => {
+  await start(page, '/plain')
+  posts()
+  await speak(page, 0)
+  await button(page, 'Stop').click()
+  await expect(note(page)).toHaveText('That was too short. Speak for at least 1 second.')
+  await button(page, 'Send and stop').click()
+  await expect(page.getByText('Record your answer first.')).toBeVisible()
+  expect(posts()).toEqual([])
+})
+
+test('a form that a script checks at each key leaves the person in the text. A press on the label goes to Record', async ({
+  page,
+}) => {
+  let windows = 0
+  page.on('filechooser', () => void windows++)
+  await start(page, '/required')
+  await page.evaluate(() => {
+    const form = document.querySelector('form')!
+    form.addEventListener('input', () => form.checkValidity())
+  })
+  await page.getByRole('textbox').click()
+  await page.waitForTimeout(100) // a press can send a form, and for that moment the focus may move
+  await page.keyboard.type('Well')
+  await settle(page)
+  await expect(page.getByRole('textbox')).toBeFocused()
+  await expect(page.getByRole('textbox')).toHaveValue('Well')
+  await page.getByText('Describe your morning').click()
+  await expect(button(page, 'Record')).toBeFocused()
+  await page.waitForTimeout(300)
+  expect(windows).toBe(0)
+})
+
+test('a player of the app that starts ends the recording, and keeps it', async ({ page }) => {
+  await start(page)
+  await speak(page)
+  await page.evaluate(() => {
+    const audio = document.createElement('audio')
+    document.querySelector('ubc-record')!.append(audio)
+    audio.dispatchEvent(new Event('play'))
+  })
+  await expect(button(page, 'Listen')).toBeVisible()
+  expect(await live(page)).toEqual(['ended'])
+  expect((await posted(page))[0]![1]).toBeGreaterThan(500)
+})
+
+test('after the back button, no old words say that nothing is sent', async ({ page }) => {
+  await start(page)
+  await record(page)
+  await expect(note(page)).toContainText('Nothing is sent yet.')
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+  await expect(note(page)).toHaveText('')
+  await expect(button(page, 'Listen')).toBeVisible()
+})
+
+test('the words and the recording of one element are not those of another one', async ({ page }) => {
+  await start(page, '/two')
+  const [first, second] = ['First answer', 'Second answer'].map((name) => page.getByRole('group', { name })) as [
+    ReturnType<Page['getByRole']>,
+    ReturnType<Page['getByRole']>,
+  ]
+  await page.evaluate(() => {
+    document.querySelector('ubc-record')!.words = { again: 'Once more' }
+  })
+  await second.getByRole('button', { name: 'Record' }).click()
+  await page.waitForTimeout(1500)
+  await second.getByRole('button', { name: 'Stop' }).click()
+  await expect(second.getByRole('button', { name: 'Record again' })).toBeVisible()
+  await expect(first.getByText('Nothing recorded yet')).toBeVisible()
+  await expect(note(page).first()).toHaveText('')
+  const all = await posted(page)
+  expect(all.map(([name]) => name)).toEqual(['first', 'second', 'second-seconds'])
+  expect(all[0]![1]).toBe(0)
+})
+
 test('after it is sent, words of a computer have a heading and a warning', async ({ page }) => {
   await visit(page, 'examples/record/heard.html')
   await expect(page.getByRole('heading', { name: 'What we heard' })).toBeVisible()
