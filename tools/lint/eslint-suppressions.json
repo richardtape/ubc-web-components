@@ -242,17 +242,6 @@
       "count": 1
     }
   },
-  "src/markdown.ts": {
-    "complexity": {
-      "count": 6
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 3
-    }
-  },
   "src/menu/card.ts": {
     "max-lines-per-function": {
       "count": 1

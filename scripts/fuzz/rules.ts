@@ -1,5 +1,6 @@
-// What must never come out of the Markdown reader. It is written from the rules on paper, and never from src/markdown.ts, so a mistake in
-// the reader is not a mistake here too. It uses no DOM and nothing of Node: the server's HTML and the nodes of a page are both checked by it.
+// What must never come out of the Markdown reader. It is written from the rules on paper, and never from src/markdown.ts or src/markdown/,
+// so a mistake in the reader is not a mistake here too. It uses no DOM and nothing of Node: the server's HTML and the nodes of a page are
+// both checked by it.
 import type { ProseOptions } from '../../src/types.ts'
 
 /** A tag with its attributes and what is in it. Text is a string. */
