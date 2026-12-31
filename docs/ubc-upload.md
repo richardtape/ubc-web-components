@@ -4,7 +4,7 @@ Takes files from people, also from a phone with a bad connection. A person alway
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.5.4](accessibility.md#check-ubc-upload)
+- [↻ **Automated** changed since 0.5.4](accessibility.md#check-ubc-upload)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-upload)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-upload)
 - [↻ **Phone** changed since 0.3.0](accessibility.md#check-ubc-upload)

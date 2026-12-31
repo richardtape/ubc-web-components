@@ -234,7 +234,8 @@ class DrawingOfUpload implements Drawing {
     if (!all.isConnected) this.#all.append(all) // words look at the page for their language
     all.hidden = place.holder !== this.#host && place.holder.hidden // the app hides a place with its <div>
     const rows = this.#needs.list.rows.filter((row) => row.place === place)
-    slot.name = place.holder === this.#host ? '' : error.id // any name that no other place has
+    const name = place.holder === this.#host ? '' : error.id // any name that no other place has
+    if (slot.name !== name) slot.name = name // for the same name again, Safari scrolls the page to its top
     this.#openList(place, parts, rows, isNew)
     // The same parts, in the order of the layout. A line of a file is never made again.
     const order = this.#orderOf(parts)
