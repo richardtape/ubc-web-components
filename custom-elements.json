@@ -3142,9 +3142,36 @@
           "customElement": true,
           "name": "UbcFlashcards",
           "tagName": "ubc-flashcards",
-          "description": "A deck of cards that a person turns: a question, and then its answer.\n\nPut an `<ol>` inside, with an `<li data-card=\"…\">` for each card. The question is one `<div>`. The answer is in a `<details>` after\nit. A side holds ordinary HTML: words, tables, pictures and our own elements. A card with no `<details>` has one side.\n\nThe answer is in the page, so anybody can find it there. Do not use it for an exam.",
-          "attributes": [],
-          "members": [],
+          "description": "A deck of cards that a person turns: a question, and then its answer.\n\nPut an `<ol>` inside, with an `<li data-card=\"…\">` for each card. The question is one `<div>`. The answer is in a `<details>` after\nit. A side holds ordinary HTML: words, tables, pictures and our own elements. A card with no `<details>` has one side.\n\nFor choices after the answer, add `<div data-choices>` after the list, with a `<button type=\"button\" value=\"…\">` for each one. The\napp writes `data-choice=\"…\"` on an `<li>` for a choice that it knows. The last one to write wins: the person, or the app.\n\nThe answer is in the page, so anybody can find it there. Do not use it for an exam.",
+          "attributes": [
+            {
+              "name": "current",
+              "type": {
+                "text": "string"
+              },
+              "description": "The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows.",
+              "fieldName": "current"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "current",
+              "attribute": "current",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows."
+            },
+            {
+              "kind": "field",
+              "name": "words",
+              "type": {
+                "text": "FlashcardsWords"
+              },
+              "description": "The app's own words, by name. Without a name, the English words stay."
+            }
+          ],
           "events": [
             {
               "name": "ubc-flip",
@@ -3161,17 +3188,28 @@
               "description": "A person came to another card."
             },
             {
+              "name": "ubc-choose",
+              "type": {
+                "text": "CustomEvent<{ id: string, value: string }>"
+              },
+              "description": "A person pressed a choice. Then the next card comes. With `preventDefault()` nothing moves and nothing counts, and your app sets `current` later. When your app sets `current` in the listener, that card comes."
+            },
+            {
               "name": "ubc-end",
               "type": {
                 "text": "CustomEvent<{ choices: { id: string, value: string }[] }>"
               },
-              "description": "A person pressed Next on the last card. `choices` has each card with a `data-choice`."
+              "description": "A person pressed a choice, or Next, on the last card. `choices` has each card with a choice, in the order of the list."
             }
           ],
           "slots": [
             {
               "name": "",
               "description": "The list of cards."
+            },
+            {
+              "name": "choices",
+              "description": "The element puts `<div data-choices>` here. Do not write this slot yourself."
             }
           ],
           "cssParts": [],

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-moved="ubc-flashcards.html:when not need pages;ubc-flashcards-build.html:smallest layouts data server wrong keyboard no-script limits">
+<html lang="en" data-moved="ubc-flashcards.html:when not need pages;ubc-flashcards-build.html:smallest choices layouts data current known words server wrong keyboard no-script limits">
 <head>
   <meta charset="utf-8">
   <script src="moved.js"></script>
@@ -94,8 +94,11 @@
 <li><a href="#how">How it works</a></li>
 <li><a href="#reference">Reference</a>
 <ul>
+<li><a href="#attributes">Settings</a></li>
+<li><a href="#properties">Data</a></li>
 <li><a href="#events">Events</a></li>
 <li><a href="#slots">Slots</a></li>
+<li><a href="#word-names">Words</a></li>
 </ul>
 </li>
 <li><a href="#look">Change its look</a>
@@ -111,10 +114,28 @@
 <h2 id="how">How it works</h2>
 <p>A deck of cards that a person turns: a question, and then its answer.</p>
 <p>Put an <code>&lt;ol&gt;</code> inside, with an <code>&lt;li data-card=&quot;…&quot;&gt;</code> for each card. The question is one <code>&lt;div&gt;</code>. The answer is in a <code>&lt;details&gt;</code> after it. A side holds ordinary HTML: words, tables, pictures and our own elements. A card with no <code>&lt;details&gt;</code> has one side.</p>
+<p>For choices after the answer, add <code>&lt;div data-choices&gt;</code> after the list, with a <code>&lt;button type=&quot;button&quot; value=&quot;…&quot;&gt;</code> for each one. The app writes <code>data-choice=&quot;…&quot;</code> on an <code>&lt;li&gt;</code> for a choice that it knows. The last one to write wins: the person, or the app.</p>
 <p>The answer is in the page, so anybody can find it there. Do not use it for an exam.</p>
 
 <h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.current = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>current</code></th><td><code>string</code></td><td>The <code>data-card</code> of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows.</td></tr>
+</tbody>
+</table></ubc-table>
 
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>words</code></th><td><code>FlashcardsWords</code></td><td><p>The app's own words, by name. Without a name, the English words stay.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
 
 
 <h3 id="events">Events</h3>
@@ -124,7 +145,8 @@
 <tbody>
 <tr><th scope="row"><code>ubc-flip</code></th><td><code>CustomEvent&lt;{ id: string, side: &quot;front&quot; | &quot;back&quot; }&gt;</code></td><td>A person turned a card. <code>side</code> is the side that shows now, and &quot;back&quot; is the answer.</td></tr>
 <tr><th scope="row"><code>ubc-card</code></th><td><code>CustomEvent&lt;{ id: string }&gt;</code></td><td>A person came to another card.</td></tr>
-<tr><th scope="row"><code>ubc-end</code></th><td><code>CustomEvent&lt;{ choices: { id: string, value: string }[] }&gt;</code></td><td>A person pressed Next on the last card. <code>choices</code> has each card with a <code>data-choice</code>.</td></tr>
+<tr><th scope="row"><code>ubc-choose</code></th><td><code>CustomEvent&lt;{ id: string, value: string }&gt;</code></td><td>A person pressed a choice. Then the next card comes. With <code>preventDefault()</code> nothing moves and nothing counts, and your app sets <code>current</code> later. When your app sets <code>current</code> in the listener, that card comes.</td></tr>
+<tr><th scope="row"><code>ubc-end</code></th><td><code>CustomEvent&lt;{ choices: { id: string, value: string }[] }&gt;</code></td><td>A person pressed a choice, or Next, on the last card. <code>choices</code> has each card with a choice, in the order of the list.</td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -133,9 +155,26 @@
 <thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
 <tbody>
 <tr><th scope="row">No name</th><td>The list of cards.</td></tr>
+<tr><th scope="row"><code>choices</code></th><td>The element puts <code>&lt;div data-choices&gt;</code> here. Do not write this slot yourself.</td></tr>
 </tbody>
 </table></ubc-table>
 
+<h3 id="word-names">Words</h3>
+<p>Set <code>words</code> in a script, with only the names that you change. These are the names, and what we say.</p>
+<p>Our words. <code>{number}</code> is the place of the card, and <code>{count}</code> is how many cards there are. <code>front</code> and <code>back</code> are the names of the two sides, for a screen reader.</p>
+<ubc-table><table aria-labelledby="word-names">
+<thead><tr><th scope="col">Name</th><th scope="col">Our words</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>answer</code></th><td>Show the answer</td></tr>
+<tr><th scope="row"><code>question</code></th><td>Show the question</td></tr>
+<tr><th scope="row"><code>front</code></th><td>Question</td></tr>
+<tr><th scope="row"><code>back</code></th><td>Answer</td></tr>
+<tr><th scope="row"><code>previous</code></th><td>Previous</td></tr>
+<tr><th scope="row"><code>next</code></th><td>Next</td></tr>
+<tr><th scope="row"><code>card</code></th><td>Card {number} of {count}</td></tr>
+<tr><th scope="row"><code>end</code></th><td>That was the last card.</td></tr>
+</tbody>
+</table></ubc-table>
 
 <h2 id="look">Change its look</h2>
 <p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>

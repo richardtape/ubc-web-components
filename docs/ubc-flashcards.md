@@ -25,12 +25,13 @@ smallest.html:
     </li>
 ```
 
-A side holds ordinary HTML, such as words, a table or a picture. Your app hears each turn and each move.
+A side holds ordinary HTML, such as words, a table or a picture. Your app hears each turn, each move and each choice. It decides what a choice means.
 
 ## Use it when {#when}
 
 - A student tests what they know, alone, on a phone or a laptop.
 - Each question has an answer that the student compares with their own.
+- The student says how it went, such as “Know it”, and your app chooses the next card.
 
 ## Use something else when {#not}
 

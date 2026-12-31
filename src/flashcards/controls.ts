@@ -1,8 +1,7 @@
-// What is in the shadow root: the bar with the place and the moves, the button below the card, and the words at the end.
+// What is in the shadow root: the bar with the place and the moves, the buttons below the card, and the words at the end.
 import { setWords } from '../language.ts'
 import type { Controls, Desk } from './desk.ts'
 import { placeOf } from './order.ts'
-import { defaults, fill } from './words.ts'
 
 function make<Tag extends keyof HTMLElementTagNameMap>(
   tag: Tag,
@@ -15,10 +14,9 @@ function make<Tag extends keyof HTMLElementTagNameMap>(
   return part
 }
 
-function makeButton(className: string, words: string, press: () => void): HTMLButtonElement {
+function makeButton(className: string, press: (event: MouseEvent) => void): HTMLButtonElement {
   const button = make('button', className)
   button.type = 'button'
-  setWords(button, [words])
   button.addEventListener('click', press)
   return button
 }
@@ -32,16 +30,24 @@ function setOff(button: HTMLButtonElement, isOff: boolean): void {
 /** Makes the controls. */
 export function makeControls(desk: Desk): Controls {
   const where = make('p', 'where')
-  const previous = makeButton('previous', defaults.previous, () => desk.moves.step(-1))
-  const next = makeButton('next', defaults.next, () => desk.moves.step(1))
-  const turn = makeButton('turn', defaults.answer, () => {
+  const previous = makeButton('previous', () => desk.moves.step(-1))
+  const next = makeButton('next', () => desk.moves.step(1))
+  const turn = () => {
     if (desk.moves.current !== undefined) desk.turning.turn(desk.moves.current)
+  }
+  const toAnswer = makeButton('turn main', (event) => {
+    if (!desk.offer.isSecondClick(event)) turn()
   })
+  const toQuestion = makeButton('back', turn)
+  // The choices of the app go in this slot, beside "Show the question". Both rows have one place, so nothing moves at a turn.
+  const slot = document.createElement('slot')
+  slot.name = 'choices'
+  const after = make('div', 'after', toQuestion, slot)
   // A person sees these words, and a screen reader says them when they come.
   const end = make('p', 'end')
   end.role = 'status'
   const bar = make('div', 'bar', where, make('div', 'moves', previous, next))
-  const foot = make('div', 'foot', turn)
+  const foot = make('div', 'foot', toAnswer, after)
   const part = make('div', 'deck', bar, document.createElement('slot'), foot, end)
 
   function focusCard(): void {
@@ -59,20 +65,26 @@ export function makeControls(desk: Desk): Controls {
   }
 
   function draw(): void {
-    const { cards, moves } = desk
+    const { host, cards, moves, offer } = desk
     const card = cards.find(moves.current)
     bar.hidden = foot.hidden = !card
-    setWords(end, moves.isAtEnd ? [defaults.end] : [])
-    if (!card) return
+    setWords(end, moves.isAtEnd ? [host.word('end')] : [])
+    if (!card) return offer.draw(false)
     const { at, of } = placeOf(cards.all, 'row', card.id)
-    setWords(where, [fill(defaults.card, { number: at, count: of })])
+    setWords(where, [host.word('card', { number: at, count: of })])
+    setWords(previous, [host.word('previous')])
+    setWords(next, [host.word('next')])
+    setWords(toAnswer, [host.word('answer')])
+    setWords(toQuestion, [host.word('question')])
     setOff(previous, moves.isAtStart)
     setOff(next, moves.isAtEnd)
-    const isTurned = cards.sideOf(card.id) === 'back'
-    setWords(turn, [isTurned ? defaults.question : defaults.answer])
-    turn.classList.toggle('main', !isTurned)
-    if (!card.hasBack && turn.matches(':focus')) focusCard() // first, because a hidden button loses the focus
-    turn.hidden = !card.hasBack
+    // A card with one side has nothing to turn, and its choices show at once.
+    const isOpen = !card.hasBack || cards.sideOf(card.id) === 'back'
+    const gone = isOpen ? toAnswer : toQuestion
+    if (gone.matches(':focus') || (!card.hasBack && toQuestion.matches(':focus'))) focusCard() // first, because a hidden button loses the focus
+    foot.classList.toggle('open', isOpen)
+    toQuestion.hidden = !card.hasBack
+    offer.draw(isOpen)
   }
 
   return { part, draw, focusCard, bringIntoView }

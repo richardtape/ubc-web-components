@@ -173,6 +173,7 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
           .replace(/<!--[\s\S]*?-->/g, '')
           .replace(/<option[\s\S]*?<\/option>/g, '') // a closed list shows only its choice
           .replace(/<\/summary>[\s\S]*?<\/details>/g, '</summary></details>') // closed, until a person opens it
+          .replace(/<div data-choices>[\s\S]*?<\/div>/g, '') // nobody hears a choice then, so ubc-flashcards does not show them
         const all = html
           .match(/(?<=>)[^<>]*[^\s<>][^<>]*(?=<)/g)!
           .map((text) => text.trim().replaceAll('&#39;', "'").replaceAll('&quot;', '"'))

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory, Introduction to Psychology</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="choices.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Psychology">
+    <h1>Memory</h1>
+    <ubc-flashcards>
+      <ol>
+        <li data-card="working">
+          <div><p>What is working memory?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>What you hold in mind now</strong>, and work with, such as a phone number that you type.</p></div>
+          </details>
+        </li>
+        <li data-card="spacing">
+          <div><p>You study for two hours. Is one evening better, or four short ones?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Four short ones.</strong> This is the spacing effect.</p></div>
+          </details>
+        </li>
+        <li data-card="hippocampus">
+          <div><p>What does the hippocampus do?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>It helps to make new memories</strong> of facts and events.</p></div>
+          </details>
+        </li>
+      </ol>
+      <div data-choices>
+        <button type="button" value="again">Review again</button>
+        <button type="button" value="know">Know it</button>
+      </div>
+    </ubc-flashcards>
+    <h2>What the app hears</h2>
+    <ol id="heard"></ol>
+  </ubc-app>
+</body>
+</html>

@@ -5359,8 +5359,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     font-weight: 700;
     cursor: pointer;
   }
-  /* Nobody hears a choice without the script. */
-  ubc-flashcards:not(:defined) > [data-choices] {
+  /* Nobody hears a choice without the script. The element gives the choices their slot when it hears them. On paper that is hidden. */
+  ubc-flashcards > [data-choices]:not([slot]) {
     display: none;
   }
   @media print {

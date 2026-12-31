@@ -10,7 +10,10 @@ export const flashcardsStyles = `
     .bar { justify-content: space-between; margin-block-end: 0.75em }
     .where { font-weight: 700; font-variant-numeric: tabular-nums }
     .moves { display: flex; flex-wrap: wrap; gap: 0.5em }
-    .foot { justify-content: center; min-block-size: var(--ubc-control-height, 3rem); margin-block-start: 0.875em }
+    .foot { display: grid; justify-items: center; align-items: start; min-block-size: var(--ubc-control-height, 3rem); margin-block-start: 0.875em }
+    .foot > * { grid-area: 1 / 1 }
+    .after { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5em }
+    .foot:not(.open) > .after, .foot.open > .turn { visibility: hidden }
     .end { min-block-size: 1.5em; margin-block-start: 0.5em; line-height: 1.5; text-align: center }
     ${quietButton}
     button { border-color: var(--ubc-color-action); color: var(--ubc-color-action) }
@@ -57,7 +60,18 @@ export const pageStyles = `
   :where(ubc-flashcards [data-ubc-face]) :where(img) { display: block }
   :where(ubc-flashcards [data-ubc-face]) :where(table) { font-size: 0.875em }
   ubc-flashcards > :is(ol, ul) > li > div > :last-child, ubc-flashcards > :is(ol, ul) > li > details > div > :last-child { margin-block-end: 0 }
-  ubc-flashcards > [data-choices] { display: none }
+  /* The buttons of the app stand in one row with "Show the question", and look as our own. */
+  ubc-flashcards > [data-choices][slot] { display: contents }
+  ubc-flashcards > [data-choices] button {
+    min-block-size: max(2.75rem, var(--ubc-control-height, 3rem));
+    margin: 0;
+    padding: var(--ubc-space-2) 1.375rem;
+    border-color: var(--ubc-color-action);
+    background: transparent;
+    color: var(--ubc-color-action);
+  }
+  ubc-flashcards > [data-choices] button:hover { border-color: var(--ubc-color-text) }
+  ubc-flashcards > [data-choices] button:disabled { border-color: var(--ubc-color-line); color: var(--ubc-color-muted) }
   @media not print {
     ubc-flashcards > :is(ol, ul) > li { grid-area: 1 / 1; transform: perspective(1600px) rotateY(0deg); transition: none !important }
     ubc-flashcards > :is(ol, ul) > li:not([data-ubc-now]) { max-block-size: 34em; overflow: hidden; visibility: hidden !important; opacity: 0 }

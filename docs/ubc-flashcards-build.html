@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-moved="ubc-flashcards.html:when not need pages;ubc-flashcards-reference.html:how reference events slots look shared-values base-values">
+<html lang="en" data-moved="ubc-flashcards.html:when not need pages;ubc-flashcards-reference.html:how reference attributes properties events slots word-names look shared-values base-values">
 <head>
   <meta charset="utf-8">
   <script src="moved.js"></script>
@@ -91,9 +91,19 @@
 <nav class="contents" aria-label="On this page">
 <p>On this page</p>
 <ul>
-<li><a href="#smallest">The smallest example</a></li>
+<li><a href="#smallest">The smallest example</a>
+<ul>
+<li><a href="#choices">Choices after the answer</a></li>
+</ul>
+</li>
 <li><a href="#layouts">Layouts</a></li>
-<li><a href="#data">Data and events</a></li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#current">Your app chooses the next card</a></li>
+<li><a href="#known">Choices that your app knows</a></li>
+<li><a href="#words">Your own words</a></li>
+</ul>
+</li>
 <li><a href="#server">What your server does</a></li>
 <li><a href="#wrong">When things go wrong</a></li>
 <li><a href="#keyboard">Keyboard and screen reader</a></li>
@@ -174,6 +184,87 @@
 <li>A card with no <code>&lt;details&gt;</code> has one side, and does not turn.</li>
 <li>Your app can add, move and remove cards at any time. The card that shows stays.</li>
 </ul>
+<h3 id="choices">Choices after the answer</h3>
+<section class="example">
+<h3>Two choices, and what the app hears</h3>
+<div class="live wide"><iframe src="examples/flashcards/choices.html" title="Example: Two choices, and what the app hears" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/flashcards/choices.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>choices.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy choices.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Memory, Introduction to Psychology&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;choices.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Introduction to Psychology&quot;&gt;
+    &lt;h1&gt;Memory&lt;/h1&gt;
+    &lt;ubc-flashcards&gt;
+      &lt;ol&gt;
+        &lt;li data-card=&quot;working&quot;&gt;
+          &lt;div&gt;&lt;p&gt;What is working memory?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;What you hold in mind now&lt;/strong&gt;, and work with, such as a phone number that you type.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;spacing&quot;&gt;
+          &lt;div&gt;&lt;p&gt;You study for two hours. Is one evening better, or four short ones?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Four short ones.&lt;/strong&gt; This is the spacing effect.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;hippocampus&quot;&gt;
+          &lt;div&gt;&lt;p&gt;What does the hippocampus do?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;It helps to make new memories&lt;/strong&gt; of facts and events.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+      &lt;div data-choices&gt;
+        &lt;button type=&quot;button&quot; value=&quot;again&quot;&gt;Review again&lt;/button&gt;
+        &lt;button type=&quot;button&quot; value=&quot;know&quot;&gt;Know it&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/ubc-flashcards&gt;
+    &lt;h2&gt;What the app hears&lt;/h2&gt;
+    &lt;ol id=&quot;heard&quot;&gt;&lt;/ol&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>choices.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy choices.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">// Shows what ubc-flashcards tells an app: one line for each event. Your app keeps the choices in its own way.
+const heard = document.getElementById('heard')
+
+for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
+  document.querySelector('ubc-flashcards').addEventListener(name, ({ detail }) =&gt; {
+    const line = document.createElement('li')
+    const words = document.createElement('code')
+    words.textContent = `${name} ${JSON.stringify(detail)}`
+    line.append(words)
+    heard.append(line)
+  })</code></pre>
+</figure>
+</details>
+</section>
+
+<ul>
+<li>Put a <code>&lt;div data-choices&gt;</code> after the list, with as many buttons as you want.</li>
+<li>Give each button a <code>value</code>. The event has this value.</li>
+<li>Before the turn, nobody can press a choice. A card with one side shows its choices at once.</li>
+<li>Without <code>data-choices</code>, there are only the turn and the moves.</li>
+</ul>
+
 <p>A screen reader says the <code>alt</code> of a picture in a question. So those words must not give the answer.</p>
 
 <h2 id="layouts">Layouts</h2>
@@ -184,17 +275,33 @@
 <ul>
 <li><code>ubc-flip</code>: a person turned a card. Its <code>detail</code> is <code>{ id, side }</code>. The side is “front” or “back”.</li>
 <li><code>ubc-card</code>: a person came to another card. Its <code>detail</code> is <code>{ id }</code>.</li>
-<li><code>ubc-end</code>: a person pressed <em>Next</em> on the last card.</li>
+<li><code>ubc-choose</code>: a person pressed a choice. Its <code>detail</code> is <code>{ id, value }</code>. Then the next card comes.</li>
+<li><code>ubc-end</code>: a person pressed a choice, or <em>Next</em>, on the last card. It can come again when the person chooses again there.</li>
 </ul>
-<p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a <code>data-choice</code>.</p>
+<p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a choice, in the order of the list.</p>
+<h3 id="current">Your app chooses the next card</h3>
+<p>Set <code>current</code> to the <code>data-card</code> of a card. You can also write it in the HTML, for the first card. No event comes.</p>
+<ul>
+<li>When your app knows the next card at once, set <code>current</code> in the listener of <code>ubc-choose</code>.</li>
+<li>When your server must answer first, call <code>preventDefault()</code>. Then nothing moves, and nothing counts. Write <code>data-choice</code> and set <code>current</code> when the answer is there.</li>
+</ul>
+<p>The focus goes to the new question only when it was in the cards or on a choice.</p>
+<h3 id="known">Choices that your app knows</h3>
+<p>Write <code>data-choice="know"</code> on an <code>&lt;li&gt;</code>. The last one to write wins: the person with a press, or your app. Take the attribute away, and the card has no choice.</p>
+<h3 id="words">Your own words</h3>
+<p>Set <code>words</code> in a script to change what the element says, also in another language. Write only the ones that you change, such as <code>deck.words = { answer: 'Voir la réponse' }</code>. <a href="ubc-flashcards-reference.html#word-names">The reference</a> has each name with our words.</p>
 
 <h2 id="server">What your server does</h2>
-<p>This element sends nothing to a server. Your server writes the cards in the page.</p>
+<p>This element sends nothing to a server. Your server writes the cards in the page. Your app sends each choice to it.</p>
+<p>Two choices for one card can come, when a person goes back. Keep the last one.</p>
 
 <h2 id="wrong">When things go wrong</h2>
 <ul>
 <li><strong>A card has no <code>data-card</code>, or the name of another card.</strong> The console warns, and the card still shows.</li>
 <li><strong>A question has several parts.</strong> Only the first part shows, and the console warns. Put them in one <code>&lt;div&gt;</code>.</li>
+<li><strong><code>current</code> names no card.</strong> The console warns, and the card that shows stays.</li>
+<li><strong>A choice has no <code>value</code>.</strong> The console warns, and nothing happens.</li>
+<li><strong>A person presses two times quickly.</strong> The second click of a double click chooses nothing.</li>
 </ul>
 
 <h2 id="keyboard">Keyboard and screen reader</h2>
@@ -203,12 +310,14 @@
 <li>After a turn, the focus goes to the side that shows. It is a group with the name “Question” or “Answer”.</li>
 <li>After a move, the focus goes to the question of the new card.</li>
 <li>On a side with the focus, Space turns the card. The left and right arrows go to another card.</li>
+<li>After a turn, Tab goes to <em>Show the question</em> and then to the choices.</li>
+<li>After a choice on the last card, the focus stays on that choice.</li>
 <li>A screen reader and the Tab key do not find the side that nobody sees.</li>
 <li>With less motion set on the device, a card changes sides at once.</li>
 </ul>
 
 <h2 id="no-script">Without the script</h2>
-<p>The cards are a list. Each question has a closed answer below it, and a person can open it.</p>
+<p>The cards are a list. Each question has a closed answer below it, and a person can open it. The choices do not show.</p>
 <p>When the script comes, one card takes the place of the list. So the page below moves up once.</p>
 <p>On paper, each question has its answer below it, with the script and without it.</p>
 
@@ -217,7 +326,8 @@
 <li>The answer is in the page, so a person who looks for it finds it.</li>
 <li>The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.</li>
 <li>The element saves nothing. Your app does that.</li>
-<li>The words that the element adds are in English.</li>
+<li>The element does not show which choice a card has.</li>
+<li>The words that the element adds are in English. <a href="#words">Your own words</a> change them.</li>
 <li>Nobody has tried it on an old phone yet.</li>
 </ul>
 </article>

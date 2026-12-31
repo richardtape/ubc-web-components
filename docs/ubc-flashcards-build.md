@@ -70,6 +70,85 @@ smallest.html:
 - A card with no `<details>` has one side, and does not turn.
 - Your app can add, move and remove cards at any time. The card that shows stays.
 
+### Choices after the answer {#choices}
+
+### Two choices, and what the app hears
+
+[Example: Two choices, and what the app hears](examples/flashcards/choices.html)
+
+choices.html:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory, Introduction to Psychology</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="choices.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Psychology">
+    <h1>Memory</h1>
+    <ubc-flashcards>
+      <ol>
+        <li data-card="working">
+          <div><p>What is working memory?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>What you hold in mind now</strong>, and work with, such as a phone number that you type.</p></div>
+          </details>
+        </li>
+        <li data-card="spacing">
+          <div><p>You study for two hours. Is one evening better, or four short ones?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Four short ones.</strong> This is the spacing effect.</p></div>
+          </details>
+        </li>
+        <li data-card="hippocampus">
+          <div><p>What does the hippocampus do?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>It helps to make new memories</strong> of facts and events.</p></div>
+          </details>
+        </li>
+      </ol>
+      <div data-choices>
+        <button type="button" value="again">Review again</button>
+        <button type="button" value="know">Know it</button>
+      </div>
+    </ubc-flashcards>
+    <h2>What the app hears</h2>
+    <ol id="heard"></ol>
+  </ubc-app>
+</body>
+</html>
+```
+
+choices.js:
+
+```js
+// Shows what ubc-flashcards tells an app: one line for each event. Your app keeps the choices in its own way.
+const heard = document.getElementById('heard')
+
+for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
+  document.querySelector('ubc-flashcards').addEventListener(name, ({ detail }) => {
+    const line = document.createElement('li')
+    const words = document.createElement('code')
+    words.textContent = `${name} ${JSON.stringify(detail)}`
+    line.append(words)
+    heard.append(line)
+  })
+```
+
+- Put a `<div data-choices>` after the list, with as many buttons as you want.
+- Give each button a `value`. The event has this value.
+- Before the turn, nobody can press a choice. A card with one side shows its choices at once.
+- Without `data-choices`, there are only the turn and the moves.
+
 A screen reader says the `alt` of a picture in a question. So those words must not give the answer.
 
 ## Layouts {#layouts}
@@ -82,18 +161,41 @@ The cards are the HTML in the list. The element sends these events:
 
 - `ubc-flip`: a person turned a card. Its `detail` is `{ id, side }`. The side is “front” or “back”.
 - `ubc-card`: a person came to another card. Its `detail` is `{ id }`.
-- `ubc-end`: a person pressed *Next* on the last card.
+- `ubc-choose`: a person pressed a choice. Its `detail` is `{ id, value }`. Then the next card comes.
+- `ubc-end`: a person pressed a choice, or *Next*, on the last card. It can come again when the person chooses again there.
 
-The `detail` of `ubc-end` is `{ choices }`. It has `{ id, value }` for each card with a `data-choice`.
+The `detail` of `ubc-end` is `{ choices }`. It has `{ id, value }` for each card with a choice, in the order of the list.
+
+### Your app chooses the next card {#current}
+
+Set `current` to the `data-card` of a card. You can also write it in the HTML, for the first card. No event comes.
+
+- When your app knows the next card at once, set `current` in the listener of `ubc-choose`.
+- When your server must answer first, call `preventDefault()`. Then nothing moves, and nothing counts. Write `data-choice` and set `current` when the answer is there.
+
+The focus goes to the new question only when it was in the cards or on a choice.
+
+### Choices that your app knows {#known}
+
+Write `data-choice="know"` on an `<li>`. The last one to write wins: the person with a press, or your app. Take the attribute away, and the card has no choice.
+
+### Your own words {#words}
+
+Set `words` in a script to change what the element says, also in another language. Write only the ones that you change, such as `deck.words = { answer: 'Voir la réponse' }`. [The reference](ubc-flashcards-reference.md#word-names) has each name with our words.
 
 ## What your server does {#server}
 
-This element sends nothing to a server. Your server writes the cards in the page.
+This element sends nothing to a server. Your server writes the cards in the page. Your app sends each choice to it.
+
+Two choices for one card can come, when a person goes back. Keep the last one.
 
 ## When things go wrong {#wrong}
 
 - **A card has no `data-card`, or the name of another card.** The console warns, and the card still shows.
 - **A question has several parts.** Only the first part shows, and the console warns. Put them in one `<div>`.
+- **`current` names no card.** The console warns, and the card that shows stays.
+- **A choice has no `value`.** The console warns, and nothing happens.
+- **A person presses two times quickly.** The second click of a double click chooses nothing.
 
 ## Keyboard and screen reader {#keyboard}
 
@@ -102,12 +204,14 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 - After a turn, the focus goes to the side that shows. It is a group with the name “Question” or “Answer”.
 - After a move, the focus goes to the question of the new card.
 - On a side with the focus, Space turns the card. The left and right arrows go to another card.
+- After a turn, Tab goes to *Show the question* and then to the choices.
+- After a choice on the last card, the focus stays on that choice.
 - A screen reader and the Tab key do not find the side that nobody sees.
 - With less motion set on the device, a card changes sides at once.
 
 ## Without the script {#no-script}
 
-The cards are a list. Each question has a closed answer below it, and a person can open it.
+The cards are a list. Each question has a closed answer below it, and a person can open it. The choices do not show.
 
 When the script comes, one card takes the place of the list. So the page below moves up once.
 
@@ -118,5 +222,6 @@ On paper, each question has its answer below it, with the script and without it.
 - The answer is in the page, so a person who looks for it finds it.
 - The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.
 - The element saves nothing. Your app does that.
-- The words that the element adds are in English.
+- The element does not show which choice a card has.
+- The words that the element adds are in English. [Your own words](#words) change them.
 - Nobody has tried it on an old phone yet.

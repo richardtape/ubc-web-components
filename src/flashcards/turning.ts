@@ -16,6 +16,7 @@ export function makeTurning(desk: Desk): Turning {
     controls.bringIntoView() // first, so nothing is measured or scrolled while the card turns
     const side = cards.sideOf(id) === 'front' ? 'back' : 'front'
     cards.show(id, side, true)
+    desk.offer.hasTurned()
     controls.focusCard()
     controls.draw()
     tell('ubc-flip', { id, side })

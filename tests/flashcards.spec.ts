@@ -1,40 +1,9 @@
 // One card that turns: how a person turns it and moves, and that nobody finds the answer before the turn.
 import { expect, test, type Page } from '@playwright/test'
+import { addStyles, button, cardOf, deck, path, place, read, side, start, still, three } from './flashcards-deck.ts'
 import { checkExamples, listen, settle, sideways, tooSmall, visit } from './pages.ts'
 
-const path = 'examples/flashcards/smallest.html'
 checkExamples([path])
-
-const deck = (page: Page) => page.locator('ubc-flashcards')
-const side = (page: Page, name: 'Question' | 'Answer') => deck(page).getByRole('group', { name, exact: true })
-const button = (page: Page, name: string) => deck(page).getByRole('button', { name, exact: true })
-const place = (page: Page, words: string) => expect(deck(page).getByText(words, { exact: true })).toBeVisible()
-
-/** Adds a sheet after those of the page, as an app does. */
-const addStyles = (page: Page, css: string) =>
-  page.evaluate((text) => {
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync(text)
-    document.adoptedStyleSheets.push(sheet)
-  }, css)
-
-const cardOf = (id: string, question: string, answer?: string) =>
-  `<li data-card="${id}"><div>${question}</div>${answer === undefined ? '' : `<details><summary>Show the answer</summary><div>${answer}</div></details>`}</li>`
-const three = ['a', 'b', 'c'].map((id) => cardOf(id, `<p>Question ${id}</p>`, `<p>Secret ${id}</p>`)).join('')
-
-/** Opens a page with these cards in place of those of the example. */
-async function start(page: Page, cards = three, width = 1200, height = 900) {
-  await visit(page, path, width, height)
-  await deck(page).evaluate((old, html) => {
-    const fresh = document.createElement('ubc-flashcards')
-    fresh.innerHTML = `<ol>${html}</ol>`
-    old.replaceWith(fresh)
-  }, cards)
-  await settle(page)
-}
-
-/** What a screen reader gets. */
-const read = (page: Page) => deck(page).ariaSnapshot()
 
 test('the answer is closed before the script, and opens without it', async ({ page }) => {
   await visit(page, path, 390, 844, false)
@@ -84,10 +53,6 @@ for (const [way, turn] of ways)
     expect(await read(page)).toContain('Question a')
     expect(await read(page)).not.toContain('Secret')
   })
-
-/** The turn is at its end. */
-const still = (page: Page) =>
-  expect.poll(() => page.evaluate(() => document.getAnimations().length), { message: 'it turns' }).toBe(0)
 
 test('the page opens on the first question, and the element takes no focus', async ({ page }) => {
   await visit(page, path)
@@ -350,7 +315,9 @@ for (const width of [1200, 390])
     await visit(page, path, width)
     const tops = () =>
       deck(page).evaluate((element) =>
-        [...element.shadowRoot!.querySelectorAll('button')].map((each) => each.getBoundingClientRect().top + scrollY),
+        [...element.shadowRoot!.querySelectorAll('button')]
+          .filter((each) => each.checkVisibility({ visibilityProperty: true }))
+          .map((each) => each.getBoundingClientRect().top + scrollY),
       )
     const first = await tops()
     expect(first).toHaveLength(3)

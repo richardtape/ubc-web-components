@@ -15,7 +15,7 @@ const ofHtml =
   dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
-  data-note data-at data-before data-after data-ubc-more data-card round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
+  data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
   target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset`.split(
     /\s+/,
@@ -90,8 +90,9 @@ const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 /** The sections at the end of EXTRAS.md that are no element: HTML that theme.css gives a look. Add the heading of a new one here. */
 export const patterns = ['Chat server', 'Join code', 'Steps']
 
-/** The most characters of EXTRAS.md. An agent needs one section of it, so it can be longer than GUIDE.md. A faculty needs room for an extra of its own. */
-const mostInAll = 20_000
+/** The most characters of EXTRAS.md. An agent needs one section of it, so it can be longer than GUIDE.md. A faculty needs room for an extra of its own.
+ * On 2026-12-31 it went from 20,000 to 20,500 for ubc-flashcards, a new extra: Rich prefers a higher limit over cut words. */
+const mostInAll = 20_500
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {

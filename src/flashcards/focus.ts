@@ -5,10 +5,14 @@ import type { Desk, Focus } from './desk.ts'
 /** Makes the part that knows where the focus is. It listens on the element, for as long as the element lives. */
 export function makeFocus({ host: { element } }: Desk): Focus {
   const active = () => (element.getRootNode() as Document | ShadowRoot).activeElement
-  const isInCards = () => element.contains(active()?.closest('[data-ubc-face]') ?? null)
-  let last: Node | undefined
+  const isNowhere = () => (active() ?? document.body) === document.body
+  let last: Element | undefined
+  /** An app can disable a choice while its server works. A browser takes the focus from it, and tells nobody. */
+  const isOff = () => last !== undefined && last.matches(':disabled') && element.contains(last)
+  const isInCards = () =>
+    element.contains(active()?.closest('[data-ubc-face], [data-choices]') ?? null) || (isNowhere() && isOff())
   element.addEventListener('focusin', () => {
-    last = isInCards() ? active()! : undefined
+    last = isInCards() ? (active() ?? undefined) : undefined
   })
   // The focus left. When the app took it away, its records come before this, so `wasTaken` still knows.
   element.addEventListener('focusout', () =>
@@ -20,7 +24,7 @@ export function makeFocus({ host: { element } }: Desk): Focus {
     isInCards,
     wasTaken: (records) =>
       last !== undefined &&
-      (active() ?? document.body) === document.body &&
+      isNowhere() &&
       records.some(({ removedNodes }) => [...removedNodes].some((node) => node.contains(last!))),
   }
 }

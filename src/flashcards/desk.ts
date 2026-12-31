@@ -1,7 +1,9 @@
 // What the parts of ubc-flashcards give to each other. The element makes the parts, and gives each one the desk: all of them together.
 // A part on this page reads another one only when it works, and never imports its file. So this page is the map of who owns what.
 // The other files are helpers that a part may import: order.ts (which card comes), looks.ts (the styles) and words.ts.
+import type { Theirs } from '../language.ts'
 import type { Card } from './order.ts'
+import type { WordName } from './words.ts'
 
 /** The side of a card that a person sees: `front` is the question, and `back` is the answer. */
 export type Side = 'front' | 'back'
@@ -13,8 +15,15 @@ export type Host = {
   warn(text: string): void
   /** Puts the styles for the cards in the page, when they are not there. An app can write a new list of sheets at any time. */
   addStyles(): void
-  /** Tells the app. It gives false when the app called `preventDefault`. */
-  tell(name: 'ubc-flip' | 'ubc-card' | 'ubc-end', detail: unknown): boolean
+  /** Tells the app. It gives false when the app called `preventDefault`. The app can change anything meanwhile: call `look`
+   * before you go on. */
+  tell(name: 'ubc-flip' | 'ubc-card' | 'ubc-choose' | 'ubc-end', detail: unknown): boolean
+  /** Sees at once what the app changed in the page. Else we see it when the script of the app ends. */
+  look(): void
+  /** Asks for a drawing in the next frame. */
+  changed(): void
+  /** One of our words, or the word of the app in its place. `numbers` fill the names in `{}`. */
+  word(name: WordName, numbers?: Readonly<Record<string, number>>): string | Theirs
 }
 
 /** A card, with its parts in the page: the `<li>`, the question and the `<details>`. */
@@ -25,19 +34,31 @@ export type Cards = {
   readonly all: readonly CardInPage[]
   /** The card with this id. */
   find(id: string | undefined): CardInPage | undefined
-  /** Reads the `<li>` again. In the same step, each answer is opened and out of reach. */
-  read(): void
+  /** Reads the `<li>` again. In the same step, each answer is opened and out of reach. `records` say what the app wrote. */
+  read(records: readonly MutationRecord[]): void
   sideOf(id: string): Side
   /** Shows a side, and the other one is out of reach. A focus in that one goes to the side that shows. Only with `isTurn` does
    * the card turn. Else it changes at once, because a card that comes back must never turn away from its answer. */
   show(id: string, side: Side, isTurn?: boolean): void
 }
 
+/** choices.ts owns the memory: the choice of each card, by its id. `choice` of a card asks it, so that is never old. */
+export type Choices = {
+  of(id: string): string | undefined
+  /** A person presses a choice, and the app hears it next. Call what this gives when the choice counts. An app that wrote
+   * another one meanwhile was the last to write, so its choice stays. */
+  press(id: string, value: string): () => void
+  /** Reads the `data-choice` of a card. `how`: the app wrote it now, or the `<li>` is new, or it is the same as before. */
+  read(id: string, written: string | undefined, how: 'written' | 'new' | 'same'): void
+  /** These cards have no choice now, for another round. A `data-choice` that is in the page already does not bring it back. */
+  forget(ids: readonly string[]): void
+}
+
 /** focus.ts knows if the focus is in the cards. */
 export type Focus = {
-  /** The focus is in a card. */
+  /** The focus is in a card, or on a choice for it. */
   isInCards(): boolean
-  /** The focus was in a card until the app took that part out of the page, as these records say. */
+  /** The focus was there until the app took that part out of the page, as these records say. */
   wasTaken(records: readonly MutationRecord[]): boolean
 }
 
@@ -47,16 +68,32 @@ export type Turning = {
   turn(id: string): void
 }
 
+/** offer.ts owns the buttons of the app in `[data-choices]`: when a person can press them, and which press counts. */
+export type Offer = {
+  /** A card turned, so the choices come under the pointer. */
+  hasTurned(): void
+  /** This is the second click of a double click on a choice. */
+  isSecondClick(event: MouseEvent): boolean
+  /** `isOpen`: a person can press a choice now. */
+  draw(isOpen: boolean): void
+}
+
 /** moves.ts owns the card that shows. */
 export type Moves = {
   readonly current: string | undefined
   readonly isAtStart: boolean
-  /** The person pressed Next on the last card, and did not move since. */
+  /** The person pressed Next or a choice on the last card, and did not move since. */
   readonly isAtEnd: boolean
   /** Shows another card, on its question. `isByPerson` moves the focus there, and tells the app. */
   go(id: string, isByPerson: boolean): void
   /** A person goes to the next card, or to the one before it. */
   step(by: 1 | -1): void
+  /** A person chose. The app hears it, and then the next card comes. */
+  choose(value: string): void
+  /** The app wants this card. When the card is not there yet, it shows as soon as it comes. The app hears no event. */
+  want(id: string): void
+  /** The cards had their time to come. When the card that the app wants is still not there, this warns, and forgets it. */
+  giveUp(): void
   /** The cards changed. The one that shows stays, or the next one takes its place. `hasLostFocus`: the app took away the part of it that had the focus. */
   stay(hasLostFocus: boolean): void
 }
@@ -76,8 +113,10 @@ export type Controls = {
 export type Desk = {
   host: Host
   cards: Cards
+  choices: Choices
   focus: Focus
   turning: Turning
+  offer: Offer
   moves: Moves
   controls: Controls
 }

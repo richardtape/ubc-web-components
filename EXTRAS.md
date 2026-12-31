@@ -184,7 +184,10 @@ Cards that a person turns: a question, then its answer. Do not use it for an exa
 ```
 
 - `data-card`: its own name. With no `<details>`: one side.
-- `ubc-flip` `{ id, side }`: "front" or "back". `ubc-card` `{ id }`: another card. `ubc-end` `{ choices }`: Next on the last card.
+- After the list: `<div data-choices>` with a `<button value="…">` for each choice.
+- `ubc-flip` `{ id, side }`: "front" or "back". `ubc-card` `{ id }`: another card. `ubc-choose` `{ id, value }`: then the next card comes. `ubc-end` `{ choices }`: a choice or Next on the last card.
+- `current`: the `data-card` that shows. Your app chooses the next: `preventDefault()` on `ubc-choose`, then set `data-choice` and `current`.
+- `words`: your own.
 - Give no answer in the `alt` of a question.
 
 ## ubc-prose

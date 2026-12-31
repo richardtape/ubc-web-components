@@ -1,0 +1,52 @@
+// The buttons that the app offers after the answer, in its `[data-choices]`. They stay in the page, and this says when a person
+// can press them. It also stops the second click of a double click, because other buttons come under the pointer by then.
+import type { Desk, Offer } from './desk.ts'
+
+/** How long a second click is a part of the first one, in ms. */
+const doubleClick = 350
+
+/** Makes the part that owns the choices on offer. It listens on the element, for as long as the element lives. */
+export function makeOffer(desk: Desk): Offer {
+  const { element, warn } = desk.host
+  let box: HTMLElement | null = null
+  let turnedAt = -Infinity
+  let chosenAt = -Infinity
+  // The time of the click itself, because a slow page can hear it late. A key has no `detail`, and it never waits.
+  const isSoonAfter = (event: MouseEvent, start: number) => event.detail > 0 && event.timeStamp - start < doubleClick
+
+  const buttonOf = ({ target }: Event) => {
+    const button = target instanceof Element ? target.closest('button') : null
+    return button && box?.contains(button) && !box.inert ? button : undefined
+  }
+
+  element.addEventListener('click', (event) => {
+    const button = buttonOf(event)
+    if (!button || isSoonAfter(event, Math.max(turnedAt, chosenAt))) return
+    if (!button.value) return warn('has a choice with no value. Write <button type="button" value="…">.')
+    if (event.detail > 0) chosenAt = performance.now()
+    desk.moves.choose(button.value)
+  })
+  // A key that is held down presses again and again, and the app would hear each one.
+  element.addEventListener('keydown', (event) => {
+    if (event.repeat && event.key === 'Enter' && buttonOf(event)) event.preventDefault()
+  })
+
+  return {
+    hasTurned() {
+      turnedAt = performance.now()
+    },
+    isSecondClick: (event) => isSoonAfter(event, chosenAt),
+    draw(isOpen) {
+      const now = element.querySelector<HTMLElement>(':scope > [data-choices]')
+      if (box && box !== now) {
+        box.inert = false
+        box.removeAttribute('slot')
+      }
+      box = now
+      if (!box) return
+      box.slot = 'choices'
+      if (!isOpen && box.matches(':focus-within')) desk.controls.focusCard() // first, because `inert` takes the focus away
+      box.inert = !isOpen
+    },
+  }
+}

@@ -6,9 +6,27 @@ A deck of cards that a person turns: a question, and then its answer.
 
 Put an `<ol>` inside, with an `<li data-card="…">` for each card. The question is one `<div>`. The answer is in a `<details>` after it. A side holds ordinary HTML: words, tables, pictures and our own elements. A card with no `<details>` has one side.
 
+For choices after the answer, add `<div data-choices>` after the list, with a `<button type="button" value="…">` for each one. The app writes `data-choice="…"` on an `<li>` for a choice that it knows. The last one to write wins: the person, or the app.
+
 The answer is in the page, so anybody can find it there. Do not use it for an exam.
 
 ## Reference {#reference}
+
+### Settings {#attributes}
+
+Write these in the HTML, as attributes. In a script, each one is also a property: `element.current = '…'`. The value `null` removes it.
+
+| Name | Value | What it does |
+|---|---|---|
+| `current` | `string` | The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows. |
+
+### Data {#properties}
+
+Set these in a script. They are not attributes.
+
+| Name | Type | What it does |
+|---|---|---|
+| `words` | `FlashcardsWords` | The app's own words, by name. Without a name, the English words stay. |
 
 ### Events {#events}
 
@@ -18,13 +36,32 @@ Each event bubbles. Its data is in `event.detail`.
 |---|---|---|
 | `ubc-flip` | `CustomEvent<{ id: string, side: "front" \| "back" }>` | A person turned a card. `side` is the side that shows now, and "back" is the answer. |
 | `ubc-card` | `CustomEvent<{ id: string }>` | A person came to another card. |
-| `ubc-end` | `CustomEvent<{ choices: { id: string, value: string }[] }>` | A person pressed Next on the last card. `choices` has each card with a `data-choice`. |
+| `ubc-choose` | `CustomEvent<{ id: string, value: string }>` | A person pressed a choice. Then the next card comes. With `preventDefault()` nothing moves and nothing counts, and your app sets `current` later. When your app sets `current` in the listener, that card comes. |
+| `ubc-end` | `CustomEvent<{ choices: { id: string, value: string }[] }>` | A person pressed a choice, or Next, on the last card. `choices` has each card with a choice, in the order of the list. |
 
 ### Slots {#slots}
 
 | Slot | What goes in it |
 |---|---|
 | No name | The list of cards. |
+| `choices` | The element puts `<div data-choices>` here. Do not write this slot yourself. |
+
+### Words {#word-names}
+
+Set `words` in a script, with only the names that you change. These are the names, and what we say.
+
+Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `front` and `back` are the names of the two sides, for a screen reader.
+
+| Name | Our words |
+|---|---|
+| `answer` | Show the answer |
+| `question` | Show the question |
+| `front` | Question |
+| `back` | Answer |
+| `previous` | Previous |
+| `next` | Next |
+| `card` | Card {number} of {count} |
+| `end` | That was the last card. |
 
 ## Change its look {#look}
 
