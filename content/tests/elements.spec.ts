@@ -549,3 +549,118 @@ test('source takes a text or a number, and any other value is empty', async ({ p
   expect(seen).toEqual(['', '', '', '', '', '3', 'B'])
   await expect(page.locator('svg')).toHaveText('B')
 })
+
+// ---- An answer that comes late, and what came after it
+
+/** Gives the element `!slow` and then `next`, waits until each answer is there, and says what shows. */
+const afterSlow = (page: Page, next: string) =>
+  page.locator('ubc-diagram').evaluate(async (element: Drawn, next) => {
+    const wait = (time: number) => new Promise((done) => setTimeout(done, time))
+    element.source = '!slow 600 old'
+    await wait(100)
+    if (next.includes('<')) element.innerHTML = next
+    else element.source = next
+    await wait(1000)
+    const root = element.shadowRoot!
+    const picture = root.querySelector('svg')
+    return { picture: picture?.checkVisibility() ? picture.textContent : '', words: root.textContent.trim() }
+  }, next)
+
+test('a slow drawing never hides the fast one that came after it', async ({ page }) => {
+  await open(page, '<ubc-diagram name="n">first</ubc-diagram>')
+  await expect(page.locator('svg')).toHaveText('first')
+  expect((await afterSlow(page, 'new')).picture).toBe('new')
+})
+
+test('a slow drawing never shows in an element that is empty now', async ({ page }) => {
+  await open(page, '<ubc-diagram name="n">first</ubc-diagram>')
+  await expect(page.locator('svg')).toHaveText('first')
+  expect(await afterSlow(page, '')).toEqual({ picture: '', words: '' })
+})
+
+test('a slow drawing never takes the place of the message for a tag in the source', async ({ page }) => {
+  await open(page, '<ubc-diagram name="n">first</ubc-diagram>')
+  await expect(page.locator('svg')).toHaveText('first')
+  const { picture, words } = await afterSlow(page, 'A<b>B</b>')
+  expect(picture).toBe('')
+  expect(words).toContain('We could not draw this diagram. It has a mistake.')
+})
+
+test('a source that goes and comes back draws again', async ({ page }) => {
+  await open(page, '<ubc-diagram name="n">first</ubc-diagram>')
+  await expect(page.locator('svg')).toHaveText('first')
+  const set = (source: string) =>
+    page.locator('ubc-diagram').evaluate((element: Drawn, source) => {
+      element.source = source
+    }, source)
+  await set('')
+  await expect(page.locator('svg')).toHaveCount(0)
+  await set('first')
+  await expect(page.locator('svg')).toHaveText('first')
+  await expect(page.locator('svg')).toBeVisible()
+})
+
+test('a draw file that fails late says nothing in an element that is empty now', async ({ page }) => {
+  await open(page, '<p>Words</p>')
+  let release = () => {}
+  const held = new Promise<void>((done) => {
+    release = done
+  })
+  let state: 'none' | 'asked' | 'failed' = 'none'
+  await page.route('**/draw-*.js', async (route) => {
+    state = 'asked'
+    await held
+    await route.fulfill({ status: 404 })
+    state = 'failed'
+  })
+  await page.locator('main').evaluate((main) => {
+    main.innerHTML = '<ubc-diagram name="n">A</ubc-diagram>'
+  })
+  await expect.poll(() => state).toBe('asked')
+  await page.locator('ubc-diagram').evaluate((element: Drawn) => {
+    element.source = ''
+  })
+  await page.waitForTimeout(100)
+  release()
+  await expect.poll(() => state).toBe('failed')
+  await page.waitForTimeout(200)
+  expect(await inside(page, 'ubc-diagram')).toBe('')
+})
+
+// ---- The focus of a person, when the drawing is drawn again
+
+/** What has the focus in the first element, by its class or its tag. */
+const focusedIn = (page: Page, tag: string) =>
+  page
+    .locator(tag)
+    .first()
+    .evaluate((element) => {
+      const active = element.shadowRoot!.activeElement
+      return active && (active.className || active.localName)
+    })
+
+test('the list keeps the focus in a new drawing, and the page does not move', async ({ page }) => {
+  await open(page, '<ubc-diagram name="n">first</ubc-diagram><div class="tall"></div>')
+  await expect(page.locator('svg')).toHaveText('first')
+  await page.locator('.tall').evaluate((each) => {
+    ;(each as HTMLElement).style.blockSize = '3000px'
+  })
+  await page.locator('summary').focus()
+  await page.evaluate(() => scrollTo({ top: 2000, behavior: 'instant' }))
+  await page.locator('ubc-diagram').evaluate((element: Drawn) => {
+    element.source = 'second'
+  })
+  await expect(page.locator('svg')).toHaveText('second')
+  expect(await focusedIn(page, 'ubc-diagram')).toBe('summary')
+  expect(await page.evaluate(() => scrollY)).toBe(2000)
+})
+
+test('a box that scrolls keeps the focus in a new drawing', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 })
+  await open(page, '<ubc-diagram name="Wide">!wide</ubc-diagram>')
+  await page.getByRole('region', { name: 'Wide' }).focus()
+  expect(await focusedIn(page, 'ubc-diagram')).toContain('ubc-scroll')
+  await page.locator('ubc-diagram').evaluate((element) => element.setAttribute('name', 'Wide too'))
+  await expect(page.getByRole('region', { name: 'Wide too' })).toBeVisible()
+  expect(await focusedIn(page, 'ubc-diagram')).toContain('ubc-scroll')
+})

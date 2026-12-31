@@ -692,7 +692,7 @@ for (const place of places)
         place,
         `<h1>Diagrams</h1><h2>Looks</h2><h3>All</h3>${looks.flatMap((look) => kinds.map((is) => diagram({ id: `${look}-${is}`, look, is }))).join('')}`,
       )
-      // What scrolls gets its stop for the keyboard from elements.ts.
+      // What scrolls gets its stop for the keyboard from drawings/boxes.ts.
       const { violations } = await new AxeBuilder({ page })
         .withTags(wcag)
         .disableRules(['scrollable-region-focusable'])

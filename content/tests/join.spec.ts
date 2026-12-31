@@ -542,6 +542,13 @@ for (const from of froms)
     for (const role of roles) expect(named(role), role).toContain('Take x^2 now')
   })
 
+test('a new describe changes the words of a drawing that the server made', async ({ page }) => {
+  await show(page, 'server', '<p><ubc-formula id="a" describe="x squared">x^2</ubc-formula></p>')
+  await expect(page.locator('#a .ubc-voice')).toHaveText(['x squared'])
+  await page.locator('#a').evaluate((each) => each.setAttribute('describe', 'x times x'))
+  await expect(page.locator('#a .ubc-voice')).toHaveText(['x times x'])
+})
+
 test('an equation that is gone from a projector is not held', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'only Chromium lets a test clear the memory')
   await show(page, 'browser', '<ubc-stage><h1 slot="title">One</h1><div id="there"></div></ubc-stage>')
