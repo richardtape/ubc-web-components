@@ -21,7 +21,10 @@ export function step(cards: readonly Card[], kind: Kind, current: string, by: 1 
   return firstOf(beyond, kind)
 }
 
-/** `before` is the old order. When the card is gone, it gives the next one that is still there, or else the last. */
+/**
+ * The card to show after the cards changed. `before` is the old order. When the card is gone, it gives the next one that is
+ * still there, or else the last. When it is there but out of the way, it gives the next one in the way, or else the first.
+ */
 export function stay(
   before: readonly string[],
   cards: readonly Card[],
@@ -34,7 +37,7 @@ export function stay(
   // From its own place, so this card itself is found while it is in the way.
   const next =
     at < 0 ? before.slice(before.indexOf(current) + 1).find((id) => way.includes(id)) : firstOf(cards.slice(at), kind)
-  return next ?? way.at(-1)
+  return next ?? (at < 0 ? way.at(-1) : way[0])
 }
 
 /** For "Card 3 of 8", from 1. Only the cards in the way count. */

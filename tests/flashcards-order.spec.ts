@@ -40,7 +40,7 @@ test('with no card that showed, the first one in the way shows', () => {
 
 test('in piles, a card that got a choice gives way to the next one with none', () => {
   expect(stay(['a', 'b', 'c'], [a, b, c], 'piles', 'b')).toBe('c')
-  expect(stay(['a', 'c', 'b'], [a, c, b], 'piles', 'b')).toBe('c') // none after it: the last one
+  expect(stay(['a', 'c', 'b'], [a, c, b], 'piles', 'b')).toBe('a') // none after it: the first one
   expect(stay(['b'], [b], 'piles', 'b')).toBeUndefined() // none is left
   expect(stay(['a', 'b', 'c'], [b, c], 'piles', 'a')).toBe('c') // gone, and the next one is in a pile
 })
