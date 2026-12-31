@@ -39,6 +39,31 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## 0.5.5
+Released on 2026-12-31. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.5).
+
+Mended faults in `ubc-upload` and `ubc-notes`, and clearer code inside. No page needs a change for this version.
+
+**Mended in `ubc-upload`**
+- In Safari, the page does not go to its top after "Try again".
+
+**Mended in `ubc-notes`**
+- The button "Finish" fits on a phone of 320 px with text of 200%, also in Arial.
+
+**Good to know**
+- Sizes, compressed: `ubc.js` is about 1.5 KB larger, and so is `ubc-notes.js`. `speak.js` and `record.js` are about 1.1 KB larger. `plot.js` is about 1 KB larger, and `menu.js` 0.7 KB.
+
+**For people who change the code**
+- No file has more than 500 lines of code now. `STANDARDS.md` says how the parts of an element work together.
+- These are in small files now, one job each: `ubc-app`, `ubc-writing`, `ubc-speak`, `ubc-notes`, `ubc-menu`, `ubc-plot`, `ubc-record` and the reader of Markdown.
+- All tests can pass on GitHub's machines too. `.github/fonts.conf` gives them letters as wide as Arial.
+
+**Not tested**
+- A real screen reader, and a real phone.
+- We make no claim of accessibility conformance.
+
+`ubc-web-components-content` stays at 0.1.0.
+
 ## 0.5.4
 Released on 2026-12-30. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.4).
 
