@@ -606,21 +606,23 @@ test('a draw file that fails late says nothing in an element that is empty now',
   const held = new Promise<void>((done) => {
     release = done
   })
+  let state: 'none' | 'asked' | 'failed' = 'none'
   await page.route('**/draw-*.js', async (route) => {
+    state = 'asked'
     await held
     await route.fulfill({ status: 404 })
+    state = 'failed'
   })
-  const failed = page.waitForResponse(/\/draw-/)
   await page.locator('main').evaluate((main) => {
     main.innerHTML = '<ubc-diagram name="n">A</ubc-diagram>'
   })
-  await page.waitForTimeout(100)
+  await expect.poll(() => state).toBe('asked')
   await page.locator('ubc-diagram').evaluate((element: Drawn) => {
     element.source = ''
   })
   await page.waitForTimeout(100)
   release()
-  await failed
+  await expect.poll(() => state).toBe('failed')
   await page.waitForTimeout(200)
   expect(await inside(page, 'ubc-diagram')).toBe('')
 })
