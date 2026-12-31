@@ -60,6 +60,7 @@ const looks = ['icon', 'word']
  * `ubc-speak` again, with the same sound and a new `signal`, so your listener needs nothing more.
  *
  * When your app makes the box `readonly` or `disabled` while a person speaks, the box stays closed, and no words go in.
+ * The sound stays, and "Try again" works when the box is open again.
  *
  * It does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.
  * @element ubc-speak

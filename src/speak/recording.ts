@@ -73,8 +73,9 @@ class RecordingsOfSpeak implements Recordings {
   }
 
   onShut(): void {
-    if (this.#kept) this.#keep(this.#kept, `${shut}.`)
-    else this.leave(`${shut}.`)
+    if (!this.#kept) return this.leave(`${shut}.`)
+    this.#keep(this.#kept, `${shut}.`)
+    this.#desk.draw.focus({ preventScroll: true }) // the pressed button was out of the page for a moment
   }
 
   onLeave(): void {
@@ -202,7 +203,7 @@ class RecordingsOfSpeak implements Recordings {
     if (signal.aborted) return // the person dropped it or left, so these words are too late
     const { box } = this.#desk
     box.find()
-    if (box.isShut) return this.leave(`${shut}, so your words did not go in.`)
+    if (box.isShut) return this.#finishShut(got, before)
     const isAway = !this.#speak.checkVisibility() // such as a closed dialog: nobody can check the words
     if (isAway) answer = undefined
     this.#putIn(answer)
@@ -217,6 +218,20 @@ class RecordingsOfSpeak implements Recordings {
     if (words) this.#spoken = full
     if (answer) this.#askToCheck(answer, got, words, full)
     else this.#keep(got, whyKept(isAway, words))
+  }
+
+  /** The app closed the box while the words were on their way. The app can open it again, so the sound stays, and so do the words from before Try again. */
+  #finishShut(got: Recording, before: string): void {
+    const { box } = this.#desk
+    const says = `${shut}, so your words did not go in.`
+    box.lift()
+    const isThere = !!box.place.words && box.textarea!.value !== box.place.text // the person or the app can have taken them away
+    this.leave(says)
+    if (before && isThere) {
+      box.putBack({ ...box.place, words: before })
+      this.#spoken = box.tell()
+    }
+    this.#keep(got, says)
   }
 
   /** The last words of the app go in the box. */

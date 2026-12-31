@@ -826,8 +826,10 @@ test('"Take out what I said" in a box that the app closed takes nothing out, and
   await box(page).evaluate((each: HTMLTextAreaElement) => {
     each.readOnly = true
   })
-  await takeOut(page).click()
+  await takeOut(page).focus()
+  await page.keyboard.press('Enter')
   await expect(below(page)).toContainText('Nobody can write in this box now.')
+  await expect(speak(page)).toBeFocused()
   await expect(box(page)).toHaveValue('Some gases')
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
   await box(page).evaluate((each: HTMLTextAreaElement) => {
@@ -1000,10 +1002,66 @@ for (const how of ['readOnly', 'disabled'] as const)
     }, how)
     await stop(page).click()
     await give(page, { text: 'Too late.' })
-    await expect(below(page)).toHaveText('Nobody can write in this box now, so your words did not go in.')
+    await expect(below(page)).toContainText('Nobody can write in this box now, so your words did not go in.')
     await expect(box(page)).toHaveValue('In time. Also in time.')
     expect(await box(page).evaluate((each: HTMLTextAreaElement, how) => each[how], how)).toBe(true)
+
+    // The sound stays, also when the app closes the box during Try again.
+    const again = page.getByRole('button', { name: 'Try again' })
+    const close = (isClosed: boolean) =>
+      box(page).evaluate(
+        (each: HTMLTextAreaElement, [how, isClosed]) => {
+          each[how] = isClosed
+        },
+        [how, isClosed] as const,
+      )
+    await close(false)
+    await again.click()
+    await expect(button(page, 'Writing it down')).toBeVisible()
+    await close(true)
+    await give(page, { text: 'Too late again.' })
+    await expect(below(page)).toContainText('so your words did not go in.')
+    await close(false)
+    await again.click()
+    await give(page, { text: 'And now.' })
+    await expect(box(page)).toHaveValue('In time. Also in time. And now.')
   })
+
+test('the words from before Try again stay when the app closes the box during it', async ({ page }) => {
+  await start(page, toolbar)
+  await live(page)
+  await listening(page)
+  await hear(page, 'Some gases')
+  await expect(box(page)).toHaveValue('Some gases')
+  await fail(page)
+  await page.waitForTimeout(300)
+  await stop(page).click()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(button(page, 'Writing it down')).toBeVisible()
+  await hear(page, 'Some gases take')
+  await expect(box(page)).toHaveValue('Some gases take')
+  await box(page).evaluate((each: HTMLTextAreaElement) => {
+    each.disabled = true
+  })
+  await end(page)
+  await expect(below(page)).toContainText('so your words did not go in.')
+  await expect(box(page)).toHaveValue('Some gases')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+  // Words that the app took away in that time do not come back.
+  await box(page).evaluate((each: HTMLTextAreaElement) => {
+    each.disabled = false
+  })
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(button(page, 'Writing it down')).toBeVisible()
+  await box(page).evaluate((each: HTMLTextAreaElement) => {
+    each.value = ''
+    each.disabled = true
+  })
+  await end(page)
+  await expect(below(page)).toContainText('so your words did not go in.')
+  await expect(box(page)).toHaveValue('')
+})
 
 for (const path of [answer, toolbar, line])
   test(`each state fits a phone of 320 px with large text, and axe finds nothing: ${path}`, async ({ page }) => {
