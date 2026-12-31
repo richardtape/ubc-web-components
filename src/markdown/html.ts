@@ -1,4 +1,5 @@
 // Writes the parts that passed the gate as HTML, for a server.
+// The text is never trusted: read the top of src/markdown.ts before you change a rule here.
 import type { Passed } from '../budget.ts'
 import type { Part } from '../part.ts'
 

@@ -1,4 +1,5 @@
 // Reads the blocks of a text line by line: fences, maths, headings, rules, quotes, lists, tables and paragraphs.
+// The text is never trusted: read the top of src/markdown.ts before you change a rule here.
 import { fit } from '../budget.ts'
 import { clean, directionOf, el, isBlank, kidsOf, showCode, sourceOf, tagOf, wordsOf, type Part } from '../part.ts'
 import { inline } from './inline.ts'

@@ -1,4 +1,5 @@
 // Reads the words in a paragraph, a heading or a cell: emphasis, code, maths, source marks, links and addresses.
+// The text is never trusted: read the top of src/markdown.ts before you change a rule here.
 import { anchor, beside, link, linksInstead, listedAddress, shownAddress, siteOf, type Bare } from '../address.ts'
 import { el, finish, isBlank, kidsOf, push, tagOf, wordsOf, type Part } from '../part.ts'
 import { formula, levels, maths, type Reading } from './reading.ts'
