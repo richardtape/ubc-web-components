@@ -52,6 +52,13 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Use letters as wide as those of Arial, because the system font of this machine is much wider than that of a phone or a laptop
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p ~/.config/fontconfig
+          cp .github/fonts.conf ~/.config/fontconfig/fonts.conf
+          fc-cache -f
+          fc-match system-ui | tee /dev/stderr | grep -q 'Liberation Sans'
       - name: Give Firefox a sound device, because it plays and records nothing without one
         if: matrix.browser == 'firefox'
         run: |
@@ -86,6 +93,13 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Use letters as wide as those of Arial, because the system font of this machine is much wider than that of a phone or a laptop
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p ~/.config/fontconfig
+          cp .github/fonts.conf ~/.config/fontconfig/fonts.conf
+          fc-cache -f
+          fc-match system-ui | tee /dev/stderr | grep -q 'Liberation Sans'
       - run: npx playwright test -c content --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

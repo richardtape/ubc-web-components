@@ -83,7 +83,10 @@ test('with no microphone, a keyboard is enough to choose a file, and the form po
   await expect(chosen(page)).toHaveText('No file chosen yet.')
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(chooseFile(page)).toBeFocused()
-  const [window] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')])
+  const chooser = page.waitForEvent('filechooser')
+  await settle(page) // the browser must know that somebody waits for its window, before the press
+  await page.keyboard.press('Enter')
+  const window = await chooser
   await window.setFiles(sound)
   await expect(chosen(page)).toHaveText('phone.wav Not sent yet')
   await expect(button(page, 'Choose another file')).toBeFocused()

@@ -707,6 +707,7 @@ test.describe('with the element', () => {
   })
 
   test('pause, add and end by the presenter reach a projector page that asks /time', async ({ page }) => {
+    app.setNow(at('17:35:00')) // the clock of the app runs, and a slow computer comes here half a second late
     await app.post('/room/clock', { do: 'start', minutes: '5' }, 'Ada Lee')
     await visitAs(page, '/room', 'Ada Lee')
     test.setTimeout(60_000)
