@@ -9,9 +9,9 @@ This page is for the people who build the package. `README.md` is for apps. The 
 3. `draw` puts the name and the words beside the drawing. Then `notAllowed` in `src/safe.ts` reads all of it.
 4. When it finds anything that is not in its list, the reader sees the source and one sentence.
 
-A server uses `src/index.ts`. A page uses `src/elements.ts`, which is built as `content.js`. Both use the same `draw.ts` and the same file of the renderer.
+A server uses `src/index.ts`. A page uses `src/elements.ts`, which is built as `content.js`. What its three elements share is in `src/drawings/`. Both use the same `draw.ts` and the same file of the renderer.
 
-`content.js` is small, because each page loads it. `draw.ts` and `safe.ts` are a file of their own, `draw-<hash>.js`. `content.js` loads it together with the first renderer, when an element holds a source. So `elements.ts` and `styles.ts` import only types from them.
+`content.js` is small, because each page loads it. `draw.ts` and `safe.ts` are a file of their own, `draw-<hash>.js`. `content.js` loads it together with the first renderer, when an element holds a source. So `elements.ts`, `drawings/` and `styles.ts` import only types from them.
 
 ## How an app serves the files
 
@@ -148,7 +148,7 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 
 Chrome gives maths no words there, so a choice of a quiz would have no name for a screen reader. The element writes the LaTeX in `ubc-voice`, hides the maths from the screen reader, so that nothing is heard twice, and warns. Write `describe`: LaTeX is hard to listen to. When the maths leaves the label, it takes both away. Its own words have the mark `data-ubc-voice`.
 
-In `src/elements.ts`, `controls` has what a person presses or chooses: `label`, `button`, `a`, `summary`, and the roles of a control, such as `tab` and `option`. `names` has also `legend`, `th` and the roles of a head, which name another thing. In a heading the maths stays maths, because a person reads a heading as part of the page. Its name in a list of headings has no maths then, unless there is a `describe`.
+In `src/drawings/holder.ts`, `controls` has what a person presses or chooses: `label`, `button`, `a`, `summary`, and the roles of a control, such as `tab` and `option`. `names` has also `legend`, `th` and the roles of a head, which name another thing. In a heading the maths stays maths, because a person reads a heading as part of the page. Its name in a list of headings has no maths then, unless there is a `describe`.
 With no script, or before it, nothing does this. So a server that writes maths in a label needs `describe`.
 
 ## How a diagram is made

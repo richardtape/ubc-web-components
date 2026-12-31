@@ -5,10 +5,6 @@
 
 /** @type {Record<string, { lines: number, reason: string }>} */
 export const limits = {
-  'content/src/elements.ts': {
-    lines: 655,
-    reason: 'The three elements of the package are in one file, with the loading of their renderers and fonts.',
-  },
   'src/elements/app.ts': {
     lines: 592,
     reason: 'The choice of a bar, the menu of a phone and the name of the person are together.',
