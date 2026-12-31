@@ -527,7 +527,16 @@ test('two presses on Send while it records send the form once. After a press by 
   page,
 }) => {
   await start(page)
-  posts()
+  // The app sends the form itself. The browser would drop the first of two posts, and hide the fault.
+  await page.evaluate(() => {
+    const form = document.querySelector('form')!
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const { size } = new FormData(form).get('morning') as File
+      window.heard.push({ size, seconds: -1 })
+    })
+  })
+  const sends = () => page.evaluate(() => window.heard.filter(({ seconds }) => seconds === -1).map(({ size }) => size))
   const sendTwice = () =>
     page.evaluate(() => {
       const form = document.querySelector('form')!
@@ -538,14 +547,14 @@ test('two presses on Send while it records send the form once. After a press by 
   await sendTwice()
   await expect(note(page)).toHaveText('That was too short. Speak for at least 1 second.')
   await page.waitForTimeout(300)
-  expect(posts(), 'there is no recording to send').toEqual([])
+  expect(await sends(), 'there is no recording to send').toEqual([])
   await speak(page)
   await sendTwice()
-  await expect.poll(() => server.posts.length).toBe(1)
+  await expect.poll(sends).toHaveLength(1)
   await page.waitForTimeout(700)
-  const all = posts()
+  const all = await sends()
   expect(all).toHaveLength(1)
-  expect(all[0]).toMatch(/name="morning"; filename="morning\.\w+"/)
+  expect(all[0]).toBeGreaterThan(500)
 })
 
 test('the recording stays in the form when the app draws a new input, or takes another layout', async ({ page }) => {
