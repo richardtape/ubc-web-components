@@ -26,6 +26,11 @@ export type LayoutPart = {
   draw?(): void
   /** The app chose another layout. Take away all that this one added to the page. */
   stop?(): void
+  /** Each side has a place of its own. So the question stays when the answer shows, nothing turns, and a press on the card does not
+   * hide the answer. */
+  readonly hasTwoPlaces?: boolean
+  /** The answer shows next, and it is not where the question is. Bring its start into view, when it is out of sight. */
+  bringAnswerIntoView?(card: CardInPage): void
 }
 
 /** What the parts need of the element. */

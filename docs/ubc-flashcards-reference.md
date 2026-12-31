@@ -18,7 +18,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 
 | Name | Value | What it does |
 |---|---|---|
-| `layout` | `"turn" \| "piles" \| "beside" \| "strip"` | The design of the deck. The default is "turn": one card that turns in its place. The three others are not there yet, and act as "turn". |
+| `layout` | `"turn" \| "piles" \| "beside" \| "strip"` | The design of the deck. The default is "turn": one card that turns in its place. "beside": nothing turns, and the answer comes beside the question, or below it on a phone. The two others are not there yet, and act as "turn". |
 | `current` | `string` | The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows. |
 
 ### Data {#properties}
@@ -51,12 +51,14 @@ Each event bubbles. Its data is in `event.detail`.
 
 Set `words` in a script, with only the names that you change. These are the names, and what we say.
 
-Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `front` and `back` are the names of the two sides, for a screen reader.
+Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `front` and `back` are the names of the two sides, for a screen reader. `hide` and `think` are for the layout `beside`.
 
 | Name | Our words |
 |---|---|
 | `answer` | Show the answer |
 | `question` | Show the question |
+| `hide` | Hide the answer |
+| `think` | Think first. Then show the answer. |
 | `front` | Question |
 | `back` | Answer |
 | `previous` | Previous |

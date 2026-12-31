@@ -3149,7 +3149,7 @@
               "type": {
                 "text": "\"turn\" | \"piles\" | \"beside\" | \"strip\""
               },
-              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. The three others are not there yet, and act as \"turn\".",
+              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. \"beside\": nothing turns, and the answer comes beside the question, or below it on a phone. The two others are not there yet, and act as \"turn\".",
               "fieldName": "layout"
             },
             {
@@ -3169,7 +3169,7 @@
               "type": {
                 "text": "\"turn\" | \"piles\" | \"beside\" | \"strip\" | null"
               },
-              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. The three others are not there yet, and act as \"turn\"."
+              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. \"beside\": nothing turns, and the answer comes beside the question, or below it on a phone. The two others are not there yet, and act as \"turn\"."
             },
             {
               "kind": "field",

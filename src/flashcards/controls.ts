@@ -80,7 +80,7 @@ export function makeControls(desk: Desk): Controls {
     setWords(previous, [host.word('previous')])
     setWords(next, [host.word('next')])
     setWords(toAnswer, [host.word('answer')])
-    setWords(toQuestion, [host.word('question')])
+    setWords(toQuestion, [host.word(desk.layout.hasTwoPlaces ? 'hide' : 'question')])
     setOff(previous, moves.isAtStart)
     setOff(next, moves.isAtEnd)
     // A card with one side has nothing to turn, and its choices show at once.

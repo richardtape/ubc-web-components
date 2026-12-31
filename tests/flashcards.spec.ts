@@ -1,6 +1,21 @@
 // One card that turns: how a person turns it and moves, and that nobody finds the answer before the turn.
 import { expect, test, type Page } from '@playwright/test'
-import { addStyles, button, cardOf, deck, path, place, read, side, start, still, three } from './flashcards-deck.ts'
+import {
+  addStyles,
+  button,
+  cardOf,
+  deck,
+  loud,
+  loudPoints,
+  path,
+  place,
+  read,
+  side,
+  slow,
+  start,
+  still,
+  three,
+} from './flashcards-deck.ts'
 import { checkExamples, listen, settle, sideways, tooSmall, visit } from './pages.ts'
 
 checkExamples([path])
@@ -530,27 +545,6 @@ test('on paper each question has its answer below it, with no buttons, also with
 })
 
 // ---- What an eye sees. A snapshot of the names cannot know this. ----
-
-const loud =
-  'ubc-flashcards details, ubc-flashcards details * { background: #ff00ff !important; color: #ff00ff !important }'
-const slow = '* { transition: all 0.4s }' // an app that lets each thing move
-
-/** How many points of the element have the loud colour of the answer. */
-async function loudPoints(page: Page): Promise<number> {
-  const box = (await deck(page).boundingBox())!
-  const clip = { x: box.x, y: box.y, width: Math.round(box.width), height: Math.round(box.height) }
-  const shot = (await page.screenshot({ clip, animations: 'allow' })).toString('base64')
-  return page.evaluate(async (text) => {
-    const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(text), (each) => each.charCodeAt(0))]))
-    const canvas = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!
-    canvas.drawImage(picture, 0, 0)
-    const { data } = canvas.getImageData(0, 0, picture.width, picture.height)
-    let count = 0
-    for (let at = 0; at < data.length; at += 4)
-      if (data[at]! > 200 && data[at + 1]! < 90 && data[at + 2]! > 200) count++
-    return count
-  }, shot)
-}
 
 /** Presses these buttons in one task, and stops each animation where it begins. So the picture is that of the first moment. */
 const press = (page: Page, ...names: ('.turn' | '.next' | '.previous')[]) =>

@@ -155,7 +155,82 @@ A screen reader says the `alt` of a picture in a question. So those words must n
 
 `layout="turn"` is the default. One card shows at a time, and it turns in its place.
 
-The names `piles`, `beside` and `strip` are for later. Now they act as `turn`.
+### The answer beside the question {#beside}
+
+With `layout="beside"`, nothing turns. The question stays, and the answer comes in a place of its own. That place is beside the question, or below it on a phone.
+
+### The question stays when the answer comes
+
+[Example: The question stays when the answer comes](examples/flashcards/beside.html)
+
+beside.html:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare and explain, Introduction to Biology</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Biology">
+    <h1>Compare and explain</h1>
+    <ubc-flashcards layout="beside">
+      <ol>
+        <li data-card="cells">
+          <div>
+            <p>How does a plant cell differ from an animal cell?</p>
+            <p>Name three things.</p>
+          </div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <p>A plant cell has three things that an animal cell does not have:</p>
+              <ul>
+                <li><strong>A cell wall</strong>, which keeps its shape.</li>
+                <li><strong>Chloroplasts</strong>, which make sugar with light.</li>
+                <li><strong>One large vacuole</strong>, which holds water.</li>
+              </ul>
+            </div>
+          </details>
+        </li>
+        <li data-card="enzyme">
+          <div><p>An enzyme works well at 37 °C, and stops at 60 °C. Why?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <p><strong>The heat changes its shape.</strong></p>
+              <p>An enzyme holds a molecule in one place, the active site. At 60 °C that place loses its form, so the molecule does not fit.</p>
+              <p>When it is cool again, the shape does not always come back.</p>
+            </div>
+          </details>
+        </li>
+        <li data-card="osmosis">
+          <div><p>What happens to a red blood cell in pure water?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>It takes in water, and it can burst.</strong> The cell has more salt inside than the water around it.</p></div>
+          </details>
+        </li>
+      </ol>
+    </ubc-flashcards>
+  </ubc-app>
+</body>
+</html>
+```
+
+- Use it for long answers, for diagrams, and to compare the two sides.
+- Before the answer shows, its place says “Think first. Then show the answer.” Your app can change these words, with the name `think`.
+- A press on the card shows the answer. The button *Hide the answer* or Space hides it.
+- The two sides are beside each other when the deck is 44em wide or more.
+- Your app can change `layout` at any time. The card, its side and the choices stay.
+
+### Layouts for later {#later}
+
+The names `piles` and `strip` are for later. Now they act as `turn`.
 
 ## Data and events {#data}
 
@@ -211,6 +286,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 - After a turn, Tab goes to *Show the question* and then to the choices.
 - After a choice on the last card, the focus stays on that choice.
 - A screen reader and the Tab key do not find the side that nobody sees.
+- With `layout="beside"`, a screen reader finds “Think first” at the place of the answer. After the press it finds both sides.
 - With less motion set on the device, a card changes sides at once.
 
 ## Without the script {#no-script}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-moved="ubc-flashcards.html:when not need pages;ubc-flashcards-build.html:smallest choices layouts data current known words server wrong keyboard no-script limits">
+<html lang="en" data-moved="ubc-flashcards.html:when not need pages;ubc-flashcards-build.html:smallest choices layouts beside later data current known words server wrong keyboard no-script limits">
 <head>
   <meta charset="utf-8">
   <script src="moved.js"></script>
@@ -123,7 +123,7 @@
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>layout</code></th><td><code>&quot;turn&quot; | &quot;piles&quot; | &quot;beside&quot; | &quot;strip&quot;</code></td><td>The design of the deck. The default is &quot;turn&quot;: one card that turns in its place. The three others are not there yet, and act as &quot;turn&quot;.</td></tr>
+<tr><th scope="row"><code>layout</code></th><td><code>&quot;turn&quot; | &quot;piles&quot; | &quot;beside&quot; | &quot;strip&quot;</code></td><td>The design of the deck. The default is &quot;turn&quot;: one card that turns in its place. &quot;beside&quot;: nothing turns, and the answer comes beside the question, or below it on a phone. The two others are not there yet, and act as &quot;turn&quot;.</td></tr>
 <tr><th scope="row"><code>current</code></th><td><code>string</code></td><td>The <code>data-card</code> of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows.</td></tr>
 </tbody>
 </table></ubc-table>
@@ -162,12 +162,14 @@
 
 <h3 id="word-names">Words</h3>
 <p>Set <code>words</code> in a script, with only the names that you change. These are the names, and what we say.</p>
-<p>Our words. <code>{number}</code> is the place of the card, and <code>{count}</code> is how many cards there are. <code>front</code> and <code>back</code> are the names of the two sides, for a screen reader.</p>
+<p>Our words. <code>{number}</code> is the place of the card, and <code>{count}</code> is how many cards there are. <code>front</code> and <code>back</code> are the names of the two sides, for a screen reader. <code>hide</code> and <code>think</code> are for the layout <code>beside</code>.</p>
 <ubc-table><table aria-labelledby="word-names">
 <thead><tr><th scope="col">Name</th><th scope="col">Our words</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>answer</code></th><td>Show the answer</td></tr>
 <tr><th scope="row"><code>question</code></th><td>Show the question</td></tr>
+<tr><th scope="row"><code>hide</code></th><td>Hide the answer</td></tr>
+<tr><th scope="row"><code>think</code></th><td>Think first. Then show the answer.</td></tr>
 <tr><th scope="row"><code>front</code></th><td>Question</td></tr>
 <tr><th scope="row"><code>back</code></th><td>Answer</td></tr>
 <tr><th scope="row"><code>previous</code></th><td>Previous</td></tr>

@@ -96,7 +96,12 @@
 <li><a href="#choices">Choices after the answer</a></li>
 </ul>
 </li>
-<li><a href="#layouts">Layouts</a></li>
+<li><a href="#layouts">Layouts</a>
+<ul>
+<li><a href="#beside">The answer beside the question</a></li>
+<li><a href="#later">Layouts for later</a></li>
+</ul>
+</li>
 <li><a href="#data">Data and events</a>
 <ul>
 <li><a href="#current">Your app chooses the next card</a></li>
@@ -269,7 +274,83 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 
 <h2 id="layouts">Layouts</h2>
 <p><code>layout="turn"</code> is the default. One card shows at a time, and it turns in its place.</p>
-<p>The names <code>piles</code>, <code>beside</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
+<h3 id="beside">The answer beside the question</h3>
+<p>With <code>layout="beside"</code>, nothing turns. The question stays, and the answer comes in a place of its own. That place is beside the question, or below it on a phone.</p>
+<section class="example">
+<h3>The question stays when the answer comes</h3>
+<div class="live wide"><iframe src="examples/flashcards/beside.html" title="Example: The question stays when the answer comes" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/flashcards/beside.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>beside.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy beside.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Compare and explain, Introduction to Biology&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Introduction to Biology&quot;&gt;
+    &lt;h1&gt;Compare and explain&lt;/h1&gt;
+    &lt;ubc-flashcards layout=&quot;beside&quot;&gt;
+      &lt;ol&gt;
+        &lt;li data-card=&quot;cells&quot;&gt;
+          &lt;div&gt;
+            &lt;p&gt;How does a plant cell differ from an animal cell?&lt;/p&gt;
+            &lt;p&gt;Name three things.&lt;/p&gt;
+          &lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;
+              &lt;p&gt;A plant cell has three things that an animal cell does not have:&lt;/p&gt;
+              &lt;ul&gt;
+                &lt;li&gt;&lt;strong&gt;A cell wall&lt;/strong&gt;, which keeps its shape.&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Chloroplasts&lt;/strong&gt;, which make sugar with light.&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;One large vacuole&lt;/strong&gt;, which holds water.&lt;/li&gt;
+              &lt;/ul&gt;
+            &lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;enzyme&quot;&gt;
+          &lt;div&gt;&lt;p&gt;An enzyme works well at 37 °C, and stops at 60 °C. Why?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;
+              &lt;p&gt;&lt;strong&gt;The heat changes its shape.&lt;/strong&gt;&lt;/p&gt;
+              &lt;p&gt;An enzyme holds a molecule in one place, the active site. At 60 °C that place loses its form, so the molecule does not fit.&lt;/p&gt;
+              &lt;p&gt;When it is cool again, the shape does not always come back.&lt;/p&gt;
+            &lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;osmosis&quot;&gt;
+          &lt;div&gt;&lt;p&gt;What happens to a red blood cell in pure water?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;It takes in water, and it can burst.&lt;/strong&gt; The cell has more salt inside than the water around it.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/ubc-flashcards&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<ul>
+<li>Use it for long answers, for diagrams, and to compare the two sides.</li>
+<li>Before the answer shows, its place says “Think first. Then show the answer.” Your app can change these words, with the name <code>think</code>.</li>
+<li>A press on the card shows the answer. The button <em>Hide the answer</em> or Space hides it.</li>
+<li>The two sides are beside each other when the deck is 44em wide or more.</li>
+<li>Your app can change <code>layout</code> at any time. The card, its side and the choices stay.</li>
+</ul>
+<h3 id="later">Layouts for later</h3>
+<p>The names <code>piles</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
 
 <h2 id="data">Data and events</h2>
 <p>The cards are the HTML in the list. The element sends these events:</p>
@@ -315,6 +396,7 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li>After a turn, Tab goes to <em>Show the question</em> and then to the choices.</li>
 <li>After a choice on the last card, the focus stays on that choice.</li>
 <li>A screen reader and the Tab key do not find the side that nobody sees.</li>
+<li>With <code>layout="beside"</code>, a screen reader finds “Think first” at the place of the answer. After the press it finds both sides.</li>
 <li>With less motion set on the device, a card changes sides at once.</li>
 </ul>
 

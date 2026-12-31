@@ -84,6 +84,7 @@ const mostOf: Record<string, number> = {
   'ubc-notes': 1300, // a script that sends a note must not take the words that a person writes meanwhile
   'ubc-question': 1300, // four kinds, each with its own HTML, and a server that must keep the right answers
   'ubc-speak': 1300, // a voice is private, and a wrong app sends it to a company or loses it
+  'ubc-flashcards': 1300, // four layouts, and an app that must decide which card comes
 }
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 
