@@ -1230,15 +1230,23 @@ test.describe('in a small window the words stay, and the buttons only when there
 })
 
 test.describe('while a person scrolls, with the clocks of the browser', () => {
-  /** The wheel turns by 17 px at a time, and each frame notes where the questions are in the window. */
+  /**
+   * The wheel turns by 17 px at a time, and each frame notes where the questions are in the window, and how far the wheel turned.
+   * A slow computer leaves frames out, and then one frame moves by many steps: 204 px on GitHub. That is no jump. A jump is a page
+   * that moves further than the wheel.
+   */
   async function turn(page: Page, down: boolean, steps: number, until: () => Promise<boolean> = async () => true) {
     await page.evaluate(() => {
-      const seen: number[] = []
+      const seen: { top: number; turned: number }[] = []
+      let turned = 0
       Object.assign(window, { seen, isLooking: true })
+      const note = ({ deltaY }: WheelEvent) => (turned += Math.abs(deltaY))
+      addEventListener('wheel', note, { passive: true })
       const part = document.querySelector('#answers')!
       const look = () => {
-        seen.push(part.getBoundingClientRect().top)
+        seen.push({ top: part.getBoundingClientRect().top, turned })
         if ((window as unknown as { isLooking: boolean }).isLooking) requestAnimationFrame(look)
+        else removeEventListener('wheel', note)
       }
       look()
     })
@@ -1250,12 +1258,14 @@ test.describe('while a person scrolls, with the clocks of the browser', () => {
     await page.waitForTimeout(300)
     const seen = await page.evaluate(() => {
       Object.assign(window, { isLooking: false })
-      return (window as unknown as { seen: number[] }).seen
+      return (window as unknown as { seen: { top: number; turned: number }[] }).seen
     })
-    const moves = seen.slice(1).map((top, i) => (top - seen[i]!) * (down ? -1 : 1))
+    const ways = seen.map(({ top }) => (top - seen[0]!.top) * (down ? -1 : 1))
+    const moves = ways.slice(1).map((way, i) => way - ways[i]!)
     expect(Math.min(...moves), 'no frame goes back').toBeGreaterThanOrEqual(-1)
-    expect(Math.max(...moves), 'no frame jumps').toBeLessThan(120)
-    return Math.abs(seen.at(-1)! - seen[0]!)
+    // WebKit does not tell the page of the first step, so the page can be a step or two ahead.
+    expect(Math.max(...ways.map((way, i) => way - seen[i]!.turned)), 'no frame jumps').toBeLessThan(3 * 17)
+    return Math.abs(ways.at(-1)!)
   }
 
   for (const size of [phone, laptop])

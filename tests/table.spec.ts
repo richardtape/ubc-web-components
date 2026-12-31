@@ -1747,7 +1747,9 @@ test.describe('a person keeps their place', () => {
       ]
     })
     expect(await seen(page)).toHaveLength(111)
-    expect(Math.max(...times), times.join()).toBeLessThan(400) // two builders share this computer; a person waits for less than this
+    // Two builders share this computer; a person waits for less than 400 ms. The machines of GitHub are slower: in WebKit each of the
+    // six took 1.8 to 2.7 times as long as on a laptop, where the longest takes 255 ms.
+    expect(Math.max(...times), times.join()).toBeLessThan(process.env.CI ? 1000 : 400)
   })
 })
 

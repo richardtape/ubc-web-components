@@ -1010,6 +1010,7 @@ test('an app gets the sound in pieces while the person speaks, and the browser l
     )
   // The pieces are the sound while the element listens. The recording begins before that, when the microphone comes, and a
   // busy computer needs a second to start the thread of the sound. So the page measures how long the element listened.
+  // It looks with a timer: a slow computer can draw no frame for a second, and then the end came after the test had read it.
   await page.evaluate(() => {
     const speak = document.querySelector('ubc-speak')!
     const listened = { from: 0, to: 0 }
@@ -1018,7 +1019,7 @@ test('an app gets the sound in pieces while the person speaks, and the browser l
       const isOn = speak.matches(':state(listening)')
       if (isOn && !listened.from) listened.from = performance.now()
       if (!isOn && listened.from) listened.to = performance.now()
-      else requestAnimationFrame(look)
+      else setTimeout(look, 10)
     }
     look()
   })
@@ -1030,9 +1031,9 @@ test('an app gets the sound in pieces while the person speaks, and the browser l
   await expect.poll(() => contexts(page)).toEqual(['closed', 'closed']) // the level, and the pieces
   const first = await got()
   const seconds = await page.evaluate(async () => (await window.speaking.heard[0]!.recording).seconds)
-  const { from, to } = await page.evaluate(
-    () => (window as unknown as { listened: { from: number; to: number } }).listened,
-  )
+  const listened = () => page.evaluate(() => (window as unknown as { listened: { from: number; to: number } }).listened)
+  await expect.poll(async () => (await listened()).to).toBeGreaterThan(0)
+  const { from, to } = await listened()
   expect(Math.abs(first.samples / 24_000 - (to - from) / 1000)).toBeLessThan(0.5)
   expect(first.samples / 24_000).toBeLessThan(seconds + 0.1) // never more than the recording has
   expect(first.loud).toBeGreaterThan(500)
