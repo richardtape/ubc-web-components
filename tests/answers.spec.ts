@@ -2510,6 +2510,19 @@ test.describe('what a browser keeps of the words', () => {
       expect(tab.state.copies[tab.state.key]!.text).toBe('One')
     })
 
+  test('the key changes while the words stay in the box: they are not kept for the new question before the person writes', async ({
+    page,
+  }) => {
+    await go(page)
+    await box(page).fill(words)
+    await page.locator('ubc-writing').evaluate((el) => el.setAttribute('keep', 'question 2'))
+    await settle(page)
+    await expect(box(page)).toHaveValue(words)
+    expect((await stored(page)).draft).toBe(words) // once, for the first question
+    await box(page).pressSequentially('N')
+    expect((await stored(page)).draft.split('|').sort()).toEqual([words, `${words}N`])
+  })
+
   test('the element moves, or the page opens again: the words in the box are never offered as an earlier draft', async ({
     page,
   }) => {
