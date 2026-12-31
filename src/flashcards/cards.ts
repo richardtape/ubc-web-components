@@ -12,6 +12,12 @@ function dress(part: HTMLElement, side: Side): void {
   part.dataset.ubcFace = side
 }
 
+/** People can reach this side. */
+function openSide(part: HTMLElement): void {
+  part.inert = false
+  part.removeAttribute('aria-hidden')
+}
+
 /** Opens an answer. It is out of reach first, so nobody ever finds it open: not an eye, and not a screen reader. */
 function openAnswer(answer: HTMLDetailsElement): void {
   answer.inert = true
@@ -24,7 +30,8 @@ function openAnswer(answer: HTMLDetailsElement): void {
 function free({ item, front, back }: CardInPage): void {
   if (back) back.open = false
   for (const part of [front, back]) for (const name of ofSide) part?.removeAttribute(name)
-  for (const name of ['inert', 'data-ubc-now', 'data-ubc-side', 'data-ubc-turning']) item.removeAttribute(name)
+  for (const name of ['inert', 'data-ubc-now', 'data-ubc-side', 'data-ubc-turning', 'data-ubc-think'])
+    item.removeAttribute(name)
 }
 
 class CardsOfPage implements Cards {
@@ -140,9 +147,9 @@ class CardsOfPage implements Cards {
     if (isTurned) item.dataset.ubcSide = 'back'
     else delete item.dataset.ubcSide
     const [seen, unseen] = isTurned && back ? [back, front] : [front, back]
-    seen.inert = false
-    seen.removeAttribute('aria-hidden')
+    openSide(seen)
     if (!unseen) return
+    if (isTurned && this.#desk.layout.hasTwoPlaces) return openSide(unseen) // the question stays
     if (unseen.contains((item.getRootNode() as Document | ShadowRoot).activeElement))
       seen.focus({ preventScroll: true })
     unseen.inert = true

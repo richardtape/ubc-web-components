@@ -47,7 +47,18 @@
 
 <h2 id="layouts">Layouts</h2>
 <p><code>layout="turn"</code> is the default. One card shows at a time, and it turns in its place.</p>
-<p>The names <code>piles</code>, <code>beside</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
+<h3 id="beside">The answer beside the question</h3>
+<p>With <code>layout="beside"</code>, nothing turns. The question stays, and the answer comes in a place of its own. That place is beside the question, or below it on a phone.</p>
+<!-- live flashcards/beside.html wide | The question stays when the answer comes -->
+<ul>
+<li>Use it for long answers, for diagrams, and to compare the two sides.</li>
+<li>Before the answer shows, its place says “Think first. Then show the answer.” Your app can change these words, with the name <code>think</code>.</li>
+<li>A press on the card shows the answer. The button <em>Hide the answer</em> or Space hides it.</li>
+<li>The two sides are beside each other when the deck is 44em wide or more.</li>
+<li>Your app can change <code>layout</code> at any time. The card, its side and the choices stay.</li>
+</ul>
+<h3 id="later">Layouts for later</h3>
+<p>The names <code>piles</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
 
 <h2 id="data">Data and events</h2>
 <p>The cards are the HTML in the list. The element sends these events:</p>
@@ -92,6 +103,7 @@
 <li>After a turn, Tab goes to <em>Show the question</em> and then to the choices.</li>
 <li>After a choice on the last card, the focus stays on that choice.</li>
 <li>A screen reader and the Tab key do not find the side that nobody sees.</li>
+<li>With <code>layout="beside"</code>, a screen reader finds “Think first” at the place of the answer. After the press it finds both sides.</li>
 <li>With less motion set on the device, a card changes sides at once.</li>
 </ul>
 

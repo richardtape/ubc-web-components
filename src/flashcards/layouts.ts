@@ -1,4 +1,5 @@
 // Knows the layouts: their names, which one is in use, and the file of each. desk.ts says what a layout can do.
+import { besideStyles, makeBeside } from './beside.ts'
 import type { Desk, Layout, LayoutPart } from './desk.ts'
 import { pageStyles } from './looks.ts'
 import type { Kind } from './order.ts'
@@ -15,14 +16,14 @@ const makers: Readonly<Record<Layout, ((desk: Desk) => LayoutPart) | undefined>>
   piles: undefined,
 
   // beside.ts
-  beside: undefined,
+  beside: makeBeside,
 
   // strip.ts
   strip: undefined,
 }
 
 /** The styles for the cards in the page. A layout adds its own here, after those that it shares. */
-export const cardStyles = [pageStyles].join('')
+export const cardStyles = [pageStyles, besideStyles].join('')
 
 /** The cards that are in the way in a layout. Only here does the order of the cards hear of a layout. */
 export const kindOf = (layout: Layout): Kind => (layout === 'piles' ? 'piles' : 'row')

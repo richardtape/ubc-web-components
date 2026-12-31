@@ -13,9 +13,12 @@ export function makeTurning(desk: Desk): Turning {
     const card = cards.find(id)
     if (!card?.hasBack) return
     addStyles()
-    controls.bringIntoView() // first, so nothing is measured or scrolled while the card turns
+    const { layout } = desk
     const side = cards.sideOf(id) === 'front' ? 'back' : 'front'
-    cards.show(id, side, true)
+    // First, so nothing is measured or scrolled while the card turns.
+    if (side === 'back' && layout.bringAnswerIntoView) layout.bringAnswerIntoView(card)
+    else controls.bringIntoView()
+    cards.show(id, side, !layout.hasTwoPlaces)
     desk.offer.hasTurned()
     controls.focusCard()
     controls.draw()
@@ -30,6 +33,7 @@ export function makeTurning(desk: Desk): Turning {
     const end = path.indexOf(card?.item.parentElement ?? element)
     if (!card || end < 0 || event.defaultPrevented) return
     if (path.slice(0, end).some((part) => part instanceof Element && part.matches(ownPress))) return
+    if (desk.layout.hasTwoPlaces && desk.cards.sideOf(card.id) === 'back') return // a person reads both sides
     if (getSelection()?.isCollapsed === false) return // it is the end of a selection of text
     turn(card.id)
   }

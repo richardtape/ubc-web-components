@@ -1,9 +1,11 @@
 // The words that ubc-flashcards adds.
 
-/** Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `front` and `back` are the names of the two sides, for a screen reader. */
+/** Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `front` and `back` are the names of the two sides, for a screen reader. `hide` and `think` are for the layout `beside`. */
 export const defaults = {
   answer: 'Show the answer',
   question: 'Show the question',
+  hide: 'Hide the answer',
+  think: 'Think first. Then show the answer.',
   front: 'Question',
   back: 'Answer',
   previous: 'Previous',

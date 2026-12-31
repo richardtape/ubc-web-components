@@ -114,7 +114,7 @@ Cards that a person turns: a question, then its answer. Do not use it for an exa
 - After the list: `<div data-choices>` with a `<button value="…">` for each choice.
 - `ubc-flip` `{ id, side }`: "front" or "back". `ubc-card` `{ id }`: another card. `ubc-choose` `{ id, value }`: then the next card comes. `ubc-end` `{ choices }`: a choice or Next on the last card.
 - `current`: the `data-card` that shows. Your app chooses the next: `preventDefault()` on `ubc-choose`, then set `data-choice` and `current`.
-- `words`: your own. `layout`: "turn" only, for now.
+- `words`: your own. `layout`: "turn", or "beside": nothing turns, and the answer comes beside the question. For long answers.
 - Give no answer in the `alt` of a question.
 
 ## ubc-prose

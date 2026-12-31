@@ -38,3 +38,26 @@ export const read = (page: Page) => deck(page).ariaSnapshot()
 /** The turn is at its end. */
 export const still = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().length), { message: 'it turns' }).toBe(0)
+
+/** An answer that a picture cannot miss. */
+export const loud =
+  'ubc-flashcards details, ubc-flashcards details * { background: #ff00ff !important; color: #ff00ff !important }'
+/** An app that lets each thing move. */
+export const slow = '* { transition: all 0.4s }'
+
+/** How many points of the element have the loud colour of the answer. */
+export async function loudPoints(page: Page): Promise<number> {
+  const box = (await deck(page).boundingBox())!
+  const clip = { x: box.x, y: box.y, width: Math.round(box.width), height: Math.round(box.height) }
+  const shot = (await page.screenshot({ clip, animations: 'allow' })).toString('base64')
+  return page.evaluate(async (text) => {
+    const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(text), (each) => each.charCodeAt(0))]))
+    const canvas = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!
+    canvas.drawImage(picture, 0, 0)
+    const { data } = canvas.getImageData(0, 0, picture.width, picture.height)
+    let count = 0
+    for (let at = 0; at < data.length; at += 4)
+      if (data[at]! > 200 && data[at + 1]! < 90 && data[at + 2]! > 200) count++
+    return count
+  }, shot)
+}
