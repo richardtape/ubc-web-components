@@ -4,7 +4,7 @@ A conversation with an AI, between people, or both. It has four layouts, and the
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.5.3](accessibility.md#check-ubc-chat)
+- [✓ **Automated** passed 0.5.4](accessibility.md#check-ubc-chat)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-chat)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-chat)
 - [↻ **Phone** changed since 0.3.0](accessibility.md#check-ubc-chat)

@@ -4,7 +4,7 @@ A button that opens a short list of actions about one thing, such as a file, a p
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.5.3](accessibility.md#check-ubc-menu)
+- [✓ **Automated** passed 0.5.4](accessibility.md#check-ubc-menu)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-menu)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-menu)
 - [– **Phone** not yet](accessibility.md#check-ubc-menu)
