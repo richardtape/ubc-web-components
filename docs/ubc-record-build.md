@@ -50,7 +50,7 @@ You can record in the examples on this page when its address begins with https. 
 
 ## Layouts {#layouts}
 
-Write `layout` on `ubc-record`. The HTML inside stays the same, so you can change your mind with one word. Do not change it after a person has recorded, because only the chosen take stays.
+Write `layout` on `ubc-record`. The HTML inside stays the same, so you can change your mind with one word. When you change it after a person has recorded, the form keeps its recording. The other takes show again when `takes` comes back.
 
 - `layout="line"`: one line of a form. This is the default. Use it beside other questions.
 - `layout="button"`: one large button in the middle. Use it when the page has only this task.

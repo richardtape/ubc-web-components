@@ -28,7 +28,7 @@ While it listens and while the words are on their way, nobody can type in the bo
 
 **When it fails,** because your promise rejects or your list throws, the typed words stay, and so do the words that came. A list that ends before the person stops counts as a lost connection. The sound stays too, only in the memory of the page. "Try again" sends `ubc-speak` again, with the same sound and a new `signal`, so your listener needs nothing more.
 
-When your app makes the box `readonly` or `disabled` while a person speaks, the box stays closed, and no words go in.
+When your app makes the box `readonly` or `disabled` while a person speaks, the box stays closed, and no words go in. The sound stays, and "Try again" works when the box is open again.
 
 It does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.
 

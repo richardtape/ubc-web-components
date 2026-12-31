@@ -44,6 +44,33 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## 0.5.6 {#v0-5-6}
+
+Released on 2026-12-31. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.6).
+
+Mended faults in `ubc-speak`, `ubc-record` and `ubc-notes`. No page needs a change for this version.
+
+\*\*Mended in `ubc-speak`\*\*
+
+- A recording is not lost when your app closes the box. The sound stays, and "Try again" works when the box is open again. This also holds while the words are on their way.
+- After your app moves the element to another box, the box before does not change it.
+
+\*\*Mended in `ubc-record`\*\*
+
+- The takes are there again when your app shows another layout and then `takes`. Before, only the chosen take stayed.
+- After a change of the layout, the button says "Listen to take 1" with `takes`, and "Listen" with the others.
+
+\*\*Mended in `ubc-notes`\*\*
+
+- Your app can take its form away right after `form.reset()`. Before, the console showed an error.
+
+**Not tested**
+
+- A real screen reader, and a real phone.
+- We make no claim of accessibility conformance.
+
+`ubc-web-components-content` stays at 0.1.0.
+
 ## 0.5.5 {#v0-5-5}
 
 Released on 2026-12-31. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.5).

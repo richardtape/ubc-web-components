@@ -253,7 +253,7 @@ A person speaks in one box at a time. When a person starts in another box, the f
 - The textarea sends an `input` event, so the count, the draft and your app know the words.
 - With more words than `max`, all of them stay. The count says how many characters are too many.
 - The element changes no words. It adds no capital letters and no full stops.
-- When your app makes the box `readonly` or `disabled` while a person speaks, it stays closed. Then no words go in, and a sentence says so.
+- When your app makes the box `readonly` or `disabled` while a person speaks, it stays closed. Then no words go in, and a sentence says so. The sound stays, with “Try again”.
 
 ### Words while a person speaks {#while}
 
@@ -686,7 +686,7 @@ When something fails, what the person typed stays. [The reference](ubc-speak-ref
 - When there is no microphone, a sentence says why, and what to do. The person can always type.
 - A recording ends after 5 minutes. It also ends when the phone is locked, or when the microphone goes away. The sound is kept, and a sentence says why it ended.
 - When nobody calls `answer`, the microphone goes off. [What your app does](#app) says more.
-- When your app closes the box while a person speaks, no words go in. [Where the words go](#words) says more.
+- When your app closes the box while a person speaks, no words go in, and the sound stays. [Where the words go](#words) says more.
 
 ### When it fails {#fails}
 
