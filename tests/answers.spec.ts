@@ -2579,6 +2579,69 @@ test.describe('what a browser keeps of the words', () => {
     await expect(box(page)).toHaveValue(words)
     expect((await stored(page)).draft).toBe(words)
   })
+
+  /** An app takes the words to send them itself. The function that says "my server has them" waits in `window.done`. */
+  const take = (page: Page) =>
+    page.evaluate(() => {
+      const all = ((window as unknown as { done: (() => void)[] }).done ??= [])
+      all.push((document.querySelector('ubc-writing') as Writing & { take(): () => void }).take())
+    })
+  const arrived = (page: Page, which: number) =>
+    page.evaluate((at) => (window as unknown as { done: (() => void)[] }).done[at]!(), which)
+
+  test('take(): the box is empty, this page offers nothing, and the words are kept until the app has them', async ({
+    page,
+  }) => {
+    await go(page)
+    await box(page).fill(words)
+    await take(page)
+    await expect(box(page)).toHaveValue('')
+    await settle(page)
+    await expect(putBack(page)).toBeHidden()
+    expect(await stored(page)).toEqual({ draft: '', copy: words })
+    await go(page) // the person loads the page again, and no server has the words
+    await expect(sentOffer(page)).toBeVisible()
+    await sentOffer(page).click()
+    await expect(box(page)).toHaveValue(words)
+
+    await take(page)
+    await arrived(page, 0)
+    expect(await stored(page)).toEqual({ draft: '', copy: '' })
+    await go(page)
+    await expect(putBack(page)).toBeHidden()
+    await expect(box(page)).toHaveValue('')
+  })
+
+  test('take(): an answer that comes late never removes the next words, and white space is no message', async ({
+    page,
+  }) => {
+    await go(page)
+    await box(page).fill('First')
+    await take(page)
+    await box(page).fill('Second')
+    await take(page)
+    await arrived(page, 0)
+    expect((await stored(page)).copy).toBe('Second')
+    await box(page).fill('  ')
+    await take(page)
+    expect((await stored(page)).copy).toBe('Second')
+  })
+
+  test('take(): when the copy cannot be written, the draft stays', async ({ page }) => {
+    await go(page)
+    await box(page).fill(words)
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError')
+        set.call(this, key, value)
+      }
+    })
+    await take(page)
+    expect((await stored(page)).draft).toBe(words)
+    await go(page)
+    await expect(box(page)).toHaveValue(words)
+  })
 })
 
 test.describe('a name that is missing', () => {
