@@ -27,7 +27,7 @@ class SentencesOfText implements Sentences {
 
   constructor(desk: Needs) {
     this.#desk = desk
-    /** While a person chooses, a press on a sentence takes it, also on a link in it. */
+    // While a person chooses, a press on a sentence takes it, also on a link in it.
     desk.around.element.addEventListener('click', (event) => this.#onClick(event), true)
   }
 

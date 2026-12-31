@@ -1,4 +1,5 @@
-// Cuts the text of the app for a number, and makes it whole again. The words of the app are never lost, and never stand twice.
+// Cuts the text of the app for a number, and makes it whole again. The words of the app are never lost. In doubt
+// they stand twice: see `heal`.
 import type { Marks } from './desk.ts'
 import { ours } from './find.ts'
 
