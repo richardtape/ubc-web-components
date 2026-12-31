@@ -536,3 +536,230 @@ test('40 notes on 3,000 words: the page opens with no wait that a person notices
   expect(time).toBeLessThan(500)
   await expect(page.locator('ubc-notes > section')).toHaveCount(0)
 })
+
+test('a sign that a person types beside a number stays, also when the words after the number are the same sign', async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<ubc-notes><article contenteditable="true"><p>Cities store heat!</p></article><ol>${note('a', 'store heat')}</ol></ubc-notes>`,
+  )
+  await page.evaluate(() => {
+    document.querySelector('article')!.focus()
+    const own = document.querySelector('article p')!.firstChild as Text
+    getSelection()!.collapse(own, own.length)
+  })
+  await page.keyboard.type('!')
+  await settle(page)
+  await expect(page.locator('article')).toHaveText('Cities store heat1!!')
+})
+
+test('an element that leaves the page leaves the HTML of the app as it was, and comes back with each part once', async ({
+  page,
+}) => {
+  for (const layout of ['margin', 'between', 'one']) {
+    await visit(page, path)
+    await page.locator('ubc-notes').evaluate((notes, layout) => notes.setAttribute('layout', layout), layout)
+    await settle(page)
+    await number(page, 2).click()
+    await settle(page)
+    const away = await page.evaluate(() => {
+      const notes = document.querySelector('ubc-notes')!
+      const place = document.createComment('')
+      notes.before(place)
+      notes.remove()
+      Object.assign(window, { notes, place })
+      return {
+        ours: notes.querySelectorAll('[data-ubc-note]').length,
+        pieces: [...notes.querySelectorAll('article p')].map((p) => p.childNodes.length),
+        items: [...notes.querySelectorAll('ol > li')].map((item) => [
+          (item as HTMLElement).dataset.note,
+          item.querySelectorAll('button').length,
+          (item as HTMLElement).hidden,
+          item.hasAttribute('style') || item.hasAttribute('data-ubc-number') || item.hasAttribute('data-ubc-open'),
+        ]),
+        painted: ['ubc-note', 'ubc-note-lit', 'ubc-note-over'].map((name) => CSS.highlights.get(name)?.size ?? 0),
+      }
+    })
+    expect(away).toEqual({
+      ours: 0,
+      pieces: [1, 1, 1],
+      items: ['n1', 'n2', 'n3', 'n4'].map((id) => [id, 0, false, false]),
+      painted: [0, 0, 0],
+    })
+    await page.evaluate(() => {
+      const { notes, place } = window as unknown as { notes: Element; place: Comment }
+      const opened: string[] = []
+      document.addEventListener('ubc-note-open', (event) =>
+        opened.push((event as CustomEvent<{ id: string }>).detail.id),
+      )
+      Object.assign(window, { opened })
+      place.replaceWith(notes)
+    })
+    await settle(page)
+    expect(await numbers(page)).toEqual(['1', '3', '2', '4'])
+    await expect(number(page, 2)).toHaveAttribute('aria-expanded', 'true')
+    await expect(item(page, 'n2').getByRole('button', { name: 'Close' })).toHaveCount(1)
+    await number(page, 4).click()
+    await expect(item(page, 'n4')).toBeFocused()
+    expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual(['n4'])
+  }
+  expect(said).toEqual([])
+})
+
+test('Escape closes the note, and only the next one closes the dialog around it', async ({ page }) => {
+  await visit(page, path)
+  await page.evaluate(() => {
+    const dialog = document.createElement('dialog')
+    const notes = document.querySelector('ubc-notes')!
+    notes.before(dialog)
+    dialog.append(notes)
+    dialog.showModal()
+    dialog.addEventListener('keydown', ({ key }) => {
+      if (key === 'Escape') dialog.dataset.heard = 'yes'
+    })
+  })
+  await settle(page)
+  const dialog = page.getByRole('dialog')
+  await number(page, 1).click()
+  await expect(item(page, 'n1')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'false')
+  await expect(number(page, 1)).toBeFocused()
+  await expect(dialog).toBeVisible()
+  await expect(dialog).not.toHaveAttribute('data-heard')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).toBeHidden()
+})
+
+test('Escape closes the note that has the focus, and then the one that opened last', async ({ page }) => {
+  await visit(page, path)
+  for (const n of [1, 2, 4]) {
+    await number(page, n).click()
+    await settle(page)
+  }
+  const open = () =>
+    page
+      .locator('.ubc-notes-number[aria-expanded="true"]')
+      .evaluateAll((all) => all.map((each) => each.textContent).join())
+  await item(page, 'n2').focus()
+  await page.keyboard.press('Escape')
+  await expect.poll(open).toBe('1,4')
+  await expect(number(page, 2)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect.poll(open).toBe('1')
+})
+
+test('a person who left the notes keeps the focus where they are, when the app draws again', async ({ page }) => {
+  await visit(page, path)
+  await page.evaluate(() => {
+    document
+      .querySelector('ubc-notes')!
+      .after(Object.assign(document.createElement('button'), { textContent: 'Other' }))
+  })
+  const again = () =>
+    page.evaluate(() => {
+      for (const p of document.querySelectorAll('article p')) {
+        for (const each of p.querySelectorAll('.ubc-notes-number')) each.remove()
+        p.replaceWith(Object.assign(document.createElement('p'), { textContent: p.textContent }))
+      }
+    })
+  await number(page, 4).click()
+  await expect(item(page, 'n4')).toBeFocused()
+  const other = page.getByRole('button', { name: 'Other' })
+  await other.focus()
+  await again()
+  await settle(page)
+  await expect(other).toBeFocused()
+  // Nothing has the focus now. The page gives it to no note.
+  await other.evaluate((button) => button.blur())
+  await again()
+  await settle(page)
+  expect(await page.evaluate(() => document.activeElement!.localName)).toBe('body')
+})
+
+/** What a script or a framework can do with the pieces of a text that a number cut in two. `own` is its own piece, and `tail` is ours. */
+for (const [what, words, quote, change, after] of [
+  [
+    'nothing, and the end of the first piece is the same as the second',
+    'The answer is no no no',
+    'is no no',
+    () => {},
+    'The answer is no no no',
+  ],
+  [
+    'it writes the same word in both',
+    'Cities store heat at night.',
+    'store heat',
+    (own: Text, tail: Text) => {
+      own.data = tail.data = 'Snow'
+    },
+    'SnowSnow',
+  ],
+  [
+    'it keeps only its own piece, as it was',
+    'Cities store heat at night.',
+    'store heat',
+    (own: Text) => own.parentElement!.replaceChildren(own),
+    'Cities store heat at night.',
+  ],
+  [
+    'it keeps only its own piece, and writes the whole text in it',
+    'Cities store heat at night.',
+    'store heat',
+    (own: Text) => {
+      own.parentElement!.replaceChildren(own)
+      own.data = 'Big cities store heat at night.'
+    },
+    'Big cities store heat at night.',
+  ],
+  [
+    'it puts the second piece in a part of its own',
+    'Cities store heat at night.',
+    'store heat',
+    (_: Text, tail: Text) => {
+      const part = document.createElement('i')
+      tail.replaceWith(part)
+      part.append(tail)
+    },
+    'Cities store heat at night.',
+  ],
+] as [string, string, string, (own: Text, tail: Text) => void, string][])
+  test(`no words are lost and none stand twice when a script changes a cut text: ${what}`, async ({ page }) => {
+    await write(page, `<ubc-notes><article><p>${words}</p></article><ol>${note('a', quote)}</ol></ubc-notes>`)
+    await expect(number(page, 1)).toBeVisible()
+    await page.evaluate(`{
+      const [own, , tail] = document.querySelector('article p').childNodes
+      ;(${change.toString()})(own, tail)
+    }`)
+    const seen = () =>
+      page.locator('article').evaluate((text) => {
+        const copy = text.cloneNode(true) as Element
+        for (const each of copy.querySelectorAll('[data-ubc-note]')) each.remove()
+        return copy.textContent
+      })
+    // Each drawing looks at the pieces again.
+    for (const words of [{}, { close: 'Shut' }, {}]) {
+      await page.locator('ubc-notes').evaluate((notes, words) => {
+        ;(notes as HTMLElement & { words: object }).words = words
+      }, words)
+      await settle(page)
+      expect(await seen()).toBe(after)
+    }
+    // Without the numbers, the text is still whole.
+    await page.evaluate(() => document.querySelector('[data-note="a"]')!.remove())
+    await settle(page)
+    expect(await seen()).toBe(after)
+  })
+
+test('an app that writes its text again and takes the element away at once finds its text once', async ({ page }) => {
+  const words = 'Cities store heat at night.'
+  await write(page, `<ubc-notes><article><p>${words}</p></article><ol>${note('a', 'store heat')}</ol></ubc-notes>`)
+  const text = await page.evaluate((words) => {
+    const paragraph = document.querySelector('article p')!
+    ;(paragraph.firstChild as Text).data = `Big ${words}`
+    document.querySelector('ubc-notes')!.remove()
+    return paragraph.textContent
+  }, words)
+  expect(text).toBe(`Big ${words}`)
+})
