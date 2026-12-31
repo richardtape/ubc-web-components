@@ -175,17 +175,6 @@
       "count": 5
     }
   },
-  "src/elements/record.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 4
-    }
-  },
   "src/elements/sources.ts": {
     "complexity": {
       "count": 1

@@ -4,6 +4,4 @@
 // `node tools/lint/run.js limits` prints the entries that the files need.
 
 /** @type {Record<string, { lines: number, reason: string }>} */
-export const limits = {
-  'src/elements/record.ts': { lines: 514, reason: 'The recording, the form and the drawing are together.' },
-}
+export const limits = {}

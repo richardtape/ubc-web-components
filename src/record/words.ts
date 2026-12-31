@@ -67,6 +67,18 @@ export const defaults = {
 export type WordName = keyof typeof defaults
 export type RecordWords = Partial<Record<WordName, string>>
 
+/** The words that the app gave, and only the good ones. `warn` tells the developer about the others. */
+export function ownWords(words: RecordWords | null | undefined, warn: (text: string) => void): RecordWords {
+  const now: RecordWords = {}
+  for (const [name, text] of Object.entries(words ?? {})) {
+    if (!Object.hasOwn(defaults, name))
+      warn(`has no words with the name "${name}". It has: ${Object.keys(defaults).join(', ')}.`)
+    else if (typeof text !== 'string') warn(`has words.${name}, and it is not text.`)
+    else now[name as WordName] = text
+  }
+  return now
+}
+
 /** Figures for the eye, such as 0:47. */
 export const clock = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
