@@ -155,10 +155,11 @@ class FormOfApp implements Form {
   /** An app that sends with a script empties its form when its server has the note. */
   #onReset(event: Event): void {
     const { around, writer } = this.#desk
-    if (event.target !== this.#form) return
+    const form = this.#form
+    if (!form || event.target !== form) return
     setTimeout(() => {
-      if (event.defaultPrevented) return
-      writer.closeAfterReset(this.#form!.contains(around.focused()))
+      if (event.defaultPrevented || form !== this.#form) return // the app can take the form away in that time
+      writer.closeAfterReset(form.contains(around.focused()))
     })
   }
 }

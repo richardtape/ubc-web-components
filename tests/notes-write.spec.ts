@@ -996,6 +996,42 @@ test('a reset that the app stopped keeps the note, and a reset takes the focus o
   await expect(number).toBeFocused()
 })
 
+test('the app can take its form away right after a reset, and give a new one later', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(String(error)))
+  await page.addInitScript(() =>
+    // The form as the app wrote it, before the element puts its parts in.
+    document.addEventListener('readystatechange', () => {
+      const first = document.querySelector('form[slot="write"]')
+      if (first && !('next' in window)) Object.assign(window, { next: first.cloneNode(true) })
+    }),
+  )
+  await visit(page, path)
+  await select(page, 'store heat')
+  await begin(page)
+  // The element waits a moment after a reset. The app draws its page in that time.
+  await page.evaluate(async () => {
+    const real = window.setTimeout
+    window.setTimeout = ((act: () => void) => real(act, 200)) as typeof setTimeout
+    const old = document.querySelector<HTMLFormElement>('form[slot="write"]')!
+    old.reset()
+    window.setTimeout = real
+    old.remove()
+    await new Promise((done) => real(done, 400))
+  })
+  expect(errors).toEqual([])
+  await expect(form(page)).toHaveCount(0)
+
+  await page.evaluate(() =>
+    document.querySelector('ubc-notes')!.append((window as unknown as { next: HTMLFormElement }).next),
+  )
+  await settle(page)
+  await select(page, 'Tall buildings')
+  await begin(page)
+  await expect(quoted(page)).toHaveText('Tall buildings')
+  expect(errors).toEqual([])
+})
+
 test('the app puts a new form in the place of the old one, or takes it away', async ({ page }) => {
   const said = listen(page)
   await visit(page, path)
