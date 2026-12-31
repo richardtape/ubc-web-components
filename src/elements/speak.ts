@@ -76,6 +76,8 @@ export class UbcSpeak extends UbcElement {
   /** The parts. src/speak/desk.ts says what each one owns. */
   #desk = this.#makeDesk()
   #root: Node | undefined
+  /** The ubc-writing that has our listeners. */
+  #heard: Element | null = null
 
   constructor() {
     super()
@@ -105,6 +107,7 @@ export class UbcSpeak extends UbcElement {
       if (this.isConnected && this.closest('ubc-writing') === box.writing) return
       recording.onLeave()
       below.stop()
+      this.#listenTo(null)
     })
   }
 
@@ -112,7 +115,7 @@ export class UbcSpeak extends UbcElement {
     const { recording, box, draw } = this.#desk
     const writing = this.closest('ubc-writing')
     if (!recording.isOn) box.enter(writing)
-    for (const name of ['pointerdown', 'keydown', 'input']) writing?.addEventListener(name, this.#onWriting, true)
+    this.#listenTo(writing)
     draw.part.hidden = !writing
     if (!writing)
       return this.warn(
@@ -121,6 +124,16 @@ export class UbcSpeak extends UbcElement {
     const look = this.getAttribute('look')
     if (look && !looks.includes(look)) this.warn(`has look="${look}". It can be "icon" or "word".`)
     draw.draw()
+  }
+
+  /** Hears what the person does in this ubc-writing, and no more in the one before. */
+  #listenTo(writing: Element | null): void {
+    if (writing === this.#heard) return
+    for (const name of ['pointerdown', 'keydown', 'input']) {
+      this.#heard?.removeEventListener(name, this.#onWriting, true)
+      writing?.addEventListener(name, this.#onWriting, true)
+    }
+    this.#heard = writing
   }
 
   // Each listener is one function for the whole life of the element, so the page has it once, and it can go again.

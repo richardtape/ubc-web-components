@@ -778,6 +778,65 @@ test('a kept sound stays when the microphone does not come for a new one, and th
   await expect(box(page)).toHaveValue('Some gases take in heat.')
 })
 
+test('a kept sound stays while the app has closed the box, and goes in when the box is open again', async ({
+  page,
+}) => {
+  await start(page, answer)
+  await own(page)
+  await say(page)
+  await fail(page)
+  const again = page.getByRole('button', { name: 'Try again' })
+  const close = (isClosed: boolean) =>
+    box(page).evaluate((each: HTMLTextAreaElement, isClosed) => {
+      each.readOnly = isClosed
+    }, isClosed)
+  await expect(again).toBeVisible()
+  await close(true)
+  for (const press of [again, speak(page)]) {
+    await press.click()
+    await expect(below(page)).toContainText('Nobody can write in this box now.')
+    await expect(again).toBeVisible()
+    await expect(speak(page)).toBeFocused()
+  }
+  expect(await page.evaluate(() => [window.speaking.asked, window.speaking.heard.length])).toEqual([1, 1])
+  await close(false)
+  await again.click()
+  await give(page, { text: 'Some gases take in heat.' })
+  await expect(box(page)).toHaveValue('Some gases take in heat.')
+  expect(
+    await page.evaluate(async () => {
+      const [first, second] = window.speaking.heard
+      return (await first!.recording).file === (await second!.recording).file
+    }),
+  ).toBe(true)
+})
+
+test('"Take out what I said" in a box that the app closed takes nothing out, and the kept sound stays', async ({
+  page,
+}) => {
+  await start(page, toolbar)
+  await live(page)
+  await listening(page)
+  await hear(page, 'Some gases')
+  await expect(box(page)).toHaveValue('Some gases')
+  await fail(page)
+  await page.waitForTimeout(300)
+  await stop(page).click()
+  await expect(takeOut(page)).toBeVisible()
+  await box(page).evaluate((each: HTMLTextAreaElement) => {
+    each.readOnly = true
+  })
+  await takeOut(page).click()
+  await expect(below(page)).toContainText('Nobody can write in this box now.')
+  await expect(box(page)).toHaveValue('Some gases')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await box(page).evaluate((each: HTMLTextAreaElement) => {
+    each.readOnly = false
+  })
+  await takeOut(page).click()
+  await expect(box(page)).toHaveValue('')
+})
+
 test.describe('more than one box', () => {
   const at = (page: Page, name: string) => page.locator(`ubc-writing[name="${name}"]`)
   const press = (page: Page, name: string, button: string | RegExp) =>
@@ -846,6 +905,29 @@ test.describe('more than one box', () => {
     await expect(again).toBeVisible()
     await page.evaluate(() => (document.querySelector('ubc-writing') as HTMLElement & { clear(): void }).clear())
     await expect(again).toHaveCount(0)
+  })
+
+  test('after the app moves it to another box, the box before does not change it', async ({ page }) => {
+    await two(page)
+    await page.evaluate(() => {
+      document.querySelector('ubc-writing[name="b"] ubc-speak')!.remove()
+      document
+        .querySelector('ubc-writing[name="b"]')!
+        .append(document.querySelector('ubc-writing[name="a"] ubc-speak')!)
+    })
+    await settle(page)
+    await press(page, 'b', 'Speak')
+    await expect(at(page, 'b').locator('.ubc-spoken')).toContainText('Listening')
+    await page.waitForTimeout(400)
+    await press(page, 'b', 'Stop, and use the words')
+    await answer(page, 0, 'For the second.')
+    const takeOut = at(page, 'b').getByRole('button', { name: 'Take out what I said' })
+    await expect(takeOut).toBeVisible()
+    await page.locator('#a').pressSequentially('Typed.')
+    await expect(takeOut).toBeVisible()
+    await page.locator('#b').press('End')
+    await page.keyboard.type('!') // its own box still counts
+    await expect(takeOut).toHaveCount(0)
   })
 
   test('a slow double click on Speak does not drop the recording', async ({ page }) => {

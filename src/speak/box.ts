@@ -2,7 +2,6 @@
 import { describe } from '../answer.ts'
 import type { Box, Desk } from './desk.ts'
 import { findAgain, withWords, type Place } from './place.ts'
-import { shut } from './words.ts'
 
 /** What `readonly` says while this element locks the box. When the app closes the box in that time, it says something else, and it stays. */
 const ourLock = 'ubc-speak'
@@ -79,7 +78,7 @@ class BoxOfSpeak implements Box {
     }
     if (!draw.hasFocus) draw.focus({ preventScroll: true }) // Safari gives a pressed button no focus
     if (isShut(box)) {
-      recording.leave(`${shut}.`)
+      recording.onShut()
       return false
     }
     const { value: text, selectionStart: start, selectionEnd: end } = box

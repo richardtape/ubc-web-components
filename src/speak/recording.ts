@@ -72,6 +72,11 @@ class RecordingsOfSpeak implements Recordings {
     giveFocusBack()
   }
 
+  onShut(): void {
+    if (this.#kept) this.#keep(this.#kept, `${shut}.`)
+    else this.leave(`${shut}.`)
+  }
+
   onLeave(): void {
     if (this.isOn || this.hasRest) this.leave()
   }
@@ -243,7 +248,7 @@ class RecordingsOfSpeak implements Recordings {
     const { box, below } = this.#desk
     const { text, start, end } = box.place
     if (box.textarea!.value !== this.#spoken) return this.leave() // an app changed them, and sent no event
-    if (box.isShut) return this.leave(`${shut}.`)
+    if (box.isShut) return this.onShut()
     this.leave()
     box.change(text, start, end)
     below.say(['Taken out.'])

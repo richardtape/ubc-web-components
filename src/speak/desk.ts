@@ -43,6 +43,8 @@ export type Recordings = {
   undo(): void
   /** Ends all of it, and keeps nothing. The microphone goes off, also when it comes later. */
   leave(words?: string): void
+  /** The app closed the box, so nothing can go in. A kept sound stays, because the app can open the box again. */
+  onShut(): void
   /** The person left: ends what there is. With nothing there, it does nothing. */
   onLeave(): void
   /** The person speaks in another box now. */
