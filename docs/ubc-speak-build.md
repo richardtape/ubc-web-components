@@ -738,6 +738,7 @@ The element shows nothing, and the box of `ubc-writing` works as before. So the 
 - It changes no words. It adds no capital letters and no full stops.
 - It does not use the speech recognition of the browser.
 - A kept sound is only in the memory of the page. It goes when the person leaves the page.
+- When your app closes the box, a kept sound stays. The person can press “Try again” when the box is open again.
 - For words that come while a person speaks, it waits 15 silent seconds, and 60 seconds after “Try again”.
 - We did not test it with a real service, a real voice on a phone, or a real screen reader.
 - The words that the element adds are in English.
