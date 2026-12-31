@@ -17,7 +17,7 @@ export type Host = {
 /** What a person can put back. A copy has `at`, the time when it was made. A draft that the box does not have has none. */
 export type Offered = Copy | (Omit<Copy, 'at'> & { at?: undefined })
 
-/** keep.ts owns the draft and the copy of this box: which key it has, when words are saved, and when they go. Only it reads and writes storage. */
+/** keep.ts owns the draft and the copy of this box: which key it has, when words are saved, and when they go. Of the parts, only it reads and writes storage. */
 export type Keep = {
   /** The textarea whose words are kept, or undefined when nothing is kept. */
   readonly opened: HTMLTextAreaElement | undefined
