@@ -1927,6 +1927,22 @@ test.describe('what a browser keeps of the words', () => {
     })
   })
 
+  test('page cache: after clear() alone, the back button does not show the words', async ({
+    browserName,
+    playwright,
+  }) => {
+    await withPageCache(browserName, playwright, async (browser) => {
+      const back = await untilCached(browser, [
+        { do: 'open', what: '/box' },
+        { do: 'type', what: 'a1' },
+        { do: 'clear' },
+        { do: 'open', what: '/other' },
+        { do: 'back' },
+      ])
+      expect(back).toMatchObject({ box: '', isOffered: false, drafts: {}, copies: {} })
+    })
+  })
+
   test('page cache: with no sign-out the words stay, also when they were sent', async ({ browserName, playwright }) => {
     await withPageCache(browserName, playwright, async (browser) => {
       const write: Step[] = [
@@ -2036,6 +2052,28 @@ test.describe('what a browser keeps of the words', () => {
     await box(page).pressSequentially('N')
     expect((await stored(page)).draft).toBe(words)
     await expect(draftOffer(page)).toBeVisible()
+  })
+
+  test('if the copy cannot be written when the form is sent, the draft stays: new words, and an earlier draft', async ({
+    page,
+  }) => {
+    for (const isEarlier of [false, true]) {
+      if (isEarlier) await withEarlierDraft(page)
+      else {
+        await go(page)
+        await box(page).fill(words)
+      }
+      await page.evaluate(() => {
+        const set = Storage.prototype.setItem
+        Storage.prototype.setItem = function (key, value) {
+          if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError')
+          set.call(this, key, value)
+        }
+      })
+      await press(page)
+      await page.waitForURL(/done/)
+      expect(await stored(page), isEarlier ? 'an earlier draft' : 'new words').toEqual({ draft: words, copy: '' })
+    }
   })
 
   test('one failed save does not change autocomplete', async ({ page }) => {
@@ -2488,6 +2526,19 @@ test.describe('what a browser keeps of the words', () => {
       expect(tab.state.copies[tab.state.key]!.text).toBe('One')
     })
 
+  test('the key changes while the words stay in the box: they are not kept for the new question before the person writes', async ({
+    page,
+  }) => {
+    await go(page)
+    await box(page).fill(words)
+    await page.locator('ubc-writing').evaluate((el) => el.setAttribute('keep', 'question 2'))
+    await settle(page)
+    await expect(box(page)).toHaveValue(words)
+    expect((await stored(page)).draft).toBe(words) // once, for the first question
+    await box(page).pressSequentially('N')
+    expect((await stored(page)).draft.split('|').sort()).toEqual([words, `${words}N`])
+  })
+
   test('the element moves, or the page opens again: the words in the box are never offered as an earlier draft', async ({
     page,
   }) => {
@@ -2578,6 +2629,69 @@ test.describe('what a browser keeps of the words', () => {
     await page.waitForTimeout(50)
     await expect(box(page)).toHaveValue(words)
     expect((await stored(page)).draft).toBe(words)
+  })
+
+  /** An app takes the words to send them itself. The function that says "my server has them" waits in `window.done`. */
+  const take = (page: Page) =>
+    page.evaluate(() => {
+      const all = ((window as unknown as { done: (() => void)[] }).done ??= [])
+      all.push((document.querySelector('ubc-writing') as Writing & { take(): () => void }).take())
+    })
+  const arrived = (page: Page, which: number) =>
+    page.evaluate((at) => (window as unknown as { done: (() => void)[] }).done[at]!(), which)
+
+  test('take(): the box is empty, this page offers nothing, and the words are kept until the app has them', async ({
+    page,
+  }) => {
+    await go(page)
+    await box(page).fill(words)
+    await take(page)
+    await expect(box(page)).toHaveValue('')
+    await settle(page)
+    await expect(putBack(page)).toBeHidden()
+    expect(await stored(page)).toEqual({ draft: '', copy: words })
+    await go(page) // the person loads the page again, and no server has the words
+    await expect(sentOffer(page)).toBeVisible()
+    await sentOffer(page).click()
+    await expect(box(page)).toHaveValue(words)
+
+    await take(page)
+    await arrived(page, 0)
+    expect(await stored(page)).toEqual({ draft: '', copy: '' })
+    await go(page)
+    await expect(putBack(page)).toBeHidden()
+    await expect(box(page)).toHaveValue('')
+  })
+
+  test('take(): an answer that comes late never removes the next words, and white space is no message', async ({
+    page,
+  }) => {
+    await go(page)
+    await box(page).fill('First')
+    await take(page)
+    await box(page).fill('Second')
+    await take(page)
+    await arrived(page, 0)
+    expect((await stored(page)).copy).toBe('Second')
+    await box(page).fill('  ')
+    await take(page)
+    expect((await stored(page)).copy).toBe('Second')
+  })
+
+  test('take(): when the copy cannot be written, the draft stays', async ({ page }) => {
+    await go(page)
+    await box(page).fill(words)
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError')
+        set.call(this, key, value)
+      }
+    })
+    await take(page)
+    expect((await stored(page)).draft).toBe(words)
+    await go(page)
+    await expect(box(page)).toHaveValue(words)
   })
 })
 
