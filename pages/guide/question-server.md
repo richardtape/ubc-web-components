@@ -8,10 +8,10 @@ The form sends one field for each part:
 
 Before you mark:
 
-- Never put the right answer in the page, a name or an id before the person sent the form. Shuffle once for each person, and keep the order.
-- The person comes from your sign-in, and never from a field. They did not send before.
-- Each field comes once, and has a value that the page offered. No part is missing, and no place comes twice. If not, show the page again, with their answers and what to do.
-- `readNumber(typed)` from the package gives `{ number }` or `{ problem }`.
+- Never put the right answer in the page, a name or an id before the person sent the form. In an exam, show no marks and no answers before it ended for everyone. Shuffle once for each person, and keep the order.
+- The person comes from your sign-in, and never from a field. They did not send before. The header `Sec-Fetch-Site` must be `same-origin`, else 403. Refuse a post that is too long.
+- Each field comes once, and has a value that the page offered. No part is missing, and no place comes twice. If not, show the page again, with their answers and what to do. But when the time is up, take what there is, and mark a missing part as not answered.
+- `readNumber(typed ?? '')` from the package gives `{ number }` or `{ problem }`. It needs a text, and a field can be missing.
 
 Send the same HTML back, with `<fieldset disabled>`, the answers and the marks:
 

@@ -501,7 +501,6 @@ test.describe('the files', () => {
     expect(guide('ubc-timer')).toContain('"essential"')
     expect(guide('ubc-question')).toMatch(/<select[^>]*>[^.]*unit|unit[^.]*<select>/i)
     // The second round: what sent the agents of the trials to the long files.
-    expect(guide('chat-server')).toContain('docs/code/chat/server.js.txt')
     for (const part of ['reply?.source(source)', 'askModel(', 'places: [{ page, quote, checked', 'turns.splice'])
       expect(guide('chat-server'), 'a reply that streams, with its sources').toContain(part)
     expect(guide('ubc-chat')).toContain('56rem')
@@ -516,13 +515,26 @@ test.describe('the files', () => {
     expect(guide('upload-server')).toContain('docs/code/upload/multipart.js.txt')
     expect(guide('question-server')).toMatch(/number[^.]*unit[^.]*mark of its own/)
     expect(guide('look')).toContain('--ubc-header-background: var(--ubc-color-brand)')
+    // The review: what an agent copies must be safe as it stands.
+    for (const part of ['if (mine.answer === id)', 'mine.answer = id', 'text.length > 4000', 'only their own'])
+      expect(guide('chat-server')).toContain(part)
+    expect(guide('chat-server'), 'its code has no gap').not.toContain('…')
+    for (const part of ['formnovalidate data-ubc-more>', '<button hidden></button>', 'writes them into the page again'])
+      expect(guide('ubc-timer')).toContain(part)
+    expect(guide('ubc-timer')).toMatch(/Never `form\.submit\(\)`/)
+    for (const part of ['Sec-Fetch-Site', "readNumber(typed ?? '')", 'In an exam', 'time is up'])
+      expect(guide('question-server')).toContain(part)
+    expect(guide('ubc-plot')).toMatch(/Only a line can have words as x/)
+    expect(guide('ubc-plot')).toContain('with `kind="histogram"`')
+    expect(guide('ubc-table')).toContain('Give a column of buttons an empty `<td>`')
+    for (const name of ['--ubc-surface-radius', '--ubc-page-width']) expect(guide('look')).toContain(name)
     for (const file of find('guide/look/*')) expect(read(file), `${file}: a recipe is whole`).not.toContain('…')
     expect(read('SKILL.md')).toContain('Do not read `custom-elements.json` or `dist/`.')
     const server = existsSync(join(root, 'guide/question-server.md')) ? guide('question-server') : ''
     for (const part of ['data-mark', 'data-answer', 'readNumber', 'docs/question-server.md'])
       expect(server).toContain(part)
     expect(server).toMatch(/never[^.]*right answer/i)
-    expect(server.length).toBeLessThanOrEqual(1400)
+    expect(server.length).toBeLessThanOrEqual(1900)
   })
 
   test('the file of each core element names all that its element has, and nothing that does not exist', () => {

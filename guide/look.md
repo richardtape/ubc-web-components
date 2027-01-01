@@ -53,6 +53,7 @@ Named values give the look to each element and to ordinary HTML. Load a styleshe
 
 | Name | What it sets |
 |---|---|
+| `--ubc-page-width` | The widest that the content of a plain page becomes. |
 | `--ubc-heading-width` | The widest that h1 becomes before it goes to a new line. |
 | `--ubc-heading-weight` | The weight of h1. |
 | `--ubc-heading-letter-spacing` | The letter spacing of h1. |
@@ -67,5 +68,7 @@ Named values give the look to each element and to ordinary HTML. Load a styleshe
 | `--ubc-button-text` | The words on a main button. |
 | `--ubc-button-weight` | The weight of the words on a button. |
 | `--ubc-button-quiet-text` | The words on a quiet button. |
+| `--ubc-surface-padding` | The space inside a dialog or a surface. |
+| `--ubc-surface-radius` | The corners of a dialog or a surface. |
 
 Tables have theirs in `guide/look/ubc-table.md`.

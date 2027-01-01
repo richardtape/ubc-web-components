@@ -16,7 +16,7 @@ const ofHtml =
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
-  guide name data-max-files upload-server chat-server question-server md action formaction enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
+  guide name data-max-files upload-server chat-server question-server md action formaction formnovalidate enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
   ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset inputmode Unit series points values`.split(
     /\s+/,
   )
@@ -77,15 +77,15 @@ const most = 1000
 /** An extra or a pattern that needs more, and why. */
 const mostOf: Record<string, number> = {
   'ubc-chart': 1100, // the Pause button of bars that change
-  'ubc-timer': 1200, // what closes at the end, and how the page sends half an answer
-  'ubc-plot': 1500, // four kinds that each read a table in their own way, and what a table cannot have
+  'ubc-timer': 1700, // what closes at the end, and how the page sends half an answer
+  'ubc-plot': 1600, // four kinds that each read a table in their own way, and what a table cannot have
   'ubc-upload': 2900, // two forms: files alone, and files with words. Its server has a file of its own
   'Upload server': 2500, // a wrong server loses files, or gives them to another person
   Look: 6000, // the base values, which each app that wants its own look needs
-  'Chat server': 2600, // a reply that streams, stops and fails, with its sources: agents read the whole server for it
+  'Chat server': 3900, // a reply that streams, stops and fails, with its sources: agents read the whole server for it
   'ubc-chat': 1200, // where the sources of each layout are
   'ubc-prose': 1200, // a source that an AI made up must not become a link
-  'Question server': 1400, // a wrong server shows the right answers, or takes the answers of another person
+  'Question server': 1900, // a wrong server shows the right answers, or takes the answers of another person
   'ubc-menu': 1300, // a menu in the row of a table, which an agent from outside did not find
   'ubc-record': 1300, // a voice of a person, which must not be lost, or reach another person
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person

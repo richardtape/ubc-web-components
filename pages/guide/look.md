@@ -19,6 +19,6 @@ Named values give the look to each element and to ordinary HTML. Load a styleshe
 
 ## Values for one kind of part
 
-<!-- values shared --ubc-heading --ubc-subheading --ubc-control --ubc-button -->
+<!-- values shared --ubc-heading --ubc-subheading --ubc-control --ubc-button --ubc-surface --ubc-page -->
 
 Tables have theirs in `guide/look/ubc-table.md`.

@@ -1,12 +1,22 @@
 # Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.
 
-This is the part that answers a question. `askModel` and `findNotes` are your own:
+This is the body of `app.post('/chat')`. `askModel` and `findNotes` are your own, `turns` is the conversation of this person, and `settings` is `{ by, links }`:
 
 ```js
+const text = String(request.body?.message ?? '').trim()
+if (!text) return response.redirect(303, '/chat')
+if (text.length > 4000) return response.sendStatus(413)
+
+// After "Try again", the server has the question already. It keeps one question.
+let mine = turns.find(({ id, from }) => from === 'me' && String(id) === request.body.again)
+if (!mine) turns.push(mine = { id: crypto.randomUUID(), from: 'me', text })
+const id = crypto.randomUUID()
+mine.answer = id // the newest try
+
+// Without the script, the answer is a whole page.
 const isPage = request.get('accept') !== 'application/x-ndjson'
 const reply = isPage ? undefined : startReply(response, { ids: { sent: mine.id, reply: id } })
-…
 let words = ''
 let state = 'done'
 let sources = []
@@ -24,16 +34,20 @@ state = reply?.signal.aborted ? 'stopped' : 'failed'
 }
 if (state === 'failed') reply?.fail()
 else if (state !== 'stopped') state = reply?.end(state) ?? state
-…
+
+// A newer try can be faster than this one. Only the newest reply counts, and it takes the place of the old one.
+if (mine.answer === id) {
 const at = turns.indexOf(mine) + 1
 turns.splice(at, turns[at]?.from === 'model' ? 1 : 0, { id, from: 'model', by: settings.by, text: words, state, sources })
+}
+// The browser asks for the page again, so a person who loads it again sends nothing.
+if (isPage) response.redirect(303, '/chat')
 ```
 
-
 - The body is an ordinary form: `message`, and after Try again `again`, the `id` of the question. Keep one question, and replace its reply.
+- Each person gets only their own messages. Find them by your sign-in.
 - Save the message first. With no `accept: application/x-ndjson` there is no script: save the reply, then redirect to the page (303).
 - `reply.source(source)`, then `reply.add('words')` for each piece, then `reply.end()`, or `reply.end('cut')` at a limit. `reply.fail('Words for the person')` when it goes wrong. At Stop, `reply.signal` aborts and `add` throws.
 - 401, 403, 413 and 429 have words of ours. Between people, answer 204 and set `turns` on each page.
 - Put `turnsToHtml(turns, { by, links })` in `ubc-chat`. It writes `ubc-sources` too.
 - Each thing in `turns` is `{ id, from: 'me', text }` or `{ id, from: 'model', by, text, state, sources }`.
-- The whole server: `docs/code/chat/server.js.txt`.
