@@ -4,7 +4,7 @@ Bars that compare how many people gave each answer. Each bar shows its label and
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.6.0](accessibility.md#check-ubc-chart)
+- [✓ **Automated** passed 0.7.0](accessibility.md#check-ubc-chart)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-chart)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-chart)
 - [– **Phone** not yet](accessibility.md#check-ubc-chart)

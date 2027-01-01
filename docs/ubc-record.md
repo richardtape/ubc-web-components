@@ -4,7 +4,7 @@ A spoken answer: a student records, listens, records again, and sends it with yo
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.6.0](accessibility.md#check-ubc-record)
+- [✓ **Automated** passed 0.7.0](accessibility.md#check-ubc-record)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-record)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-record)
 - [– **Phone** not yet](accessibility.md#check-ubc-record)

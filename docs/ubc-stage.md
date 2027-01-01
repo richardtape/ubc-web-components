@@ -4,7 +4,7 @@ A page for a projector. It fits the screen without scrolling, and it makes its w
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.6.0](accessibility.md#check-ubc-stage)
+- [✓ **Automated** passed 0.7.0](accessibility.md#check-ubc-stage)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-stage)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-stage)
 - [– **Phone** not yet](accessibility.md#check-ubc-stage)

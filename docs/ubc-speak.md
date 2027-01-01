@@ -4,7 +4,7 @@ A button in the box of ubc-writing: a person speaks, and your app writes the wor
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.6.0](accessibility.md#check-ubc-speak)
+- [✓ **Automated** passed 0.7.0](accessibility.md#check-ubc-speak)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-speak)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-speak)
 - [– **Phone** not yet](accessibility.md#check-ubc-speak)
