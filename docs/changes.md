@@ -48,7 +48,7 @@ The second package, `ubc-web-components-content`, has a version of its own. The 
 
 **Mended**
 
-- `ubc-prose` and `markdownToHtml`: a link can no longer look like another address because maths with a space stands between them, as in `[a](/notes)$x y$.example`. Such a link now shows as words with its address, as it did for maths with no space.
+- `ubc-prose` and `markdownToHtml`: a link to a page of your app now shows as words with its address in more cases where maths touches it. Before, the two could read as another address.
 
 ## 0.7.0 {#v0-7-0}
 

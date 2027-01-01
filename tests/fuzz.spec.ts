@@ -72,6 +72,21 @@ test('the check of a link that arrives: a new line or a space ends what touches 
     }
 })
 
+test('the check of a link beside maths: it lets each link through that shows no other address', ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'This test opens no page')
+  for (const text of [
+    'See [notes](/) for $x + y$.',
+    '[Limits](/) ($\\lim_{x \\to 0} f(x)$)',
+    '[notes](/)$x + y$',
+    '见[笔记](/)，其中$x = y$。$AB = CD$成立。',
+    '| a |\n|-|\n| [notes](/) $x.y$ |',
+  ]) {
+    const parts = readBlocks(text, { links: ['/'] }, false).map(({ part }) => treeOf(part))
+    expect(JSON.stringify(parts), text).toContain('"a"')
+    expect(faultIn(text, parts, false), text).toBe('')
+  }
+})
+
 // Each of these trees is what a reader without the wall would show.
 test('the check of a link that arrives: it finds each link that the next letter can touch', ({ browserName }) => {
   test.skip(browserName !== 'chromium', 'This test opens no page')
@@ -94,4 +109,21 @@ test('the check of a link that arrives: it finds each link that the next letter 
     expect(faultIn(text, parts), text).toContain('nobody can know what the link')
   const evil = inP(link('evil'), maths, '.example')
   expect(faultIn('[evil](/)$x y$.example', evil, false)).toContain('reads as another address')
+  for (const [latex, after] of [
+    ['\\text{.example}', ''],
+    ['.\\mathrm{example}', ''],
+    ['\\text{x y}', '.example'],
+    ['x_{a b}', '.example'],
+    ['\\frac{a}{b}', '.example'],
+    ['\\,', '.example'],
+    ['f(x)', '.example'],
+    ["x'", '.example'],
+    ['\\ldotp', 'example'],
+    ['\\colon 3000', ''],
+  ] as const) {
+    const parts = inP(link('evil'), el('ubc-formula', [latex]), ...(after ? [after] : []))
+    expect(faultIn(`[evil](/)$${latex}$${after}`, parts, false), latex).toContain('reads as another address')
+  }
+  const last = inP('evil.', el('ubc-formula', ['\\,']), link('example'))
+  expect(faultIn('evil.$\\,$[example](/)', last, false)).toContain('reads as another address')
 })

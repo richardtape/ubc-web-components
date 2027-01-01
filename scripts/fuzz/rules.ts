@@ -347,6 +347,24 @@ function afterLink(kids: (Tree | string)[], at: number): string | null {
   const ours = gap === ' ' ? next : gap
   return typeof ours === 'object' && ours.tag === 'small' ? wordsIn(ours) : null
 }
+/** The letters, digits, dots, colons, slashes and lines that maths draws. The commands and the other signs of LaTeX are no letters of an address. */
+const drawnBy = (latex: string) =>
+  latex
+    .normalize('NFKD')
+    .replace(/\\ldotp(?![a-z])/gi, '.')
+    .replace(/\\colon(?![a-z])/gi, ':')
+    .replace(/\\(?:[a-z]+|[^])/gi, '')
+    .replace(/[^\p{L}\p{N}.:/。-]/gu, '')
+/**
+ * How a person can read a run with maths in it. Maths stands apart a little, so its ends can look like a letter or like nothing. A Chinese
+ * full stop between two formulas ends a sentence.
+ */
+const readsOf = (run: string) =>
+  ['ж', ''].map((end) =>
+    run
+      .replace(/(?<=\ue006)。(?=\ue006)/g, ' ')
+      .replace(/\ue006([^\ue006]*)\ue006/g, (_, latex: string) => end + drawnBy(latex) + end),
+  )
 /** The run of words around a link, from space to space: what stands before it, after it, and whether it goes on to the end of the line. */
 function runAround({ text }: Line, { from, to }: Line['links'][number]) {
   // A very thin space does not end a run, so `a` and `/b` with one between them read as `a/b` (Low, written down).
@@ -354,7 +372,7 @@ function runAround({ text }: Line, { from, to }: Line['links'][number]) {
     words
       .replace(/[\u2004-\u200a\u202f\u205f]/g, '')
       .replace(everyFormat, '')
-      .replace(/[\ue001\ue003\ue006]/g, '')
+      .replace(/[\ue001\ue003]/g, '')
   // The words of another link can have spaces in them. They are in the run too, so its marks go last. It goes back letter by letter, because
   // a regular expression would start again at each letter.
   const all = clean(text.slice(Math.max(0, from - 1000), from))
@@ -551,9 +569,9 @@ function checkBreaks(text: string, plain: string) {
 /** The address after the words of a link, with its title. The address can have brackets in it, one level deep. */
 const anAddress = String.raw`\]\(((?:[^\s()]|\([^\s()]*\))*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?[ \t]*\)`
 const everyAddress = new RegExp(anAddress, 'g')
-/** A space in the words of a link, in a title or in maths does not end a run. */
+/** A space in the words of a link, in a title or in maths does not end a run. A new line in $$…$$ does, because that stands on a line of its own. */
 const inOneThing = new RegExp(
-  String.raw`\[[^[\]]*${anAddress}|${anAddress}|\$\$[^$]*\$\$|\$[^$\n]*\$|\\\((?:(?!\\\))[^])*\\\)`,
+  String.raw`\[[^[\]]*${anAddress}|${anAddress}|\$\$[^$\n]*\$\$|\$[^$\n]*\$|\\\((?:(?!\\\))[^])*\\\)`,
   'g',
 )
 /**
@@ -626,7 +644,9 @@ function checkLine(
     if (
       node.attrs.dir
         ? hasLink || /[\p{L}\p{N}/@]/u.test(asSeen(before + after))
-        : showsAddress(asSeen((before + wordsIn(node) + after).replace(/[\ue004\ue005]/g, '')).trim())
+        : readsOf((before + wordsIn(node) + after).replace(/[\ue004\ue005]/g, '')).some((run) =>
+            showsAddress(asSeen(run).trim()),
+          )
     )
       stop(
         'touch',

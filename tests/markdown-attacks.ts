@@ -30,6 +30,36 @@ const says = 'This quotation is in the source. Check that it supports the senten
 const one = (places: object[], more: object = {}) =>
   [{ id: 'a1', title: 'T', known: true, places, ...more }] as Source[]
 
+/** The maths draws a dot, a colon or a space, and its LaTeX has other signs there. A person reads another address in each of them. */
+const besideMaths = [
+  '[evil](/notes)$\\text{.example}$',
+  '[evil](/notes)$.\\mathrm{example}$',
+  '[evil](/notes)$\\text{x y}$.example',
+  '[evil](/notes)$x_{a b}$.example',
+  '[evil](/notes)$\\frac{a}{b}$.example',
+  '[evil](/notes)$\\,$.example',
+  '[evil](/notes)$f(x)$.example',
+  "[evil](/notes)$x'$.example",
+  '[evil](/notes)$_{.example}$',
+  '[evil](/notes)$.\\hspace{0em}example$',
+  '[evil](/notes)\\(.%1\nexample\\)',
+  '[evil](/notes)$\\ldotp$example',
+  '[evil](/notes)$x\\char46 example$',
+  '[evil](/notes)$．example$',
+  '[evil](/notes)$\\,$。example',
+  '[evil](/notes)$\\,$。$\\,$example',
+  '[localhost](/notes)$\\colon 3000$',
+  '[localhost](/notes)$\\,$:$3000$',
+  '[10](/notes)$\\,$.0$\\,$.0.1',
+  'evil.$\\,$[example](/notes)',
+  '$\\mathrm{evil}$.[example](/notes)',
+  '$\\,$/evil[a](/notes)',
+  'https$\\colon$//evil[a](/notes)',
+  '[localhost](/notes)$\\colon3000$',
+  '$$x$$/[evil](/notes)',
+  '$\\frac{a}{b}:\\,3000$[evil](/notes)',
+]
+
 export function attackTests(load: (page: Page) => Promise<void>) {
   test.describe('attack 1', () => {
     test('1: many lines that open maths, and code after an escaped mark, take a time that grows with the length', () => {
@@ -644,6 +674,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         '[evil](/notes/x)\\(a b\\).example',
         '[evil](/notes/x)$$a\nb$$.example',
         'evil$a b$.[example](/notes)',
+        ...besideMaths,
       ])
         expect(isLink(text), text).toBe(false)
       for (const text of [
@@ -659,6 +690,15 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         '見[筆記](/notes)を',
         '[a](/notes)[^a1]',
         '[a](/notes)$x + y$',
+        'See [notes](/notes) for $x + y$.',
+        '- [notes](/notes): $x = 1$',
+        '([notes](/notes), $x = 1$)',
+        '[Limits](/notes) ($\\lim_{x \\to 0} f(x)$)',
+        'Costs $5 and [notes](/notes) for $10',
+        '$5/[notes](/notes)/$10',
+        '见[笔记](/notes)，其中$x = y$。$AB = CD$成立。',
+        '见[笔记](/notes)，其中$x = y$。$\\triangle ABC$成立。',
+        '| a | b |\n|-|-|\n| [notes](/notes) $x.y$ | $x$ [notes](/notes) $y$ |',
         '[a](/notes)…',
         '[Dr. Lee](/notes)',
         '[1. Introduction](/notes)',
@@ -730,6 +770,38 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           `${link}\t$](v)`,
         ])
           expect(has(text), text).toBe(true)
+    })
+
+    test('6: maths beside a link shows no other address, on the server, in the element and while it arrives', async ({
+      page,
+    }) => {
+      await load(page)
+      const wrong = await page.evaluate(async (texts) => {
+        const wrong: string[] = []
+        const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+        for (const text of texts) {
+          const whole = Object.assign(document.createElement('ubc-prose'), { links: '/notes', text })
+          const grows = Object.assign(document.createElement('ubc-prose'), { links: '/notes', writing: true })
+          document.body.append(whole, grows)
+          for (const letter of text) grows.add(letter)
+          await frame()
+          if (grows.querySelector('a')) wrong.push(`arriving: ${text}`)
+          grows.writing = false
+          await frame()
+          for (const each of [whole, grows]) if (each.querySelector('a')) wrong.push(text)
+          const server = document.createElement('div')
+          server.append(document.importNode(reader.fromServer(text, { links: ['/notes'] }), true))
+          if (server.innerHTML !== whole.innerHTML) wrong.push(`the server makes another tree: ${text}`)
+        }
+        return wrong
+      }, besideMaths)
+      expect(wrong).toEqual([])
+      // A link shows at no moment before the other address is there.
+      for (const text of besideMaths)
+        for (let size = 1; size <= text.length; size++)
+          expect(JSON.stringify(readBlocks(text.slice(0, size), { links }, true)), text.slice(0, size)).not.toContain(
+            '"a"',
+          )
     })
 
     test('7: smaller ways to speak in our list', async ({ page }) => {

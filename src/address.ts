@@ -156,6 +156,32 @@ function withoutMarks(text: string): string {
   return text.slice(start, end)
 }
 
+/** Stands in a run where maths starts or ends, and where LaTeX has a command. `tidy` takes this character out of each text, so no text has it. */
+const mathsSign = '\0'
+/**
+ * What a maths sign can look like. Nobody knows what a command draws without drawing it: a letter, or nothing. So we read each run two
+ * times: with this in the place of each sign, and with nothing there. It is two letters, because the end of a site has two or more.
+ * Any two letters outside of a to z do: between those, a Chinese full stop is no dot.
+ */
+const unknownSign = 'жж'
+/** A Chinese full stop between two formulas ends a sentence, as in `$x = y$。$AB = CD$`. Maths that draws only a space does not count. */
+const sentenceEnd = /(?<=[^\0]\0)。(?=\0[^\0])/g
+
+/**
+ * What a person can read of an address in maths: its letters, digits, dots, colons, slashes and lines. The braces and the other signs of
+ * LaTeX do not show, and a space there does not show either. We keep too much before too little: the name of a colour counts as letters.
+ */
+function drawnBy(source: string): string {
+  const drawn = plainly(source)
+    // These can make any sign, also a dot. So they count as an address.
+    .replace(/\\[a-z]*(?:char|def|let|command)/gi, `${mathsSign}.${mathsSign}`)
+    .replace(/\\ldotp|。/g, '.')
+    .replace(/\\[a-z]*(?:colon|ratio)[a-z]*/gi, ':')
+    .replace(/\\(?:[a-z]+|[^])|%.*/gi, mathsSign)
+    .replace(/[^\p{L}\p{N}.:/\0-]/gu, '')
+  return mathsSign + drawn.replace(/^\0+|\0+$/g, '') + mathsSign
+}
+
 /** A link with no words of ours after it. `touched` shows when it is a part of another address, and `waiting` while nobody can know.
  * `address` is the address that its words show, when they are its own. */
 export type Bare = { touched: Part[]; waiting: Part[]; address: string | undefined }
@@ -190,8 +216,8 @@ export function linksInstead(kids: Part[], bare: Map<Part, Bare>, open: boolean)
         // The run waits for so many letters after its last link.
         runs.at(-1)!.size = 0
       } else if (part.tag === 'ubc-formula') {
-        // A space in maths does not show, so it does not end a run.
-        const maths = wordsOf(part.kids).replace(/\s+/g, '')
+        // Maths with a box stands on a line of its own, so what comes after it starts a line.
+        const maths = drawnBy(wordsOf(part.kids)) + (part.attrs?.block === undefined ? '' : '\n')
         runs.at(-1)!.words += maths
         if (runs.at(-1)!.links[0]) runs.at(-1)!.size += maths.length
       } else if (part.tag === 'br' || part.tag === 'ubc-cite') runs.push({ words: '', links: [], size: 0 })
@@ -201,8 +227,13 @@ export function linksInstead(kids: Part[], bare: Map<Part, Bare>, open: boolean)
   walk(kids)
   runs.forEach(({ words, links, size }, n) => {
     if (!links[0]) return
-    const all = plainly(words)
-    const isAddress = showsAddress(all)
+    const all = plainly(words.replaceAll(mathsSign, unknownSign))
+    // With nothing there, a sign before a colon still counts as a letter: `$\alpha:\,3000$` reads as a name with a port.
+    const lines = words
+      .replace(sentenceEnd, ' ')
+      .replace(/\0(?=:)/g, unknownSign)
+      .split('\n')
+    const isAddress = showsAddress(all) || lines.some((each) => showsAddress(plainly(each)))
     const isWaiting = open && n === runs.length - 1 && size < 100
     for (const link of links) {
       const other = bare.get(link)

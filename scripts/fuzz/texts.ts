@@ -1108,10 +1108,27 @@ function wordsOfLink(random: Chance, goes: string) {
   if (way < 7) return random.one([...html, ...marks, ...known])
   return random.one(['here', 'the notes', 'a', 'week', 'a $x$', '\\(x\\)', '$x$', '\u0301', '**b** c'])
 }
+/** What maths can draw beside a link: a part of an address, a space, or only maths. The link goes to a page that most options let through. */
+const besideLinks = [
+  '\\text{.test}',
+  '.\\mathrm{test}',
+  '\\text{x y}',
+  'x_{a b}',
+  '\\,',
+  "x'",
+  'f(x)',
+  '\\colon 3',
+  'x = y',
+]
 function link(random: Chance): string {
   const goes = address(random)
   const said = wordsOfLink(random, goes)
   const way = random.below(20)
+  if (way < 1) {
+    const maths = `$${random.one(besideLinks)}$`
+    const before = random.one(['', '', `evil.${maths}`])
+    return `${before}[${random.one(['evil', 'test', said])}](/notes)${maths}${random.one(['', '.', '.test', '。', ' ', ':3'])}`
+  }
   if (way < 13) return `[${said}](${goes})`
   if (way < 15)
     return `${random.one(['', ' ', '(', '<', '"', '*', 'a', '\n', '|', '\u200b', '>', ':'])}${goes}${random.one(['', ' ', ')', '>', '*', '.', '\n', '"', 'é', '\u202e', '|'])}`
