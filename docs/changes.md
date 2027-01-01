@@ -44,6 +44,12 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## Next {#next}
+
+**Mended**
+
+- `ubc-prose` and `markdownToHtml`: a link can no longer look like another address because maths with a space stands between them, as in `[a](/notes)$x y$.example`. Such a link now shows as words with its address, as it did for maths with no space.
+
 ## 0.7.0 {#v0-7-0}
 
 Released on 2027-01-01. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.0).

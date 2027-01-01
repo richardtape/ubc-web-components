@@ -189,6 +189,11 @@ export function linksInstead(kids: Part[], bare: Map<Part, Bare>, open: boolean)
         runs.at(-1)!.links.push(part)
         // The run waits for so many letters after its last link.
         runs.at(-1)!.size = 0
+      } else if (part.tag === 'ubc-formula') {
+        // A space in maths does not show, so it does not end a run.
+        const maths = wordsOf(part.kids).replace(/\s+/g, '')
+        runs.at(-1)!.words += maths
+        if (runs.at(-1)!.links[0]) runs.at(-1)!.size += maths.length
       } else if (part.tag === 'br' || part.tag === 'ubc-cite') runs.push({ words: '', links: [], size: 0 })
       else walk(part.kids)
     }

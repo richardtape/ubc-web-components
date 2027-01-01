@@ -639,6 +639,11 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         'i\ufe7c.[example](/notes)',
         '[evil\u0332.example](/notes)',
         '[/é](/notes)',
+        // A space in maths does not show.
+        '[evil](/notes/x)$a b$.example',
+        '[evil](/notes/x)\\(a b\\).example',
+        '[evil](/notes/x)$$a\nb$$.example',
+        'evil$a b$.[example](/notes)',
       ])
         expect(isLink(text), text).toBe(false)
       for (const text of [
@@ -653,6 +658,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         '見[筆記](/notes)。',
         '見[筆記](/notes)を',
         '[a](/notes)[^a1]',
+        '[a](/notes)$x + y$',
         '[a](/notes)…',
         '[Dr. Lee](/notes)',
         '[1. Introduction](/notes)',
@@ -705,10 +711,25 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         '[evil](/notes/x):',
         '[evil](/notes/x)-',
         '[evil](/notes/x),',
+        '[evil](/notes/x)$a b$.',
+        '[evil](/notes/x)$$a\nb$$.',
       ])
         expect(has(text), text).toBe(false)
       for (const text of ['[evil](/notes/x) ', '[evil](/notes/x), ', '[evil](/notes/x). ', '[evil](/notes/x)\nb'])
         expect(has(`${text}b`), text).toBe(true)
+      // After a new line or a space, nothing can touch the link, also when the words that come next wait and do not show yet.
+      for (const link of ['[a](/notes)', '[\u05dd](/notes)'])
+        for (const text of [
+          `- ${link}\n$](v)`,
+          `1. ${link}\n$$](v)`,
+          `- ${link}\n- $](v)`,
+          `> ${link}\n\\(](v)`,
+          `# ${link}\n$](v)`,
+          `${link}\n$](v)`,
+          `${link} $](v)`,
+          `${link}\t$](v)`,
+        ])
+          expect(has(text), text).toBe(true)
     })
 
     test('7: smaller ways to speak in our list', async ({ page }) => {

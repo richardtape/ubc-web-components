@@ -90,6 +90,7 @@
 <li><a href="#what-we-promise">What we promise</a></li>
 </ul>
 </li>
+<li><a href="#next">Next</a></li>
 <li><a href="#v0-7-0">0.7.0</a></li>
 <li><a href="#v0-6-0">0.6.0</a></li>
 <li><a href="#v0-5-6">0.5.6</a></li>
@@ -146,6 +147,11 @@
 <p>From 0.2.0 to 0.6.0, the notes of each release say that no page needs a change. 0.7.0 says which apps need one.</p>
 <p>npm helps here. When <code>package.json</code> asks for <code>^0.5.0</code>, the command <code>npm update</code> takes 0.5.1, and never 0.6.0. So you choose the day for a new middle number.</p>
 <p>The second package, <code>ubc-web-components-content</code>, has a version of its own. The same rules hold for it.</p>
+<h2 id="next">Next</h2>
+<p><strong>Mended</strong></p>
+<ul>
+<li><code>ubc-prose</code> and <code>markdownToHtml</code>: a link can no longer look like another address because maths with a space stands between them, as in <code>[a](/notes)$x y$.example</code>. Such a link now shows as words with its address, as it did for maths with no space.</li>
+</ul>
 <h2 id="v0-7-0">0.7.0</h2>
 <p>Released on 2027-01-01. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.0">The notes on GitHub</a>.</p>
 <p>Most pages load less, and no page looks different. An app that serves the whole <code>dist/</code> folder needs no change. Two kinds of app do:</p>

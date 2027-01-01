@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { check, faultOf, type Tree } from '../scripts/fuzz/rules.ts'
+import { readBlocks, type Part } from '../src/markdown.ts'
 
 const script = join(import.meta.dirname, '../scripts/fuzz-markdown.ts')
 /** Runs the program as a person does. What it printed has the seed, and the shortest text that fails. */
@@ -26,4 +28,70 @@ test('random texts on the server: nothing comes out that must not', async ({ bro
   const { code, said } = await fuzz('--minutes', seconds(5))
   expect(code, said).toBe(0)
   expect(said).toMatch(/seed \d+, node: [\d,]+ texts in/)
+})
+
+const el = (tag: string, kids: (Tree | string)[], attrs: Record<string, string> = {}): Tree => ({ tag, attrs, kids })
+const link = (words: string, href = '/') => el('a', [words], { href, rel: 'noopener noreferrer nofollow' })
+const inP = (...kids: (Tree | string)[]) => [el('p', kids, { dir: 'ltr' })]
+const inList = (...items: (Tree | string)[][]) => [
+  el(
+    'ul',
+    items.map((kids) => el('li', kids)),
+    { dir: 'ltr' },
+  ),
+]
+const treeOf = (part: Part): Tree | string =>
+  typeof part === 'string' ? part : el(part.tag, part.kids.map(treeOf), part.attrs)
+/** What the check says about parts that show while `text` arrives, or when it is complete. */
+const faultIn = (text: string, parts: (Tree | string)[], arriving = true) =>
+  faultOf(() => {
+    check(parts, { text, options: { links: ['/'] }, arriving })
+  })?.what ?? ''
+
+test('the check of a link that arrives: a new line or a space ends what touches it', ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'This test opens no page')
+  for (const link of ['[a](/)', '[\u05dd](/)'])
+    for (const text of [
+      `- ${link}\n$](v)`,
+      `1. ${link}\n$](v)`,
+      `- ${link}\n- $](v)`,
+      `- ${link}\n$$](v)`,
+      `- ${link}\n\\(](v)`,
+      `- ${link}\n${link}`,
+      `> ${link}\n$](v)`,
+      `# ${link}\n$](v)`,
+      `${link}\n$](v)`,
+      `${link} $](v)`,
+      `${link}\t$](v)`,
+      `| a |\n|-|\n| ${link}<br>$](v)`,
+      `**\n___three___\n- ${link}\n$](//notesx/evil.test/a;b?a=1)`,
+    ]) {
+      const parts = readBlocks(text, { links: ['/'] }, true).map(({ part }) => treeOf(part))
+      expect(JSON.stringify(parts), text).toContain('"a"')
+      expect(faultIn(text, parts), text).toBe('')
+    }
+})
+
+// Each of these trees is what a reader without the wall would show.
+test('the check of a link that arrives: it finds each link that the next letter can touch', ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'This test opens no page')
+  const maths = el('ubc-formula', ['x y'])
+  for (const [text, parts] of [
+    ['[a](/)', inP(link('a'))],
+    ['[\u05dd](/)', [el('p', [link('\u05dd')], { dir: 'rtl' })]],
+    ['[a](/).', inP(link('a'), '.')],
+    ['[a](/)\u2009', inP(link('a'), '\u2009')],
+    ['[a](/)$](v)', inP(link('a'))],
+    ['[a](/)[b', inP(link('a'))],
+    ['[a](/ "b c")', inP(link('a'))],
+    ['[a](/b(c))', inP(link('a', '/b(c)'))],
+    ['[a](/)$x y$', inP(link('a'), maths)],
+    ['[b](/v) [a](/)', inP(link('b', '/v'), ' ', link('a'))],
+    ['- [b](/v)\n- [a](/)', inList([link('b', '/v')], [link('a')])],
+    ['- b\n- [a](/)$](v)', inList(['b'], [link('a')])],
+    ['1[^a1][a](/)', inP('1', el('ubc-cite', ['[1]'], { source: 'a1' }), link('a'))],
+  ] as [string, Tree[]][])
+    expect(faultIn(text, parts), text).toContain('nobody can know what the link')
+  const evil = inP(link('evil'), maths, '.example')
+  expect(faultIn('[evil](/)$x y$.example', evil, false)).toContain('reads as another address')
 })

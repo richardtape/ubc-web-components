@@ -548,6 +548,31 @@ function checkBreaks(text: string, plain: string) {
   }
 }
 
+/** The address after the words of a link, with its title. The address can have brackets in it, one level deep. */
+const anAddress = String.raw`\]\(((?:[^\s()]|\([^\s()]*\))*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?[ \t]*\)`
+const everyAddress = new RegExp(anAddress, 'g')
+/** A space in the words of a link, in a title or in maths does not end a run. */
+const inOneThing = new RegExp(
+  String.raw`\[[^[\]]*${anAddress}|${anAddress}|\$\$[^$]*\$\$|\$[^$\n]*\$|\\\((?:(?!\\\))[^])*\\\)`,
+  'g',
+)
+/**
+ * Whether the text goes on from this link to its end with no space, so the next letter can touch the link. The last address in the text can
+ * belong to words that wait and do not show. So the last one that leads to the page of the link counts. When there is none, the last
+ * address counts, whatever it is.
+ */
+function touchesEnd(href: string, plain: string): boolean {
+  const found = [...plain.matchAll(everyAddress)]
+  const own = found.findLast(([, address = '']) => {
+    const url = readAddress(address)
+    return url != null && hrefOf(address, url) === href
+  })
+  const last = own ?? found.at(-1)
+  if (!last) return false
+  const rest = plain.slice(last.index + last[0].length).replace(inOneThing, 'x')
+  return /^[\S\u2004-\u200a\u202f\u205f]*$/.test(rest)
+}
+
 /** A paragraph, a heading, a cell or an item, across its elements. */
 function checkLine(
   { tag, kids }: Tree,
@@ -558,6 +583,8 @@ function checkLine(
 ) {
   const line = lineOf(kids)
   const { text } = line
+  // Words in a later line show, so nothing that comes can touch a link in a line before it.
+  if (/[^\s\ue000-\ue007]/.test(text)) waiting.length = 0
   /** Maths has its own checks. Here it is one thing. */
   const words = text.replace(/\ue006[^\ue006]*\ue006/g, aThing)
   if (tall.test(words.replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyFormat, '')))
@@ -582,14 +609,16 @@ function checkLine(
   if (manyBreaks.test(words)) stop('gap', `a <br> at the start, or three side by side: ${show(text)}`)
   checkBreaks(text, plain)
   for (const one of words.split(aBreak)) checkLength(one, 20_000)
+  // A space in maths does not show, so it ends no run. In its place stands a sign that nobody sees, so each place in the text stays.
+  const inRuns = { ...line, text: text.replace(/\ue006[^\ue006]*\ue006/g, (maths) => maths.replace(/\s/g, '\u2060')) }
   for (const link of line.links) {
     const { node, hasSite } = link
     const isPath = node.attrs.href!.startsWith('/')
     if (hasSite || !(isPath || node.attrs.dir)) continue
-    const { before, after, isOpen, hasLink } = runAround(line, link)
+    const { before, after, isOpen, hasLink } = runAround(inRuns, link)
     // A space or a new line after the link ends the run, also when what stands behind it does not show yet.
-    if (isOpen && arriving && /\]\([^\s()]*\)\S*$/.test(plain) && after.length < 90) {
-      if (isPath) waiting.push({ node, text })
+    if (isOpen && arriving && after.length < 90 && touchesEnd(node.attrs.href!, plain)) {
+      if (isPath) waiting.push({ node, text: text.slice(link.from) })
       continue
     }
     const around = `${show(text.slice(Math.max(0, link.from - 40), link.to + 40))}`
