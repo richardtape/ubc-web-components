@@ -63,8 +63,8 @@ const allStyles = `
   :where(ubc-flashcards [data-ubc-face]) :where(img) { display: block }
   :where(ubc-flashcards [data-ubc-face]) :where(table) { font-size: 0.875em }
   ubc-flashcards > :is(ol, ul) > li > div > :last-child, ubc-flashcards > :is(ol, ul) > li > details > div > :last-child { margin-block-end: 0 }
-  /* The buttons of the app stand in one row with "Show the question", and look as our own. */
-  ubc-flashcards > [data-choices][slot] { display: contents }
+  /* The buttons of the app stand beside "Show the question", or together below it on a phone, and look as our own. */
+  ubc-flashcards > [data-choices][slot] { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5em }
   ubc-flashcards > [data-choices] button {
     min-block-size: max(2.75rem, var(--ubc-control-height, 3rem));
     margin: 0;
