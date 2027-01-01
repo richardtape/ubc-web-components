@@ -204,7 +204,7 @@ test('the app changes the layout at any time, and the card, its side and its cho
   await setLayout(page, 'turn')
   await expect(deck(page)).toHaveAttribute('data-ubc-layout', 'turn')
   expect(await read(page)).not.toContain(think)
-  await button(page, 'Show the answer').click()
+  await button(page, 'Show the answer').press('Enter') // as above
   /** Changes the layout, and says what moves in the first frame after that. */
   const change = async (layout: string) => {
     await setLayout(page, layout)

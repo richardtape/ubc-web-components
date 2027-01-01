@@ -20,11 +20,15 @@ export function makeOffer(desk: Desk): Offer {
     return button && isOpen && box?.contains(button) ? button : undefined
   }
 
+  const hasChosen = (event: MouseEvent) => {
+    if (event.detail > 0) chosenAt = performance.now()
+  }
+
   element.addEventListener('click', (event) => {
     const button = buttonOf(event)
     if (!button || isSoonAfter(event, Math.max(turnedAt, chosenAt))) return
     if (!button.value) return warn('has a choice with no value. Write <button type="button" value="…">.')
-    if (event.detail > 0) chosenAt = performance.now()
+    hasChosen(event)
     desk.moves.choose(button.value)
   })
   // A key that is held down presses again and again, and the app would hear each one.
@@ -36,6 +40,7 @@ export function makeOffer(desk: Desk): Offer {
     hasTurned() {
       turnedAt = performance.now()
     },
+    hasChosen,
     isSecondClick: (event) => isSoonAfter(event, chosenAt),
     isSecondClickOfTurn: (event) => isSoonAfter(event, turnedAt),
     get isOpen() {

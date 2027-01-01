@@ -393,3 +393,56 @@ test('at 320 px with text of 200% nothing is cut, and nothing moves at the turn,
     await expect(button(page, name)).toBeInViewport({ ratio: 1 })
   }
 })
+
+/** Two presses of a finger, 120 ms apart. Each one is a click of its own, and selects no words as a double click does. */
+async function pressTwice(page: Page, name: string) {
+  const box = (await button(page, name).boundingBox())!
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const
+  await page.mouse.click(...at)
+  await page.waitForTimeout(120)
+  await page.mouse.click(...at)
+}
+
+test('a double press that starts another round does not show the answer of the first card', async ({ page }) => {
+  await begin(page, cards('ab', { a: 'know', b: 'know' }))
+  for (const name of ['Go through “Know it” once more (2)', 'Start again with all']) {
+    await pressTwice(page, name)
+    await place(page, '2 left')
+    await question(page, 'a')
+    await expect(side(page, 'Question')).toBeFocused()
+    await sort(page, know)
+    await sort(page, know)
+    await expect(heading(page)).toBeFocused()
+  }
+  expect(await heard(page, 'ubc-round')).toHaveLength(2)
+})
+
+test('when the app answers later, a person on a phone sees the next question, and then the heading of the end', async ({
+  page,
+}) => {
+  const long = Array.from({ length: 14 }, (_, at) => `Line ${at} of a long answer that explains it`).join('<br>')
+  await begin(
+    page,
+    cards('ab').replace('Secret a', long).replace('Secret b', long),
+    390,
+    664,
+    boxOf('Again', 'Hard', 'Good', 'Easy'),
+  )
+  await deck(page).evaluate((element) =>
+    element.addEventListener('ubc-choose', (event) => {
+      event.preventDefault()
+      const { id, value } = (event as CustomEvent<{ id: string; value: string }>).detail
+      setTimeout(() => element.querySelector(`[data-card="${id}"]`)!.setAttribute('data-choice', value), 100)
+    }),
+  )
+  const listTop = () => page.locator('ubc-flashcards > ol').evaluate((list) => list.getBoundingClientRect().top)
+  for (const next of [side(page, 'Question').getByText('Question b'), heading(page)]) {
+    await side(page, 'Question').press('Space')
+    await page.waitForTimeout(400) // or the click on a pile is a second click
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    expect(await listTop()).toBeLessThan(0)
+    await deck(page).getByRole('button', { name: /^Easy/ }).click()
+    await expect(next).toBeInViewport({ ratio: 1 })
+    expect(await listTop()).toBeGreaterThanOrEqual(0)
+  }
+})

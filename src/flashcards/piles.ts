@@ -44,7 +44,12 @@ class PilesOfDeck implements LayoutPart {
     this.#desk = desk
     this.#heading.tabIndex = -1
     this.#all.type = 'button'
-    this.#all.addEventListener('click', () => desk.moves.again(desk.cards.all.map(({ id }) => id)))
+    this.#all.addEventListener('click', (event) =>
+      this.#again(
+        event,
+        desk.cards.all.map(({ id }) => id),
+      ),
+    )
     this.#rounds.className = 'rounds'
     this.#rounds.append(this.#all)
     this.#end.className = 'done'
@@ -78,11 +83,11 @@ class PilesOfDeck implements LayoutPart {
     if (!this.#hasDrawn || this.#flights.has(item) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const pile = this.#buttons().find(({ value }) => value === choice)
     if (!pile) return
+    item.dataset.ubcFlying = side // first, because a stage gives it another size
     const [from, to] = [item.getBoundingClientRect(), pile.getBoundingClientRect()]
     const x = to.x + to.width / 2 - from.x - from.width / 2
     const y = to.y + to.height / 2 - from.y - from.height / 2
     const scale = Math.min(to.width / from.width, to.height / from.height) * 0.9
-    item.dataset.ubcFlying = side
     item.ariaHidden = 'true' // it is `inert`, but not each tool that reads a page knows that word
     const flight = item.animate(
       { transform: ['none', `translate(${x}px, ${y}px) scale(${scale})`], opacity: [1, 0.3] },
@@ -170,14 +175,23 @@ class PilesOfDeck implements LayoutPart {
   }
 
   #makeRound(value: string): HTMLButtonElement {
-    const { cards, moves } = this.#desk
+    const { cards } = this.#desk
     const round = document.createElement('button')
     round.type = 'button'
     round.dataset.value = value
-    round.addEventListener('click', () =>
-      moves.again(cards.all.filter(({ choice }) => choice === value).map(({ id }) => id)),
+    round.addEventListener('click', (event) =>
+      this.#again(
+        event,
+        cards.all.filter(({ choice }) => choice === value).map(({ id }) => id),
+      ),
     )
     return round
+  }
+
+  /** The first card comes under the pointer, so a second press must not turn it. */
+  #again(event: MouseEvent, ids: readonly string[]): void {
+    this.#desk.offer.hasChosen(event)
+    this.#desk.moves.again(ids)
   }
 
   /** Our words, with the name of the pile in them. That name keeps the language of the app. */
@@ -213,6 +227,9 @@ const thickness = Array.from({ length: thickest }, (_, at) => {
 export const pilesStyles = `
   @media not print {
     ${flying} { z-index: 2; overflow: visible; visibility: visible !important; opacity: 1; pointer-events: none }
+    /* On a stage a card that waits has no height. This one has that of the place, and takes no room. */
+    ubc-stage ${piles} > :is(ol, ul) { position: relative }
+    ubc-stage ${flying} { position: absolute; inset: 0; max-block-size: none }
     ${flying} > [data-ubc-face] { max-block-size: calc(34em / 1.125) }
     ${flying}[data-ubc-flying="front"] > details, ${flying}[data-ubc-flying="back"] > div { visibility: hidden }
     ${flying}[data-ubc-flying="front"] > div, ${flying}[data-ubc-flying="back"] > details { transform: none; opacity: 1 !important }

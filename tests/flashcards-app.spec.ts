@@ -97,6 +97,19 @@ test('a double click on "Show the answer" chooses nothing', async ({ page }) => 
   expect(await heard(page, 'ubc-choose')).toEqual([chose('a', 'review')])
 })
 
+test('a double click on "Show the answer" leaves the answer, though "Show the question" takes its place', async ({
+  page,
+}) => {
+  await begin(page, three, '')
+  await button(page, 'Show the answer').dblclick()
+  await expect(side(page, 'Answer')).toBeVisible()
+  expect(await heard(page)).toEqual([['ubc-flip', { id: 'a', side: 'back' }]])
+  await page.waitForTimeout(400)
+  await button(page, 'Show the question').dblclick()
+  await expect(side(page, 'Question')).toBeVisible()
+  expect(await heard(page, 'ubc-flip')).toHaveLength(2)
+})
+
 test('a double click on a choice chooses one time, and does not open the next answer', async ({ page }) => {
   await begin(page, three, boxOf('Know it'))
   await open(page)

@@ -267,7 +267,7 @@ test('the app hears a turn, a move and the end, and nothing before a person does
   const heard = () => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)
   expect(await heard()).toEqual([])
   await button(page, 'Show the answer').click()
-  await button(page, 'Show the question').click()
+  await side(page, 'Answer').press('Space') // at once, where a second click on the buttons would not count
   await button(page, 'Next').click()
   await button(page, 'Next').click()
   expect(await heard()).toEqual([

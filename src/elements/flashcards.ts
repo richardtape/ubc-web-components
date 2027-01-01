@@ -59,7 +59,8 @@ export class UbcFlashcards extends UbcElement {
 
   connectedCallback(): void {
     super.connectedCallback()
-    // What the element writes itself is not in this list, so it never hears itself.
+    // The attributes that the element writes are not in this list. It hears only the number that it puts in a pile. Then it reads
+    // the cards once more, and writes nothing.
     this.#observer.observe(this, {
       childList: true,
       subtree: true,
