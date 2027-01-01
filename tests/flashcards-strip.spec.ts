@@ -15,7 +15,7 @@ async function begin(page: Page, cards = eight, width = 1000, height = 900, afte
   await deck(page).evaluate((element) => {
     const heard: unknown[] = []
     Object.assign(window, { heard })
-    for (const name of ['ubc-card', 'ubc-flip'])
+    for (const name of ['ubc-card', 'ubc-flip', 'ubc-choose'])
       element.addEventListener(name, (event) => heard.push([name, (event as CustomEvent).detail.id]))
     element.setAttribute('layout', 'strip')
   })
@@ -302,6 +302,101 @@ test('the row stays still while a card turns', async ({ page }) => {
     ['ubc-card', 'b'],
     ['ubc-flip', 'b'],
   ])
+})
+
+/** A person swipes from a to b, and presses this button when b stands in the middle by eye. The browser did not say yet that the
+ * row is at rest, so this fails when the press comes too late to test it. Firefox has no such moment: it says so in the frame in
+ * which the row stops. There the press comes just after, and the end is the same. */
+async function pressInGap(page: Page, name: string) {
+  const row = (await page.locator('ubc-flashcards > ol').boundingBox())!
+  await page.mouse.move(row.x + row.width / 2, row.y + row.height / 2)
+  await deck(page).evaluate((element: Element & { current?: unknown }, words) => {
+    const all = [...element.shadowRoot!.querySelectorAll('button'), ...element.querySelectorAll('button')]
+    const button = all.find((each) => each.textContent === words)!
+    const look = () => {
+      const [list, card] = [element.querySelector('ol')!, element.querySelector('[data-card="b"]')!].map((part) =>
+        part.getBoundingClientRect(),
+      )
+      if (Math.abs(card!.left + card!.width / 2 - list!.left - list!.width / 2) >= 2)
+        return void requestAnimationFrame(look)
+      Object.assign(window, { before: element.current })
+      button.click()
+    }
+    look()
+  }, name)
+  await page.mouse.wheel(500, 0)
+  const isFirefox = page.context().browser()?.browserType().name() === 'firefox'
+  const before = () => page.evaluate(() => (window as unknown as { before?: string }).before)
+  await expect.poll(before, { message: 'the press came before the row was at rest' }).toBe(isFirefox ? 'b' : 'a')
+  await wait(page)
+  await comes(page, 'b')
+  await place(page, 'Card 2 of 8')
+}
+
+test('just after a swipe, a press on a button is for the card in the middle', async ({ page }) => {
+  await begin(page, eight, 1000, 900, choices)
+  await pressInGap(page, 'Show the answer')
+  await expect(side(page, 'Answer')).toContainText('Secret b')
+  await expect(side(page, 'Answer')).toBeFocused()
+  expect(await heard(page)).toEqual([
+    ['ubc-card', 'b'],
+    ['ubc-flip', 'b'],
+  ])
+})
+
+for (const name of ['Know it', 'Show the question'])
+  test(`just after a swipe from a turned card, "${name}" does nothing to the next one`, async ({ page }) => {
+    await begin(page, eight, 1000, 900, choices)
+    await button(page, 'Show the answer').click()
+    await wait(page)
+    await pressInGap(page, name)
+    await expect(side(page, 'Question')).toHaveText('Question b')
+    expect(await read(page)).not.toContain('Secret')
+    expect(await heard(page)).toEqual([
+      ['ubc-flip', 'a'],
+      ['ubc-card', 'b'],
+    ])
+  })
+
+test('just after a swipe, "Show the answer" does not hide an answer that shows', async ({ page }) => {
+  await begin(page, eight, 1000, 900, choices)
+  await button(page, 'Next').click()
+  await button(page, 'Show the answer').click()
+  await button(page, 'Previous').click()
+  await comes(page, 'a')
+  await wait(page)
+  await pressInGap(page, 'Show the answer')
+  await expect(side(page, 'Answer')).toContainText('Secret b')
+})
+
+test('just after a swipe, the arrow goes on from the card in the middle', async ({ page }) => {
+  await begin(page)
+  await side(page, 'Question').focus()
+  await deck(page).evaluate((element) => {
+    const look = () => {
+      const [list, card] = [element.querySelector('ol')!, element.querySelector('[data-card="b"]')!].map((part) =>
+        part.getBoundingClientRect(),
+      )
+      if (Math.abs(card!.left + card!.width / 2 - list!.left - list!.width / 2) >= 2)
+        return void requestAnimationFrame(look)
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true, cancelable: true }),
+      )
+    }
+    look()
+  })
+  await swipe(page, 0.96)
+  await place(page, 'Card 3 of 8')
+  await comes(page, 'c')
+  await expect(side(page, 'Question')).toBeFocused()
+  expect(await heard(page)).toEqual(['b', 'c'].map((id) => ['ubc-card', id]))
+})
+
+test('the row does not stay stuck when the browser never says that it is at rest', async ({ page }) => {
+  await page.addInitScript(() => addEventListener('scrollend', (event) => event.stopImmediatePropagation(), true))
+  await begin(page)
+  await swipe(page, 1)
+  expect((await rested(page)) > 'a').toBe(true)
 })
 
 test('a swipe counts once in a browser that does not say when the row is at rest', async ({ page }) => {

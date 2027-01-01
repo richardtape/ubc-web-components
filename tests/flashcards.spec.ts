@@ -294,7 +294,7 @@ test('a second press in the middle of a turn turns it back from there', async ({
   const middle = await halfTurn(page)
   expect(Math.abs(middle)).toBeLessThan(0.98)
   const { count, from } = await deck(page).evaluate((element) => {
-    element.shadowRoot!.querySelector<HTMLButtonElement>('.turn')!.click()
+    element.shadowRoot!.querySelector<HTMLButtonElement>('.back')!.click() // the button that shows now
     const turns = (document.getAnimations() as CSSTransition[]).filter(
       (each) => each.transitionProperty === 'transform',
     )

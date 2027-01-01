@@ -5,6 +5,8 @@ import type { CardInPage, Desk, LayoutPart, Side } from './desk.ts'
 /** How long the row is still before it is at rest, in ms. For a browser that does not say it, such as Safari before 26.2, and for
  * one that says it before the row went to a card. */
 const restAfter = 120
+/** The same, for a browser that says it but missed it once, in ms. It is longer, because fingers can pause on a trackpad. */
+const restAtLast = 600
 /** How long a second click is a part of the first one, in ms. */
 const doubleClick = 350
 
@@ -71,10 +73,10 @@ class Strip implements LayoutPart {
       for (const name of names)
         element.addEventListener(name, act, { capture: true, passive: true, signal: this.#listeners.signal })
     }
-    const hasRestEvent = 'onscrollend' in element
+    const pause = 'onscrollend' in element ? restAtLast : restAfter
     const restSoon = () => {
       clearTimeout(this.#resting)
-      if (!hasRestEvent && !this.#hasFinger) this.#resting = window.setTimeout(() => this.#rest(true), restAfter)
+      if (!this.#hasFinger) this.#resting = window.setTimeout(() => this.#rest(true), pause)
     }
     hear(['scroll'], ({ target }) => {
       if (target !== this.#list) return
@@ -97,6 +99,12 @@ class Strip implements LayoutPart {
     hear(['touchend', 'touchcancel'], (event) => {
       this.#hasFinger = (event as TouchEvent).touches.length > 0
       if (this.#mover) restSoon()
+    })
+    // The row looks still before the browser says so. Then a press or a key is for the card in the middle. This hears each of them
+    // before the button, the choice or the card does.
+    hear(['click', 'keydown'], (event) => {
+      const isKey = event instanceof KeyboardEvent
+      if (this.#mover === 'person' && (!isKey || [' ', 'ArrowLeft', 'ArrowRight'].includes(event.key))) this.#rest(true)
     })
     hear(['transitionend', 'transitioncancel'], ({ target }) => {
       // A turn that goes back from its middle ends one transition, and has another one.
@@ -145,9 +153,9 @@ class Strip implements LayoutPart {
   takesPress(event: MouseEvent): boolean {
     // The card comes under the pointer, so the second click of a double click would turn it.
     if (this.#isSecondClick(event)) return true
-    // A card beside the middle is `inert`, so the list hears the press.
-    if (event.target !== this.#list) return false
     const { cards, moves } = this.#desk
+    // The list hears a press on a card beside the middle, because that card is `inert`. But a card that just left was not yet.
+    if (!this.#list || cards.find(moves.current)?.item.contains(event.target as Node)) return false
     const { left, top } = this.#list.getBoundingClientRect()
     const x = event.clientX - left + this.#list.scrollLeft
     const y = event.clientY - top

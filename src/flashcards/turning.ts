@@ -42,7 +42,8 @@ export function makeTurning(desk: Desk): Turning {
 
   function onKey(event: KeyboardEvent): void {
     const card = desk.cards.find(desk.moves.current)
-    if (!card || (event.target !== card.front && event.target !== card.back)) return
+    // Any side, because a swipe can just have brought another card than the one that had the focus.
+    if (!card || !desk.cards.all.some(({ front, back }) => event.target === front || event.target === back)) return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (event.key === ' ') {
       event.preventDefault() // else the page scrolls
