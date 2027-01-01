@@ -346,6 +346,8 @@ export function moleculePage(): string {
     /* A main button and a chosen answer have a ground of their own. */
     button:not(.quiet) ubc-molecule, ubc-choice label:has(input:checked):not(:has([data-mark], .ubc-why)) ubc-molecule { --_ubc-mol-ink: currentColor; --_ubc-mol-hollow: none; --_ubc-mol-dashes: ${dashes} }
     ubc-choice fieldset > ubc-molecule { --_ubc-mol-in-around: 0px 1.25rem }
+    /* All that is on a card stands in its middle, so the drawing and its name do too. */
+    ubc-flashcards ubc-molecule { --_ubc-mol-in-middle: auto; --_ubc-mol-in-text: center; --_ubc-mol-in-text-side: auto }
 
     /* The answers of a ubc-choice. The letter is a <b> before the molecule. */
     ${choice} { max-inline-size: ${answer('most', '40rem')} }

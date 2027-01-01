@@ -61,7 +61,6 @@ const allStyles = `
   ubc-flashcards > :is(ol, ul) > li > details > summary { display: none !important }
   :where(ubc-flashcards [data-ubc-face]) :where(p, img, table) { margin-inline: auto }
   :where(ubc-flashcards [data-ubc-face]) :where(img) { display: block }
-  :where(ubc-flashcards [data-ubc-face]) :where(ubc-molecule) { inline-size: fit-content; margin-inline: auto }
   :where(ubc-flashcards [data-ubc-face]) :where(table) { font-size: 0.875em }
   ubc-flashcards > :is(ol, ul) > li > div > :last-child, ubc-flashcards > :is(ol, ul) > li > details > div > :last-child { margin-block-end: 0 }
   /* The buttons of the app stand in one row with "Show the question", and look as our own. */
