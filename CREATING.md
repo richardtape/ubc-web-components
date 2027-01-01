@@ -56,7 +56,7 @@ The files, in order:
 | `src/<name>.ts` | The script of the extra. It defines the element |
 | `src/extras.ts` | One line: the tag, and the name of the script. The name must be free in `src/` |
 | `src/types.ts` | The class of the element, in the same three places as the others |
-| `src/theme/<name>.css` | How it looks without the script: before the script comes, when it never comes, and on paper |
+| `src/theme/<name>.css` | Only its early rules: how it looks before the script comes, when it never comes, and on paper. Its other rules for the page go in its script, with `addSheet` in `src/sheet.ts` |
 | `scripts/theme.ts` | One line at the end of `themeFiles`: that file, and the tag |
 | `pages/<tag>.html` | The words for people: an overview, the line `<!-- build -->`, then the eight headings of `scripts/docs/parts.ts`. The build makes three pages. Each example has its place there, with `live`. The first comment of `scripts/docs.ts` lists the marks |
 | `pages/EXTRAS.md` | A section for agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what. It has at most 1,000 characters, with the example |

@@ -1,6 +1,6 @@
 # Split `theme.css`: the design
 
-Status: Rich approved it on 2026-12-31. Nothing here is built. The build starts when `ubc-flashcards` is in `next`.
+Status: Rich approved it on 2026-12-31. Phase 1 is built on the branch `split-theme`. Phase 2 is not started.
 
 ## Why
 `src/theme.css` has 5,335 lines. It holds the named values, ordinary HTML, the patterns, and rules for almost every element. Nobody can hold it in mind. Each page also loads all of it, for elements that the page does not have.
@@ -72,6 +72,30 @@ Sort the rules of each extra into two kinds:
 
 - **Early:** the page needs it before the script, without it, or on paper without it.
 - **Late:** it matters only when the script runs.
+
+**The sizes, measured after phase 1.** `node scripts/tests/late-rules.ts` makes this table, with gzip. A page without the script of an extra is one before it comes, one where it never comes, and one on paper.
+
+| File | Elements | Early | Late |
+|---|---|---|---|
+| `timer.css` | `ubc-timer` | 32 rules, 1,070 bytes | 3 rules, 216 bytes |
+| `pick.css` | `ubc-pick` | 12 rules, 448 bytes | none |
+| `speak.css` | `ubc-speak` | 1 rule, 95 bytes | none |
+| `upload.css` | `ubc-upload` | 41 rules, 1,162 bytes | none |
+| `prose.css` | `ubc-prose`, `ubc-sources`, `ubc-cite` | 25 rules, 854 bytes | none |
+| `chat.css` | `ubc-chat`, `ubc-turn` | 54 rules, 1,581 bytes | 1 rule, 132 bytes |
+| `question.css` | `ubc-question` | 49 rules, 1,608 bytes | none |
+| `menu.css` | `ubc-menu` | 42 rules, 1,448 bytes | none |
+| `notes.css` | `ubc-notes` | 8 rules, 281 bytes | none |
+| `plot.css` | `ubc-plot` | 2 rules, 115 bytes | none |
+| `record.css` | `ubc-record` | 12 rules, 435 bytes | 2 rules, 144 bytes |
+| `flashcards.css` | `ubc-flashcards` | 6 rules, 332 bytes | none |
+| All together | | 284 rules, 6,576 bytes | 6 rules, 345 bytes |
+
+Each size is of that part alone. In the whole file, the six late rules take only 124 bytes, because much of their text is there already.
+
+So to load the late rules of the extras of today saves almost nothing. They are under 1 KB, so the core comes first, as the next words say. The list of named values was the large part: `theme.css` went from 27,321 to 22,873 bytes.
+
+Limits of this measure: it looks for an element that a rule is for, in all examples, at two widths. The builder, an agent, read the rules that no example shows, and the tool has the reason for each. A rule counts as early when a page without the script has such an element, also when the rule changes little there.
 
 Give Rich the size of each kind, for each extra. Phase 2 comes in any case, because new elements need its way of work. The sizes only decide the order: if the late rules are 1 or 2 KB together, decide on the core first, and do both at once.
 

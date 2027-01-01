@@ -44,6 +44,16 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## Next {#next}
+
+Not released yet. No page needs a change for this version, and no page looks different.
+
+**Changed**
+
+- `theme.css` is smaller: about 23 KB compressed, and not 27 KB. The list of the named values was a comment at its top. Now it is a file of its own, `theme-values.txt`, beside `theme.css`.
+- `ubc-check-theme` reads that file. So copy the whole `dist/` folder when you copy it.
+- The source of `theme.css` is now a file for each element, in `src/theme/`. This matters only to a person who changes our code.
+
 ## 0.6.0 {#v0-6-0}
 
 Released on 2027-01-01. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.6.0).

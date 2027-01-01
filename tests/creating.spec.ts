@@ -32,7 +32,7 @@ test.describe('the words', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
 
   test('CREATING.md, STANDARDS.md and AGENTS.md are short, and CLAUDE.md is one line that gives AGENTS.md', () => {
-    expect(read('CREATING.md').length).toBeLessThanOrEqual(15_000) // 14,000 until the example got its eight headings
+    expect(read('CREATING.md').length).toBeLessThanOrEqual(15_200) // 14,000 until the example got its eight headings, and 15,000 until the styles had a file for each element
     expect(read('STANDARDS.md').length).toBeLessThanOrEqual(8_000)
     expect(read('AGENTS.md').trimEnd().split('\n').length).toBeLessThanOrEqual(40)
     expect(read('CLAUDE.md')).toMatch(/^[^\n]*AGENTS\.md[^\n]*\n$/)
