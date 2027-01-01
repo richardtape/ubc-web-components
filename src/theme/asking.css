@@ -53,12 +53,6 @@
     margin-block-end: var(--ubc-space-2);
     font-weight: 700;
   }
-  /* An app also writes this class, below an ordinary field with a wrong answer: see pages/steps.html. So the name stays. */
-  .ubc-error {
-    margin-block: 0 0.75rem;
-    color: var(--ubc-color-bad);
-    font-weight: 700;
-  }
   ubc-writing > .ubc-error {
     margin-block-end: var(--ubc-space-1);
   }

@@ -81,7 +81,7 @@ Sort the rules of each extra into two kinds:
 | `pick.css` | `ubc-pick` | 12 rules, 448 bytes | none |
 | `speak.css` | `ubc-speak` | 1 rule, 95 bytes | none |
 | `upload.css` | `ubc-upload` | 41 rules, 1,162 bytes | none |
-| `prose.css` | `ubc-prose`, `ubc-sources`, `ubc-cite` | 25 rules, 854 bytes | none |
+| `prose.css` | `ubc-prose`, `ubc-sources`, `ubc-cite` | 24 rules, 836 bytes | none |
 | `chat.css` | `ubc-chat`, `ubc-turn` | 54 rules, 1,581 bytes | 1 rule, 132 bytes |
 | `question.css` | `ubc-question` | 49 rules, 1,608 bytes | none |
 | `menu.css` | `ubc-menu` | 42 rules, 1,448 bytes | none |
@@ -89,11 +89,11 @@ Sort the rules of each extra into two kinds:
 | `plot.css` | `ubc-plot` | 2 rules, 115 bytes | none |
 | `record.css` | `ubc-record` | 12 rules, 435 bytes | 2 rules, 144 bytes |
 | `flashcards.css` | `ubc-flashcards` | 6 rules, 332 bytes | none |
-| All together | | 284 rules, 6,576 bytes | 6 rules, 345 bytes |
+| All together | | 283 rules, 6,563 bytes | 6 rules, 345 bytes |
 
-Each size is of that part alone. In the whole file, the six late rules take only 124 bytes, because much of their text is there already.
+Each size is of that part alone. In the whole file, the six late rules take only 121 bytes, because much of their text is there already.
 
-So to load the late rules of the extras of today saves almost nothing. They are under 1 KB, so the core comes first, as the next words say. The list of named values was the large part: `theme.css` went from 27,321 to 22,873 bytes.
+So to load the late rules of the extras of today saves almost nothing. They are under 1 KB, so the core comes first, as the next words say. The list of named values was the large part: `theme.css` went from 27,321 to 22,871 bytes.
 
 Limits of this measure: it looks for an element that a rule is for, in all examples, at two widths. The builder, an agent, read the rules that no example shows, and the tool has the reason for each. A rule counts as early when a page without the script has such an element, also when the rule changes little there.
 

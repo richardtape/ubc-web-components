@@ -107,9 +107,6 @@
     :where(.ubc-notes) {
       border-color: var(--ubc-color-line);
     }
-    :where(.table-scroll) {
-      overflow: visible;
-    }
     :where(.ubc-simple) :where(table) {
       font-size: 0.75em;
     }

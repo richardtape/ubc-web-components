@@ -120,4 +120,10 @@
   :where(:is(.table-scroll, [data-ubc-scrolls]) tr > :last-child) {
     padding-inline-end: max(6px, var(--ubc-table-inset, min(0.75em, 2vw)));
   }
+  /* On paper nothing scrolls, so the box shows all of its table. */
+  @media print {
+    :where(.table-scroll) {
+      overflow: visible;
+    }
+  }
 }

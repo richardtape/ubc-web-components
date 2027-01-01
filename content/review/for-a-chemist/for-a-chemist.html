@@ -400,6 +400,11 @@
   :where(:is(.table-scroll, [data-ubc-scrolls]) tr > :last-child) {
     padding-inline-end: max(6px, var(--ubc-table-inset, min(0.75em, 2vw)));
   }
+  @media print {
+    :where(.table-scroll) {
+      overflow: visible;
+    }
+  }
   ubc-table:not(:defined) {
     display: block;
     margin-block-end: var(--ubc-space-4);
@@ -1797,6 +1802,11 @@
       padding: 5rem 1.25rem 1.25rem;
     }
   }
+  .ubc-error {
+    margin-block: 0 0.75rem;
+    color: var(--ubc-color-bad);
+    font-weight: 700;
+  }
   ubc-choice,
   ubc-writing {
     display: block;
@@ -1846,11 +1856,6 @@
   }
   ubc-choice fieldset fieldset legend {
     margin-block-end: var(--ubc-space-2);
-    font-weight: 700;
-  }
-  .ubc-error {
-    margin-block: 0 0.75rem;
-    color: var(--ubc-color-bad);
     font-weight: 700;
   }
   ubc-writing > .ubc-error {
@@ -3244,9 +3249,6 @@
   @media print {
     :where(.ubc-notes) {
       border-color: var(--ubc-color-line);
-    }
-    :where(.table-scroll) {
-      overflow: visible;
     }
     :where(.ubc-simple) :where(table) {
       font-size: 0.75em;

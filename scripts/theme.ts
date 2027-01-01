@@ -23,6 +23,7 @@ export const themeFiles: readonly { file: string; tags: readonly string[] }[] = 
   { file: 'cards.css', tags: ['ubc-cards'] },
   { file: 'message.css', tags: ['ubc-message'] },
   { file: 'timer.css', tags: ['ubc-timer'] },
+  { file: 'error.css', tags: [] },
   { file: 'asking.css', tags: ['ubc-choice', 'ubc-writing'] },
   { file: 'pick.css', tags: ['ubc-pick'] },
   { file: 'choice.css', tags: ['ubc-choice'] },

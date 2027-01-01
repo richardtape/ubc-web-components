@@ -40,7 +40,29 @@ const exceptions: { file: string; has: string; why: string }[] = [
     has: '[slot="timer"]',
     why: 'The place of ubc-timer on a stage has the name of its slot, and not the tag.',
   },
+  {
+    file: 'timer.css',
+    has: ':root',
+    why: 'The page keeps room for the strip of ubc-timer, in a value that only it sets.',
+  },
+  { file: 'table.css', has: 'data-', why: 'ubc-table puts these attributes in the table of the page.' },
+  { file: 'prose.css', has: '.ubc-notes', why: 'The box that markdownToHtml makes, and ubc-prose too.' },
+  { file: 'prose.css', has: '.ubc-simple', why: 'The same box, with the tables of a text.' },
 ]
+/** The selectors of a stylesheet with no comments. A rule inside another rule is for the same element, so it is not here. */
+function selectorsOf(css: string): string[] {
+  const around: string[] = []
+  const found: string[] = []
+  for (const [, prelude, mark] of css.matchAll(/([^{};]*)([{};])/g)) {
+    const words = prelude!.trim().replace(/\s+/g, ' ')
+    if (mark === '}') around.pop()
+    if (mark !== '{') continue
+    if (!words.startsWith('@') && around.every((each) => each.startsWith('@'))) found.push(words)
+    around.push(words)
+  }
+  return found
+}
+
 /** The frame of a page. A pattern can have a look for each of them. */
 const frames = ['ubc-app', 'ubc-stage']
 
@@ -50,11 +72,10 @@ test('an element has its rules in its own files', () => {
   const used = new Set<string>()
   for (const { file, tags } of themeFiles) {
     const css = readFileSync(join(root, 'src/theme', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    // What stands before a bracket, and is no @media.
-    for (const [, prelude] of css.matchAll(/([^{};]+)\{/g)) {
-      const selector = prelude!.trim().replace(/\s+/g, ' ')
+    for (const selector of selectorsOf(css)) {
       const named = [...new Set([...selector.matchAll(/(?<![\w.-])ubc-[a-z]+(?![\w-])/g)].map(([tag]) => tag))]
-      if (selector.startsWith('@') || !named.some((tag) => names.includes(tag))) continue
+      // In the file of an element, a rule that names no element would be for other parts of the page too.
+      if (!tags.length && !named.some((tag) => names.includes(tag))) continue
       const own = tags.length ? tags : frames
       if (named.some((tag) => own.includes(tag))) continue
       const exception = exceptions.find((each) => each.file === file && selector.includes(each.has))
