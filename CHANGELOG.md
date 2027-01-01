@@ -40,7 +40,16 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
 ## Next
-Not released yet. No page needs a change for this version, and no page looks different.
+Not released yet. Most pages need no change for this version, and no page looks different.
+
+**Smaller for each page: `ubc-chart`, `ubc-cards` and `ubc-message` have scripts of their own**
+- `ubc.js` loads their scripts only on a page that has the tag. So `ubc.js` is about 32 KB compressed, and not 39 KB.
+- A page with one of them loads one more file: `chart.js`, `cards.js` or `message.js`, with 4 to 6 KB each. The content of the element shows until then.
+- So a chart can draw a moment later than before. On a page that always has one, such as a projector page, write this in the `<head>`: `<link rel="modulepreload" href="/ui/chart.js">`.
+- Your app can still set data, settings and listeners at any time.
+- **Serve the whole `dist/` folder.** An app that copied only `ubc.js` and `theme.css` must copy the new files too.
+- **In a shadow root of your own element,** load the script yourself. `ubc.js` does not look there.
+- **Write a `ubc-message` in the page from the start, with `hidden`.** Its script is then there when a later try finds no network.
 
 **Changed**
 - `theme.css` is smaller: about 23 KB compressed, and not 27 KB. The list of the named values was a comment at its top. Now it is a file of its own, `theme-values.txt`, beside `theme.css`.

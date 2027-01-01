@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { answerFor } from './open.ts'
 import {
   adjust,
   axe,
@@ -784,4 +785,41 @@ test.describe('how it looks', () => {
         }),
     ).toEqual(['rgb(1, 2, 3)', '40px', '12px'])
   })
+})
+
+test('a message whose script comes late is silent only when it came with the page, and it is news when it comes back', async ({
+  page,
+}) => {
+  let go = () => {}
+  const wait = new Promise<void>((done) => (go = done))
+  await page.addInitScript(() =>
+    document.addEventListener('DOMContentLoaded', () => {
+      // A framework draws the page here, before the page is complete.
+      document
+        .querySelector('ubc-app')!
+        .insertAdjacentHTML('beforeend', '<ubc-message id="opens">Nothing yet.</ubc-message>')
+    }),
+  )
+  await page.route('http://ubc.test/**', async (route) =>
+    route.fulfill(await answerFor(new URL(route.request().url()).pathname)),
+  )
+  await page.route('**/ui/message.js', async (route) => {
+    await wait
+    await route.fallback()
+  })
+  await page.goto('http://ubc.test/examples/app/smallest.html')
+  await page.evaluate(() => {
+    document
+      .querySelector('ubc-app')!
+      .insertAdjacentHTML('beforeend', '<ubc-message id="later">Ada joined.</ubc-message>')
+  })
+  go()
+  await expect(page.locator('#later').getByRole('status')).toContainText('Ada joined.')
+  await expect(page.locator('#opens').getByRole('status')).toHaveText('')
+  await page.evaluate(() => {
+    const message = document.querySelector('#opens')!
+    message.remove()
+    document.querySelector('ubc-app')!.append(message)
+  })
+  await expect(page.locator('#opens').getByRole('status')).toContainText('Nothing yet.')
 })

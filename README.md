@@ -64,10 +64,7 @@ This page shows three bars, with a number on each. To change them, a script sets
 |---|---|
 | [ubc-app](docs/ubc-app.html) | The frame around your pages |
 | [ubc-stage](docs/ubc-stage.html) | A page for a projector |
-| [ubc-chart](docs/ubc-chart.html) | Bars that compare how many people gave each answer |
-| [ubc-cards](docs/ubc-cards.html) | What people wrote, as a list of cards |
 | [ubc-table](docs/ubc-table.html) | A table that people can sort, search and read on a phone |
-| [ubc-message](docs/ubc-message.html) | What the page says: it is saved, it failed, or there is nothing yet |
 | [ubc-choice](docs/ubc-choice.html) | A question that a person answers with a choice |
 | [ubc-writing](docs/ubc-writing.html) | An answer in the words of the person |
 
@@ -75,6 +72,9 @@ These have a script of their own. `ubc.js` loads it only on a page that has the 
 
 | Element | What it is |
 |---|---|
+| [ubc-chart](docs/ubc-chart.html) | Bars that compare how many people gave each answer |
+| [ubc-cards](docs/ubc-cards.html) | What people wrote, as a list of cards |
+| [ubc-message](docs/ubc-message.html) | What the page says: it is saved, it failed, or there is nothing yet |
 | [ubc-chat](docs/ubc-chat.html), [ubc-turn](docs/ubc-turn.html) | A conversation with an AI, between people, or both |
 | [ubc-prose](docs/ubc-prose.html), [ubc-sources](docs/ubc-sources.html), [ubc-cite](docs/ubc-cite.html) | Text of an AI or a student, shown safely, with its sources |
 | [ubc-upload](docs/ubc-upload.html) | Files that people hand in, also over a bad connection |

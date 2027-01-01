@@ -33,7 +33,7 @@ Each element is a class that extends `UbcElement` in `src/base.ts`. The base doe
 An element never throws for a wrong value of the app. It warns, and keeps the last good data.
 
 ## The core and the extras
-`src/index.ts` is the script of a page. The build makes `ubc.js` from it. It defines the eight elements that most pages use. Then it calls `loadExtras`.
+`src/index.ts` is the script of a page. The build makes `ubc.js` from it. It defines the five elements that most pages use: `ubc-app`, `ubc-stage`, `ubc-table`, `ubc-choice` and `ubc-writing`. Then it calls `loadExtras`.
 
 An extra is an element that few pages need, such as `ubc-timer`. Each extra has a script of its own.
 

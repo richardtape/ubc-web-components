@@ -1,13 +1,14 @@
 // The core loads the script of an extra when a page has its tag.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { tagShape } from '../scripts/manifest.ts'
 import { extras } from '../src/extras.ts'
 import { startClass, type Route } from './class-server.ts'
 import { copyTo } from './copy.ts'
-import { open } from './open.ts'
+import { answerFor, open } from './open.ts'
 
 const script = `
   window.runs = (window.runs ?? 0) + 1
@@ -277,4 +278,71 @@ test('the built core loads a built extra, from its own folder and with its own v
   } finally {
     await server.close()
   }
+})
+
+/** What left the core on 2026-12-31. An app that set data or words before has the same page after. */
+const left = { 'ubc-cards': 'cards', 'ubc-chart': 'chart', 'ubc-message': 'message' }
+
+test('the core has five elements, and a page without cards, a chart or a message asks for none of their scripts', async ({
+  page,
+}) => {
+  expect(extras).toMatchObject(left)
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+  await open(page, 'examples/app/smallest.html')
+  await page.evaluate(() => customElements.whenDefined('ubc-app'))
+  const isThere = (tags: string[]) => page.evaluate((all) => all.map((tag) => !!customElements.get(tag)), tags)
+  expect(await isThere(['ubc-app', 'ubc-stage', 'ubc-table', 'ubc-choice', 'ubc-writing'])).toEqual(Array(5).fill(true))
+  expect(await isThere(Object.keys(left))).toEqual([false, false, false])
+  expect(asked.filter((path) => path.endsWith('.js'))).toEqual(['/ui/ubc.js'])
+})
+
+test('data, settings and words that an app gives before the script of cards, a chart or a message are there after it', async ({
+  page,
+}) => {
+  const said: string[] = []
+  page.on('console', (message) => said.push(message.text()))
+  await open(page, 'examples/app/smallest.html')
+  let go = () => {}
+  const wait = new Promise<void>((done) => (go = done))
+  await page.route(/\/ui\/(cards|chart|message)\.js$/, async (route) => {
+    await wait
+    await route.fallback()
+  })
+  await page.evaluate(() => {
+    document.querySelector('ubc-app')!.innerHTML =
+      '<ubc-chart></ubc-chart><ubc-cards></ubc-cards><ubc-message kind="failed" hidden>We did not save it.</ubc-message>'
+    const find = (tag: string) => document.querySelector(tag) as unknown as Record<string, unknown>
+    find('ubc-chart').rows = [{ label: 'Methane', count: 2 }]
+    find('ubc-chart').unit = 'people'
+    find('ubc-cards').items = [{ id: 1, text: 'Less ice' }]
+    find('ubc-message').hidden = false
+  })
+  // Before its script, a message is there to read.
+  await expect(page.getByText('We did not save it.')).toBeVisible()
+  go()
+  await expect(page.locator('ubc-chart').getByText('Methane')).toBeVisible()
+  await expect(page.locator('ubc-cards').getByText('Less ice')).toBeVisible()
+  // The script comes after the words, and a screen reader still hears them.
+  await expect(page.locator('ubc-message').getByRole('alert')).toContainText('We did not save it.')
+  expect(await page.locator('ubc-chart').evaluate((chart) => (chart as unknown as { unit: string }).unit)).toBe(
+    'people',
+  )
+  expect(said).toEqual([])
+})
+
+test('a page that asks for the script of an extra early gets it once', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+  const html = (await readFile(new URL('../examples/chart/smallest.html', import.meta.url), 'utf8')).replace(
+    '</head>',
+    '<link rel="modulepreload" href="/ui/chart.js"></head>',
+  )
+  await page.route('http://ubc.test/**', async (route) => {
+    const { pathname } = new URL(route.request().url())
+    return route.fulfill({ ...(await answerFor(pathname)), ...(pathname.endsWith('.html') && { body: html }) })
+  })
+  await page.goto('http://ubc.test/examples/chart/smallest.html')
+  await page.evaluate(() => customElements.whenDefined('ubc-chart').then(() => undefined))
+  expect(asked.filter((path) => path === '/ui/chart.js')).toHaveLength(1)
 })

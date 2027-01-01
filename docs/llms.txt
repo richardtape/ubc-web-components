@@ -26,18 +26,9 @@ An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) firs
 - [Projector page, ubc-stage](ubc-stage.md): A page for a projector.
 - [Projector page: build with it](ubc-stage-build.md): Examples and rules for `ubc-stage`, from the smallest example to the limits.
 - [Projector page: reference](ubc-stage-reference.md): Each setting, event, slot, part and named value of `ubc-stage`.
-- [Bar chart, ubc-chart](ubc-chart.md): Bars that compare how many people gave each answer.
-- [Bar chart: build with it](ubc-chart-build.md): Examples and rules for `ubc-chart`, from the smallest example to the limits.
-- [Bar chart: reference](ubc-chart-reference.md): Each setting, event, slot, part and named value of `ubc-chart`.
-- [Cards, ubc-cards](ubc-cards.md): What people wrote, as a list of cards.
-- [Cards: build with it](ubc-cards-build.md): Examples and rules for `ubc-cards`, from the smallest example to the limits.
-- [Cards: reference](ubc-cards-reference.md): Each setting, event, slot, part and named value of `ubc-cards`.
 - [Table, ubc-table](ubc-table.md): A table that people can sort, search and read on a phone.
 - [Table: build with it](ubc-table-build.md): Examples and rules for `ubc-table`, from the smallest example to the limits.
 - [Table: reference](ubc-table-reference.md): Each setting, event, slot, part and named value of `ubc-table`.
-- [Message, ubc-message](ubc-message.md): What the page says to a person: it is saved, it failed, or there is nothing here yet.
-- [Message: build with it](ubc-message-build.md): Examples and rules for `ubc-message`, from the smallest example to the limits.
-- [Message: reference](ubc-message-reference.md): Each setting, event, slot, part and named value of `ubc-message`.
 - [Choice, ubc-choice](ubc-choice.md): A question that a person answers with a choice: one answer, more than one, or a rating.
 - [Choice: build with it](ubc-choice-build.md): Examples and rules for `ubc-choice`, from the smallest example to the limits.
 - [Choice: reference](ubc-choice-reference.md): Each setting, event, slot, part and named value of `ubc-choice`.
@@ -46,6 +37,12 @@ An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) firs
 - [Writing: reference](ubc-writing-reference.md): Each setting, event, slot, part and named value of `ubc-writing`.
 
 ## Loaded when used
+- [Cards, ubc-cards](ubc-cards.md): What people wrote, as a list of cards.
+- [Cards: build with it](ubc-cards-build.md): Examples and rules for `ubc-cards`, from the smallest example to the limits.
+- [Cards: reference](ubc-cards-reference.md): Each setting, event, slot, part and named value of `ubc-cards`.
+- [Bar chart, ubc-chart](ubc-chart.md): Bars that compare how many people gave each answer.
+- [Bar chart: build with it](ubc-chart-build.md): Examples and rules for `ubc-chart`, from the smallest example to the limits.
+- [Bar chart: reference](ubc-chart-reference.md): Each setting, event, slot, part and named value of `ubc-chart`.
 - [Conversation, ubc-chat](ubc-chat.md): A conversation with an AI, between people, or both.
 - [Conversation: build with it](ubc-chat-build.md): Examples and rules for `ubc-chat`, from the smallest example to the limits.
 - [Conversation: reference](ubc-chat-reference.md): Each setting, event, slot, part and named value of `ubc-chat`.
@@ -58,6 +55,9 @@ An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) firs
 - [Actions menu, ubc-menu](ubc-menu.md): A button that opens a short list of actions about one thing, such as a file, a post or a booking.
 - [Actions menu: build with it](ubc-menu-build.md): Examples and rules for `ubc-menu`, from the smallest example to the limits.
 - [Actions menu: reference](ubc-menu-reference.md): Each setting, event, slot, part and named value of `ubc-menu`.
+- [Message, ubc-message](ubc-message.md): What the page says to a person: it is saved, it failed, or there is nothing here yet.
+- [Message: build with it](ubc-message-build.md): Examples and rules for `ubc-message`, from the smallest example to the limits.
+- [Message: reference](ubc-message-reference.md): Each setting, event, slot, part and named value of `ubc-message`.
 - [Notes on a text, ubc-notes](ubc-notes.md): Notes that belong to exact words of a text, such as the comments of a reader on an essay.
 - [Notes on a text: build with it](ubc-notes-build.md): Examples and rules for `ubc-notes`, from the smallest example to the limits.
 - [Notes on a text: reference](ubc-notes-reference.md): Each setting, event, slot, part and named value of `ubc-notes`.

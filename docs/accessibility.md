@@ -14,16 +14,16 @@ The code that all elements share changed after version 0.6.0. It is in `src/base
 |---|---|---|---|---|
 | <a id="check-ubc-app"></a>[App frame](ubc-app.md) `ubc-app` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | ↻ Changed since 0.2.0 |
 | <a id="check-ubc-stage"></a>[Projector page](ubc-stage.md) `ubc-stage` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-chart"></a>[Bar chart](ubc-chart.md) `ubc-chart` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-cards"></a>[Cards](ubc-cards.md) `ubc-cards` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-table"></a>[Table](ubc-table.md) `ubc-table` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-message"></a>[Message](ubc-message.md) `ubc-message` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-choice"></a>[Choice](ubc-choice.md) `ubc-choice` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-writing"></a>[Writing](ubc-writing.md) `ubc-writing` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
+| <a id="check-ubc-cards"></a>[Cards](ubc-cards.md) `ubc-cards` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-chart"></a>[Bar chart](ubc-chart.md) `ubc-chart` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-chat"></a>[Conversation](ubc-chat.md) `ubc-chat` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 | <a id="check-ubc-cite"></a>[Citation](ubc-cite.md) `ubc-cite` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-flashcards"></a>[Flashcards](ubc-flashcards.md) `ubc-flashcards` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-menu"></a>[Actions menu](ubc-menu.md) `ubc-menu` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-message"></a>[Message](ubc-message.md) `ubc-message` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-notes"></a>[Notes on a text](ubc-notes.md) `ubc-notes` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-pick"></a>[Long list](ubc-pick.md) `ubc-pick` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-plot"></a>[Plot](ubc-plot.md) `ubc-plot` | ↻ Changed since 0.6.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |

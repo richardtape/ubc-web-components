@@ -1,5 +1,6 @@
 import { UbcElement } from '../base.ts'
 import { makeVoice } from '../announce.ts'
+import { came } from '../extras.ts'
 import { setLanguage } from '../language.ts'
 
 /** A shape for each kind, 24 by 24, so that the colour is never the only sign: a tick, an octagon with a mark, and an i. */
@@ -138,9 +139,20 @@ export class UbcMessage extends UbcElement {
     super.connectedCallback()
     this.#isNew = true
     this.#comeBack()
-    this.#isInOpeningPage = document.readyState !== 'complete'
+    this.#isInOpeningPage = this.#cameWithPage()
     this.#sizes.observe(this)
     document.addEventListener('visibilitychange', this.#turn)
+  }
+
+  /** The message was there before the page was complete. Its script can come later than that, so the core wrote down when the element came.
+   * This counts once: a message that leaves the page and comes back is a new one. */
+  #cameWithPage(): boolean {
+    const own = this as { [came]?: number }
+    const at = own[came]
+    Reflect.deleteProperty(own, came)
+    if (document.readyState !== 'complete') return true
+    const [page] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+    return at !== undefined && at <= (page?.domComplete ?? 0)
   }
 
   disconnectedCallback(): void {

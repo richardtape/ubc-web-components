@@ -174,8 +174,8 @@ test('a pattern is a section with no element: it is there, short, and has an exa
 })
 
 test('EXTRAS.md as a whole has a limit', () => {
-  expect(faultsOfExtras(`${'Word. '.repeat(3500)}\n${good}`, all, list)).toEqual([
-    expect.stringContaining('21000 is the most'),
+  expect(faultsOfExtras(`${'Word. '.repeat(4000)}\n${good}`, all, list)).toEqual([
+    expect.stringContaining('24000 is the most'),
   ])
 })
 

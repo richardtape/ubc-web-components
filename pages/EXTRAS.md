@@ -21,6 +21,47 @@ To use an extra, write its tag in the page. Write nothing more:
 - `ubc.js` does not find a tag in the shadow root of an element that you made. Then your page loads that script itself.
 - After an update of the package, a browser can still have the old `ubc.js`. Then only the words inside a new extra show, until the person loads the page again.
 
+## ubc-chart
+Bars that compare how many people gave each answer. Do not use it for a change over time, or for numbers below zero: `ubc-plot`. The server can write a table in it:
+
+<!-- part chart/smallest.html | <ubc-chart> | Water vapour | </table> | </ubc-chart> -->
+
+Or leave it empty, and set `rows` in a script: `chart.rows = [{ label: 'Methane', count: 2 }]`. Give all rows each time.
+
+- `count` is a number of zero or more. When a row is wrong, the chart does not change.
+- `lang` in a row is the language of its `label`.
+- `total`: the count of a full bar. The default is the sum. If people choose several answers, set the number of people.
+- `unit`: what the bars count, in the plural. The default is "answers".
+
+Bars that change by themselves need a Pause button.
+
+## ubc-cards
+What people wrote, as a list. Do not use it for cards that a person turns: `ubc-flashcards`. Set `items` in a script: all cards each time, first card first.
+
+<!-- part cards/smallest.html | <ubc-cards | </ubc-cards> -->
+
+<!-- part cards/smallest.js | document | ] -->
+
+- `id`: a string or a number, its own for each card. Optional: `by`, a name, and `lang`, their language.
+- `unit`: what people wrote, in the plural. The default is "answers".
+- `slot="empty"`: what shows when there are no cards.
+
+For a projector, send the newest 8. Cards that change by themselves need a Pause button.
+
+To hide cards, write `<ubc-cards moderate>` on the presenter's page only. On `ubc-moderate`, save its `event.detail`, `{ id, hidden }`, on your server. Then set `items`: the card changes only then. The presenter's list keeps it, with `hidden: true`. Never send a hidden card to the class.
+
+## ubc-message
+What the page says to a person. Do not use it for an answer that is missing: the form says that. Write the words inside.
+
+<!-- part whole/stay.html | <ubc-message | </ubc-message> -->
+
+- `kind="failed"`: say what happened and what to do.
+- `kind="saved"`: say what is saved. After 6 seconds, it goes at the next key or press, unless it has a link or button.
+- `kind="empty"`: a heading, one sentence, and the button that starts.
+- `kind="info"`: the default.
+
+Write it in the page from the start, with `hidden`. Then its script is there when the network is not. Set `message.hidden = true` before each try, and `false` to show and announce it. For other words, change its text first.
+
 ## ubc-upload
 Takes files. Do not use it for files that stay in the browser.
 

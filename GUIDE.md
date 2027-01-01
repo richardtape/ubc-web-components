@@ -45,49 +45,6 @@ A page for a projector, with words as large as the window allows. Put it alone i
 
 Do not set a height or a font size. Write the public join address, not `location`. If the data changes by itself, put a Pause button in the aside. Other controls go on another page.
 
-## ubc-chart
-Bars that compare how many people gave each answer. The server can write a table in it:
-
-```html
-<ubc-chart>
-<table>
-<tr><th scope="row">Water vapour</th><td>12</td></tr>
-
-</table>
-</ubc-chart>
-```
-
-Or leave it empty, and set `rows` in a script: `chart.rows = [{ label: 'Methane', count: 2 }]`. Give all rows each time.
-
-- `count` is a number of zero or more. When a row is wrong, the chart does not change.
-- `lang` in a row is the language of its `label`.
-- `total`: the count of a full bar. The default is the sum. If people choose several answers, set the number of people.
-- `unit`: what the bars count, in the plural. The default is "answers".
-
-Bars that change by themselves need a Pause button.
-
-## ubc-cards
-What people wrote, as a list. Set `items` in a script: all of the cards each time, first card first.
-
-```html
-<ubc-cards></ubc-cards>
-```
-
-```js
-document.querySelector('ubc-cards').items = [
-{ id: 'a1', text: 'Dark roads and roofs hold the heat.', by: 'Priya' },
-{ id: 'a2', text: 'There are fewer trees.' },
-]
-```
-
-- `id`: a string or a number, its own for each card. Optional: `by`, a name, and `lang`, the language of the words.
-- `unit`: what people wrote, in the plural. The default is "answers".
-- `slot="empty"`: what shows when there are no cards.
-
-For a projector, send the newest 8. Cards that change by themselves need a Pause button.
-
-To hide cards, write `<ubc-cards moderate>` on the presenter's page only. On `ubc-moderate`, save its `event.detail`, `{ id, hidden }`, on your server. Then set `items` to the new list: the card changes only then. The presenter's list keeps it, with `hidden: true`. Never send a hidden card to the class.
-
 ## ubc-table
 Records that people sort, search and read on a phone. When a script has the data, set `columns` and `rows`:
 
@@ -119,20 +76,6 @@ When a cell needs a link or a button, the server writes the `<table>` inside. It
 - `sortable`: a heading sorts when its column has a clear order. `filter`: a search box.
 - `download`: the address of a file that your server makes.
 - `wide`: keeps many columns, and scrolls sideways.
-
-## ubc-message
-What the page says to a person. Write the words inside.
-
-```html
-<ubc-message kind="failed" hidden>We could not send your answer. It is still here, so send it again.</ubc-message>
-```
-
-- `kind="failed"`: say what happened and what to do.
-- `kind="saved"`: say what is saved. After 6 seconds, it goes at the next key or press, unless it has a link or button.
-- `kind="empty"`: a heading, one sentence, and the button that starts.
-- `kind="info"`: the default.
-
-Set `message.hidden = true` before each try, and `false` to show and announce it. For other words, change its text first.
 
 ## ubc-choice
 A question that people answer with a choice. Put it in a `<form method="post">` with a button.

@@ -61,16 +61,16 @@ Each page here has a copy as Markdown, for an agent that reads text. [llms.txt](
 
 - **[App frame](ubc-app.md) `ubc-app`**: The frame around your pages.
 - **[Projector page](ubc-stage.md) `ubc-stage`**: A page for a projector.
-- **[Bar chart](ubc-chart.md) `ubc-chart`**: Bars that compare how many people gave each answer.
-- **[Cards](ubc-cards.md) `ubc-cards`**: What people wrote, as a list of cards.
 - **[Table](ubc-table.md) `ubc-table`**: A table that people can sort, search and read on a phone.
-- **[Message](ubc-message.md) `ubc-message`**: What the page says to a person: it is saved, it failed, or there is nothing here yet.
 - **[Choice](ubc-choice.md) `ubc-choice`**: A question that a person answers with a choice: one answer, more than one, or a rating.
 - **[Writing](ubc-writing.md) `ubc-writing`**: An answer in the words of the person.
+- **[Cards](ubc-cards.md) `ubc-cards`**: What people wrote, as a list of cards.
+- **[Bar chart](ubc-chart.md) `ubc-chart`**: Bars that compare how many people gave each answer.
 - **[Conversation](ubc-chat.md) `ubc-chat`**: A conversation with an AI, between people, or both.
 - **[Citation](ubc-cite.md) `ubc-cite`**: The number after a sentence that has a source.
 - **[Flashcards](ubc-flashcards.md) `ubc-flashcards`**: A deck of cards that a person turns: first the question, and then the answer.
 - **[Actions menu](ubc-menu.md) `ubc-menu`**: A button that opens a short list of actions about one thing, such as a file, a post or a booking.
+- **[Message](ubc-message.md) `ubc-message`**: What the page says to a person: it is saved, it failed, or there is nothing here yet.
 - **[Notes on a text](ubc-notes.md) `ubc-notes`**: Notes that belong to exact words of a text, such as the comments of a reader on an essay.
 - **[Long list](ubc-pick.md) `ubc-pick`**: A person chooses one or several from a long list, such as people, courses or learning objectives.
 - **[Plot](ubc-plot.md) `ubc-plot`**: Draws numbers as a line, a scatter, a histogram or a box plot.
@@ -104,6 +104,7 @@ For other things, use ordinary HTML. [Buttons, forms, tables and dialogs](look.m
 An extra is an element with a script of its own. Write its tag, and `ubc.js` loads that script. The guide for AI agents, `EXTRAS.md`, lists the extras of this version.
 
 - Serve the whole folder, because each script is in it.
+- The script comes a moment after `ubc.js`. On a page that always has the element, ask for it early, in the `<head>`: `<link rel="modulepreload" href="/ui/chart.js">`.
 - Set its data and add listeners at any time. The element keeps them until its script is there.
 - Before you call a method, write `await customElements.whenDefined('…')`, with the tag. If the script does not load, that line waits for ever.
 - When a tag is in the shadow root of an element of your own, load the script yourself. `ubc.js` does not look there.

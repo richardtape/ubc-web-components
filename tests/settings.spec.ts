@@ -1,5 +1,6 @@
 // The settings of each element, as attributes and as properties.
 import { expect, test, type Page } from '@playwright/test'
+import { extrasReady } from './open.ts'
 import { listen, settle, visit } from './pages.ts'
 
 /** Each setting, with a value that is good for it. */
@@ -30,6 +31,7 @@ const put = async (page: Page, html: string) => {
   await page.evaluate((html) => {
     document.body.innerHTML = html
   }, html)
+  await extrasReady(page)
   await settle(page)
 }
 const inside: Record<string, string> = {
@@ -47,6 +49,13 @@ const inside: Record<string, string> = {
 
 test('each setting of each element is a property that HTMLElement does not have', async ({ page }) => {
   await visit(page, blank)
+  // Some of them are extras, and a page loads the script of an extra when it has the tag.
+  await put(
+    page,
+    Object.keys(settings)
+      .map((tag) => `<${tag}>${inside[tag]}</${tag}>`)
+      .join(''),
+  )
   for (const [tag, values] of Object.entries(settings)) {
     const found = await page.evaluate((tag) => {
       const element = customElements.get(tag) as typeof HTMLElement & { observedAttributes: string[] }

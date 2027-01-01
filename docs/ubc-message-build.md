@@ -235,6 +235,8 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 The words are ordinary HTML inside the element. So a person can read them when the script does not load.
 
+But then a screen reader does not say a new message by itself. So write the message in the page from the start, with `hidden`. Its script then comes with the page, and is there when a later try finds no network.
+
 ## Limits {#limits}
 
 - It does not ask a question. Use a `<dialog>`.

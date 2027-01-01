@@ -48,7 +48,7 @@ const tidy = (text: string) =>
 
 /** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
 const limits: Record<string, number> = {
-  ubc: 50_000, // the core, which every page loads
+  ubc: 36_000, // the core, which every page loads. It was 50,000 until charts, cards and messages left it, on 2026-12-31
   timer: 13_200, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back. Its parts are in src/timer/, one job in each file, and that takes 1.5 kB more. Only pages with a timer load it
   upload: 19_800, // four layouts that Rich chose, in parts that each have one job: on 2026-12-26 Rich chose clear code over bytes. It had 17,498 in one file. Only a page with an upload loads it
   menu: 13_600, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Its parts are in src/menu/, one job in each file, and that takes 0.7 kB more. Only pages with a menu load it
@@ -146,7 +146,7 @@ test.describe('the files', () => {
     )
     expect(tags['dist/chat.js']).toEqual(['ubc-chat', 'ubc-turn'])
     expect(tags['dist/prose.js']).toEqual(['ubc-cite', 'ubc-prose', 'ubc-sources'])
-    expect(tags['dist/ubc.js']).toHaveLength(8)
+    expect(tags['dist/ubc.js']).toHaveLength(5)
     for (const [path, all] of Object.entries(tags)) for (const tag of all) expect(read(path)).toContain(`"${tag}"`)
     expect(
       elements()
@@ -386,7 +386,7 @@ test.describe('the files', () => {
 
   test('SKILL.md is short, and says when to use it', () => {
     const text = read('SKILL.md')
-    expect(text.length).toBeLessThanOrEqual(4000)
+    expect(text.length).toBeLessThanOrEqual(4050) // 4,000 until charts, cards and messages became extras, on 2026-12-31
     expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: "?Use when /)
     for (const { tagName } of coreElements()) expect(text).toContain(tagName)
     // One page is complete. The others have the same head, so only what comes after it is there.

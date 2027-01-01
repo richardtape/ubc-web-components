@@ -418,7 +418,7 @@ function menuOf(elements: ElementDoc[]): Menu {
 }
 
 /** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. An extra is never here: the extras are last. */
-export const order = ['app', 'stage', 'chart', 'cards', 'table', 'message', 'choice', 'writing']
+export const order = ['app', 'stage', 'table', 'choice', 'writing']
 
 /** Every file that this script makes, by its path. A test compares them with the files on the disk. */
 export async function build(): Promise<Map<string, string | Buffer>> {

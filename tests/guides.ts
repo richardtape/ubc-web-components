@@ -92,8 +92,9 @@ const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 export const patterns = ['Chat server', 'Join code', 'Steps']
 
 /** The most characters of EXTRAS.md. An agent needs one section of it, so it can be longer than GUIDE.md. A faculty needs room for an extra of its own.
- * On 2026-12-31 it went from 20,000 to 21,000 for ubc-flashcards, a new extra: Rich prefers a higher limit over cut words. */
-const mostInAll = 21_000
+ * On 2026-12-31 it went from 20,000 to 21,000 for ubc-flashcards, a new extra: Rich prefers a higher limit over cut words. Then it went to
+ * 24,000, because three elements left the core, and their sections came from GUIDE.md. */
+const mostInAll = 24_000
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {
