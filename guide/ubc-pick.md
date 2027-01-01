@@ -8,7 +8,7 @@ Chooses one or several from a long list. Do not use it for up to 10 choices: use
 <fieldset>
 <legend>Week 1. Energy</legend>
 <label><input type="checkbox" name="objective" value="w1-1"> Balance the energy that Earth takes in and gives out</label>
-
+…
 <label><input type="checkbox" name="objective" value="w6-5"> Tell weather from climate</label>
 </fieldset>
 </fieldset>

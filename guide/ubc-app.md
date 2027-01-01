@@ -5,7 +5,7 @@ The frame of a page for a phone or a laptop.
 <ubc-app name="Class poll" person="Ada Lee">
 <a slot="nav" href="laptop.html">Results</a>
 <h1>Results</h1>
-
+…
 </ubc-app>
 ```
 

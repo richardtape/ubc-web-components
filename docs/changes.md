@@ -62,6 +62,7 @@ Not released yet. Most pages need no change for this version, and no page looks 
 
 - `guide/ubc-chart.md` tells all about `ubc-chart`, and each other element has such a file. They take the place of `GUIDE.md` and `EXTRAS.md`.
 - An agent reads `SKILL.md` first, and then only the files that it needs.
+- New there: the server for files, a form with words and files, and a projector page that gets its answers while people answer.
 
 **Changed**
 

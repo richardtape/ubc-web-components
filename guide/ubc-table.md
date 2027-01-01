@@ -7,16 +7,16 @@ Records that people sort, search and read on a phone. When a script has the data
 
 ```js
 const table = document.querySelector('ubc-table')
-
+…
 table.columns = [
 { key: 'station', label: 'Station', name: true },
 { key: 'rain', label: 'Rain (mm)', number: true },
 { key: 'measured', label: 'Measured', sort: 'measuredDate' },
 ]
-
+…
 table.rows = [
 { id: 's1', station: 'Harbour', rain: 12, measured: 'January 9', measuredDate: '2027-01-09' },
-
+…
 ]
 ```
 

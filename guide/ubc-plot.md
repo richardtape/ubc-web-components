@@ -8,7 +8,7 @@ Line, scatter, histogram, box plots. Do not use it for counts of words, such as 
 <thead><tr><th scope="col">Month</th><th scope="col">Vancouver</th><th scope="col">Halifax</th><th scope="col">Winnipeg</th></tr></thead>
 <tbody>
 <tr><th scope="row">Jan</th><td>4</td><td>-6</td><td>-16</td></tr>
-
+…
 </tbody>
 </table>
 </ubc-plot>

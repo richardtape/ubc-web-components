@@ -194,7 +194,7 @@ function someOf(path: string, from: string, to: string): string {
 }
 
 /** Some lines of a file, with no spaces before them. `rest` is what a `part` comment says: the file, and the first and the last text of each part. */
-function linesOf(rest: string): string {
+function linesOf(rest: string, between = ''): string {
   const [path = '', ...ends] = rest.split(' | ')
   const lines = read(fileOf(path))
     .split('\n')
@@ -207,7 +207,7 @@ function linesOf(rest: string): string {
       if (start < 0 || end < 0) throw new Error(`examples/${path} has no lines from "${from}" to "${ends[i * 2 + 1]}"`)
       return lines.slice(start, end + 1).join('\n')
     })
-    .join('\n\n')
+    .join(`\n${between}\n`)
 }
 
 /** The scripts and stylesheets of its own that an example needs. For a page in a theme, that is the theme. */
@@ -508,10 +508,12 @@ export async function build(): Promise<Map<string, string | Buffer>> {
   for (const name of ['docs.css', 'docs.js', 'moved.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
   for (const source of globSync('pages/guide/*.md', { cwd: root }).sort()) {
-    const text = read(source).replace(
-      /^<!-- part (.*?) -->$/gm,
-      (_, rest: string) => `\`\`\`${/\.(\w+) /.exec(rest)![1]}\n${linesOf(rest)}\n\`\`\``,
-    )
+    const text = read(source).replace(/^<!-- part (.*?) -->$/gm, (_, rest: string) => {
+      const kind = /\.(\w+)(?: |$)/.exec(rest)![1]!
+      // An agent must see that lines of the example are left out here.
+      const code = rest.includes(' | ') ? linesOf(rest, '…') : read(`examples/${rest}`).trimEnd()
+      return `\`\`\`${kind}\n${code}\n\`\`\``
+    })
     const element = elements.find(({ tagName }) => text.startsWith(`# ${tagName}\n`))
     files.set(source.slice('pages/'.length), element ? text + scriptPartOf(element) : text)
   }

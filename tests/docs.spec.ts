@@ -232,9 +232,9 @@ test.describe('the files', () => {
       ),
     ]
     expect(code.length).toBeGreaterThan(20)
-    // Code with an empty line is two parts of a file.
+    // Code with an empty line is two parts of a file. In guide/, a line with only … is between them.
     for (const { path, text } of code)
-      for (const part of text.split('\n\n'))
+      for (const part of text.split(/\n(?:…)?\n/))
         expect(
           files.some((file) => file.includes(tidy(part))),
           `${path}:\n${part}`,
@@ -413,8 +413,8 @@ test.describe('the files', () => {
     )
     for (const { tagName } of coreElements()) {
       const section = sections().get(tagName)!
-      // ubc-choice also has the times to book: three layouts, a limit, and times that go.
-      expect(section.length, tagName).toBeLessThanOrEqual(tagName === 'ubc-choice' ? 2400 : 1650)
+      // ubc-choice also has the times to book: three layouts, a limit, and times that go. ubc-stage has a whole page that gets its answers.
+      expect(section.length, tagName).toBeLessThanOrEqual({ 'ubc-choice': 2400, 'ubc-stage': 2000 }[tagName] ?? 1650)
       expect(section, `${tagName} has an example`).toContain('```')
       expect(section, `${tagName} has no script of its own`).not.toContain('## Its script')
     }
@@ -438,7 +438,7 @@ test.describe('the files', () => {
     }
     /** The data of another element, or ordinary HTML, in a section that shows it. */
     const ofAnother: Record<string, string[]> = {
-      'ubc-stage': ['guide', 'join', 'join-code', 'md'],
+      'ubc-stage': ['guide', 'join', 'join-code', 'md', 'results', 'text', 'event-stream'],
       'ubc-choice': ['details'],
       'ubc-writing': ['type', 'button', 'ul', 'li', 'span', 'map', 'png', 'aria-label'],
     }

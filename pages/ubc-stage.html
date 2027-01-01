@@ -79,6 +79,13 @@
 <h2 id="data">Data and events</h2>
 <p>This element has no data and no event of its own. Its content is the HTML in its slots, and the stage fits again when that content changes.</p>
 <p>The stage gives its size to its content as <code>--ubc-stage-size</code>. An element of yours with a shadow root reads that value, and asks for a new fit with the event <code>ubc-refit</code>. <a href="ubc-stage-reference.html#how">The reference</a> says how.</p>
+<h3 id="live">Answers that arrive</h3>
+<p>Your server sends the answers while people answer. The page shows them, and has a Pause button. Continue shows the latest answers.</p>
+<!-- live stage/live.html stage | Answers that arrive, with a Pause button -->
+<ul>
+<li>When the connection is lost, a message says so. It is read aloud once, and goes when answers arrive again.</li>
+<li>Pause holds only the answers. A <a href="ubc-timer.html">timer</a> beside them goes on, because its time is real.</li>
+</ul>
 
 <h2 id="server">What your server does</h2>
 <p>This element sends nothing. Your server writes one thing for it: the address to join.</p>

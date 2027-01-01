@@ -101,7 +101,11 @@
 <li><a href="#timer">A timer</a></li>
 </ul>
 </li>
-<li><a href="#data">Data and events</a></li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#live">Answers that arrive</a></li>
+</ul>
+</li>
 <li><a href="#server">What your server does</a>
 <ul>
 <li><a href="#join">The address to join</a></li>
@@ -467,6 +471,73 @@
 <h2 id="data">Data and events</h2>
 <p>This element has no data and no event of its own. Its content is the HTML in its slots, and the stage fits again when that content changes.</p>
 <p>The stage gives its size to its content as <code>--ubc-stage-size</code>. An element of yours with a shadow root reads that value, and asks for a new fit with the event <code>ubc-refit</code>. <a href="ubc-stage-reference.html#how">The reference</a> says how.</p>
+<h3 id="live">Answers that arrive</h3>
+<p>Your server sends the answers while people answer. The page shows them, and has a Pause button. Continue shows the latest answers.</p>
+<section class="example">
+<h3>Answers that arrive, with a Pause button</h3>
+<div class="live stage"><iframe src="examples/stage/live.html" title="Example: Answers that arrive, with a Pause button" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/live.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>live.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy live.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, answers that arrive&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;live.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;What helps you learn?&lt;/h1&gt;
+    &lt;ubc-chart unit=&quot;answers&quot;&gt;
+      &lt;p&gt;The answers show here.&lt;/p&gt;
+    &lt;/ubc-chart&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;&lt;button class=&quot;quiet&quot; id=&quot;pause&quot;&gt;Pause&lt;/button&gt;&lt;/p&gt;
+    &lt;ubc-message slot=&quot;aside&quot; kind=&quot;failed&quot; hidden&gt;New answers do not arrive now. We keep trying.&lt;/ubc-message&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy live.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">import { results } from './results.js' // in your app: const results = new EventSource('/results')
+
+const chart = document.querySelector('ubc-chart')
+const message = document.querySelector('ubc-message')
+const pause = document.querySelector('#pause')
+let latest = [] // all rows, as your server sent them last
+let isPaused = false
+
+results.addEventListener('message', (event) =&gt; {
+  latest = JSON.parse(event.data)
+  if (!isPaused) chart.rows = latest
+  message.hidden = true
+})
+
+// The browser connects again by itself. A message that still shows is not read aloud again.
+results.addEventListener('error', () =&gt; {
+  message.hidden = false
+})
+
+pause.addEventListener('click', () =&gt; {
+  isPaused = !isPaused
+  pause.textContent = isPaused ? 'Continue' : 'Pause'
+  if (!isPaused) chart.rows = latest
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<ul>
+<li>When the connection is lost, a message says so. It is read aloud once, and goes when answers arrive again.</li>
+<li>Pause holds only the answers. A <a href="ubc-timer.html">timer</a> beside them goes on, because its time is real.</li>
+</ul>
 
 <h2 id="server">What your server does</h2>
 <p>This element sends nothing. Your server writes one thing for it: the address to join.</p>

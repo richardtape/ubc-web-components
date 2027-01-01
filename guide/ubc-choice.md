@@ -23,7 +23,7 @@ Never put the right answer in a page that still asks: people can read its source
 <p data-mark="wrong">Not right.</p>
 <label><input type="radio" name="gas" value="water"> Water vapour <small data-mark="right">Right, and you did not choose it.</small></label>
 <label><input type="radio" name="gas" value="carbon-dioxide" checked> Carbon dioxide <small data-mark="wrong">You chose this. It is not right.</small></label>
-
+…
 </fieldset>
 ```
 

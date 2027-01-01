@@ -23,7 +23,7 @@ app.use('/ui', express.static(assetsDir))
 
 Read `guide/<tag>.md` for each element that you use, such as `guide/ubc-app.md`. The setting `sign-in` is `signIn` in a script.
 
-More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Notes `ubc-notes`; long list `ubc-pick`; plot `ubc-plot`; `ubc-flashcards`. Spoken answer `ubc-record`; dictation `ubc-speak`. Only HTML: `guide/join-code.md`, `guide/steps.md`. Your server for a chat: `guide/chat-server.md`. Maths, molecules, diagrams: the package `ubc-web-components-content`. Nothing fits? Use ordinary HTML.
+More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Notes `ubc-notes`; long list `ubc-pick`; plot `ubc-plot`; `ubc-flashcards`. Spoken answer `ubc-record`; dictation `ubc-speak`. Only HTML: `guide/join-code.md`, `guide/steps.md`. Your server: `guide/chat-server.md`, `guide/upload-server.md`. Maths, molecules, diagrams: the package `ubc-web-components-content`. Nothing fits? Use ordinary HTML.
 
 Phone:
 ```html

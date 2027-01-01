@@ -16,7 +16,7 @@ const ofHtml =
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
-  assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
+  guide upload-server md action enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
   ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset`.split(
     /\s+/,
   )
@@ -74,10 +74,11 @@ export function notThere(section: string, element: ElementDoc, others: readonly 
 
 /** The most characters that a person writes in one file of guide/. An agent reads one file for each element that it uses, with SKILL.md. */
 const most = 1000
-/** An extra that needs more, and why. */
+/** An extra or a pattern that needs more, and why. */
 const mostOf: Record<string, number> = {
   'ubc-plot': 1300, // four kinds that each read a table in their own way, and what a table cannot have
-  'ubc-upload': 1300, // its server must be safe, also when an agent reads only this
+  'ubc-upload': 2300, // two forms: files alone, and files with words. Its server has a file of its own
+  'Upload server': 2400, // a wrong server loses files, or gives them to another person
   'ubc-record': 1300, // a voice of a person, which must not be lost, or reach another person
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person
   'ubc-notes': 1300, // a script that sends a note must not take the words that a person writes meanwhile
@@ -88,7 +89,7 @@ const mostOf: Record<string, number> = {
 const write = (title: string) => `Write it in pages/guide/${fileOf(title)}, then run \`npm run docs\`.`
 
 /** The files of guide/ that are no element: HTML that theme.css gives a look, and the server of a chat. Add the title of a new one here. */
-export const patterns = ['Chat server', 'Join code', 'Steps']
+export const patterns = ['Chat server', 'Join code', 'Steps', 'Upload server']
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {
@@ -156,9 +157,9 @@ export function faultsOfGuide(
     const file = `guide/${fileOf(name)}`
     const section = sections.get(name)
     if (!section) faults.push(`There is no ${file}, and \`patterns\` in tests/guides.ts has "${name}". ${write(name)}`)
-    else if (section.length > most)
+    else if (section.length > (mostOf[name] ?? most))
       faults.push(
-        `${file} has ${section.length} characters, and ${most} is the most. Move words to its page in pages/.`,
+        `${file} has ${section.length} characters, and ${mostOf[name] ?? most} is the most. Move words to its page in pages/.`,
       )
     else if (!section.includes('```')) faults.push(`${file}: there is no example. ${write(name)}`)
   }

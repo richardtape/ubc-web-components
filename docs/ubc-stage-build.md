@@ -347,6 +347,73 @@ This element has no data and no event of its own. Its content is the HTML in its
 
 The stage gives its size to its content as `--ubc-stage-size`. An element of yours with a shadow root reads that value, and asks for a new fit with the event `ubc-refit`. [The reference](ubc-stage-reference.md#how) says how.
 
+### Answers that arrive {#live}
+
+Your server sends the answers while people answer. The page shows them, and has a Pause button. Continue shows the latest answers.
+
+### Answers that arrive, with a Pause button
+
+[Example: Answers that arrive, with a Pause button](examples/stage/live.html)
+
+live.html:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live poll, answers that arrive</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="live.js"></script>
+</head>
+<body>
+  <ubc-stage>
+    <h1 slot="title">What helps you learn?</h1>
+    <ubc-chart unit="answers">
+      <p>The answers show here.</p>
+    </ubc-chart>
+    <p slot="aside">Join at <strong>poll.example.ca</strong></p>
+    <p slot="aside"><button class="quiet" id="pause">Pause</button></p>
+    <ubc-message slot="aside" kind="failed" hidden>New answers do not arrive now. We keep trying.</ubc-message>
+  </ubc-stage>
+</body>
+</html>
+```
+
+live.js:
+
+```js
+import { results } from './results.js' // in your app: const results = new EventSource('/results')
+
+const chart = document.querySelector('ubc-chart')
+const message = document.querySelector('ubc-message')
+const pause = document.querySelector('#pause')
+let latest = [] // all rows, as your server sent them last
+let isPaused = false
+
+results.addEventListener('message', (event) => {
+  latest = JSON.parse(event.data)
+  if (!isPaused) chart.rows = latest
+  message.hidden = true
+})
+
+// The browser connects again by itself. A message that still shows is not read aloud again.
+results.addEventListener('error', () => {
+  message.hidden = false
+})
+
+pause.addEventListener('click', () => {
+  isPaused = !isPaused
+  pause.textContent = isPaused ? 'Continue' : 'Pause'
+  if (!isPaused) chart.rows = latest
+})
+```
+
+- When the connection is lost, a message says so. It is read aloud once, and goes when answers arrive again.
+- Pause holds only the answers. A [timer](ubc-timer.md) beside them goes on, because its time is real.
+
 ## What your server does {#server}
 
 This element sends nothing. Your server writes one thing for it: the address to join.

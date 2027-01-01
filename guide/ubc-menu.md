@@ -7,7 +7,7 @@ A button with a list of actions about one thing. Do not use it for the page's me
 <details>
 <summary>Actions</summary>
 <ul>
-
+…
 <li><button name="action" value="delete" data-asks="Delete “Ice core data”?" data-note="21 students have opened it." data-yes="Delete" data-no="Keep it">Delete</button></li>
 </ul>
 </details>

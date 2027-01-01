@@ -11,7 +11,7 @@ Cards that a person turns: a question, then its answer. Do not use it for an exa
 <div><p><strong>Water moves through a membrane</strong> to the side with more dissolved in it.</p></div>
 </details>
 </li>
-
+…
 </ol>
 </ubc-flashcards>
 ```

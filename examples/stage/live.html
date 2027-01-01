@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live poll, answers that arrive</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="live.js"></script>
+</head>
+<body>
+  <ubc-stage>
+    <h1 slot="title">What helps you learn?</h1>
+    <ubc-chart unit="answers">
+      <p>The answers show here.</p>
+    </ubc-chart>
+    <p slot="aside">Join at <strong>poll.example.ca</strong></p>
+    <p slot="aside"><button class="quiet" id="pause">Pause</button></p>
+    <ubc-message slot="aside" kind="failed" hidden>New answers do not arrive now. We keep trying.</ubc-message>
+  </ubc-stage>
+</body>
+</html>

@@ -5,7 +5,7 @@ Bars that compare how many people gave each answer. Do not use it for a change o
 <ubc-chart>
 <table>
 <tr><th scope="row">Water vapour</th><td>12</td></tr>
-
+…
 </table>
 </ubc-chart>
 ```
