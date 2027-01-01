@@ -1,7 +1,7 @@
 // Makes the folder that GitHub Pages serves: docs/, and beside it the files of dist/ that a page loads. Run `npm run site` after `npm run docs`.
 // A page of the docs asks for `../dist/theme.css`, so the two folders keep their places. .github/workflows/pages.yml gives the folder to
 // GitHub Pages. That workflow starts only when a person starts it.
-import { cpSync, globSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
@@ -24,6 +24,10 @@ const first = `<!doctype html>
 </html>
 `
 
+/** llms.txt for the root of the site, where tools look for it. Its links start from there, and not from docs/. */
+export const llmsAtRoot = (text: string): string =>
+  text.replace(/\]\((?!\.\.\/|https?:)/g, '](docs/').replaceAll('](../', '](')
+
 /** Writes the site into a folder, which it empties first. It takes `docs/` whole, the three guides for agents, and from `dist/` only what an app serves to a browser. */
 export function makeSite(folder: string): void {
   rmSync(folder, { recursive: true, force: true })
@@ -38,6 +42,7 @@ export function makeSite(folder: string): void {
     cpSync(join(root, path), join(folder, path))
   // The guides for agents are beside docs/ in the package. So a link from a page to `../SKILL.md` works in both places.
   for (const guide of guides) cpSync(join(root, guide), join(folder, guide), { recursive: true })
+  writeFileSync(join(folder, 'llms.txt'), llmsAtRoot(readFileSync(join(root, 'docs/llms.txt'), 'utf8')))
   writeFileSync(join(folder, 'index.html'), first)
 }
 

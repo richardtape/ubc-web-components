@@ -388,6 +388,14 @@ test.describe('the files', () => {
     for (const path of [...pages, ...words]) expect(read(path), path).not.toMatch(/\.tgz/)
   })
 
+  test('README.md is short, and leads a person to the docs and an agent to SKILL.md', () => {
+    const text = read('README.md')
+    expect(text.length).toBeLessThanOrEqual(4000)
+    expect(text).not.toMatch(/^\|/m)
+    for (const path of ['docs/index.html', 'SKILL.md', 'guide/']) expect(text).toContain(`](${path})`)
+    expect(text.split('\n').slice(0, 10).join('\n')).toContain('](SKILL.md)')
+  })
+
   test('SKILL.md is short, and says when to use it', () => {
     const text = read('SKILL.md')
     expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: "?Use when /)

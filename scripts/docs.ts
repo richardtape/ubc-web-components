@@ -123,37 +123,35 @@ const valueTable = (labelledBy: string, values: Named[]) =>
 const leadOf = (name: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(`pages/${name}.html`))![1]!
 
 /**
- * llms.txt: one line for each page, with the address of its copy as Markdown. An agent reads this file first.
- * `inThree` are the elements that have three pages.
+ * llms.txt: first the short guides, and then one line for each element and each page, with the address of its copy as Markdown.
+ * `inThree` are the elements that have three pages, and a guide. `patterns` are the other files of guide/, by their path, with their text.
  */
-function llmsOf(menu: Menu, inThree: Set<string>): string {
+function llmsOf(menu: Menu, inThree: Set<string>, patterns: [string, string][]): string {
   const words = (html: string) =>
     html
       .replace(/<[^>]+>/g, '')
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&amp;/g, '&')
-  const lineOf = ({ file, name, tag }: Entry): string[] => {
+  const lineOf = ({ file, name, tag }: Entry): string => {
     const page = file.replace('.html', '')
-    return [
-      `- [${name}${tag ? `, ${tag}` : ''}](${page}.md): ${words(leadOf(page))}`,
-      ...(inThree.has(page)
-        ? [
-            `- [${name}: build with it](${page}-build.md): Examples and rules for \`${page}\`, from the smallest example to the limits.`,
-            `- [${name}: reference](${page}-reference.md): Each setting, event, slot, part and named value of \`${page}\`.`,
-          ]
-        : []),
-    ]
+    const lead = words(leadOf(page))
+    return inThree.has(page)
+      ? `- [${name}, ${tag}](../guide/${page}.md): ${lead} More: [look](../guide/look/${page}.md), [overview](${page}.md), [build](${page}-build.md), [reference](${page}-reference.md).`
+      : `- [${name}${tag ? `, ${tag}` : ''}](${page}.md): ${lead}`
   }
   const groups = [{ title: 'Start', entries: menu.first }, ...menu.groups]
   return `# UBC Web Components
 
 > ${words(leadOf('index'))}
 
-Each page of this documentation has a copy as Markdown, with the same words and the same code. This file names each copy.
-An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) first. It names one short file for each element, such as [guide/ubc-app.md](../guide/ubc-app.md).
+## For an agent that builds an app
+- [The map](../SKILL.md): What to load, each element, and which guide to read next.
+${patterns.map(([path, text]) => `- [${/^# (.+)$/m.exec(text)![1]}](../${path}): ${/^# .+\n+(.+?\.)(?=\s)/.exec(text)![1]}`).join('\n')}
 
-${groups.map(({ title, entries }) => `## ${title}\n${entries.flatMap(lineOf).join('\n')}`).join('\n\n')}
+An element has one short guide below, which is enough for most pages. Its other pages are long: read only the part that you need. Each page of the docs has a copy as Markdown, and this file names them all.
+
+${groups.map(({ title, entries }) => `## ${title}\n${entries.map(lineOf).join('\n')}`).join('\n\n')}
 `
 }
 
@@ -556,6 +554,11 @@ export async function build(): Promise<Map<string, string | Buffer>> {
     files.set(`docs/${page.file.replace(/\.html$/, '.md')}`, markdownOf(page.content, longCode))
   }
   const inThree = new Set<string>()
+  /** The guides that are not for one element. */
+  const patterns = [...files].filter(
+    (each): each is [string, string] =>
+      /^guide\/[\w-]+\.md$/.test(each[0]) && !elements.some(({ tagName }) => each[0] === `guide/${tagName}.md`),
+  )
   const names = new Map(
     menu.groups.flatMap(({ entries }) => entries.map(({ file, name }) => [file.replace('.html', ''), name])),
   )
@@ -654,7 +657,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
     put({ file, title, content, menu, ...(/^<!-- contents -->$/m.test(words) && { contents: headingsOf(content) }) })
   }
   for (const [file, source] of codeFiles) files.set(`docs/${file}`, read(source))
-  files.set('docs/llms.txt', llmsOf(menu, inThree))
+  files.set('docs/llms.txt', llmsOf(menu, inThree, patterns))
   for (const { tagName } of elements)
     if (!files.has(`docs/${tagName}.html`)) throw new Error(`Write pages/${tagName}.html`)
   return files

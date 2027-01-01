@@ -2,8 +2,16 @@
 
 > Web components that make a class app look finished, and work for everyone.
 
-Each page of this documentation has a copy as Markdown, with the same words and the same code. This file names each copy.
-An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) first. It names one short file for each element, such as [guide/ubc-app.md](../guide/ubc-app.md).
+## For an agent that builds an app
+- [The map](../SKILL.md): What to load, each element, and which guide to read next.
+- [Chat server](../guide/chat-server.md): What your server does for `ubc-chat`.
+- [Join code](../guide/join-code.md): A room joins from phones.
+- [Look](../guide/look.md): Named values give the look to each element and to ordinary HTML.
+- [Question server](../guide/question-server.md): What `ubc-question` needs from your server.
+- [Steps](../guide/steps.md): Where a person is in a form of 3 to 7 pages, or in something sent.
+- [Upload server](../guide/upload-server.md): What your server does for `ubc-upload`.
+
+An element has one short guide below, which is enough for most pages. Its other pages are long: read only the part that you need. Each page of the docs has a copy as Markdown, and this file names them all.
 
 ## Start
 - [Start here](index.md): Web components that make a class app look finished, and work for everyone.
@@ -20,77 +28,31 @@ An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) firs
 - [Changes](changes.md): What each release changed, newest first, and what a version number means.
 
 ## Core
-- [App frame, ubc-app](ubc-app.md): The frame around your pages.
-- [App frame: build with it](ubc-app-build.md): Examples and rules for `ubc-app`, from the smallest example to the limits.
-- [App frame: reference](ubc-app-reference.md): Each setting, event, slot, part and named value of `ubc-app`.
-- [Projector page, ubc-stage](ubc-stage.md): A page for a projector.
-- [Projector page: build with it](ubc-stage-build.md): Examples and rules for `ubc-stage`, from the smallest example to the limits.
-- [Projector page: reference](ubc-stage-reference.md): Each setting, event, slot, part and named value of `ubc-stage`.
-- [Table, ubc-table](ubc-table.md): A table that people can sort, search and read on a phone.
-- [Table: build with it](ubc-table-build.md): Examples and rules for `ubc-table`, from the smallest example to the limits.
-- [Table: reference](ubc-table-reference.md): Each setting, event, slot, part and named value of `ubc-table`.
-- [Choice, ubc-choice](ubc-choice.md): A question that a person answers with a choice: one answer, more than one, or a rating.
-- [Choice: build with it](ubc-choice-build.md): Examples and rules for `ubc-choice`, from the smallest example to the limits.
-- [Choice: reference](ubc-choice-reference.md): Each setting, event, slot, part and named value of `ubc-choice`.
-- [Writing, ubc-writing](ubc-writing.md): An answer in the words of the person.
-- [Writing: build with it](ubc-writing-build.md): Examples and rules for `ubc-writing`, from the smallest example to the limits.
-- [Writing: reference](ubc-writing-reference.md): Each setting, event, slot, part and named value of `ubc-writing`.
+- [App frame, ubc-app](../guide/ubc-app.md): The frame around your pages. More: [look](../guide/look/ubc-app.md), [overview](ubc-app.md), [build](ubc-app-build.md), [reference](ubc-app-reference.md).
+- [Projector page, ubc-stage](../guide/ubc-stage.md): A page for a projector. More: [look](../guide/look/ubc-stage.md), [overview](ubc-stage.md), [build](ubc-stage-build.md), [reference](ubc-stage-reference.md).
+- [Table, ubc-table](../guide/ubc-table.md): A table that people can sort, search and read on a phone. More: [look](../guide/look/ubc-table.md), [overview](ubc-table.md), [build](ubc-table-build.md), [reference](ubc-table-reference.md).
+- [Choice, ubc-choice](../guide/ubc-choice.md): A question that a person answers with a choice: one answer, more than one, or a rating. More: [look](../guide/look/ubc-choice.md), [overview](ubc-choice.md), [build](ubc-choice-build.md), [reference](ubc-choice-reference.md).
+- [Writing, ubc-writing](../guide/ubc-writing.md): An answer in the words of the person. More: [look](../guide/look/ubc-writing.md), [overview](ubc-writing.md), [build](ubc-writing-build.md), [reference](ubc-writing-reference.md).
 
 ## Loaded when used
-- [Cards, ubc-cards](ubc-cards.md): What people wrote, as a list of cards.
-- [Cards: build with it](ubc-cards-build.md): Examples and rules for `ubc-cards`, from the smallest example to the limits.
-- [Cards: reference](ubc-cards-reference.md): Each setting, event, slot, part and named value of `ubc-cards`.
-- [Bar chart, ubc-chart](ubc-chart.md): Bars that compare how many people gave each answer.
-- [Bar chart: build with it](ubc-chart-build.md): Examples and rules for `ubc-chart`, from the smallest example to the limits.
-- [Bar chart: reference](ubc-chart-reference.md): Each setting, event, slot, part and named value of `ubc-chart`.
-- [Conversation, ubc-chat](ubc-chat.md): A conversation with an AI, between people, or both.
-- [Conversation: build with it](ubc-chat-build.md): Examples and rules for `ubc-chat`, from the smallest example to the limits.
-- [Conversation: reference](ubc-chat-reference.md): Each setting, event, slot, part and named value of `ubc-chat`.
-- [Citation, ubc-cite](ubc-cite.md): The number after a sentence that has a source.
-- [Citation: build with it](ubc-cite-build.md): Examples and rules for `ubc-cite`, from the smallest example to the limits.
-- [Citation: reference](ubc-cite-reference.md): Each setting, event, slot, part and named value of `ubc-cite`.
-- [Flashcards, ubc-flashcards](ubc-flashcards.md): A deck of cards that a person turns: first the question, and then the answer.
-- [Flashcards: build with it](ubc-flashcards-build.md): Examples and rules for `ubc-flashcards`, from the smallest example to the limits.
-- [Flashcards: reference](ubc-flashcards-reference.md): Each setting, event, slot, part and named value of `ubc-flashcards`.
-- [Actions menu, ubc-menu](ubc-menu.md): A button that opens a short list of actions about one thing, such as a file, a post or a booking.
-- [Actions menu: build with it](ubc-menu-build.md): Examples and rules for `ubc-menu`, from the smallest example to the limits.
-- [Actions menu: reference](ubc-menu-reference.md): Each setting, event, slot, part and named value of `ubc-menu`.
-- [Message, ubc-message](ubc-message.md): What the page says to a person: it is saved, it failed, or there is nothing here yet.
-- [Message: build with it](ubc-message-build.md): Examples and rules for `ubc-message`, from the smallest example to the limits.
-- [Message: reference](ubc-message-reference.md): Each setting, event, slot, part and named value of `ubc-message`.
-- [Notes on a text, ubc-notes](ubc-notes.md): Notes that belong to exact words of a text, such as the comments of a reader on an essay.
-- [Notes on a text: build with it](ubc-notes-build.md): Examples and rules for `ubc-notes`, from the smallest example to the limits.
-- [Notes on a text: reference](ubc-notes-reference.md): Each setting, event, slot, part and named value of `ubc-notes`.
-- [Long list, ubc-pick](ubc-pick.md): A person chooses one or several from a long list, such as people, courses or learning objectives.
-- [Long list: build with it](ubc-pick-build.md): Examples and rules for `ubc-pick`, from the smallest example to the limits.
-- [Long list: reference](ubc-pick-reference.md): Each setting, event, slot, part and named value of `ubc-pick`.
-- [Plot, ubc-plot](ubc-plot.md): Draws numbers as a line, a scatter, a histogram or a box plot.
-- [Plot: build with it](ubc-plot-build.md): Examples and rules for `ubc-plot`, from the smallest example to the limits.
-- [Plot: reference](ubc-plot-reference.md): Each setting, event, slot, part and named value of `ubc-plot`.
-- [AI text, ubc-prose](ubc-prose.md): Long text that an AI or a person wrote in Markdown, made safe to show.
-- [AI text: build with it](ubc-prose-build.md): Examples and rules for `ubc-prose`, from the smallest example to the limits.
-- [AI text: reference](ubc-prose-reference.md): Each setting, event, slot, part and named value of `ubc-prose`.
-- [Question, ubc-question](ubc-question.md): More than a choice: put in order, match, fill the blank, or write a number with its unit.
-- [Question: build with it](ubc-question-build.md): Examples and rules for `ubc-question`, from the smallest example to the limits.
-- [Question: reference](ubc-question-reference.md): Each setting, event, slot, part and named value of `ubc-question`.
-- [Spoken answer, ubc-record](ubc-record.md): A spoken answer: a student records, listens, records again, and sends it with your form.
-- [Spoken answer: build with it](ubc-record-build.md): Examples and rules for `ubc-record`, from the smallest example to the limits.
-- [Spoken answer: reference](ubc-record-reference.md): Each setting, event, slot, part and named value of `ubc-record`.
-- [Sources, ubc-sources](ubc-sources.md): What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.
-- [Sources: build with it](ubc-sources-build.md): Examples and rules for `ubc-sources`, from the smallest example to the limits.
-- [Sources: reference](ubc-sources-reference.md): Each setting, event, slot, part and named value of `ubc-sources`.
-- [Dictation, ubc-speak](ubc-speak.md): A button in the box of ubc-writing: a person speaks, and your app writes the words down.
-- [Dictation: build with it](ubc-speak-build.md): Examples and rules for `ubc-speak`, from the smallest example to the limits.
-- [Dictation: reference](ubc-speak-reference.md): Each setting, event, slot, part and named value of `ubc-speak`.
-- [Timer, ubc-timer](ubc-timer.md): A clock for a class activity or a quiz, with the same rules for everyone.
-- [Timer: build with it](ubc-timer-build.md): Examples and rules for `ubc-timer`, from the smallest example to the limits.
-- [Timer: reference](ubc-timer-reference.md): Each setting, event, slot, part and named value of `ubc-timer`.
-- [Chat message, ubc-turn](ubc-turn.md): One message of a conversation, with the name of its writer.
-- [Chat message: build with it](ubc-turn-build.md): Examples and rules for `ubc-turn`, from the smallest example to the limits.
-- [Chat message: reference](ubc-turn-reference.md): Each setting, event, slot, part and named value of `ubc-turn`.
-- [File upload, ubc-upload](ubc-upload.md): Takes files from people, also from a phone with a bad connection.
-- [File upload: build with it](ubc-upload-build.md): Examples and rules for `ubc-upload`, from the smallest example to the limits.
-- [File upload: reference](ubc-upload-reference.md): Each setting, event, slot, part and named value of `ubc-upload`.
+- [Cards, ubc-cards](../guide/ubc-cards.md): What people wrote, as a list of cards. More: [look](../guide/look/ubc-cards.md), [overview](ubc-cards.md), [build](ubc-cards-build.md), [reference](ubc-cards-reference.md).
+- [Bar chart, ubc-chart](../guide/ubc-chart.md): Bars that compare how many people gave each answer. More: [look](../guide/look/ubc-chart.md), [overview](ubc-chart.md), [build](ubc-chart-build.md), [reference](ubc-chart-reference.md).
+- [Conversation, ubc-chat](../guide/ubc-chat.md): A conversation with an AI, between people, or both. More: [look](../guide/look/ubc-chat.md), [overview](ubc-chat.md), [build](ubc-chat-build.md), [reference](ubc-chat-reference.md).
+- [Citation, ubc-cite](../guide/ubc-cite.md): The number after a sentence that has a source. More: [look](../guide/look/ubc-cite.md), [overview](ubc-cite.md), [build](ubc-cite-build.md), [reference](ubc-cite-reference.md).
+- [Flashcards, ubc-flashcards](../guide/ubc-flashcards.md): A deck of cards that a person turns: first the question, and then the answer. More: [look](../guide/look/ubc-flashcards.md), [overview](ubc-flashcards.md), [build](ubc-flashcards-build.md), [reference](ubc-flashcards-reference.md).
+- [Actions menu, ubc-menu](../guide/ubc-menu.md): A button that opens a short list of actions about one thing, such as a file, a post or a booking. More: [look](../guide/look/ubc-menu.md), [overview](ubc-menu.md), [build](ubc-menu-build.md), [reference](ubc-menu-reference.md).
+- [Message, ubc-message](../guide/ubc-message.md): What the page says to a person: it is saved, it failed, or there is nothing here yet. More: [look](../guide/look/ubc-message.md), [overview](ubc-message.md), [build](ubc-message-build.md), [reference](ubc-message-reference.md).
+- [Notes on a text, ubc-notes](../guide/ubc-notes.md): Notes that belong to exact words of a text, such as the comments of a reader on an essay. More: [look](../guide/look/ubc-notes.md), [overview](ubc-notes.md), [build](ubc-notes-build.md), [reference](ubc-notes-reference.md).
+- [Long list, ubc-pick](../guide/ubc-pick.md): A person chooses one or several from a long list, such as people, courses or learning objectives. More: [look](../guide/look/ubc-pick.md), [overview](ubc-pick.md), [build](ubc-pick-build.md), [reference](ubc-pick-reference.md).
+- [Plot, ubc-plot](../guide/ubc-plot.md): Draws numbers as a line, a scatter, a histogram or a box plot. More: [look](../guide/look/ubc-plot.md), [overview](ubc-plot.md), [build](ubc-plot-build.md), [reference](ubc-plot-reference.md).
+- [AI text, ubc-prose](../guide/ubc-prose.md): Long text that an AI or a person wrote in Markdown, made safe to show. More: [look](../guide/look/ubc-prose.md), [overview](ubc-prose.md), [build](ubc-prose-build.md), [reference](ubc-prose-reference.md).
+- [Question, ubc-question](../guide/ubc-question.md): More than a choice: put in order, match, fill the blank, or write a number with its unit. More: [look](../guide/look/ubc-question.md), [overview](ubc-question.md), [build](ubc-question-build.md), [reference](ubc-question-reference.md).
+- [Spoken answer, ubc-record](../guide/ubc-record.md): A spoken answer: a student records, listens, records again, and sends it with your form. More: [look](../guide/look/ubc-record.md), [overview](ubc-record.md), [build](ubc-record-build.md), [reference](ubc-record-reference.md).
+- [Sources, ubc-sources](../guide/ubc-sources.md): What your app says about a text from an AI: its sources, what you checked, and that a long text was cut. More: [look](../guide/look/ubc-sources.md), [overview](ubc-sources.md), [build](ubc-sources-build.md), [reference](ubc-sources-reference.md).
+- [Dictation, ubc-speak](../guide/ubc-speak.md): A button in the box of ubc-writing: a person speaks, and your app writes the words down. More: [look](../guide/look/ubc-speak.md), [overview](ubc-speak.md), [build](ubc-speak-build.md), [reference](ubc-speak-reference.md).
+- [Timer, ubc-timer](../guide/ubc-timer.md): A clock for a class activity or a quiz, with the same rules for everyone. More: [look](../guide/look/ubc-timer.md), [overview](ubc-timer.md), [build](ubc-timer-build.md), [reference](ubc-timer-reference.md).
+- [Chat message, ubc-turn](../guide/ubc-turn.md): One message of a conversation, with the name of its writer. More: [look](../guide/look/ubc-turn.md), [overview](ubc-turn.md), [build](ubc-turn-build.md), [reference](ubc-turn-reference.md).
+- [File upload, ubc-upload](../guide/ubc-upload.md): Takes files from people, also from a phone with a bad connection. More: [look](../guide/look/ubc-upload.md), [overview](ubc-upload.md), [build](ubc-upload-build.md), [reference](ubc-upload-reference.md).
 
 ## Patterns
 - [Join code](join.md): A whole room joins an activity from their phones, with a QR picture, an address and a short code.

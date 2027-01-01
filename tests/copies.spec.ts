@@ -217,16 +217,16 @@ if (a && b) go()
   test('llms.txt names each copy one time, with one line that says what the page is', () => {
     const text = read('docs/llms.txt')
     expect(text).toMatch(/^# UBC Web Components\n\n> .+\n/)
-    const lines = [...text.matchAll(/^- \[(.+?)\]\(([\w-]+\.md)\): (.+)$/gm)].map(([, name, file, words]) => ({
-      name,
-      file,
-      words,
-    }))
-    expect(lines.map(({ file }) => file).sort()).toEqual(
+    expect([...text.matchAll(/\]\(([\w-]+\.md)\)/g)].map(([, file]) => file!).sort()).toEqual(
       pages.map((path) => path.slice('docs/'.length).replace(/\.html$/, '.md')),
     )
-    for (const { file, words } of lines) expect(words, file).toMatch(/^\p{Lu}.*\.$/u)
+    // The short guides come first, because an agent that builds an app needs them most.
+    const named = [...text.matchAll(/\]\(\.\.\/((?:SKILL|guide\/[\w/-]+)\.md)\)/g)].map(([, file]) => file!)
+    expect([...new Set(named)].sort()).toEqual(['SKILL.md', ...globSync('guide/**/*.md', { cwd: root })].sort())
+    for (const [, name, words] of text.matchAll(/^- \[(.+?)\]\([^)]+\): (.+)$/gm))
+      expect(words, name).toMatch(/^\p{Lu}.*\.$/u)
     expect([...text.matchAll(/^## (.+)$/gm)].map(([, title]) => title)).toEqual([
+      'For an agent that builds an app',
       'Start',
       'Guides',
       'Core',
@@ -236,7 +236,7 @@ if (a && b) go()
     ])
     // The line of an element is the first sentence of its page.
     expect(text).toContain(
-      '- [File upload, ubc-upload](ubc-upload.md): Takes files from people, also from a phone with a bad connection.',
+      '- [File upload, ubc-upload](../guide/ubc-upload.md): Takes files from people, also from a phone with a bad connection. More: [look](../guide/look/ubc-upload.md), [overview](ubc-upload.md), [build](ubc-upload-build.md), [reference](ubc-upload-reference.md).',
     )
   })
 })
