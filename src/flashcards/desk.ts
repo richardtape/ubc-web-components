@@ -20,6 +20,8 @@ export type Layout = 'turn' | 'piles' | 'beside' | 'strip'
  * A part that must behave otherwise in one layout asks `host.layout`. When a layout must hear more, add a function here.
  */
 export type LayoutPart = {
+  /** A card that a person turned stays turned when they leave it. Else each card that comes shows its question. */
+  readonly keepsTurned?: boolean
   /** The layout comes into use. The cards are read, and the controls are drawn. */
   start?(): void
   /** After each drawing of the controls. The first one comes before `start`. */
@@ -30,6 +32,10 @@ export type LayoutPart = {
   leaves?(card: CardInPage, side: Side): void
   /** No card is left, and what the layout shows then gets the focus. */
   focusEnd?(): void
+  /** A person pressed in the cards, and not on a link or a button. It gives true when that press is not for turning the card. */
+  takesPress?(event: MouseEvent): boolean
+  /** The deck left the page, for good or to come back in another place. No timer goes on. */
+  pause?(): void
   /** The app chose another layout. Take away all that this one added to the page. */
   stop?(): void
   /** Each side has a place of its own. So the question stays when the answer shows, nothing turns, and a press on the card does not
@@ -126,6 +132,8 @@ export type Moves = {
   readonly isAtEnd: boolean
   /** Shows another card, on its question. `isByPerson` moves the focus there, and tells the app. */
   go(id: string, isByPerson: boolean): void
+  /** A person moved the cards themselves until this one shows. The focus follows only when it was in the cards. */
+  arrive(id: string): void
   /** A person goes to the next card, or to the one before it. */
   step(by: 1 | -1): void
   /** A person chose. The app hears it, and then the next card comes. */

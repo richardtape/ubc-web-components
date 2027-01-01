@@ -18,7 +18,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 
 | Name | Value | What it does |
 |---|---|---|
-| `layout` | `"turn" \| "piles" \| "beside" \| "strip"` | The design of the deck. The default is "turn": one card that turns in its place. In "piles", each choice is a pile that says its number, and the card goes there. In "beside", nothing turns, and the answer comes beside the question, or below it on a phone. |
+| `layout` | `"turn" \| "piles" \| "beside" \| "strip"` | The design of the deck. The default is "turn": one card that turns in its place. In "piles", each choice is a pile that says its number, and the card goes there. In "beside", nothing turns, and the answer comes beside the question, or below it on a phone. "strip" is a row of cards that a person swipes. |
 | `current` | `string` | The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows. |
 
 ### Data {#properties}

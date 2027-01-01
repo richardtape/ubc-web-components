@@ -30,7 +30,7 @@ function openAnswer(answer: HTMLDetailsElement): void {
 function free({ item, front, back }: CardInPage): void {
   if (back) back.open = false
   for (const part of [front, back]) for (const name of ofSide) part?.removeAttribute(name)
-  for (const name of ['inert', 'data-ubc-now', 'data-ubc-side', 'data-ubc-turning', 'data-ubc-think'])
+  for (const name of ['inert', 'aria-hidden', 'data-ubc-now', 'data-ubc-side', 'data-ubc-turning', 'data-ubc-think'])
     item.removeAttribute(name)
 }
 

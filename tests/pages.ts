@@ -90,6 +90,8 @@ export const words = (page: Page): Promise<Words[]> =>
   page.evaluate(() => {
     const found: Words[] = []
     const isInBox = (el: Element) => {
+      // The cards beside the middle of a strip are only to see, and the row cuts them.
+      if (el.closest('ubc-flashcards[data-ubc-layout="strip"] > ol > li[inert]')) return true
       const box = el.closest('.table-scroll')
       if (!box || !/auto|scroll/.test(getComputedStyle(box).overflowX)) return false
       const { left, right } = box.getBoundingClientRect()

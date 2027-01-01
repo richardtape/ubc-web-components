@@ -36,6 +36,7 @@ export function makeTurning(desk: Desk): Turning {
     if (path.slice(0, end).some((part) => part instanceof Element && part.matches(ownPress))) return
     if (desk.layout.hasTwoPlaces && desk.cards.sideOf(card.id) === 'back') return // a person reads both sides
     if (getSelection()?.isCollapsed === false) return // it is the end of a selection of text
+    if (desk.layout.takesPress?.(event)) return
     turn(card.id)
   }
 

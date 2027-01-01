@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A confidence interval in steps, Introduction to Statistics</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Statistics">
+    <h1>A confidence interval, step by step</h1>
+    <ubc-flashcards layout="strip">
+      <ol>
+        <li data-card="problem">
+          <div>
+            <p><strong>The problem</strong></p>
+            <p>A random sample of 25 students has a mean mark of 72. The standard deviation of the sample is 10.</p>
+            <p>Find a 95% confidence interval for the mean mark of all students.</p>
+          </div>
+        </li>
+        <li data-card="method">
+          <div>
+            <p><strong>Step 1. Choose the method</strong></p>
+            <p>We know the standard deviation of the sample only, not that of all students. So we use the <em>t</em> distribution.</p>
+            <p>It has 25 − 1 = 24 degrees of freedom. The marks must be close to a normal distribution.</p>
+          </div>
+        </li>
+        <li data-card="error">
+          <div>
+            <p><strong>Step 2. Find the standard error</strong></p>
+            <p>Divide the standard deviation by the square root of the sample size.</p>
+            <p>10 ÷ √25 = 10 ÷ 5 = 2</p>
+          </div>
+        </li>
+        <li data-card="critical">
+          <div>
+            <p><strong>Step 3. Find the value of <em>t</em></strong></p>
+            <p>For 95%, each tail has 2.5%. With 24 degrees of freedom, a table gives <em>t</em> = 2.064.</p>
+          </div>
+        </li>
+        <li data-card="margin">
+          <div>
+            <p><strong>Step 4. Find the margin of error</strong></p>
+            <p>Multiply the value of <em>t</em> by the standard error.</p>
+            <p>2.064 × 2 = 4.128, or about 4.1</p>
+          </div>
+        </li>
+        <li data-card="interval">
+          <div>
+            <p><strong>Step 5. Write the interval</strong></p>
+            <p>72 − 4.1 = 67.9 and 72 + 4.1 = 76.1</p>
+            <p>We are 95% confident that the mean mark of all students is between 67.9 and 76.1.</p>
+          </div>
+        </li>
+      </ol>
+    </ubc-flashcards>
+  </ubc-app>
+</body>
+</html>

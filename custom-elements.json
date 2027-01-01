@@ -3149,7 +3149,7 @@
               "type": {
                 "text": "\"turn\" | \"piles\" | \"beside\" | \"strip\""
               },
-              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. In \"piles\", each choice is a pile that says its number, and the card goes there. In \"beside\", nothing turns, and the answer comes beside the question, or below it on a phone.",
+              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. In \"piles\", each choice is a pile that says its number, and the card goes there. In \"beside\", nothing turns, and the answer comes beside the question, or below it on a phone. \"strip\" is a row of cards that a person swipes.",
               "fieldName": "layout"
             },
             {
@@ -3169,7 +3169,7 @@
               "type": {
                 "text": "\"turn\" | \"piles\" | \"beside\" | \"strip\" | null"
               },
-              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. In \"piles\", each choice is a pile that says its number, and the card goes there. In \"beside\", nothing turns, and the answer comes beside the question, or below it on a phone."
+              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. In \"piles\", each choice is a pile that says its number, and the card goes there. In \"beside\", nothing turns, and the answer comes beside the question, or below it on a phone. \"strip\" is a row of cards that a person swipes."
             },
             {
               "kind": "field",

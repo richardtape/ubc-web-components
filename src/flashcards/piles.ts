@@ -88,7 +88,6 @@ class PilesOfDeck implements LayoutPart {
     const x = to.x + to.width / 2 - from.x - from.width / 2
     const y = to.y + to.height / 2 - from.y - from.height / 2
     const scale = Math.min(to.width / from.width, to.height / from.height) * 0.9
-    item.ariaHidden = 'true' // it is `inert`, but not each tool that reads a page knows that word
     const flight = item.animate(
       { transform: ['none', `translate(${x}px, ${y}px) scale(${scale})`], opacity: [1, 0.3] },
       { duration: flightTime, easing: 'cubic-bezier(0.4, 0, 0.7, 0.4)', fill: 'forwards' },
@@ -112,7 +111,6 @@ class PilesOfDeck implements LayoutPart {
     this.#flights.get(item)?.flight.cancel()
     this.#flights.delete(item)
     delete item.dataset.ubcFlying
-    item.removeAttribute('aria-hidden')
   }
 
   get #list(): HTMLElement | null | undefined {

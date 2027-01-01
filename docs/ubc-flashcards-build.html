@@ -100,6 +100,7 @@
 <ul>
 <li><a href="#beside">The answer beside the question</a></li>
 <li><a href="#piles">Piles</a></li>
+<li><a href="#strip">A row to swipe</a></li>
 <li><a href="#projector">On a projector</a></li>
 </ul>
 </li>
@@ -423,6 +424,88 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li>When your app writes <code>data-choice</code>, the card goes to that pile. Take it away, and the card comes back.</li>
 <li>When your app sets <code>current</code> to a card in a pile, that card comes out of its pile.</li>
 </ul>
+<h3 id="strip">A row to swipe</h3>
+<p>With <code>layout="strip"</code>, the cards are in a row. Use it for cards with an order, such as the steps of a worked answer.</p>
+<section class="example">
+<h3>A worked answer in six cards, each with one side</h3>
+<div class="live wide"><iframe src="examples/flashcards/steps.html" title="Example: A worked answer in six cards, each with one side" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/flashcards/steps.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>steps.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy steps.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A confidence interval in steps, Introduction to Statistics&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Introduction to Statistics&quot;&gt;
+    &lt;h1&gt;A confidence interval, step by step&lt;/h1&gt;
+    &lt;ubc-flashcards layout=&quot;strip&quot;&gt;
+      &lt;ol&gt;
+        &lt;li data-card=&quot;problem&quot;&gt;
+          &lt;div&gt;
+            &lt;p&gt;&lt;strong&gt;The problem&lt;/strong&gt;&lt;/p&gt;
+            &lt;p&gt;A random sample of 25 students has a mean mark of 72. The standard deviation of the sample is 10.&lt;/p&gt;
+            &lt;p&gt;Find a 95% confidence interval for the mean mark of all students.&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;method&quot;&gt;
+          &lt;div&gt;
+            &lt;p&gt;&lt;strong&gt;Step 1. Choose the method&lt;/strong&gt;&lt;/p&gt;
+            &lt;p&gt;We know the standard deviation of the sample only, not that of all students. So we use the &lt;em&gt;t&lt;/em&gt; distribution.&lt;/p&gt;
+            &lt;p&gt;It has 25 − 1 = 24 degrees of freedom. The marks must be close to a normal distribution.&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;error&quot;&gt;
+          &lt;div&gt;
+            &lt;p&gt;&lt;strong&gt;Step 2. Find the standard error&lt;/strong&gt;&lt;/p&gt;
+            &lt;p&gt;Divide the standard deviation by the square root of the sample size.&lt;/p&gt;
+            &lt;p&gt;10 ÷ √25 = 10 ÷ 5 = 2&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;critical&quot;&gt;
+          &lt;div&gt;
+            &lt;p&gt;&lt;strong&gt;Step 3. Find the value of &lt;em&gt;t&lt;/em&gt;&lt;/strong&gt;&lt;/p&gt;
+            &lt;p&gt;For 95%, each tail has 2.5%. With 24 degrees of freedom, a table gives &lt;em&gt;t&lt;/em&gt; = 2.064.&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;margin&quot;&gt;
+          &lt;div&gt;
+            &lt;p&gt;&lt;strong&gt;Step 4. Find the margin of error&lt;/strong&gt;&lt;/p&gt;
+            &lt;p&gt;Multiply the value of &lt;em&gt;t&lt;/em&gt; by the standard error.&lt;/p&gt;
+            &lt;p&gt;2.064 × 2 = 4.128, or about 4.1&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;interval&quot;&gt;
+          &lt;div&gt;
+            &lt;p&gt;&lt;strong&gt;Step 5. Write the interval&lt;/strong&gt;&lt;/p&gt;
+            &lt;p&gt;72 − 4.1 = 67.9 and 72 + 4.1 = 76.1&lt;/p&gt;
+            &lt;p&gt;We are 95% confident that the mean mark of all students is between 67.9 and 76.1.&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/ubc-flashcards&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<ul>
+<li>A person swipes, or presses <em>Next</em>, or presses a card beside the middle. The card in the middle is the one that shows.</li>
+<li>The cards beside the middle are paler. They are only to see, so Tab and a screen reader do not find them.</li>
+<li>A card that a person turned stays turned.</li>
+<li>After a swipe, <code>ubc-card</code> comes when the row is at rest. The focus moves only when it was in a card.</li>
+<li>The row takes all the width that you give it, and shows no scrollbar.</li>
+<li>With less motion set on the device, <em>Next</em> does not glide.</li>
+</ul>
 <h3 id="projector">On a projector</h3>
 <section class="example">
 <h3>A class says the answer, and then the card turns</h3>
@@ -431,8 +514,8 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;

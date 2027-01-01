@@ -42,6 +42,15 @@ class MovesOfDeck implements Moves {
     if (isByPerson) host.tell('ubc-card', { id })
   }
 
+  arrive(id: string): void {
+    const { host, cards, focus, controls } = this.#desk
+    if (id === this.#current || !cards.find(id)) return
+    this.#wanted = undefined
+    this.#show(id, focus.isInCards())
+    controls.draw()
+    host.tell('ubc-card', { id })
+  }
+
   step(by: 1 | -1): void {
     const next = this.#next(by)
     if (next !== undefined) return this.go(next, true)
@@ -157,16 +166,17 @@ class MovesOfDeck implements Moves {
     return this.#current === undefined ? undefined : step(cards.all, host.kind, this.#current, by)
   }
 
-  /** Another card shows, on its question. The one that leaves goes back to its question, out of sight. */
+  /** Another card shows, on its question. The one that leaves goes back to its question, out of sight. In some layouts both
+   * stay as the person left them. */
   #show(id: string, needsFocus: boolean): void {
-    const { cards } = this.#desk
+    const { cards, layout } = this.#desk
     const old = this.#current
     this.#current = id
     this.#asked = undefined
     this.#isAtEnd = false
-    cards.show(id, 'front')
+    if (!layout.keepsTurned) cards.show(id, 'front')
     this.#mark(needsFocus)
-    if (old !== undefined) cards.show(old, 'front')
+    if (old !== undefined && !layout.keepsTurned) cards.show(old, 'front')
   }
 
   /** Marks the card that shows. It gets the focus before the others go out of reach, so the focus is never lost. */
@@ -176,6 +186,7 @@ class MovesOfDeck implements Moves {
     if (!now) return
     now.item.dataset.ubcNow = ''
     now.item.inert = false
+    now.item.removeAttribute('aria-hidden')
     if (needsFocus) controls.focusCard()
     this.#putAway(now.item)
   }
@@ -195,6 +206,7 @@ class MovesOfDeck implements Moves {
     for (const { item } of this.#desk.cards.all) {
       if (item === now) continue
       item.inert = true
+      item.setAttribute('aria-hidden', 'true') // as for a side, in cards.ts
       delete item.dataset.ubcNow
     }
   }

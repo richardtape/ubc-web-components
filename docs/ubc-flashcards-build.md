@@ -299,6 +299,86 @@ piles.html:
 - When your app writes `data-choice`, the card goes to that pile. Take it away, and the card comes back.
 - When your app sets `current` to a card in a pile, that card comes out of its pile.
 
+### A row to swipe {#strip}
+
+With `layout="strip"`, the cards are in a row. Use it for cards with an order, such as the steps of a worked answer.
+
+### A worked answer in six cards, each with one side
+
+[Example: A worked answer in six cards, each with one side](examples/flashcards/steps.html)
+
+steps.html:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A confidence interval in steps, Introduction to Statistics</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Statistics">
+    <h1>A confidence interval, step by step</h1>
+    <ubc-flashcards layout="strip">
+      <ol>
+        <li data-card="problem">
+          <div>
+            <p><strong>The problem</strong></p>
+            <p>A random sample of 25 students has a mean mark of 72. The standard deviation of the sample is 10.</p>
+            <p>Find a 95% confidence interval for the mean mark of all students.</p>
+          </div>
+        </li>
+        <li data-card="method">
+          <div>
+            <p><strong>Step 1. Choose the method</strong></p>
+            <p>We know the standard deviation of the sample only, not that of all students. So we use the <em>t</em> distribution.</p>
+            <p>It has 25 − 1 = 24 degrees of freedom. The marks must be close to a normal distribution.</p>
+          </div>
+        </li>
+        <li data-card="error">
+          <div>
+            <p><strong>Step 2. Find the standard error</strong></p>
+            <p>Divide the standard deviation by the square root of the sample size.</p>
+            <p>10 ÷ √25 = 10 ÷ 5 = 2</p>
+          </div>
+        </li>
+        <li data-card="critical">
+          <div>
+            <p><strong>Step 3. Find the value of <em>t</em></strong></p>
+            <p>For 95%, each tail has 2.5%. With 24 degrees of freedom, a table gives <em>t</em> = 2.064.</p>
+          </div>
+        </li>
+        <li data-card="margin">
+          <div>
+            <p><strong>Step 4. Find the margin of error</strong></p>
+            <p>Multiply the value of <em>t</em> by the standard error.</p>
+            <p>2.064 × 2 = 4.128, or about 4.1</p>
+          </div>
+        </li>
+        <li data-card="interval">
+          <div>
+            <p><strong>Step 5. Write the interval</strong></p>
+            <p>72 − 4.1 = 67.9 and 72 + 4.1 = 76.1</p>
+            <p>We are 95% confident that the mean mark of all students is between 67.9 and 76.1.</p>
+          </div>
+        </li>
+      </ol>
+    </ubc-flashcards>
+  </ubc-app>
+</body>
+</html>
+```
+
+- A person swipes, or presses *Next*, or presses a card beside the middle. The card in the middle is the one that shows.
+- The cards beside the middle are paler. They are only to see, so Tab and a screen reader do not find them.
+- A card that a person turned stays turned.
+- After a swipe, `ubc-card` comes when the row is at rest. The focus moves only when it was in a card.
+- The row takes all the width that you give it, and shows no scrollbar.
+- With less motion set on the device, *Next* does not glide.
+
 ### On a projector {#projector}
 
 ### A class says the answer, and then the card turns

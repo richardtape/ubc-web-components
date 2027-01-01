@@ -4,33 +4,27 @@ import type { Desk, Layout, LayoutPart } from './desk.ts'
 import { pageStyles } from './looks.ts'
 import type { Kind } from './order.ts'
 import { makePiles, pilesStyles } from './piles.ts'
+import { makeStrip, stripStyles } from './strip.ts'
 
 /**
- * Each layout, with what makes it. Its behaviour and its styles are in one file with its name. `undefined` says that the file is
- * not there yet. The layout then acts as `turn`.
+ * Each layout, with what makes it. Its behaviour and its styles are in one file with its name.
  */
-const makers: Readonly<Record<Layout, ((desk: Desk) => LayoutPart) | undefined>> = {
+const makers: Readonly<Record<Layout, (desk: Desk) => LayoutPart>> = {
   // All that `turn` needs is in the parts that each layout shares.
   turn: () => ({}),
-
-  // piles.ts
   piles: makePiles,
-
-  // beside.ts
   beside: makeBeside,
-
-  // strip.ts
-  strip: undefined,
+  strip: makeStrip,
 }
 
 /** The styles for the cards in the page. A layout adds its own here, after those that it shares. */
-export const cardStyles = [pageStyles, besideStyles, pilesStyles].join('')
+export const cardStyles = [pageStyles, besideStyles, pilesStyles, stripStyles].join('')
 
 /** The cards that are in the way in a layout. Only here does the order of the cards hear of a layout. */
 export const kindOf = (layout: Layout): Kind => (layout === 'piles' ? 'piles' : 'row')
 
 /** Makes the part of a layout. */
-export const makeLayout = (layout: Layout, desk: Desk): LayoutPart => makers[layout]?.(desk) ?? {}
+export const makeLayout = (layout: Layout, desk: Desk): LayoutPart => makers[layout](desk)
 
 /** The layout that is really in use. It warns when that is not the one that the app wrote. */
 export function layoutOf(element: HTMLElement, warn: (text: string) => void): Layout {
@@ -45,5 +39,5 @@ export function layoutOf(element: HTMLElement, warn: (text: string) => void): La
       warn('needs a <div data-choices> with a <button> for each pile, for layout="piles".')
     return 'turn'
   }
-  return makers[written as Layout] ? (written as Layout) : 'turn'
+  return written as Layout
 }
