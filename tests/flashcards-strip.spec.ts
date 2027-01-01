@@ -184,7 +184,12 @@ test('Tab does not reach the cards beside it', async ({ page }) => {
     await page.keyboard.press('Tab')
     const words = await page.evaluate(() => document.activeElement?.textContent.trim() ?? '')
     expect(['Beside', 'Behind']).not.toContain(words)
-    expect(await page.evaluate(() => document.activeElement?.localName)).not.toBe('ol') // a stop with no name
+  }
+  // With no link in a card, a browser can stop at the row itself, which has no name.
+  await begin(page)
+  for (let press = 0; press < 6; press++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.localName)).not.toBe('ol')
   }
 })
 
