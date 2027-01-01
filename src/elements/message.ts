@@ -152,9 +152,11 @@ export class UbcMessage extends UbcElement {
     const { [came]: at, [firstWords]: words = this.textContent } = own
     Reflect.deleteProperty(own, came)
     Reflect.deleteProperty(own, firstWords)
+    if (words !== this.textContent) return false
+    // Firefox and WebKit wait for the script before they call the page complete, and Chromium does not.
     if (document.readyState !== 'complete') return true
     const [page] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-    return at !== undefined && at <= (page?.domComplete ?? 0) && words === this.textContent
+    return at !== undefined && at <= (page?.domComplete ?? 0)
   }
 
   disconnectedCallback(): void {

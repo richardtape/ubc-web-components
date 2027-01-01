@@ -4,8 +4,8 @@ import { open } from './open.ts'
 import { onePage, visit } from './pages.ts'
 
 // An element that draws because of its own drawing never stops. That empties the battery of a phone, and in a page that
-// is hidden, as when a person leaves it, it stops the page for ever. These two pages change by themselves.
-const alive = ['examples/cards/live.html', 'examples/chart/live.html']
+// is hidden, as when a person leaves it, it stops the page for ever. These pages change by themselves.
+const alive = ['examples/cards/live.html', 'examples/chart/live.html', 'examples/stage/live.html']
 const pages = globSync('examples/*/*.html', { cwd: new URL('..', import.meta.url) })
   .filter((page) => !page.startsWith('examples/look/') && !alive.includes(page))
   .sort()

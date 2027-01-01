@@ -790,6 +790,7 @@ test.describe('how it looks', () => {
 
 test('a message whose script comes late is silent only when it came with the page, and it is news when it comes back', async ({
   page,
+  browserName,
 }) => {
   let go = () => {}
   const wait = new Promise<void>((done) => (go = done))
@@ -808,6 +809,8 @@ test('a message whose script comes late is silent only when it came with the pag
     await wait
     await route.fallback()
   })
+  // Firefox and WebKit wait for the script before the page is complete. Only in Chromium can it come later.
+  if (browserName !== 'chromium') go()
   await page.goto('http://ubc.test/examples/app/smallest.html')
   await page.evaluate(() => {
     document
@@ -839,7 +842,7 @@ test('a message of the page that an app shows or changes before its script comes
     if (pathname === '/ui/message.js') await wait
     return route.fulfill({ ...(await answerFor(pathname)), ...(pathname.endsWith('.html') && { body: html }) })
   })
-  await page.goto('http://ubc.test/examples/app/smallest.html')
+  await page.goto('http://ubc.test/examples/app/smallest.html', { waitUntil: 'domcontentloaded' })
   await page.evaluate(() => {
     const find = (selector: string) => document.querySelector<HTMLElement>(selector)!
     find('#info').hidden = false
