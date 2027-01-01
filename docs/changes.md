@@ -44,11 +44,19 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
-## Next {#next}
+## 0.7.1 {#v0-7-1}
+
+Released on 2027-01-01. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.1).
+
+A mend for apps that show text from an AI or from students. No page needs a change.
 
 **Mended**
 
 - `ubc-prose` and `markdownToHtml`: a link to a page of your app now shows as words with its address in more cases where maths touches it. Before, the two could read as another address.
+
+**A correction**
+
+- The notes of 0.7.0 name a fault with links in right-to-left text. That was a mistake of our own test, and the reader was right.
 
 ## 0.7.0 {#v0-7-0}
 
