@@ -3,7 +3,7 @@
 // The pages of `inBrowser` stay as their source, so they draw in the browser.
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
-import type { drawIn as DrawIn } from '../src/index.ts'
+import type { drawIn as DrawIn } from '../../src/content/index.ts'
 
 export const folder: string = join(import.meta.dirname, '../examples')
 const inBrowser = ['formula/arrives.html', 'formula/tutor.html', 'molecule/arrives.html', 'diagram/chat.html']

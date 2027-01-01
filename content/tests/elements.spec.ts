@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import type * as Content from '../src/index.ts'
+import type * as Content from '../../src/content/index.ts'
 import { open } from './open.ts'
 
 const { diagram, formula, molecule }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)

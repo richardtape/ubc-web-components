@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fitOnStage } from '../src/fit.ts'
+import { fitOnStage } from '../../src/content/fit.ts'
 
 // The fit of equations on a projector, on a model of a stage, so that Node can look at many thousands. looks.spec.ts and join.spec.ts use the real stage.
 test.beforeEach(({ browserName }) => {

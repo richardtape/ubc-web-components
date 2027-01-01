@@ -3,7 +3,7 @@
 // a person sees each change. When the changes are good, approve them:
 //     node content/tests/mermaid-output.ts
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { draw, read } from '../src/mermaid.ts'
+import { draw, read } from '../../src/content/mermaid.ts'
 import { sources } from './diagram-list.ts'
 
 const names: Record<string, string> = {

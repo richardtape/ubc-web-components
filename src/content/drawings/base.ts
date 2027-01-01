@@ -7,7 +7,7 @@
 //   voice.ts      the words for a screen reader in a label or a button
 // The others are helpers: load.ts (draw.ts and the renderers), sheets.ts (the rules of a drawing), faces.ts (the maths font), holder.ts (what
 // is around an element), gone.ts (an iframe that is gone), problem.ts (our message) and span.ts.
-import { UbcElement } from '../../../src/base.ts'
+import { UbcElement } from '../../base.ts'
 import type { Kind, Options } from '../draw.ts'
 import { Place } from '../numbers.ts'
 import { numberOf } from '../settings.ts'

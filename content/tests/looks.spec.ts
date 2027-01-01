@@ -2,11 +2,11 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { buildSync } from 'esbuild'
 import { adjust, pageScroll, settle, spacing, wcag } from '../../tests/look.ts'
-import { formulaBlock } from '../src/formula-styles.ts'
-import { lookStyles } from '../src/look-styles.ts'
-import { moreOf } from '../src/more.ts'
-import { pageStyles } from '../src/page-styles.ts'
-import { firstStyles, shared } from '../src/styles.ts'
+import { formulaBlock } from '../../src/content/formula-styles.ts'
+import { lookStyles } from '../../src/content/look-styles.ts'
+import { moreOf } from '../../src/content/more.ts'
+import { pageStyles } from '../../src/content/page-styles.ts'
+import { firstStyles, shared } from '../../src/content/styles.ts'
 import { open } from './open.ts'
 
 // The real element is not here: these tests are about the styles. Each runs on the same HTML in two places, as in an app: in the
@@ -19,7 +19,7 @@ const inPage = pageStyles('/no-font.woff2')
 const inShadow = firstStyles(formulaBlock) + shared.parts + formulaBlock.parts
 /** fit.ts as one script for the page. */
 const more = buildSync({
-  entryPoints: [new URL('../src/fit.ts', import.meta.url).pathname],
+  entryPoints: [new URL('../../src/content/fit.ts', import.meta.url).pathname],
   bundle: true,
   write: false,
   format: 'iife',

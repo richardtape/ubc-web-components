@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { notAllowed, type Kind } from '../src/safe.ts'
+import type * as Content from '../../src/content/index.ts'
+import { notAllowed, type Kind } from '../../src/content/safe.ts'
 
 // The built package, as a server loads it, with the renderers of tests/renderers/.
 const built = new URL('./dist/index.js', import.meta.url).href

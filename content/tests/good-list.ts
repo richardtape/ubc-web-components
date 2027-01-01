@@ -1,5 +1,5 @@
 // Equations that a class writes, and drawings that our two other libraries could write. A reviewer wrote them. `notAllowed` must accept
-// each, or a reader sees "It has a mistake" for a good equation. The ones that src/formula.ts must first change are in `changed`.
+// each, or a reader sees "It has a mistake" for a good equation. The ones that src/content/formula.ts must first change are in `changed`.
 const R = String.raw
 export const equations: string[] = R`x^2+y^2=r^2
 x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}

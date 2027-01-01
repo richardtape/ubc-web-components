@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { pageScroll, settle } from '../../tests/look.ts'
-import type * as Content from '../src/index.ts'
+import type * as Content from '../../src/content/index.ts'
 import { open } from './open.ts'
 
 // The looks on the real element, with real LaTeX: drawn by the server, and in the browser. looks.spec.ts tests the rules alone.

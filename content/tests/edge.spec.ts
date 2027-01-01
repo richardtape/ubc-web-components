@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { pageStyles } from '../src/page-styles.ts'
+import type * as Content from '../../src/content/index.ts'
+import { pageStyles } from '../../src/content/page-styles.ts'
 import { equations } from './formula-list.ts'
 import { equations as good } from './good-list.ts'
 

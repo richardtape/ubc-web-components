@@ -1,5 +1,5 @@
 {
-  "content/src/chemistry.ts": {
+  "src/content/chemistry.ts": {
     "complexity": {
       "count": 1
     },
@@ -10,7 +10,7 @@
       "count": 1
     }
   },
-  "content/src/diagram.ts": {
+  "src/content/diagram.ts": {
     "complexity": {
       "count": 1
     },
@@ -18,7 +18,7 @@
       "count": 1
     }
   },
-  "content/src/draw.ts": {
+  "src/content/draw.ts": {
     "complexity": {
       "count": 3
     },
@@ -26,7 +26,7 @@
       "count": 2
     }
   },
-  "content/src/index.ts": {
+  "src/content/index.ts": {
     "complexity": {
       "count": 1
     },
@@ -37,7 +37,7 @@
       "count": 5
     }
   },
-  "content/src/mermaid-svg.ts": {
+  "src/content/mermaid-svg.ts": {
     "complexity": {
       "count": 1
     },
@@ -48,7 +48,7 @@
       "count": 4
     }
   },
-  "content/src/mermaid.ts": {
+  "src/content/mermaid.ts": {
     "complexity": {
       "count": 2
     },
@@ -59,12 +59,12 @@
       "count": 1
     }
   },
-  "content/src/molecule-styles.ts": {
+  "src/content/molecule-styles.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "content/src/molecule-words.ts": {
+  "src/content/molecule-words.ts": {
     "complexity": {
       "count": 2
     },
@@ -75,12 +75,12 @@
       "count": 5
     }
   },
-  "content/src/more.ts": {
+  "src/content/more.ts": {
     "no-nested-ternary": {
       "count": 1
     }
   },
-  "content/src/physics.ts": {
+  "src/content/physics.ts": {
     "complexity": {
       "count": 1
     },
@@ -91,12 +91,12 @@
       "count": 1
     }
   },
-  "content/src/read-tags.ts": {
+  "src/content/read-tags.ts": {
     "complexity": {
       "count": 2
     }
   },
-  "content/src/safe.ts": {
+  "src/content/safe.ts": {
     "complexity": {
       "count": 3
     },
@@ -107,12 +107,12 @@
       "count": 13
     }
   },
-  "content/src/settings.ts": {
+  "src/content/settings.ts": {
     "no-nested-ternary": {
       "count": 2
     }
   },
-  "content/src/smiles.ts": {
+  "src/content/smiles.ts": {
     "complexity": {
       "count": 2
     },

@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { mathStyles } from '../src/math-styles.ts'
-import * as safe from '../src/safe.ts'
+import type * as Content from '../../src/content/index.ts'
+import { mathStyles } from '../../src/content/math-styles.ts'
+import * as safe from '../../src/content/safe.ts'
 import { equations } from './formula-list.ts'
 import { equations as good } from './good-list.ts'
 import { open } from './open.ts'
@@ -1464,7 +1464,7 @@ test.describe('on a server', () => {
   })
 
   test('chemistry that is already right does not change', async () => {
-    const { chemistry } = await import('../src/chemistry.ts')
+    const { chemistry } = await import('../../src/content/chemistry.ts')
     const list = [
       'H2O',
       '6.02 \\times 10^{23}',
@@ -1628,7 +1628,7 @@ test.describe('on a server', () => {
   })
 
   test('a long source of chemistry takes no more than its length', async () => {
-    const { chemistry } = await import('../src/chemistry.ts')
+    const { chemistry } = await import('../../src/content/chemistry.ts')
     for (const name of ['\\ce', '\\pu'])
       for (const part of [
         '+',

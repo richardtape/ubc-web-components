@@ -2,13 +2,13 @@ import { cpSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { tableMeasurer } from '@mermaid-js/core/text/runtime'
-import diagram, { roomBeside, steps, write } from '../src/diagram.ts'
-import { placeMarks } from '../src/diagram-marks.ts'
-import type { Drawing, Mistake } from '../src/draw.ts'
-import { draw, read } from '../src/mermaid.ts'
-import { rewrite, roles } from '../src/mermaid-svg.ts'
-import { clean, escape, inspect, unescape } from '../src/safe.ts'
-import { boxesOf } from '../src/words.ts'
+import diagram, { roomBeside, steps, write } from '../../src/content/diagram.ts'
+import { placeMarks } from '../../src/content/diagram-marks.ts'
+import type { Drawing, Mistake } from '../../src/content/draw.ts'
+import { draw, read } from '../../src/content/mermaid.ts'
+import { rewrite, roles } from '../../src/content/mermaid-svg.ts'
+import { clean, escape, inspect, unescape } from '../../src/content/safe.ts'
+import { boxesOf } from '../../src/content/words.ts'
 import { spacing } from '../../tests/look.ts'
 import { sources } from './diagram-list.ts'
 import { files, outputOf, placeOf } from './mermaid-output.ts'
@@ -880,7 +880,7 @@ test('the package draws it, with a name and a list', async ({ browserName }) => 
   test.skip(browserName !== 'chromium', 'no page')
   const { draw: whole } = (await import(
     new URL('./real/dist/index.js', import.meta.url).href
-  )) as typeof import('../src/index.ts')
+  )) as typeof import('../../src/content/index.ts')
   for (const [each, { source }] of Object.entries(sources)) {
     const { ok, html, warnings } = await whole('diagram', source, { name: 'A name' })
     expect(ok, `${each}: ${warnings}`).toBe(true)
@@ -904,7 +904,7 @@ test('a part of Mermaid that does not load is late, and the next try works', asy
   const to = new URL('./real/late/dist/', import.meta.url)
   rmSync(to, { recursive: true, force: true })
   cpSync(from, to, { recursive: true })
-  const { draw: whole } = (await import(new URL('./index.js', to).href)) as typeof import('../src/index.ts')
+  const { draw: whole } = (await import(new URL('./index.js', to).href)) as typeof import('../../src/content/index.ts')
   const main = readFileSync(new URL(`./content/${built()}`, to), 'utf8')
   // The types and the theme. The other parts come with the first file.
   const parts = [...new Set([...main.matchAll(/import\("\.\/(diagram-part-\w+\.js)"\)/g)].map(([, each]) => each!))]
@@ -930,7 +930,7 @@ test('a source that is right and too large says that', async ({ browserName }) =
   test.skip(browserName !== 'chromium', 'no page')
   const { draw: whole } = (await import(
     new URL('./real/dist/index.js', import.meta.url).href
-  )) as typeof import('../src/index.ts')
+  )) as typeof import('../../src/content/index.ts')
   const back = `flowchart TD\n${count(111, (i) => `a${i} --> a${i + 1}\na${i + 1} -.-> a0`)}`
   const tree = `flowchart LR\n${count(135, (i) => `a${i >> 1} -.-> a${i + 1}`)}`
   const words = `flowchart LR\n a["${'word '.repeat(600)}"]\n${count(199, (i) => `b${i}-->a`)}\n${count(91, (i) => `b${i}-->a`)}`

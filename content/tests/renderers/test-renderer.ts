@@ -1,5 +1,5 @@
-import { escape } from '../../src/safe.ts'
-import type { Drawing, Kind, Mistake, Renderer } from '../../src/draw.ts'
+import { escape } from '../../../src/content/safe.ts'
+import type { Drawing, Kind, Mistake, Renderer } from '../../../src/content/draw.ts'
 
 /** A renderer that a test controls with its source. `!style` gives a style attribute, and so on. Any other source draws its own words. */
 export const testRenderer =

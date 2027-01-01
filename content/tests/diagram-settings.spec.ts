@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { escape, notAllowed, unescape } from '../src/safe.ts'
+import type * as Content from '../../src/content/index.ts'
+import { escape, notAllowed, unescape } from '../../src/content/safe.ts'
 import {
   diagramAttributes,
   diagramChoiceOf,
@@ -10,7 +10,7 @@ import {
   directionOf,
   faultOfDiagram,
   writtenSwitch,
-} from '../src/settings.ts'
+} from '../../src/content/settings.ts'
 import { open } from './open.ts'
 
 const { diagram, draw, drawIn, formula }: typeof Content = await import(
@@ -508,7 +508,7 @@ test.describe('on a server', () => {
     expect(said.join('')).not.toMatch(/[\n\r\x1b]/)
   })
   test('what drawIn needs of a diagram: the names of its attributes, and the exact values', () => {
-    const source = readFileSync(new URL('../src/elements.ts', import.meta.url), 'utf8')
+    const source = readFileSync(new URL('../../src/content/elements.ts', import.meta.url), 'utf8')
     const ofClass = /class UbcDiagram .*?static observedAttributes = \[(.*?)\]/s.exec(source)![1]!.match(/[\w-]+/g)
     expect([...diagramAttributes]).toEqual(ofClass)
     expect(

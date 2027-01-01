@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { notAllowed, numberOf } from '../src/safe.ts'
+import type * as Content from '../../src/content/index.ts'
+import { notAllowed, numberOf } from '../../src/content/safe.ts'
 import { open } from './open.ts'
 
 const { draw, drawIn, formula }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)

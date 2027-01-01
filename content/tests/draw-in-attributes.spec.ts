@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type * as Content from '../src/index.ts'
+import type * as Content from '../../src/content/index.ts'
 
 const { drawIn, molecule }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)
 

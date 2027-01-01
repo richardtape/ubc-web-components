@@ -43,7 +43,7 @@ export default [
   },
   {
     // The limits, for the code that goes to the browser. eslint-suppressions.json has the known faults of the last three.
-    files: ['src/**/*.ts', 'content/src/**/*.ts'],
+    files: ['src/**/*.ts'],
     rules: {
       'max-lines': ['error', { ...lineCount, max: fileLimit }],
       'max-lines-per-function': ['error', { ...lineCount, max: 60 }],

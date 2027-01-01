@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { notAllowed } from '../src/safe.ts'
+import { notAllowed } from '../../src/content/safe.ts'
 
 // Random HTML from pieces that attackers use. What `notAllowed` accepts goes to a real browser, which must find nothing bad in it,
 // and must write the same tree again. The seed is fixed, so a failure comes back.

@@ -1,5 +1,5 @@
 import { testRenderer } from './test-renderer.ts'
-import type { Renderer } from '../../src/draw.ts'
+import type { Renderer } from '../../../src/content/draw.ts'
 
 const words = testRenderer('diagram')
 const picture = (name: string, wide: number, box: string) =>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { notAllowed } from '../src/safe.ts'
+import { notAllowed } from '../../src/content/safe.ts'
 
 // Random trees that `notAllowed` accepts. A browser must read each as the tree that its tags say, also where an app can put it, and
 // nothing after it can move. This file reads the tags with its own small reader, and does not use the one of safe.ts. The seeds are fixed.

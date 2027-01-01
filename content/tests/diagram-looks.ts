@@ -1,6 +1,6 @@
 // Real diagrams in the exact HTML of `draw`, for the tests of the looks and for pictures of them.
-import diagram from '../src/diagram.ts'
-import type { Drawing } from '../src/draw.ts'
+import diagram from '../../src/content/diagram.ts'
+import type { Drawing } from '../../src/content/draw.ts'
 
 const marked = (way: string) => `flowchart ${way}
   A([Request arrives]):::quiet --> B{Token valid?}

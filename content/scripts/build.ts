@@ -16,14 +16,15 @@ import {
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { build, buildSync, type BuildOptions, type Plugin } from 'esbuild'
-import { pageStyles } from '../src/page-styles.ts'
-import { kinds } from '../src/safe.ts'
+import { pageStyles } from '../../src/content/page-styles.ts'
+import { kinds } from '../../src/content/safe.ts'
 import { notices } from './notices.ts'
 
 const root = join(import.meta.dirname, '..')
+const source = join(root, '../src/content')
 const { values } = parseArgs({ options: { out: { type: 'string' }, renderers: { type: 'string' } } })
 const dist = resolve(values.out ?? join(root, 'dist'))
-const renderers = resolve(values.renderers ?? join(root, 'src'))
+const renderers = resolve(values.renderers ?? source)
 const files = (folder: string) =>
   globSync('**/*', { cwd: folder, withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -157,7 +158,7 @@ try {
     names[kind] = await hashed(from, `${kind}-part-[hash]`)
   }
   // draw.ts and safe.ts, for the browser. content.js loads this file with the first renderer. A server has the same code in index.js.
-  const drawFile = await hashed(join(root, 'src/draw.ts'), 'draw-part-[hash]')
+  const drawFile = await hashed(join(source, 'draw.ts'), 'draw-part-[hash]')
   // The maths font has a hash in its name too. Its licence says that it goes with each copy.
   const fonts = join(root, 'fonts')
   const hash = createHash('sha256')
@@ -175,13 +176,13 @@ try {
   buildSync({
     ...browser,
     define,
-    entryPoints: [join(root, 'src/elements.ts')],
+    entryPoints: [join(source, 'elements.ts')],
     outfile: join(fresh, 'content/content.js'),
   })
   buildSync({
     ...browser,
     define,
-    entryPoints: [join(root, 'src/index.ts')],
+    entryPoints: [join(source, 'index.ts')],
     outfile: join(fresh, 'index.js'),
     minify: false,
     platform: 'node',

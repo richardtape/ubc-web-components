@@ -1,4 +1,4 @@
-// The files of src/ and content/src/ that have more than 500 lines of code. Blank lines and comments do not count.
+// The files of src/ that have more than 500 lines of code. Blank lines and comments do not count.
 // Each has its own limit, which is its size now, and a reason. A limit only goes down: `npm run lint` refuses
 // an entry that is larger than its file. When a file has 500 lines or less, take its entry out.
 // `node tools/lint/run.js limits` prints the entries that the files need.

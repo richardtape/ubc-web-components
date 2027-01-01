@@ -6,8 +6,8 @@ import sequence from '@mermaid-js/diagram-sequence'
 import state from '@mermaid-js/diagram-state'
 import classes from '@mermaid-js/diagram-class'
 import er from '@mermaid-js/diagram-er'
-import { notAllowed, partsOf, unescape } from '../src/safe.ts'
-import { boxesOf, madeNameOf, wordsOf, type Models, type Type } from '../src/words.ts'
+import { notAllowed, partsOf, unescape } from '../../src/content/safe.ts'
+import { boxesOf, madeNameOf, wordsOf, type Models, type Type } from '../../src/content/words.ts'
 
 const mermaid = createMermaid()
 const ready = mermaid.registerPlugins([flowchart, sequence, state, classes, er])

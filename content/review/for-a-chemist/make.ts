@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { themeSource } from '../../../scripts/theme.ts'
-import type { drawIn as DrawIn } from '../../src/index.ts'
+import type { drawIn as DrawIn } from '../../../src/content/index.ts'
 
 export const folder: string = import.meta.dirname
 const root = join(folder, '../../..')

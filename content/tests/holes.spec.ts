@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { clean, cleanSource, notAllowed, problem } from '../src/safe.ts'
+import type * as Content from '../../src/content/index.ts'
+import { clean, cleanSource, notAllowed, problem } from '../../src/content/safe.ts'
 
 // Each input here got through before. A reviewer found them. See also tree.spec.ts and elements.spec.ts.
 const { diagram, draw, drawIn, formula, molecule }: typeof Content = await import(

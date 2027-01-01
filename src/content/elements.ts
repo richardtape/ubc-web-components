@@ -1,6 +1,6 @@
 // The script of a page, built as content.js. It defines the three elements. What they share is in drawings/. It takes only types from draw.ts
 // and safe.ts: they are a file of their own, which loads with the first source. A page with only drawings of the server never asks for it.
-import { define } from '../../src/base.ts'
+import { define } from '../base.ts'
 import type { Options } from './draw.ts'
 import { UbcDrawing } from './drawings/base.ts'
 import { holderOf } from './drawings/holder.ts'

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { decode, readTags } from '../src/read-tags.ts'
+import type * as Content from '../../src/content/index.ts'
+import { decode, readTags } from '../../src/content/read-tags.ts'
 
 // Attackers found that words of a person became HTML in `drawIn`. Most inputs here are theirs. No test here needs a page.
 const { drawIn }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)

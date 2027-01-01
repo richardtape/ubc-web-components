@@ -31,7 +31,7 @@ Some old code breaks these rules. Do not copy it. New code follows them, and a c
 - Each name and import is in use. `[lint]`
 - A choice with `? :` has no other `? :` directly inside it. Use `if`, or a table of values. `[lint]`
 
-The limits are for `src/` and `content/src/`.
+The limits are for `src/`.
 
 ## Names
 - A name says what the thing is for. It is a whole word, except a short name inside one small function.

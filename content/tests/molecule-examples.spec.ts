@@ -8,7 +8,7 @@ import { Molecule } from 'openchemlib'
 import { make as makePaper, folder as paperFolder } from '../review/for-a-chemist/make.ts'
 import { folder as examples, make } from '../scripts/examples.ts'
 import { answer } from '../scripts/preview.ts'
-import type * as Content from '../src/index.ts'
+import type * as Content from '../../src/content/index.ts'
 
 const folder = join(examples, 'molecule')
 const sources = globSync('*.html', { cwd: join(folder, 'source') }).sort()

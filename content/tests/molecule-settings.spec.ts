@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { escape, notAllowed } from '../src/safe.ts'
-import { captionOf, moleculeLookOf } from '../src/settings.ts'
+import type * as Content from '../../src/content/index.ts'
+import { escape, notAllowed } from '../../src/content/safe.ts'
+import { captionOf, moleculeLookOf } from '../../src/content/settings.ts'
 import { open } from './open.ts'
 
 // The renderer is the one of tests/renderers/molecule.ts, so this looks only at what we put around a drawing.

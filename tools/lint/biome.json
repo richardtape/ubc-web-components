@@ -8,7 +8,6 @@
       "scripts/**/*.ts",
       "tests/**/*.ts",
       "playwright.config.ts",
-      "content/src/**/*.ts",
       "content/scripts/**/*.ts",
       "content/tests/**/*.ts",
       "content/playwright.config.ts",

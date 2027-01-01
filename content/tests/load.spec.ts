@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { problem, type Kind } from '../src/safe.ts'
+import type * as Content from '../../src/content/index.ts'
+import { problem, type Kind } from '../../src/content/safe.ts'
 import { open } from './open.ts'
 
 const { diagram, formula, molecule }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)

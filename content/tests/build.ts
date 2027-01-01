@@ -11,6 +11,6 @@ export default function build() {
   execFileSync('node', [from('../scripts/build.ts'), '--out', from('./dist'), '--renderers', from('./renderers')], {
     stdio: [...stdio],
   })
-  // The same with the real renderers of src/. `open(page, body, { real: true })` uses it.
+  // The same with the real renderers of src/content/. `open(page, body, { real: true })` uses it.
   execFileSync('node', [from('../scripts/build.ts'), '--out', from('./real/dist')], { stdio: [...stdio] })
 }

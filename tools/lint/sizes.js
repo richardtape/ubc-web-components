@@ -25,7 +25,7 @@ function sizeOf(root, path) {
 /** The faults in the list of limits, as sentences. */
 export function faultsIn(limits, root) {
   return Object.entries(limits).flatMap(([path, { lines, reason }]) => {
-    if (!/^(content\/)?src\/.+\.ts$/.test(path)) return `${path} has no limit on its size. Take the entry out.`
+    if (!/^src\/.+\.ts$/.test(path)) return `${path} has no limit on its size. Take the entry out.`
     if (!existsSync(join(root, path))) return `${path} does not exist. Take the entry out.`
     const size = sizeOf(root, path)
     if (size <= fileLimit) return `${path} has ${size} lines now, and ${fileLimit} is the limit. Take the entry out.`
@@ -36,9 +36,7 @@ export function faultsIn(limits, root) {
 
 /** The entries that the files need now, as code for limits.js. A reason that is there stays. */
 export function entriesFor(limits, root) {
-  const paths = globSync(['src/**/*.ts', 'content/src/**/*.ts'], { cwd: root }).map((path) =>
-    path.replaceAll('\\', '/'),
-  )
+  const paths = globSync('src/**/*.ts', { cwd: root }).map((path) => path.replaceAll('\\', '/'))
   const entries = paths.sort().flatMap((path) => {
     const lines = sizeOf(root, path)
     if (lines <= fileLimit) return []

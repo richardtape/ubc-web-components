@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { clean, cleanSource, escape, inspect, limits, notAllowed, problem, withoutCodes } from '../src/safe.ts'
+import {
+  clean,
+  cleanSource,
+  escape,
+  inspect,
+  limits,
+  notAllowed,
+  problem,
+  withoutCodes,
+} from '../../src/content/safe.ts'
 
 // These need no page, so they run once.
 test.beforeEach(({ browserName }) => {

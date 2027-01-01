@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { makeDraw, type Drawing } from '../src/draw.ts'
-import { inspect, notAllowed } from '../src/safe.ts'
+import type * as Content from '../../src/content/index.ts'
+import { makeDraw, type Drawing } from '../../src/content/draw.ts'
+import { inspect, notAllowed } from '../../src/content/safe.ts'
 
 // The third review: what only a bad renderer can do.
 const { drawIn }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)

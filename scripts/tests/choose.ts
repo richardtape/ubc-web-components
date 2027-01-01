@@ -18,7 +18,8 @@ const settings =
 /** `npm run docs` makes these from src/, pages/, examples/ and content/. */
 const made = /^(docs\/|custom-elements\.json$|guide\/)/
 const sources = /^(src|pages|examples|content|docs)\//
-const isSecond = (file: string) => file.startsWith('content/')
+/** The second package: its folder, and its sources in src/content/. */
+const isSecond = (file: string) => file.startsWith('content/') || file.startsWith('src/content/')
 const list = (words: string[]) => [words.slice(0, -1).join(', '), words.at(-1)].filter(Boolean).join(' and ')
 
 /** The page that a test is about: the path of a page of examples/ or docs/ in its title, when the test has the mark `onePage`.
@@ -108,7 +109,7 @@ function changeOf(file: string, facts: Facts, { names, namesClosely }: Reader): 
   if (file.startsWith('scripts/') && !file.startsWith('scripts/tests/'))
     return every('the scripts build what the tests load')
   if (facts.specs[file] || file.endsWith('.spec.ts')) return some('a spec runs itself, and the specs that read it')
-  if (file.startsWith('src/')) return { file, ...sourceChange(file, facts) }
+  if (file.startsWith('src/') && !isSecond(file)) return { file, ...sourceChange(file, facts) }
   if (isSecond(file)) return some('a file of the second package: all its tests, and the docs')
   if (file.startsWith('examples/'))
     return some('an example: the tests of its folder, the specs that name it, and the docs')
@@ -122,7 +123,7 @@ function changeOf(file: string, facts: Facts, { names, namesClosely }: Reader): 
 /** A change touches a page of the docs. `npm run docs` makes the page from pages/ and examples/, and it shows the second package.
  * The words of the source are in it too. A spec checks that docs/ is what `npm run docs` makes, so the page is then a changed file itself. */
 function touchesDocs(changed: string, page: string): boolean {
-  if (/^(pages|examples|content)\//.test(changed)) return true
+  if (/^(pages|examples)\//.test(changed) || isSecond(changed)) return true
   return changed === page || (changed.startsWith('docs/') && !/^docs\/[\w-]+\.html$/.test(changed))
 }
 
@@ -143,7 +144,7 @@ function touchesSpec(change: Change, file: string, spec: Spec, { names, tagsOf }
   // It reads the rules of all files of src/theme/ at once.
   if (change.file.startsWith('src/theme/') && spec.imports.includes('scripts/theme.ts')) return true
   // It names no element that we can find, so it can be about each of them.
-  if (!tags.size && change.file.startsWith('src/') && !isSecond(file)) return true
+  if (!tags.size && change.file.startsWith('src/') && !isSecond(change.file) && !isSecond(file)) return true
   if (names(file, change.file)) return true
   return sources.test(change.file) && spec.names.some((name) => made.test(name))
 }

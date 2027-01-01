@@ -232,7 +232,7 @@ test.describe('a change of a test, an example or a page', () => {
   })
 
   test('the second package runs all its tests, and the docs that show it', () => {
-    expect(chosen('content/src/formula.ts').tests).toEqual([9, 10, 11, 12])
+    expect(chosen('src/content/formula.ts').tests).toEqual([9, 10, 11, 12])
   })
 })
 

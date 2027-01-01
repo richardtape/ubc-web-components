@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { folder as examples, make } from '../scripts/examples.ts'
 import { answer } from '../scripts/preview.ts'
-import type * as Content from '../src/index.ts'
+import type * as Content from '../../src/content/index.ts'
 
 const dist = fileURLToPath(new URL('./real/dist', import.meta.url))
 const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)

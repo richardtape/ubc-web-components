@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import { expect, test } from '@playwright/test'
-import type * as Content from '../src/index.ts'
-import { clean, cleanSource, inspect, notAllowed } from '../src/safe.ts'
+import type * as Content from '../../src/content/index.ts'
+import { clean, cleanSource, inspect, notAllowed } from '../../src/content/safe.ts'
 import { drawings, equations } from './good-list.ts'
 
 // The second review: what still got through, and what was good and did not. paint.spec.ts has the wall of the styles.
@@ -130,7 +130,7 @@ test('5. no cluster of letters is long, and ordinary words stay as they are', ()
 test.describe('7 and 8. what a renderer returns', () => {
   const drawing = svg(line)
   test('its words cannot close our box, and bring no second drawing', async () => {
-    const { makeDraw } = await import('../src/draw.ts')
+    const { makeDraw } = await import('../../src/content/draw.ts')
     const withWords = (words: string, brief = false) =>
       makeDraw(async () => () => ({ html: drawing, words }))('diagram', 'x', { name: 'n', describe: 'd', brief })
     for (const words of [
@@ -145,7 +145,7 @@ test.describe('7 and 8. what a renderer returns', () => {
     expect((await withWords('</div><div>visible now</div><div>', true)).ok).toBe(false)
   })
   test('each kind has one prefix for its classes and ids', async () => {
-    const { makeDraw } = await import('../src/draw.ts')
+    const { makeDraw } = await import('../../src/content/draw.ts')
     const ok = async (kind: 'formula' | 'molecule' | 'diagram', html: string) =>
       (await makeDraw(async () => () => ({ html }))(kind, 'x', { name: 'n' })).ok
     for (const name of ['ubc-voice', 'ubc-problem', 'ubc-error', 'ubc-drawing', 'ubc-words', 'ubc-m-a', 'ubc-mol-a'])
@@ -235,7 +235,7 @@ test.describe('10. small ones', () => {
 })
 
 test.describe('good drawings are not refused', () => {
-  /** What src/formula.ts changes itself: its own tests show that. Here only the names, the styles and the code of an apostrophe. */
+  /** What src/content/formula.ts changes itself: its own tests show that. Here only the names, the styles and the code of an apostrophe. */
   const needs = /\\(?:begin\{(?:align|equation|gather|alignat|split)\}|href|url|label|ref|tag)/
   for (const [i, tex] of equations.entries())
     test(`${i + 1}. ${tex.slice(0, 110)}`, () => {
@@ -263,7 +263,7 @@ test.describe('good drawings are not refused', () => {
         if (!needs.test(tex)) expect({ faults, isEmpty }, html).toEqual({ faults: [], isEmpty: false })
       }
     })
-  test('the ones that Temml or src/formula.ts must change are few', () => {
+  test('the ones that Temml or src/content/formula.ts must change are few', () => {
     expect(equations.filter((tex) => needs.test(tex)).length).toBeLessThan(16)
   })
 

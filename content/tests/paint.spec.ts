@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import { expect, test, type Page } from '@playwright/test'
-import { pageStyles } from '../src/page-styles.ts'
+import { pageStyles } from '../../src/content/page-styles.ts'
 import { open } from './open.ts'
 
 // The wall in the styles: nothing of a drawing paints, or takes a click, outside its own box and a small margin. This file puts HTML in

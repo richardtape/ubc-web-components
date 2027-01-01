@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { Molecule } from 'openchemlib'
-import render from '../src/molecule.ts'
-import { notAllowed, partsOf } from '../src/safe.ts'
-import { readSmiles } from '../src/smiles.ts'
+import render from '../../src/content/molecule.ts'
+import { notAllowed, partsOf } from '../../src/content/safe.ts'
+import { readSmiles } from '../../src/content/smiles.ts'
 import { molecules, wrong } from './molecule-list.ts'
 
 // These need no page, so they run once.

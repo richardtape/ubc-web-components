@@ -1,4 +1,4 @@
-import type { Renderer } from '../../src/draw.ts'
+import type { Renderer } from '../../../src/content/draw.ts'
 import { testRenderer } from './test-renderer.ts'
 
 const render = testRenderer('molecule')
