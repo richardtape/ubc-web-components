@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Readings for your talk, Climate Science 201</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <h1>Your talk in week 5</h1>
+    <p>Choose the readings that your talk is about. Your group sees them before class.</p>
+    <form method="post" action="/talks/5">
+      <ubc-pick name="reading" layout="field" max="4" required unit="readings">
+        <fieldset>
+          <legend>Readings for your talk</legend>
+          <fieldset>
+            <legend>Week 1. How we know</legend>
+            <label><input type="checkbox" name="reading" value="r1-1"> Introduction <small>A Short History of Warming, 14 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r1-2"> The first measurements of carbon dioxide <small>Article, 9 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r1-3"> What tree rings remember <small>Chapter, 22 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r1-4"> Reading a graph with two axes <small>Guide, 6 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r1-5"> Why scientists disagree in public <small>Article, 11 pages</small></label>
+          </fieldset>
+          <fieldset>
+            <legend>Week 2. Ice</legend>
+            <label><input type="checkbox" name="reading" value="r2-1"> Introduction <small>Ice and Time, 18 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r2-2"> A year at a drilling camp <small>Diary, 25 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r2-3" checked> Air bubbles as an archive <small>Article, 12 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r2-4"> How fast can an ice sheet go? <small>Review, 30 pages</small></label>
+          </fieldset>
+          <fieldset>
+            <legend>Week 3. Oceans</legend>
+            <label><input type="checkbox" name="reading" value="r3-1"> The slow memory of the sea <small>Chapter, 19 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r3-2"> Shells in a more acid ocean <small>Article, 8 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r3-3"> Tides, storms and a delta <small>Case study, 16 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r3-4"> Fishing towns after the cod <small>Interviews, 27 pages</small></label>
+          </fieldset>
+          <fieldset>
+            <legend>Week 4. Living with it</legend>
+            <label><input type="checkbox" name="reading" value="r4-1"> Shade as a public service <small>Article, 7 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r4-2" checked> Moving a village <small>Case study, 21 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r4-3"> Who pays for a sea wall? <small>Policy brief, 10 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r4-4"> Farming with less rain <small>Chapter, 24 pages</small></label>
+            <label><input type="checkbox" name="reading" value="r4-5"> Résumé of the city heat plan <small>Report, 13 pages</small></label>
+          </fieldset>
+        </fieldset>
+      </ubc-pick>
+      <button>Save the readings</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

@@ -166,64 +166,7 @@ The HTML of the cards is the same in each layout. Your app can change `layout` a
 
 [Example: The question stays when the answer comes](examples/flashcards/beside.html)
 
-beside.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Compare and explain, Introduction to Biology</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <script type="module" src="/ui/ubc.js"></script>
-</head>
-<body>
-  <ubc-app name="Introduction to Biology">
-    <h1>Compare and explain</h1>
-    <ubc-flashcards layout="beside">
-      <ol>
-        <li data-card="cells">
-          <div>
-            <p>How does a plant cell differ from an animal cell?</p>
-            <p>Name three things.</p>
-          </div>
-          <details>
-            <summary>Show the answer</summary>
-            <div>
-              <p>A plant cell has three things that an animal cell does not have:</p>
-              <ul>
-                <li><strong>A cell wall</strong>, which keeps its shape.</li>
-                <li><strong>Chloroplasts</strong>, which make sugar with light.</li>
-                <li><strong>One large vacuole</strong>, which holds water.</li>
-              </ul>
-            </div>
-          </details>
-        </li>
-        <li data-card="enzyme">
-          <div><p>An enzyme works well at 37 °C, and stops at 60 °C. Why?</p></div>
-          <details>
-            <summary>Show the answer</summary>
-            <div>
-              <p><strong>The heat changes its shape.</strong></p>
-              <p>An enzyme holds a molecule in one place, the active site. At 60 °C that place loses its form, so the molecule does not fit.</p>
-              <p>When it is cool again, the shape does not always come back.</p>
-            </div>
-          </details>
-        </li>
-        <li data-card="osmosis">
-          <div><p>What happens to a red blood cell in pure water?</p></div>
-          <details>
-            <summary>Show the answer</summary>
-            <div><p><strong>It takes in water, and it can burst.</strong> The cell has more salt inside than the water around it.</p></div>
-          </details>
-        </li>
-      </ol>
-    </ubc-flashcards>
-  </ubc-app>
-</body>
-</html>
-```
+[beside.html](code/flashcards/beside.html.txt): the whole file, 2,073 characters.
 
 - In a deck that is narrower than 44em, as on a phone, the answer is below the question.
 - Before the answer shows, its place says “Think first. Then show the answer.”
@@ -305,70 +248,7 @@ Each choice is a pile, so this layout needs `data-choices`.
 
 [Example: A worked answer in six cards, each with one side](examples/flashcards/steps.html)
 
-steps.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A confidence interval in steps, Introduction to Statistics</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <script type="module" src="/ui/ubc.js"></script>
-</head>
-<body>
-  <ubc-app name="Introduction to Statistics">
-    <h1>A confidence interval, step by step</h1>
-    <ubc-flashcards layout="strip">
-      <ol>
-        <li data-card="problem">
-          <div>
-            <p><strong>The problem</strong></p>
-            <p>A random sample of 25 students has a mean mark of 72. The standard deviation of the sample is 10.</p>
-            <p>Find a 95% confidence interval for the mean mark of all students.</p>
-          </div>
-        </li>
-        <li data-card="method">
-          <div>
-            <p><strong>Step 1. Choose the method</strong></p>
-            <p>We know the standard deviation of the sample only, not that of all students. So we use the <em>t</em> distribution.</p>
-            <p>It has 25 − 1 = 24 degrees of freedom. The marks must be close to a normal distribution.</p>
-          </div>
-        </li>
-        <li data-card="error">
-          <div>
-            <p><strong>Step 2. Find the standard error</strong></p>
-            <p>Divide the standard deviation by the square root of the sample size.</p>
-            <p>10 ÷ √25 = 10 ÷ 5 = 2</p>
-          </div>
-        </li>
-        <li data-card="critical">
-          <div>
-            <p><strong>Step 3. Find the value of <em>t</em></strong></p>
-            <p>For 95%, each tail has 2.5%. With 24 degrees of freedom, a table gives <em>t</em> = 2.064.</p>
-          </div>
-        </li>
-        <li data-card="margin">
-          <div>
-            <p><strong>Step 4. Find the margin of error</strong></p>
-            <p>Multiply the value of <em>t</em> by the standard error.</p>
-            <p>2.064 × 2 = 4.128, or about 4.1</p>
-          </div>
-        </li>
-        <li data-card="interval">
-          <div>
-            <p><strong>Step 5. Write the interval</strong></p>
-            <p>72 − 4.1 = 67.9 and 72 + 4.1 = 76.1</p>
-            <p>We are 95% confident that the mean mark of all students is between 67.9 and 76.1.</p>
-          </div>
-        </li>
-      </ol>
-    </ubc-flashcards>
-  </ubc-app>
-</body>
-</html>
-```
+[steps.html](code/flashcards/steps.html.txt): the whole file, 2,356 characters.
 
 - A person swipes, or presses *Next*, or presses a card beside the middle. The card in the middle is the one that shows.
 - The cards beside the middle are paler. They are only to see, so Tab and a screen reader do not find them.
@@ -383,65 +263,7 @@ steps.html:
 
 [Example: A class says the answer, and then the card turns](examples/flashcards/projector.html)
 
-projector.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Say it to the person next to you, projector, First-Year Review</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <script type="module" src="/ui/ubc.js"></script>
-</head>
-<body>
-  <ubc-stage>
-    <h1 slot="title">Say your answer to the person next to you. Then we turn the card.</h1>
-
-    <ubc-flashcards>
-      <ol>
-        <li data-card="osmosis">
-          <div><p>What is osmosis?</p></div>
-          <details>
-            <summary>Show the answer</summary>
-            <div><p><strong>Water moves through a membrane</strong> to the side with more dissolved in it.</p></div>
-          </details>
-        </li>
-        <li data-card="supply">
-          <div>
-            <p>Which line is supply, A or B?</p>
-            <img src="market.svg" width="360" height="240" alt="Price goes up, and quantity goes to the right. Line A goes up to the right. Line B goes down to the right.">
-          </div>
-          <details>
-            <summary>Show the answer</summary>
-            <div><p><strong>Line A.</strong> At a higher price, sellers offer more.</p></div>
-          </details>
-        </li>
-        <li data-card="meiosis">
-          <div><p>How does meiosis differ from mitosis?</p></div>
-          <details>
-            <summary>Show the answer</summary>
-            <div>
-              <table>
-                <thead>
-                  <tr><td></td><th scope="col">Mitosis</th><th scope="col">Meiosis</th></tr>
-                </thead>
-                <tbody>
-                  <tr><th scope="row">Divisions</th><td>One</td><td>Two</td></tr>
-                  <tr><th scope="row">New cells</th><td>Two</td><td>Four</td></tr>
-                  <tr><th scope="row">Makes</th><td>Body cells</td><td>Eggs and sperm</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </li>
-      </ol>
-    </ubc-flashcards>
-  </ubc-stage>
-</body>
-</html>
-```
+[projector.html](code/flashcards/projector.html.txt): the whole file, 2,047 characters.
 
 Put the deck in `ubc-stage`, with the layout `turn` or `beside`. The words are as large as the card that shows allows, so the next card can have another size.
 
@@ -486,65 +308,7 @@ Set `current` to the `data-card` of a card. You can also write it in the HTML, f
 
 [Example: Again brings a card back after two others](examples/flashcards/spaced.html)
 
-spaced.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cards for today, Introduction to Statistics</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="spaced.js"></script>
-</head>
-<body>
-  <ubc-app name="Introduction to Statistics">
-    <h1>Cards for today</h1>
-    <p id="said" role="status">Left today: 4</p>
-    <ubc-flashcards>
-      <ol>
-        <li data-card="median">
-          <div><p>One value is very large. Which one changes more, the mean or the median?</p></div>
-          <details>
-            <summary>Show the answer</summary>
-            <div><p><strong>The mean.</strong> The median is only the value in the middle.</p></div>
-          </details>
-        </li>
-        <li data-card="deviation">
-          <div><p>What does a standard deviation measure?</p></div>
-          <details>
-            <summary>Show the answer</summary>
-            <div><p><strong>How far the values are from their mean</strong>, as a typical distance.</p></div>
-          </details>
-        </li>
-        <li data-card="cause">
-          <div><p>Ice cream sales and sunburns go up together. Does one cause the other?</p></div>
-          <details>
-            <summary>Show the answer</summary>
-            <div><p><strong>No.</strong> Sunny days raise both.</p></div>
-          </details>
-        </li>
-        <li data-card="p-value">
-          <div><p>A study gives p = 0.03. What does this number say?</p></div>
-          <details>
-            <summary>Show the answer</summary>
-            <div><p><strong>If there were no effect</strong>, 3% of such studies would give a result this far from zero, or further.</p></div>
-          </details>
-        </li>
-      </ol>
-      <div data-choices>
-        <button type="button" value="again">Again</button>
-        <button type="button" value="hard">Hard</button>
-        <button type="button" value="good">Good</button>
-        <button type="button" value="easy">Easy</button>
-      </div>
-    </ubc-flashcards>
-  </ubc-app>
-</body>
-</html>
-```
+[spaced.html](code/flashcards/spaced.html.txt): the whole file, 2,160 characters.
 
 spaced.js:
 

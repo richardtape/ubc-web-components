@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages, Climate Science 201</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <h1>Your messages</h1>
+    <ul>
+      <li>
+        <p><strong>Priya Raman</strong></p>
+        <p>Can we meet on Thursday to look at the ice core data?</p>
+        <form method="post" action="/messages/m1">
+          <ubc-menu about="Message from Priya Raman">
+            <details>
+              <summary>Actions</summary>
+              <ul>
+                <li><a href="/messages/m1/reply">Reply</a></li>
+                <li><button name="action" value="unread">Mark as not read</button></li>
+                <li><button name="action" value="delete" data-asks="Delete the message from Priya Raman?" data-note="You cannot get it back." data-yes="Delete" data-no="Keep it">Delete</button></li>
+              </ul>
+            </details>
+          </ubc-menu>
+        </form>
+      </li>
+      <li>
+        <p><strong>Mei Tanaka</strong></p>
+        <p>I put my notes of week 3 in the shared folder.</p>
+        <form method="post" action="/messages/m2">
+          <ubc-menu about="Message from Mei Tanaka">
+            <details>
+              <summary>Actions</summary>
+              <ul>
+                <li><a href="/messages/m2/reply">Reply</a></li>
+                <li><button name="action" value="unread">Mark as not read</button></li>
+                <li><button name="action" value="delete" data-asks="Delete the message from Mei Tanaka?" data-note="You cannot get it back." data-yes="Delete" data-no="Keep it">Delete</button></li>
+              </ul>
+            </details>
+          </ubc-menu>
+        </form>
+      </li>
+      <li>
+        <p><strong>Sam Okafor</strong></p>
+        <p>Which chapter is the seminar about?</p>
+        <form method="post" action="/messages/m3">
+          <ubc-menu about="Message from Sam Okafor">
+            <details>
+              <summary>Actions</summary>
+              <ul>
+                <li><a href="/messages/m3/reply">Reply</a></li>
+                <li><button name="action" value="unread">Mark as not read</button></li>
+                <li><button name="action" value="delete" data-asks="Delete the message from Sam Okafor?" data-note="You cannot get it back." data-yes="Delete" data-no="Keep it">Delete</button></li>
+              </ul>
+            </details>
+          </ubc-menu>
+        </form>
+      </li>
+    </ul>
+  </ubc-app>
+</body>
+</html>

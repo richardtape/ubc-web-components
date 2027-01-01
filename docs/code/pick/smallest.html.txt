@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning objectives, Climate Science 201</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <h1>Week 6 activity</h1>
+    <form method="post" action="/activities/6">
+      <ubc-pick name="objective" max="5" required unit="objectives">
+        <fieldset>
+          <legend>Learning objectives of this activity</legend>
+          <fieldset>
+            <legend>Week 1. Energy</legend>
+            <label><input type="checkbox" name="objective" value="w1-1"> Balance the energy that Earth takes in and gives out</label>
+            <label><input type="checkbox" name="objective" value="w1-2" checked> Explain the greenhouse effect</label>
+            <label><input type="checkbox" name="objective" value="w1-3"> Read a diagram of energy flows</label>
+            <label><input type="checkbox" name="objective" value="w1-4"> Define radiative forcing</label>
+            <label><input type="checkbox" name="objective" value="w1-5"> Calculate the temperature of a planet without air</label>
+          </fieldset>
+          <fieldset>
+            <legend>Week 2. Water and ice</legend>
+            <label><input type="checkbox" name="objective" value="w2-1"> Describe the water cycle</label>
+            <label><input type="checkbox" name="objective" value="w2-2"> Explain how ice cores record past air</label>
+            <label><input type="checkbox" name="objective" value="w2-3"> Compare sea ice with ice on land</label>
+            <label><input type="checkbox" name="objective" value="w2-4"> Explain why ice reflects sunlight</label>
+            <label><input type="checkbox" name="objective" value="w2-5"> Say how clouds can warm and cool</label>
+          </fieldset>
+          <fieldset>
+            <legend>Week 3. Oceans</legend>
+            <label><input type="checkbox" name="objective" value="w3-1"> Trace the currents that carry heat</label>
+            <label><input type="checkbox" name="objective" value="w3-2"> Explain why sea level rises</label>
+            <label><input type="checkbox" name="objective" value="w3-3"> Describe ocean acidification</label>
+            <label><input type="checkbox" name="objective" value="w3-4"> Compare El Niño with La Niña</label>
+            <label><input type="checkbox" name="objective" value="w3-5"> Read a depth profile</label>
+          </fieldset>
+          <fieldset>
+            <legend>Week 4. Carbon</legend>
+            <label><input type="checkbox" name="objective" value="w4-1"> Follow carbon between air, land and sea</label>
+            <label><input type="checkbox" name="objective" value="w4-2" checked> Read the Mauna Loa record</label>
+            <label><input type="checkbox" name="objective" value="w4-3"> Compare natural and human sources of carbon</label>
+            <label><input type="checkbox" name="objective" value="w4-4"> Estimate the carbon in a forest</label>
+            <label><input type="checkbox" name="objective" value="w4-5"> Explain what a carbon budget is</label>
+          </fieldset>
+          <fieldset>
+            <legend>Week 5. Cities</legend>
+            <label><input type="checkbox" name="objective" value="w5-1"> Explain why cities stay warm at night</label>
+            <label><input type="checkbox" name="objective" value="w5-2"> Measure how much sunlight a surface reflects</label>
+            <label><input type="checkbox" name="objective" value="w5-3"> Compare ways to cool a street</label>
+            <label><input type="checkbox" name="objective" value="w5-4"> Map heat in a neighbourhood</label>
+          </fieldset>
+          <fieldset>
+            <legend>Week 6. Models</legend>
+            <label><input type="checkbox" name="objective" value="w6-1"> Say what a climate model can and cannot do</label>
+            <label><input type="checkbox" name="objective" value="w6-2"> Compare scenarios of emissions</label>
+            <label><input type="checkbox" name="objective" value="w6-3"> Read a range of uncertainty</label>
+            <label><input type="checkbox" name="objective" value="w6-4" checked> Explain a feedback</label>
+            <label><input type="checkbox" name="objective" value="w6-5"> Tell weather from climate</label>
+          </fieldset>
+        </fieldset>
+      </ubc-pick>
+      <button>Save the activity</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

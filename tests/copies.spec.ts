@@ -14,6 +14,12 @@ const plain = (html: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
 const articleOf = (html: string) => html.split('<article>')[1]!.split('</article>')[0]!
+/** The code on a page. */
+const codes = /<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/g
+/** The most characters of a piece of code in a copy. */
+const most = 2000
+/** Code without the spaces at the start of each line. */
+const tidy = (code: string) => code.replace(/^[ \t]+/gm, '')
 /** Markdown without its pieces of code. */
 const withoutCode = (text: string) => text.replace(/^(`{3,})[^\n]*\n[\s\S]*?^\1$/gm, '')
 /** The words of a text, without its signs. */
@@ -85,6 +91,36 @@ if (a && b) go()
 `)
   })
 
+  test('long code is a link to its whole file, and short code stays', () => {
+    const long = 'x\n'.repeat(1100).trimEnd()
+    const page = (code: string) =>
+      `<figure class="code">\n<figcaption><span>app.js</span></figcaption>\n<pre><code id="code-1">${code}</code></pre>\n</figure>`
+    const files = (isPart: boolean) => new Map([[long, { file: 'code/menu/app.js.txt', isPart }]])
+    expect(markdownOf(page(long), files(false))).toBe(
+      '[app.js](code/menu/app.js.txt): the whole file, 2,199 characters.\n',
+    )
+    expect(markdownOf(page(long), files(true))).toBe(
+      '[app.js](code/menu/app.js.txt): the part that this page shows is in this file.\n',
+    )
+    expect(markdownOf(`<pre><code>${long}</code></pre>`, files(true))).toContain('[app.js](code/menu/app.js.txt)')
+    expect(markdownOf(page('go()'), files(false))).toContain('```js\ngo()\n```')
+  })
+
+  test('each file of docs/code/ is the same as its example, and a copy leads to it', () => {
+    const files = globSync('docs/code/**/*.*', { cwd: root }).sort()
+    expect(files.length).toBeGreaterThan(50)
+    const copies = globSync('docs/*.md', { cwd: root }).map(read).join('\n')
+    for (const file of files) {
+      // It ends in .txt, so the public site shows it as text, and no browser takes it for a page.
+      expect(file).toMatch(/\.\w+\.txt$/)
+      const path = file.slice('docs/code/'.length, -'.txt'.length)
+      const source = [`examples/${path}`, `content/examples/${path}`].find((each) => existsSync(join(root, each)))
+      expect(source, file).toBeDefined()
+      expect(read(file), file).toBe(read(source!))
+      expect(copies, file).toContain(`](code/${path}.txt)`)
+    }
+  })
+
   test('each page has a copy with the same headings, the same code and the same words', () => {
     expect(pages.length).toBeGreaterThan(30)
     for (const path of pages) {
@@ -103,12 +139,27 @@ if (a && b) go()
         ),
         path,
       ).toEqual(headings)
-      for (const [, code] of article.matchAll(/<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/g))
-        expect(text.includes(`\n${plain(code!)}\n\`\`\``), `${path}:\n${plain(code!).slice(0, 200)}`).toBe(true)
+      // Code of more than 2,000 characters is a link to its file. The file has each line of it, perhaps with more spaces at the start.
+      const linked = [...text.matchAll(/\]\((code\/[^)]+)\)/g)].map(([, file]) => tidy(read(`docs/${file}`)))
+      for (const [, code] of article.matchAll(codes)) {
+        const shown = plain(code!)
+        const isThere =
+          shown.length > most
+            ? linked.some((file) =>
+                tidy(shown)
+                  .split('\n\n')
+                  .every((each) => file.includes(each)),
+              )
+            : text.includes(`\n${shown}\n\`\`\``)
+        expect(isThere, `${path}:\n${shown.slice(0, 200)}`).toBe(true)
+      }
+      for (const [fence] of text.matchAll(/^(`{3,})[^\n]*\n[\s\S]*?^\1$/gm))
+        expect(fence.length, `${copy}: ${fence.slice(0, 80)}`).toBeLessThanOrEqual(most + 20)
       // Each word of the page is in the copy, as often as on the page. The buttons and the words that open a part are not text.
       const words = wordsOf(
         plain(
           article
+            .replace(codes, (all, code: string) => (plain(code).length > most ? '' : all))
             .replace(/<(button|summary)\b[\s\S]*?<\/\1>/g, '')
             .replace(/<iframe[^>]* title="([^"]*)"[^>]*><\/iframe>/g, '$1')
             .replace(/<p class="alone">.*?<\/p>/g, '')

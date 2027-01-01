@@ -1,0 +1,72 @@
+/* Back row. For a very large hall, where the last row is forty metres away.
+   It is made like a road sign: narrow, heavy letters, so that more of them fit at a larger size,
+   and black on yellow for the one thing to read first.
+   These values do the most: the font, the size of the question, and the band behind it. */
+:root {
+  --ubc-color-page: light-dark(#ffffff, #3a4149);
+  --ubc-color-surface: light-dark(#eeefed, #4a525c);
+  --ubc-color-text: light-dark(#111111, #ffffff);
+  --ubc-color-muted: light-dark(#4a4a4a, #dde1e5);
+  --ubc-color-line: light-dark(#bdbdbd, #6d7782);
+  --ubc-color-control: light-dark(#5c5c5c, #bcc3cb);
+  --ubc-color-action: light-dark(#111111, #ffcd00);
+  --ubc-color-on-action: light-dark(#ffffff, #111111);
+  --ubc-color-focus: light-dark(#0050c8, #8cc2ff);
+
+  --ubc-font: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif;
+  --ubc-text-s: 1.0625rem;
+  --ubc-text-m: 1.1875rem;
+  --ubc-text-l: 1.75rem;
+  --ubc-text-xl: clamp(2.5rem, 1.9rem + 2.4vw, 4rem);
+  --ubc-text-stage: max(2.75rem, 1rem + min(6.6vw, 11.5vh));
+  --ubc-line-height: 1.4;
+  --ubc-radius: 0;
+
+  --ubc-heading-letter-spacing: -0.012em;
+  --ubc-control-height: 3.5rem;
+  --ubc-control-edge-width: 3px;
+  --ubc-button-weight: 800;
+
+  --ubc-header-background: #ffcd00;
+  --ubc-header-text: #111111;
+  --ubc-side-background: var(--ubc-color-page);
+  --ubc-side-edge: var(--ubc-color-text);
+  --ubc-side-current-background: #ffcd00;
+  --ubc-side-current-text: #111111;
+  --ubc-side-current-edge: light-dark(#111111, #ffcd00);
+  --ubc-footer-background: #111111;
+  --ubc-footer-text: #ffffff;
+  --ubc-footer-edge: #111111;
+
+  --ubc-stage-gap: 4vh 5vw;
+  --ubc-stage-title-background: #ffcd00;
+  --ubc-stage-title-text: #111111;
+  --ubc-stage-note-text: #111111;
+  --ubc-stage-padding: 2.5vh 3vw 0;
+
+  --ubc-chart-bar: light-dark(#111111, #ffcd00);
+  --ubc-chart-track: light-dark(#d9d9d6, #5a646f);
+  --ubc-chart-edge: transparent;
+  --ubc-chart-bar-size: 0.3em;
+  --ubc-chart-bar-room: 0.3em;
+  --ubc-chart-gap: 0;
+  --ubc-chart-words-align: end;
+  --ubc-chart-words-inset: 0;
+  --ubc-chart-label-weight: 700;
+
+  --ubc-choice-background: transparent;
+  --ubc-choice-gap: 0.5rem;
+  --ubc-choice-weight: 700;
+  --ubc-choice-edge-width: 3px;
+  --ubc-choice-chosen-background: #ffcd00;
+  --ubc-choice-chosen-text: #111111;
+  --ubc-choice-chosen-edge: light-dark(#111111, #ffcd00);
+
+  --ubc-cards-weight: 700;
+  --ubc-cards-line: var(--ubc-color-text);
+  --ubc-table-stripe: transparent;
+  --ubc-table-line: var(--ubc-color-line);
+  --ubc-table-inset: 0px;
+  --ubc-table-first-row-line-width: 4px;
+  --ubc-table-first-column-weight: 700;
+}

@@ -168,8 +168,24 @@ function fileOf(path: string): string {
   return existsSync(join(root, source)) ? source : `content/examples/${path}`
 }
 
-/** A piece of code with the name of its file, and a button that copies it. */
-function codeFigure(name: string, text: string): string {
+/** The most characters of a piece of code in a Markdown copy. Longer code is a file of docs/code/, and the copy has a link to it. */
+const mostCode = 2000
+const longCode = new Map<string, { file: string; isPart: boolean }>()
+/** The source of each file of docs/code/, by its path there. */
+const codeFiles = new Map<string, string>()
+/** Keeps long code for the copies. The name of its file ends in .txt, so a browser shows the file as text. */
+function keepLong(path: string, text: string, isPart: boolean): void {
+  if (text.length <= mostCode) return
+  const source = fileOf(path)
+  const file = `code/${source.replace(/^(?:content\/)?examples\//, '')}.txt`
+  codeFiles.set(file, source)
+  longCode.set(text, { file, isPart })
+}
+
+/** A piece of code with the name of its file, and a button that copies it. `isPart` says that the file has more. */
+function codeFigure(path: string, text: string, isPart = false): string {
+  const name = path.split('/').at(-1)!
+  keepLong(path, text.trimEnd(), isPart)
   const id = `code-${++count}`
   return `<figure class="code">
 <figcaption><span>${name}</span> <button type="button" class="quiet" data-copy="${id}" aria-label="Copy ${name}" hidden>Copy</button></figcaption>
@@ -179,7 +195,7 @@ function codeFigure(name: string, text: string): string {
 }
 
 /** The code of one file, with a button that copies all of it. */
-const codeOf = (path: string) => codeFigure(path.split('/').at(-1)!, read(fileOf(path)))
+const codeOf = (path: string) => codeFigure(path, read(fileOf(path)))
 
 /** The lines of a file from the first that has one text to the next that has another, with the spaces of the first line taken off each. */
 function someOf(path: string, from: string, to: string): string {
@@ -231,7 +247,7 @@ ${isOpen ? codes : `<details>\n<summary>Show the code</summary>\n${codes}</detai
 /** An example beside its code, for the overview of an element. The code is the part of the page from one text to another: the whole page is in “Build with it”. */
 const pair = (path: string, shape: string, words: string, from: string, to: string) => `<div class="pair">
 <div class="live ${shape}"><iframe src="examples/${path}" title="Example: ${escape(words)}" loading="lazy"></iframe></div>
-${codeFigure(path.split('/').at(-1)!, someOf(path, from, to))}</div>
+${codeFigure(path, someOf(path, from, to), true)}</div>
 <p class="alone"><a href="examples/${path}">Open this example alone</a></p>
 `
 
@@ -537,7 +553,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
         `pages/ for docs/${page.file}: the frame of each page has the id "${taken[0]}". Give this part another id.`,
       )
     files.set(`docs/${page.file}`, frame(page))
-    files.set(`docs/${page.file.replace(/\.html$/, '.md')}`, markdownOf(page.content))
+    files.set(`docs/${page.file.replace(/\.html$/, '.md')}`, markdownOf(page.content, longCode))
   }
   const inThree = new Set<string>()
   const names = new Map(
@@ -568,7 +584,11 @@ export async function build(): Promise<Map<string, string | Buffer>> {
           if (what === 'live') return live(path, shape, title, shown++ === 0 && element !== undefined)
           if (what === 'pair') return pair(path, shape, title, from, to)
           if (what === 'code') return codeOf(path)
-          if (what === 'part') return `<pre><code>${escape(linesOf(rest))}</code></pre>`
+          if (what === 'part') {
+            const lines = linesOf(rest)
+            keepLong(path, lines, true)
+            return `<pre><code>${escape(lines)}</code></pre>`
+          }
           if (what === 'values') {
             const some = values.filter(
               ({ layer, name }) => layer === path || (path.startsWith('--') && name.startsWith(path)),
@@ -633,6 +653,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
     const content = fill(words)
     put({ file, title, content, menu, ...(/^<!-- contents -->$/m.test(words) && { contents: headingsOf(content) }) })
   }
+  for (const [file, source] of codeFiles) files.set(`docs/${file}`, read(source))
   files.set('docs/llms.txt', llmsOf(menu, inThree))
   for (const { tagName } of elements)
     if (!files.has(`docs/${tagName}.html`)) throw new Error(`Write pages/${tagName}.html`)

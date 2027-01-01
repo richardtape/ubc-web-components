@@ -618,53 +618,7 @@ When an answer is wrong, send the same step again, and keep what the person wrot
 
 [Example: A step with 2 problems](examples/steps/problems.html)
 
-problems.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>2 problems, Step 2 of 6: Your courses, Bamfield field school</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <script type="module" src="/ui/ubc.js"></script>
-</head>
-<body>
-  <ubc-app name="Bamfield field school" person="Ada Lee" sign-out="#signed-out">
-    <div class="steps-page">
-      <nav aria-label="Steps">
-        <ol class="steps">
-          <li><a href="side.html">About you</a> <small>Done</small></li>
-          <li aria-current="step">Your courses <strong>2 problems</strong></li>
-          <li><a href="side.html">Why you want to come</a> <small>Done</small></li>
-          <li><a href="six.html">Health and safety</a></li>
-          <li>Money</li>
-          <li>Check and send</li>
-        </ol>
-      </nav>
-      <div>
-        <h1>Step 2 of 6: Your courses</h1>
-        <ubc-message kind="failed">
-          <p>2 answers need a change: <a href="#biology">your biology course</a> and <a href="#grade">your grade in it</a>.</p>
-        </ubc-message>
-        <form method="post" action="six.html">
-          <label for="biology">Your biology course</label>
-          <input id="biology" name="biology" required aria-invalid="true" aria-describedby="biology-problem">
-          <p id="biology-problem" class="ubc-error">Write the number of a course, such as BIOL 230.</p>
-          <label for="grade">Your grade in it, in percent</label>
-          <input id="grade" name="grade" value="A lot" required aria-invalid="true" aria-describedby="grade-problem">
-          <p id="grade-problem" class="ubc-error">Write a number from 0 to 100.</p>
-          <label>Other courses that help <input name="others" value="EOSC 210"></label>
-          <button name="go" value="next">Next</button>
-          <button class="quiet" name="go" value="back" formnovalidate>Back</button>
-        </form>
-      </div>
-    </div>
-  </ubc-app>
-</body>
-</html>
-```
+[problems.html](code/steps/problems.html.txt): the whole file, 2,003 characters.
 
 ## The list of answers {#answers}
 
@@ -697,67 +651,7 @@ A list with the class `answers` shows what a person wrote, with a way to change 
 
 [Example: Check every answer, then hand in](examples/steps/check.html)
 
-check.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Step 3 of 3: Check and hand in, EOSC 340 field report</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <script type="module" src="/ui/ubc.js"></script>
-</head>
-<body>
-  <ubc-app name="EOSC 340 field report" person="Ada Lee" sign-out="#signed-out">
-    <div class="steps-page">
-      <nav aria-label="Steps">
-        <ol class="steps">
-          <li><a href="line.html">Your report</a> <small>Done</small></li>
-          <li><a href="line.html">Your files</a> <small>Done</small></li>
-          <li aria-current="step">Check and hand in</li>
-        </ol>
-      </nav>
-      <div>
-        <h1>Step 3 of 3: Check and hand in</h1>
-        <h2>Your report</h2>
-        <dl class="answers">
-          <div>
-            <dt>Title</dt>
-            <dd>How fast is the Nooksack glacier melting?</dd>
-            <dd><a href="line.html" aria-label="Change title">Change</a></dd>
-          </div>
-          <div>
-            <dt>Who you worked with</dt>
-            <dd>Sam Okafor</dd>
-            <dd><a href="line.html" aria-label="Change who you worked with">Change</a></dd>
-          </div>
-        </dl>
-        <h2>Your files</h2>
-        <dl class="answers">
-          <div>
-            <dt>Report</dt>
-            <dd>report.pdf, 2.4 MB</dd>
-            <dd><a href="line.html" aria-label="Change report">Change</a></dd>
-          </div>
-          <div>
-            <dt>Measurements</dt>
-            <dd>measurements.csv, 88 KB</dd>
-            <dd><a href="line.html" aria-label="Change measurements">Change</a></dd>
-          </div>
-        </dl>
-        <form method="post" action="sent.html">
-          <p>After you hand it in, you can change it until Friday at 17:00.</p>
-          <button name="go" value="next">Hand in</button>
-          <button class="quiet" name="go" value="back" formnovalidate>Back</button>
-        </form>
-      </div>
-    </div>
-  </ubc-app>
-</body>
-</html>
-```
+[check.html](code/steps/check.html.txt): the whole file, 2,038 characters.
 
 ### One page, checked before it is sent
 

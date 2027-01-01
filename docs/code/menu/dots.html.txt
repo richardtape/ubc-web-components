@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Files, with three dots, Climate Science 201</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="delete.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <h1>Files of week 3</h1>
+    <p>The three dots open the actions of a file.</p>
+    <ubc-message id="said" hidden></ubc-message>
+
+    <ubc-table sortable filter>
+      <table>
+        <thead>
+          <tr><th scope="col">File</th><th scope="col">Added</th><th scope="col">Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Climate feedbacks, chapter 7</th>
+            <td data-sort="2027-01-11">January 11</td>
+            <td>
+              <a href="/files/f1" aria-label="Open Climate feedbacks, chapter 7">Open</a>
+              <form method="post" action="/files/f1">
+                <ubc-menu about="Climate feedbacks, chapter 7" button="dots">
+                  <details>
+                    <summary aria-label="Actions for Climate feedbacks, chapter 7">Actions</summary>
+                    <ul>
+                      <li><a href="/files/f1/rename">Rename</a></li>
+                      <li><button name="action" value="copy">Copy the link</button></li>
+                      <li><a href="/files/f1/replace">Replace the file</a></li>
+                      <li><button name="action" value="move" disabled>Move to week 4</button> <small>Week 4 is closed.</small></li>
+                      <li><button name="action" value="delete" data-asks="Delete “Climate feedbacks, chapter 7”?" data-note="34 students have opened it." data-yes="Delete" data-no="Keep it">Delete</button></li>
+                    </ul>
+                  </details>
+                </ubc-menu>
+              </form>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Ice core data</th>
+            <td data-sort="2027-01-12">January 12</td>
+            <td>
+              <a href="/files/f2" aria-label="Open Ice core data">Open</a>
+              <form method="post" action="/files/f2">
+                <ubc-menu about="Ice core data" button="dots">
+                  <details>
+                    <summary aria-label="Actions for Ice core data">Actions</summary>
+                    <ul>
+                      <li><a href="/files/f2/rename">Rename</a></li>
+                      <li><button name="action" value="copy">Copy the link</button></li>
+                      <li><a href="/files/f2/replace">Replace the file</a></li>
+                      <li><button name="action" value="move" disabled>Move to week 4</button> <small>Week 4 is closed.</small></li>
+                      <li><button name="action" value="delete" data-asks="Delete “Ice core data”?" data-note="21 students have opened it." data-yes="Delete" data-no="Keep it">Delete</button></li>
+                    </ul>
+                  </details>
+                </ubc-menu>
+              </form>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Lecture 5 slides</th>
+            <td data-sort="2027-01-14">January 14</td>
+            <td>
+              <a href="/files/f3" aria-label="Open Lecture 5 slides">Open</a>
+              <form method="post" action="/files/f3">
+                <ubc-menu about="Lecture 5 slides" button="dots">
+                  <details>
+                    <summary aria-label="Actions for Lecture 5 slides">Actions</summary>
+                    <ul>
+                      <li><a href="/files/f3/rename">Rename</a></li>
+                      <li><button name="action" value="copy">Copy the link</button></li>
+                      <li><a href="/files/f3/replace">Replace the file</a></li>
+                      <li><button name="action" value="move" disabled>Move to week 4</button> <small>Week 4 is closed.</small></li>
+                      <li><button name="action" value="delete" data-asks="Delete “Lecture 5 slides”?" data-note="48 students have opened it." data-yes="Delete" data-no="Keep it">Delete</button></li>
+                    </ul>
+                  </details>
+                </ubc-menu>
+              </form>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Questions for the seminar on water vapour, clouds and the energy balance of the Earth</th>
+            <td data-sort="2027-01-15">January 15</td>
+            <td>
+              <a href="/files/f4" aria-label="Open Questions for the seminar on water vapour, clouds and the energy balance of the Earth">Open</a>
+              <form method="post" action="/files/f4">
+                <ubc-menu about="Questions for the seminar on water vapour, clouds and the energy balance of the Earth" button="dots">
+                  <details>
+                    <summary aria-label="Actions for Questions for the seminar on water vapour, clouds and the energy balance of the Earth">Actions</summary>
+                    <ul>
+                      <li><a href="/files/f4/rename">Rename</a></li>
+                      <li><button name="action" value="copy">Copy the link</button></li>
+                      <li><a href="/files/f4/replace">Replace the file</a></li>
+                      <li><button name="action" value="move" disabled>Move to week 4</button> <small>Week 4 is closed.</small></li>
+                      <li><button name="action" value="delete" data-asks="Delete “Questions for the seminar on water vapour, clouds and the energy balance of the Earth”?" data-note="Nobody has opened it yet." data-yes="Delete" data-no="Keep it">Delete</button></li>
+                    </ul>
+                  </details>
+                </ubc-menu>
+              </form>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Map of field sites</th>
+            <td data-sort="2027-01-18">January 18</td>
+            <td>
+              <a href="/files/f5" aria-label="Open Map of field sites">Open</a>
+              <form method="post" action="/files/f5">
+                <ubc-menu about="Map of field sites" button="dots">
+                  <details>
+                    <summary aria-label="Actions for Map of field sites">Actions</summary>
+                    <ul>
+                      <li><a href="/files/f5/rename">Rename</a></li>
+                      <li><button name="action" value="copy">Copy the link</button></li>
+                      <li><a href="/files/f5/replace">Replace the file</a></li>
+                      <li><button name="action" value="move" disabled>Move to week 4</button> <small>Week 4 is closed.</small></li>
+                      <li><button name="action" value="delete" data-asks="Delete “Map of field sites”?" data-note="9 students have opened it." data-yes="Delete" data-no="Keep it">Delete</button></li>
+                    </ul>
+                  </details>
+                </ubc-menu>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ubc-table>
+  </ubc-app>
+</body>
+</html>

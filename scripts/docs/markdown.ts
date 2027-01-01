@@ -127,8 +127,26 @@ function table(part: Part): string[] {
   return [...caption, [rowOf(head), `|${head.map(() => '---').join('|')}|`, ...body.map(rowOf)].join('\n')]
 }
 
+/** Long code, by its text: the address of its file from docs/, and whether the page shows only a part of that file. */
+export type LongCode = ReadonlyMap<string, { file: string; isPart: boolean }>
+
+/** The link that stands for a long piece of code. Undefined for code that stays in the copy. */
+function linkOf(part: Part, long: LongCode): string | undefined {
+  const code = textOf((part.tag === 'pre' ? part : find(part, 'pre')[0]) ?? '')
+  const found = long.get(code)
+  if (!found) return
+  const name = found.file
+    .split('/')
+    .at(-1)!
+    .replace(/\.txt$/, '')
+  const what = found.isPart
+    ? 'the part that this page shows is in this file'
+    : `the whole file, ${code.length.toLocaleString('en-US')} characters`
+  return `[${name}](${found.file}): ${what}.`
+}
+
 /** The parts of a page, each as one block of Markdown. */
-function blocks(part: Part): string[] {
+function blocks(part: Part, long: LongCode): string[] {
   return part.children.flatMap((each): string[] => {
     if (!isPart(each)) return each.trim() ? [inline(each).trim()] : []
     const { tag } = each
@@ -137,7 +155,10 @@ function blocks(part: Part): string[] {
       return [`${'#'.repeat(Number(tag[1]))} ${line(each)}${each.attributes.id ? ` {#${each.attributes.id}}` : ''}`]
     if (each.attributes.id && tag !== 'table' && tag !== 'iframe') {
       const { id, ...others } = each.attributes
-      return [`<a id="${id}"></a>`, ...blocks({ tag: '', attributes: {}, children: [{ ...each, attributes: others }] })]
+      return [
+        `<a id="${id}"></a>`,
+        ...blocks({ tag: '', attributes: {}, children: [{ ...each, attributes: others }] }, long),
+      ]
     }
     if (tag === 'p') {
       // The link "Open this example alone" is the link of the example again.
@@ -153,6 +174,8 @@ function blocks(part: Part): string[] {
       return line(each) ? [line(each)] : []
     }
     if (tag === 'ul' || tag === 'ol') return [list(each, '')]
+    const file = tag === 'pre' || (tag === 'figure' && hasClass(each, 'code')) ? linkOf(each, long) : undefined
+    if (file) return [file]
     if (tag === 'pre') return [fence(textOf(each), kindOf(textOf(each)))]
     if (tag === 'figure' && hasClass(each, 'code')) {
       const name = find(each, 'span').map(textOf)[0] ?? ''
@@ -167,9 +190,10 @@ function blocks(part: Part): string[] {
           .join('\n'),
       ]
     if (tag === 'summary' || tag === 'button' || tag === 'figcaption') return []
-    return blocks(each)
+    return blocks(each, long)
   })
 }
 
-/** The Markdown copy of the content of a page: what is between <article> and </article>. */
-export const markdownOf = (html: string): string => `${blocks(parse(html)).join('\n\n')}\n`
+/** The Markdown copy of the content of a page: what is between <article> and </article>. The code that `long` has becomes a link to its file. */
+export const markdownOf = (html: string, long: LongCode = new Map()): string =>
+  `${blocks(parse(html), long).join('\n\n')}\n`

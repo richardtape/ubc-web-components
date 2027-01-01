@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Match, Practice quiz</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Practice quiz">
+    <form method="post" action="marked.html">
+      <ubc-question kind="match" required>
+        <fieldset>
+          <legend><h1>Match each part of a cell to its main job.</h1> <small>One job is left over.</small></legend>
+          <ul>
+            <li><label for="ribosome">Ribosome</label>
+              <select id="ribosome" name="ribosome"><option value="">Choose</option><option value="dna">Stores the DNA</option><option value="energy">Releases energy from sugar</option><option value="waste">Breaks down waste</option><option value="proteins">Builds proteins</option><option value="light">Captures light</option></select></li>
+            <li><label for="nucleus">Nucleus</label>
+              <select id="nucleus" name="nucleus"><option value="">Choose</option><option value="dna">Stores the DNA</option><option value="energy">Releases energy from sugar</option><option value="waste">Breaks down waste</option><option value="proteins">Builds proteins</option><option value="light">Captures light</option></select></li>
+            <li><label for="chloroplast">Chloroplast</label>
+              <select id="chloroplast" name="chloroplast"><option value="">Choose</option><option value="dna">Stores the DNA</option><option value="energy">Releases energy from sugar</option><option value="waste">Breaks down waste</option><option value="proteins">Builds proteins</option><option value="light">Captures light</option></select></li>
+            <li><label for="mitochondrion">Mitochondrion</label>
+              <select id="mitochondrion" name="mitochondrion"><option value="">Choose</option><option value="dna">Stores the DNA</option><option value="energy">Releases energy from sugar</option><option value="waste">Breaks down waste</option><option value="proteins">Builds proteins</option><option value="light">Captures light</option></select></li>
+          </ul>
+        </fieldset>
+      </ubc-question>
+      <button>Send answer</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

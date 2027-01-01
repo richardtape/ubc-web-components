@@ -259,89 +259,13 @@ Put a molecule in each `<label>` of a [ubc-choice](ubc-choice.md). You add no cl
 
 [Example: Molecules in the choices of a quiz](examples/molecule/choices.html)
 
-choices.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Which molecule is it?, Weekly quiz</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <link rel="stylesheet" href="/ui/content/content.css">
-  <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
-</head>
-<body>
-  <ubc-app name="Weekly quiz" person="Ada Lee">
-    <h1>Which molecule is it?</h1>
-    <p>Answer both questions.</p>
-    <form method="post" action="sent.html">
-      <!-- Each name is only a letter, and each describe says what the drawing shows. No name says what the molecule is. -->
-      <ubc-choice name="ketone" required>
-        <fieldset>
-          <legend><h2>Which of these is a ketone?</h2></legend>
-          <label><input type="radio" name="ketone" value="a"> <b>A</b> <ubc-molecule name="Molecule A" brief describe="Three carbons in a chain. An end carbon has a double bond to an oxygen.">CCC=O</ubc-molecule></label>
-          <label><input type="radio" name="ketone" value="b"> <b>B</b> <ubc-molecule name="Molecule B" brief describe="Three carbons in a chain. The middle carbon has a double bond to an oxygen.">CC(C)=O</ubc-molecule></label>
-          <label><input type="radio" name="ketone" value="c"> <b>C</b> <ubc-molecule name="Molecule C" brief describe="Three carbons in a chain. The middle carbon has a single bond to an OH.">CC(C)O</ubc-molecule></label>
-          <label><input type="radio" name="ketone" value="d"> <b>D</b> <ubc-molecule name="Molecule D" brief describe="A carbon joins a CH3. It has a double bond to one oxygen, and a single bond to a second oxygen. The second oxygen joins another CH3.">COC(C)=O</ubc-molecule></label>
-        </fieldset>
-      </ubc-choice>
-      <ubc-choice name="base" required data-molecules="board">
-        <fieldset>
-          <legend><h2>Which of these is the strongest base in water?</h2></legend>
-          <label><input type="radio" name="base" value="a"> <b>A</b> <ubc-molecule name="Molecule A" brief describe="Two carbons in a chain. The second has a double bond to an oxygen, and a single bond to an OH.">CC(=O)O</ubc-molecule></label>
-          <label><input type="radio" name="base" value="b"> <b>B</b> <ubc-molecule name="Molecule B" brief describe="Two carbons in a chain. The second has a single bond to an OH.">CCO</ubc-molecule></label>
-          <label><input type="radio" name="base" value="c"> <b>C</b> <ubc-molecule name="Molecule C" brief describe="Two carbons in a chain. The second has a single bond to an NH2.">CCN</ubc-molecule></label>
-          <label><input type="radio" name="base" value="d"> <b>D</b> <ubc-molecule name="Molecule D" brief describe="An oxygen with a chain of two carbons on each side.">CCOCC</ubc-molecule></label>
-        </fieldset>
-      </ubc-choice>
-      <button>Send answers</button>
-    </form>
-  </ubc-app>
-</body>
-</html>
-```
+[choices.html](code/molecule/source/choices.html.txt): the whole file, 2,968 characters.
 
 ### After the answer is marked
 
 [Example: After the answer is marked](examples/molecule/marked.html)
 
-marked.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your result, Weekly quiz</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <link rel="stylesheet" href="/ui/content/content.css">
-  <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
-</head>
-<body>
-  <ubc-app name="Weekly quiz" person="Ada Lee">
-    <h1>Your result</h1>
-    <ubc-choice name="ketone">
-      <fieldset disabled>
-        <legend><h2>Which of these is a ketone?</h2></legend>
-        <p data-mark="wrong">Not right.</p>
-        <label><input type="radio" name="ketone" value="a" checked> <b>A</b> <ubc-molecule name="Molecule A" brief describe="Three carbons in a chain. An end carbon has a double bond to an oxygen.">CCC=O</ubc-molecule> <small data-mark="wrong">You chose this. It is not right.</small></label>
-        <label><input type="radio" name="ketone" value="b"> <b>B</b> <ubc-molecule name="Molecule B" brief describe="Three carbons in a chain. The middle carbon has a double bond to an oxygen.">CC(C)=O</ubc-molecule> <small data-mark="right">Right, and you did not choose it.</small></label>
-        <label><input type="radio" name="ketone" value="c"> <b>C</b> <ubc-molecule name="Molecule C" brief describe="Three carbons in a chain. The middle carbon has a single bond to an OH.">CC(C)O</ubc-molecule></label>
-        <label><input type="radio" name="ketone" value="d"> <b>D</b> <ubc-molecule name="Molecule D" brief describe="A carbon joins a CH3. It has a double bond to one oxygen, and a single bond to a second oxygen. The second oxygen joins another CH3.">COC(C)=O</ubc-molecule></label>
-      </fieldset>
-    </ubc-choice>
-    <h2>Why it is B</h2>
-    <p>A ketone has a carbon with a double bond to an oxygen, and that carbon joins two other carbons. That carbon and its oxygen are marked here.</p>
-    <ubc-molecule name="Acetone" look="beside" mark="2 4" describe="In molecule A, that carbon joins only one other carbon, and a hydrogen. That is an aldehyde.">CC(C)=O</ubc-molecule>
-  </ubc-app>
-</body>
-</html>
-```
+[marked.html](code/molecule/source/marked.html.txt): the whole file, 2,160 characters.
 
 ## Keep an answer secret {#secret}
 
@@ -367,52 +291,7 @@ Give the same facts to each person. When `describe` takes the place of the list,
 
 [Example: A marked group, and a formula that stays secret](examples/molecule/question.html)
 
-question.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Functional groups, Weekly quiz</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <link rel="stylesheet" href="/ui/content/content.css">
-  <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
-</head>
-<body>
-  <ubc-app name="Weekly quiz" person="Ada Lee">
-    <h1>Functional groups</h1>
-    <p>Answer both questions.</p>
-    <form method="post" action="sent.html">
-      <ubc-choice name="group" required>
-        <fieldset>
-          <legend><h2>Water slowly breaks aspirin apart at the marked group. What is this group called?</h2></legend>
-          <ubc-molecule name="Aspirin" mark="2-4">CC(=O)Oc1ccccc1C(=O)O</ubc-molecule>
-          <label><input type="radio" name="group" value="ether"> Ether</label>
-          <label><input type="radio" name="group" value="ester"> Ester</label>
-          <label><input type="radio" name="group" value="ketone"> Ketone</label>
-          <label><input type="radio" name="group" value="acid"> Carboxylic acid</label>
-        </fieldset>
-      </ubc-choice>
-      <ubc-choice name="formula" required>
-        <fieldset>
-          <legend><h2>What is the molecular formula of this molecule?</h2></legend>
-          <!-- brief takes away the formula and the list, because both would give the answer. describe says what the drawing shows. -->
-          <ubc-molecule name="The molecule of question 2" brief describe="A benzene ring. At position 1 it has a carbon with a double bond to an oxygen. At position 3 it has an oxygen, and then one more carbon. At position 4 it has an OH. No other hydrogen is drawn.">COc1cc(C=O)ccc1O</ubc-molecule>
-          <label><input type="radio" name="formula" value="a"> C<sub>8</sub>H<sub>6</sub>O<sub>3</sub></label>
-          <label><input type="radio" name="formula" value="b"> C<sub>7</sub>H<sub>8</sub>O<sub>3</sub></label>
-          <label><input type="radio" name="formula" value="c"> C<sub>8</sub>H<sub>8</sub>O<sub>3</sub></label>
-          <label><input type="radio" name="formula" value="d"> C<sub>8</sub>H<sub>10</sub>O<sub>3</sub></label>
-        </fieldset>
-      </ubc-choice>
-      <button>Send answers</button>
-    </form>
-  </ubc-app>
-</body>
-</html>
-```
+[question.html](code/molecule/source/question.html.txt): the whole file, 2,349 characters.
 
 Keep the right answer itself on the server. [ubc-choice](ubc-choice-build.md#secret) says why.
 

@@ -10,28 +10,7 @@ Tell the AI to write `[^week3]` after a sentence, or `[^week3:2]` for the second
 
 [Example: Press a number](examples/cite/notes-answer.html)
 
-notes-answer.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Why ice matters, Climate course</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <script type="module" src="/ui/ubc.js"></script>
-</head>
-<body>
-  <ubc-app name="Climate course">
-    <h1>Why does the Arctic warm so fast?</h1>
-    <!-- The server wrote these two with the same text and the same options: markdownToHtml(answer, options), then notesToHtml(answer, options). -->
-    <ubc-prose><p dir="ltr">Fresh snow sends back most of the sunlight that falls on it.<ubc-cite source="week3"><a id="cite-m12-1" href="#source-m12-1">[1]</a></ubc-cite> The open sea does the opposite: it is dark, so it keeps almost all of that light and warms.<ubc-cite source="week3" place="2"><a id="cite-m12-2" href="#source-m12-1">[1]</a></ubc-cite></p><p dir="ltr">So when the ice melts, more of it melts. Climate scientists call this loop the ice-albedo feedback.<ubc-cite source="reading4"><a id="cite-m12-3" href="#source-m12-2">[2]</a></ubc-cite> It is one reason why the Arctic warms faster than the rest of the world. One page says that it warms four times faster.<ubc-cite source="blog1"><a id="cite-m12-4" href="#source-m12-3">[3]</a></ubc-cite></p><ul dir="ltr"><li>In winter there is little sunlight, so the loop is weak.<ubc-cite source="week3" place="3"><a id="cite-m12-5" href="#source-m12-1">[1]</a></ubc-cite></li><li>Clouds change how much light arrives. That part is harder to measure.<ubc-cite source="week9"><a id="cite-m12-6" href="#source-m12-4">[4]</a></ubc-cite></li></ul></ubc-prose>
-    <ubc-sources><section class="ubc-notes" aria-label="About this text, from this app"><h2 lang="en">Sources</h2><ol><li id="source-m12-1" data-source="week3"><p dir="ltr">“<bdi dir="ltr"><a href="/notes/3" rel="noopener noreferrer nofollow" target="_blank">Week 3 notes: Ice and light</a></bdi>” <span lang="en">(opens in a new tab)</span></p><p><span lang="en">By</span> “<bdi dir="ltr">Dr. Lee</bdi>”</p><div class="ubc-place" data-place="1"><p><span lang="en">Page</span> <bdi dir="ltr">14</bdi></p><blockquote dir="ltr">Fresh snow reflects 80 to 90% of the light that reaches it.</blockquote><p class="ubc-trust" lang="en">This quotation is in the source. Check that it supports the sentence.</p><p><a href="#cite-m12-1" aria-label="Back to mark 1, first" lang="en">Back</a></p></div><div class="ubc-place" data-place="2"><p><span lang="en">Page</span> <bdi dir="ltr">15</bdi></p><blockquote dir="ltr">Open water reflects about 6% of sunlight, and takes in the rest.</blockquote><p class="ubc-trust" lang="en">This quotation is in the source. Check that it supports the sentence.</p><p><a href="#cite-m12-2" aria-label="Back to mark 1, second" lang="en">Back</a></p></div><div class="ubc-place" data-place="3"><p><span lang="en">Page</span> <bdi dir="ltr">17</bdi></p><p class="ubc-trust" lang="en">From this app&#39;s own sources. We have not checked that it says this.</p><p><a href="#cite-m12-5" aria-label="Back to mark 1, third" lang="en">Back</a></p></div></li><li id="source-m12-2" data-source="reading4"><p dir="ltr">“<bdi dir="ltr"><a href="/readings/4" rel="noopener noreferrer nofollow" target="_blank">Reading 4: Loops in the climate</a></bdi>” <span lang="en">(opens in a new tab)</span></p><p><span lang="en">By</span> “<bdi dir="ltr">Mei Tanaka and Sam Okafor</bdi>”</p><div class="ubc-place" data-place="1"><p><span lang="en">Page</span> <bdi dir="ltr">2 to 3</bdi></p><p class="ubc-trust" lang="en">From this app&#39;s own sources. We have not checked that it says this.</p><p><a href="#cite-m12-3" aria-label="Back to mark 2" lang="en">Back</a></p></div></li><li id="source-m12-3" data-source="blog1"><p dir="ltr">“<bdi dir="ltr">The fast Arctic</bdi>” <small dir="ltr">(https://example.com/arctic)</small></p><div class="ubc-place" data-place="1"><p class="ubc-trust" lang="en">The AI named this source. Nobody has checked it.</p><p><a href="#cite-m12-4" aria-label="Back to mark 3" lang="en">Back</a></p></div></li><li id="source-m12-4" data-source="week9"><div class="ubc-place" data-place="1"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;week9&quot;.</p><p><a href="#cite-m12-6" aria-label="Back to mark 4" lang="en">Back</a></p></div></li></ol></section></ubc-sources>
-  </ubc-app>
-</body>
-</html>
-```
+[notes-answer.html](code/cite/notes-answer.html.txt): the whole file, 4,393 characters.
 
 You do not write `ubc-cite`. [Sources in ubc-prose](ubc-prose-build.md#sources) says which marks become a number.
 
@@ -118,29 +97,7 @@ With `from="person"`, a mark opens the note of that person. The card says nothin
 
 [Example: A draft with notes](examples/cite/footnotes.html)
 
-footnotes.html:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>First draft, Climate course</title>
-  <link rel="stylesheet" href="/ui/theme.css">
-  <script type="module" src="/ui/ubc.js"></script>
-</head>
-<body>
-  <ubc-app name="Climate course">
-    <h1>The lake behind the house</h1>
-    <p>A first draft by Mei. She wrote the notes.</p>
-    <!-- The server wrote this with { from: 'person' }: markdownToHtml(essay, options), then notesToHtml(essay, options). The second gave nothing, because the notes are hers. -->
-    <ubc-prose from="person"><p dir="ltr">My grandmother’s house stands beside a lake that freezes each December.<ubc-cite source="lake"><a id="cite-essay-1" href="#source-essay-1">[1]</a></ubc-cite> When the ice goes, dark water takes in the sun, and the lake warms because it is melting.<ubc-cite source="loop"><a id="cite-essay-2" href="#source-essay-2">[2]</a></ubc-cite></p><p dir="ltr">I left out the clouds.<ubc-cite source="clouds"><a id="cite-essay-3" href="#source-essay-3">[3]</a></ubc-cite> They matter, but I could not find a number that I trust.</p><h2 lang="en">Notes</h2><ol><li id="source-essay-1" data-source="lake"><p dir="ltr"><bdi dir="ltr">It froze on 9 December in 2025. My uncle writes the date on the wall of the shed.</bdi></p><div class="ubc-place" data-place="1"><p><a href="#cite-essay-1" aria-label="Back to mark 1" lang="en">Back</a></p></div></li><li id="source-essay-2" data-source="loop"><p dir="ltr"><bdi dir="ltr">Week 3 notes: Ice and light</bdi></p><p><span lang="en">By</span> <bdi dir="ltr">Dr. Lee</bdi></p><div class="ubc-place" data-place="1"><p><span lang="en">Page</span> <bdi dir="ltr">15</bdi></p><p><a href="#cite-essay-2" aria-label="Back to mark 2" lang="en">Back</a></p></div></li><li id="source-essay-3" data-source="clouds"><p dir="ltr"><bdi dir="ltr">Dr. Lee said in class that this is the hardest part.</bdi></p><div class="ubc-place" data-place="1"><p><a href="#cite-essay-3" aria-label="Back to mark 3" lang="en">Back</a></p></div></li></ol></ubc-prose>
-    <ubc-sources></ubc-sources>
-  </ubc-app>
-</body>
-</html>
-```
+[footnotes.html](code/cite/footnotes.html.txt): the whole file, 2,171 characters.
 
 ## What your server does {#server}
 
