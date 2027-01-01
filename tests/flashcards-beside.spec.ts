@@ -11,6 +11,7 @@ import {
   read,
   side,
   slow,
+  slowly,
   start,
   still,
   three,
@@ -174,7 +175,7 @@ test('a double click on a button counts one time, and a key never waits', async 
   const sides = () => page.evaluate(() => (window as unknown as { sides: string[] }).sides)
   // "Hide the answer" comes in the same place, so the second click is on that button.
   const box = (await button(page, 'Show the answer').boundingBox())!
-  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2, slowly)
   await expect(side(page, 'Answer')).toHaveCount(1)
   expect(await sides()).toEqual(['back'])
   await side(page, 'Answer').focus() // the second click left it on the button

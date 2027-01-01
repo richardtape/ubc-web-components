@@ -16,7 +16,7 @@ import {
   still,
   three,
 } from './flashcards-deck.ts'
-import { checkExamples, listen, settle, sideways, tooSmall, visit } from './pages.ts'
+import { checkExamples, listen, settle, sideways, tooSmall, visit, words } from './pages.ts'
 
 checkExamples([path])
 
@@ -403,6 +403,36 @@ test('a card much taller than the others is not cut, at 320 px with text of 200%
   await expect(page.getByText('Question c')).toBeInViewport()
   expect(Math.abs((await height()) - usual)).toBeLessThan(1)
 })
+
+/** A usual table of three columns, with long words. */
+const table = `<table><thead><tr><th scope="col">Process</th><th scope="col">Photosynthesis</th><th scope="col">Cellular respiration</th></tr></thead>
+  <tbody><tr><th scope="row">Takes place in</th><td>Chloroplasts</td><td>Mitochondria</td></tr><tr><th scope="row">Conductivity</th><td>Carbon dioxide and water</td><td>Electronegativity</td></tr></tbody></table>`
+
+for (const [where, example] of [
+  ['a page', path],
+  ['a stage', 'examples/flashcards/projector.html'],
+] as const)
+  for (const layout of ['turn', 'beside'])
+    test(`on ${where} of 390 px a table of three columns is whole on its card, in ${layout}`, async ({ page }) => {
+      await visit(page, example, 390, 844)
+      await page.locator('ubc-flashcards > ol').evaluate(
+        (list, html) => {
+          list.innerHTML = html
+        },
+        cardOf('a', '<p>Compare them</p>', table),
+      )
+      await deck(page).evaluate((element, name) => element.setAttribute('layout', name), layout)
+      await button(page, 'Show the answer').click()
+      await still(page)
+      const room = await page.locator('table').evaluate((each) => {
+        const [words, card] = [each.getBoundingClientRect(), each.closest('details')!.getBoundingClientRect()]
+        return [words.left - card.left, card.right - words.right]
+      })
+      for (const side of room) expect(side).toBeGreaterThan(8)
+      expect(await sideways(page)).toBe(0)
+      const sizes = (await words(page)).map(({ size }) => size)
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(15)
+    })
 
 test('with less motion set, a card changes sides at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })

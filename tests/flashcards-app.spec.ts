@@ -1,9 +1,10 @@
 // The choices of a person in ubc-flashcards, and what the app hears, decides and changes.
 import { expect, test, type Page } from '@playwright/test'
-import { button, cardOf, deck, path, place, read, side, start, still, three } from './flashcards-deck.ts'
+import { button, cardOf, deck, path, place, read, side, slowly, start, still, three } from './flashcards-deck.ts'
 import { checkExamples, listen, settle, sideways, tooSmall, visit } from './pages.ts'
 
-checkExamples(['examples/flashcards/choices.html'])
+const spaced = 'examples/flashcards/spaced.html'
+checkExamples(['examples/flashcards/choices.html', spaced])
 
 const boxOf = (...names: string[]) =>
   `<div data-choices>${names.map((name) => `<button type="button" value="${name.split(' ')[0]!.toLowerCase()}">${name}</button>`).join('')}</div>`
@@ -89,7 +90,7 @@ test('a double click on "Show the answer" chooses nothing', async ({ page }) => 
   const choice = (await page.getByText('Review again').boundingBox())!
   const point = [Math.max(answer.x, choice.x) + 8, answer.y + answer.height / 2] as const
   expect(point[0]).toBeLessThan(answer.x + answer.width)
-  await page.mouse.dblclick(...point)
+  await page.mouse.dblclick(...point, slowly)
   await expect(side(page, 'Answer')).toBeVisible()
   await page.waitForTimeout(400)
   expect(await heard(page, 'ubc-choose')).toEqual([])
@@ -101,11 +102,11 @@ test('a double click on "Show the answer" leaves the answer, though "Show the qu
   page,
 }) => {
   await begin(page, three, '')
-  await button(page, 'Show the answer').dblclick()
+  await button(page, 'Show the answer').dblclick(slowly)
   await expect(side(page, 'Answer')).toBeVisible()
   expect(await heard(page)).toEqual([['ubc-flip', { id: 'a', side: 'back' }]])
   await page.waitForTimeout(400)
-  await button(page, 'Show the question').dblclick()
+  await button(page, 'Show the question').dblclick(slowly)
   await expect(side(page, 'Question')).toBeVisible()
   expect(await heard(page, 'ubc-flip')).toHaveLength(2)
 })
@@ -115,14 +116,14 @@ test('a double click on a choice chooses one time, and does not open the next an
   await open(page)
   const at = (await button(page, 'Know it').boundingBox())!
   // Where "Show the answer" comes too.
-  await page.mouse.dblclick(at.x + 10, at.y + at.height / 2)
+  await page.mouse.dblclick(at.x + 10, at.y + at.height / 2, slowly)
   await expect(side(page, 'Question')).toHaveText('Question b')
   expect(await heard(page, 'ubc-choose')).toHaveLength(1)
   // Also when the app holds the card.
   await deck(page).evaluate((element) => element.addEventListener('ubc-choose', (event) => event.preventDefault()))
   await page.waitForTimeout(400)
   await open(page)
-  await button(page, 'Know it').dblclick()
+  await button(page, 'Know it').dblclick(slowly)
   expect(await heard(page, 'ubc-choose')).toHaveLength(2)
   await expect(side(page, 'Answer')).toContainText('Secret b')
 })
@@ -539,4 +540,30 @@ test('with four choices on a phone nothing moves at the turn, and each one is 44
     element.shadowRoot!.querySelector<HTMLElement>('.end')!.scrollIntoView({ block: 'end' })
   })
   for (const name of ['Again', 'Hard', 'Good', 'Easy']) await expect(button(page, name)).toBeInViewport({ ratio: 1 })
+})
+
+test('the example of spaced review waits for its server, brings a card back after "Again", and ends', async ({
+  page,
+}) => {
+  await visit(page, spaced, 390, 844)
+  const status = page.locator('#said')
+  const answer = async (words: RegExp, choice: string) => {
+    await expect(side(page, 'Question')).toHaveText(words)
+    await button(page, 'Show the answer').press('Enter')
+    await button(page, choice).press('Enter')
+    await expect(status).toHaveText('Saving…')
+  }
+  await answer(/very large/, 'Again')
+  await expect(side(page, 'Answer')).toContainText('The mean.')
+  await expect(button(page, 'Good')).toBeDisabled()
+  await expect(side(page, 'Question')).toHaveText(/standard deviation/)
+  await expect(side(page, 'Question')).toBeFocused()
+  await expect(status).toHaveText('Left today: 4')
+  await answer(/standard deviation/, 'Good')
+  await answer(/Ice cream/, 'Easy')
+  await answer(/very large/, 'Good') // it is back, before the last card
+  await answer(/p = 0.03/, 'Again')
+  await answer(/p = 0.03/, 'Good') // the only one that is left
+  await expect(page.getByRole('heading', { name: 'You are done for today' })).toBeFocused()
+  await expect(deck(page)).toHaveCount(0)
 })

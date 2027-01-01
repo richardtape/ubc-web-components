@@ -35,6 +35,9 @@ export async function start(page: Page, cards = three, width = 1200, height = 90
 /** What a screen reader gets. */
 export const read = (page: Page) => deck(page).ariaSnapshot()
 
+/** A double click of a person takes time. Without this, both clicks come at the same moment, and no guard has to last. */
+export const slowly = { delay: 40 }
+
 /** The turn is at its end. */
 export const still = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().length), { message: 'it turns' }).toBe(0)
