@@ -1,6 +1,6 @@
 // What is in the shadow root: the bar with the place and the moves, the buttons below the card, and the words at the end.
 import { setWords } from '../language.ts'
-import type { Controls, Desk } from './desk.ts'
+import type { Controls, Desk, Side } from './desk.ts'
 import { placeOf } from './order.ts'
 
 function make<Tag extends keyof HTMLElementTagNameMap>(
@@ -46,15 +46,17 @@ export function makeControls(desk: Desk): Controls {
   const where = make('p', 'where')
   const previous = makeButton('previous', () => desk.moves.step(-1))
   const next = makeButton('next', () => desk.moves.step(1))
-  const turn = (event: MouseEvent) => {
+  const turnFrom = (side: Side, event: MouseEvent) => {
     // One of the two buttons takes the place of the other, so the second click would undo the first one.
     if (desk.offer.isSecondClickOfTurn(event)) return
-    if (desk.moves.current !== undefined) desk.turning.turn(desk.moves.current)
+    const id = desk.moves.current
+    // A swipe can just have brought a card that shows its other side, and this button is not for that one.
+    if (id !== undefined && desk.cards.sideOf(id) === side) desk.turning.turn(id)
   }
   const toAnswer = makeButton('turn main', (event) => {
-    if (!desk.offer.isSecondClick(event)) turn(event)
+    if (!desk.offer.isSecondClick(event)) turnFrom('front', event)
   })
-  const toQuestion = makeButton('back', turn)
+  const toQuestion = makeButton('back', (event) => turnFrom('back', event))
   // The choices of the app go in this slot, beside "Show the question". Both rows have one place, so nothing moves at a turn.
   const slot = document.createElement('slot')
   slot.name = 'choices'
