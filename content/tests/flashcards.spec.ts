@@ -61,6 +61,32 @@ test('a press on "Read as text" in a molecule opens it, and does not turn the ca
   await expect(button(page, 'Show the answer')).toBeVisible()
 })
 
+test('Enter on "Read as text" opens it, the card does not turn, and the focus stays', async ({ page }) => {
+  await start(page, deckOf(cards))
+  await page.locator('[data-ubc-now] ubc-molecule summary').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-ubc-now] ubc-molecule details')).toHaveAttribute('open')
+  await expect(side(page, 'Question')).toHaveCount(1)
+  await expect(page.locator('[data-ubc-now] ubc-molecule summary')).toBeFocused()
+})
+
+for (const layout of ['turn', 'beside'])
+  for (const width of [1200, 390])
+    test(`each molecule stands in the middle of its card, in ${layout} at ${width} px`, async ({ page }) => {
+      await start(page, deckOf(cards).replace('<ubc-flashcards', `<ubc-flashcards layout="${layout}"`), width)
+      const off = await page.locator('ubc-molecule').evaluateAll((all) =>
+        all.map((molecule) => {
+          const middle = (each: Element) => {
+            const { left, right } = each.getBoundingClientRect()
+            return (left + right) / 2
+          }
+          return Math.abs(middle(molecule.shadowRoot!.querySelector('svg')!) - middle(molecule.closest('li > div')!))
+        }),
+      )
+      expect(off).toHaveLength(2)
+      expect(Math.max(...off)).toBeLessThan(2)
+    })
+
 test('a press in a wide diagram that scrolls does not turn the card', async ({ page }) => {
   const steps = ['Plan', 'Collect', 'Clean', 'Explore', 'Model', 'Check', 'Share'].map(
     (word, at) => `S${at}[${word} the data]`,

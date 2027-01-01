@@ -327,7 +327,7 @@ projector.html:
           <div><p>What is osmosis?</p></div>
           <details>
             <summary>Show the answer</summary>
-            <div><p><strong>Water moves through a membrane</strong> to the side with more salt.</p></div>
+            <div><p><strong>Water moves through a membrane</strong> to the side with more dissolved in it.</p></div>
           </details>
         </li>
         <li data-card="supply">
@@ -377,10 +377,12 @@ The cards are the HTML in the list. The element sends these events:
 - `ubc-card`: a person came to another card. Its `detail` is `{ id }`.
 - `ubc-choose`: a person pressed a choice. Its `detail` is `{ id, value }`. Then the next card comes.
 - `ubc-end`: a person pressed a choice, or *Next*, on the last card. It can come again when the person chooses again there. In piles it comes when a person sorted the last card that was left.
-- `ubc-round`: in piles, a person goes through some cards again. Its `detail` is `{ ids }`. Those cards have no choice then, also when their `data-choice` is still in the page.
+- `ubc-round`: in piles, a person goes through some cards again. Its `detail` is `{ ids }`. Those cards have no choice then. Take their `data-choice` away in the listener. If the old value stays, an app that writes only changed values does not write the same choice again.
 - `ubc-refit`: another card shows, or a picture came. `ubc-stage` uses it.
 
 The `detail` of `ubc-end` is `{ choices }`. It has `{ id, value }` for each card with a choice, in the order of the list. A choice that your app writes sends no event.
+
+So in piles, an app that calls `preventDefault()` for each choice gets no `ubc-end`.
 
 ### Your app chooses the next card {#current}
 
@@ -414,7 +416,7 @@ Two choices for one card can come, when a person goes back. Keep the last one.
 - **`current` names no card.** The console warns, and the card that shows stays.
 - **`layout="piles"` has no choices.** The console warns, and the deck acts as `turn`.
 - **A choice has no `value`.** The console warns, and nothing happens.
-- **A person presses two times quickly.** The second click of a double click chooses nothing.
+- **A person presses two times quickly.** The second click of a double click on a button does nothing. So it chooses nothing, and turns no card back.
 
 ## Keyboard and screen reader {#keyboard}
 

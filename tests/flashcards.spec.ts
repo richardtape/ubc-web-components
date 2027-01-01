@@ -580,3 +580,14 @@ test('nobody sees the answer before the turn, after Next, or after Previous to a
   expect(await loudPoints(page), 'there and back at once').toBe(0)
   await expect(side(page, 'Question')).toHaveText('Question a')
 })
+
+test('the styles for the cards are in the page one time, also after some presses', async ({ page }) => {
+  await start(page)
+  const sheets = () => page.evaluate(() => document.adoptedStyleSheets.length)
+  expect(await sheets()).toBe(1)
+  for (let press = 0; press < 4; press++) {
+    await button(page, press % 2 ? 'Show the question' : 'Show the answer').click()
+    await page.waitForTimeout(500) // WebKit forgets what no script holds after a moment, and not at once
+  }
+  expect(await sheets()).toBe(1)
+})

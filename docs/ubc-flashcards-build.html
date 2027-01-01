@@ -451,7 +451,7 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
           &lt;div&gt;&lt;p&gt;What is osmosis?&lt;/p&gt;&lt;/div&gt;
           &lt;details&gt;
             &lt;summary&gt;Show the answer&lt;/summary&gt;
-            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Water moves through a membrane&lt;/strong&gt; to the side with more salt.&lt;/p&gt;&lt;/div&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Water moves through a membrane&lt;/strong&gt; to the side with more dissolved in it.&lt;/p&gt;&lt;/div&gt;
           &lt;/details&gt;
         &lt;/li&gt;
         &lt;li data-card=&quot;supply&quot;&gt;
@@ -501,10 +501,11 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li><code>ubc-card</code>: a person came to another card. Its <code>detail</code> is <code>{ id }</code>.</li>
 <li><code>ubc-choose</code>: a person pressed a choice. Its <code>detail</code> is <code>{ id, value }</code>. Then the next card comes.</li>
 <li><code>ubc-end</code>: a person pressed a choice, or <em>Next</em>, on the last card. It can come again when the person chooses again there. In piles it comes when a person sorted the last card that was left.</li>
-<li><code>ubc-round</code>: in piles, a person goes through some cards again. Its <code>detail</code> is <code>{ ids }</code>. Those cards have no choice then, also when their <code>data-choice</code> is still in the page.</li>
+<li><code>ubc-round</code>: in piles, a person goes through some cards again. Its <code>detail</code> is <code>{ ids }</code>. Those cards have no choice then. Take their <code>data-choice</code> away in the listener. If the old value stays, an app that writes only changed values does not write the same choice again.</li>
 <li><code>ubc-refit</code>: another card shows, or a picture came. <code>ubc-stage</code> uses it.</li>
 </ul>
 <p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a choice, in the order of the list. A choice that your app writes sends no event.</p>
+<p>So in piles, an app that calls <code>preventDefault()</code> for each choice gets no <code>ubc-end</code>.</p>
 <h3 id="current">Your app chooses the next card</h3>
 <p>Set <code>current</code> to the <code>data-card</code> of a card. You can also write it in the HTML, for the first card. No event comes.</p>
 <ul>
@@ -529,7 +530,7 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li><strong><code>current</code> names no card.</strong> The console warns, and the card that shows stays.</li>
 <li><strong><code>layout="piles"</code> has no choices.</strong> The console warns, and the deck acts as <code>turn</code>.</li>
 <li><strong>A choice has no <code>value</code>.</strong> The console warns, and nothing happens.</li>
-<li><strong>A person presses two times quickly.</strong> The second click of a double click chooses nothing.</li>
+<li><strong>A person presses two times quickly.</strong> The second click of a double click on a button does nothing. So it chooses nothing, and turns no card back.</li>
 </ul>
 
 <h2 id="keyboard">Keyboard and screen reader</h2>
