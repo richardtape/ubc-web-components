@@ -1,4 +1,4 @@
-/* Made by scripts/build.ts, from src/page-styles.ts. Do not edit it. */
+/* Made by scripts/build.ts, from src/content/page-styles.ts. Do not edit it. */
 @layer ubc {
   /* A browser asks for the file only when maths uses it. Until it comes, the maths shows in another font. */
   @font-face { font-family: "STIX Two Math"; src: url("stix-two-math-290BFA1D.woff2") format("woff2"); font-display: swap }

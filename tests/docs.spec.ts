@@ -642,7 +642,28 @@ test.describe('the files', () => {
   })
 
   test('dist/ has the core and each extra, small, alone and with no comments, and one file for a server', () => {
-    const files = find('dist/**/*').filter((path) => /\.\w+$/.test(path))
+    const all = find('dist/**/*').filter((path) => /\.\w+$/.test(path))
+    // content/ and content-server/ have a build of their own, and no limit of size here.
+    const files = all.filter((path) => !/^dist\/content(-server)?\//.test(path))
+    const namesIn = (folder: string) =>
+      all
+        .filter((path) => path.startsWith(folder))
+        .map((path) => path.slice(folder.length).replace(/-[0-9A-Z]{8}(?=\.)/, ''))
+    expect([...new Set(namesIn('dist/content/'))].sort()).toEqual(
+      [
+        'THIRD_PARTY_NOTICES.txt',
+        'content.css',
+        'content.js',
+        'diagram-part.js',
+        'diagram.js',
+        'draw.js',
+        'formula.js',
+        'molecule.js',
+        'stix-two-math-OFL.txt',
+        'stix-two-math.woff2',
+      ].sort(),
+    )
+    expect(namesIn('dist/content-server/').filter((name) => !name.endsWith('.d.ts'))).toEqual(['index.js'])
     const others = [...new Set(Object.values(extras))]
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js')).toEqual(

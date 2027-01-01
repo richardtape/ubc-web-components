@@ -1,5 +1,6 @@
-// Builds the package. `dist/index.js` is for a server. `dist/content/` is the folder that the app serves.
-// `--out <folder>` and `--renderers <folder>` are for the tests, which build it with renderers of their own.
+// Builds maths, molecules and diagrams. `index.js` is for a server. `content/` is the folder that the app serves.
+// `--package <folder>` builds into the dist/ of the package: `content/`, and `content-server/` for the server file. It removes old files only there.
+// With no option, both go to content/dist/. `--out <folder>` and `--renderers <folder>` are for the tests, which build it with renderers of their own.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -22,8 +23,12 @@ import { notices } from './notices.ts'
 
 const root = join(import.meta.dirname, '..')
 const source = join(root, '../src/content')
-const { values } = parseArgs({ options: { out: { type: 'string' }, renderers: { type: 'string' } } })
-const dist = resolve(values.out ?? join(root, 'dist'))
+const { values } = parseArgs({
+  options: { out: { type: 'string' }, package: { type: 'string' }, renderers: { type: 'string' } },
+})
+const dist = resolve(values.package ?? values.out ?? join(root, 'dist'))
+/** The folder of the server file in dist, and the way from it to the folder that the app serves. */
+const [serverFolder, wayToContent] = values.package ? ['content-server', '../content'] : ['', 'content']
 const renderers = resolve(values.renderers ?? source)
 const files = (folder: string) =>
   globSync('**/*', { cwd: folder, withFileTypes: true })
@@ -31,8 +36,11 @@ const files = (folder: string) =>
     .map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
 
 // It builds in a folder of its own on the same disk, as the build of the core does. So a reader of dist/ always finds each file.
-mkdirSync(dirname(dist), { recursive: true })
-const fresh = mkdtempSync(join(dirname(dist), '.build-'))
+// For the package it is in node_modules, so no folder of ours shows beside the sources.
+const beside = values.package ? join(root, '../node_modules') : dirname(dist)
+mkdirSync(beside, { recursive: true })
+const fresh = mkdtempSync(join(beside, '.build-'))
+const server = join(fresh, serverFolder)
 const browser: BuildOptions = {
   bundle: true,
   minify: true,
@@ -181,26 +189,30 @@ try {
   })
   buildSync({
     ...browser,
-    define,
     entryPoints: [join(source, 'index.ts')],
-    outfile: join(fresh, 'index.js'),
+    outfile: join(server, 'index.js'),
+    define: { ...define, CONTENT: JSON.stringify(wayToContent) },
     minify: false,
     platform: 'node',
     target: 'node20.11',
   })
   writeFileSync(join(fresh, 'content/content.css'), pageStyles(font))
-  execFileSync(join(root, '../node_modules/.bin/tsc'), ['-p', join(root, 'tsconfig.build.json'), '--outDir', fresh], {
+  execFileSync(join(root, '../node_modules/.bin/tsc'), ['-p', join(root, 'tsconfig.build.json'), '--outDir', server], {
     stdio: 'inherit',
   })
 
   const built = files(fresh)
-  // content.css and content.js come last, because they name the others.
-  const isLast = (file: string) => Number(/content\.(css|js)$/.test(file))
+  // content.css, content.js and index.js come last, because they name the others.
+  const isLast = (file: string) => Number(/(content\.(css|js)|index\.js)$/.test(file))
   for (const file of built.sort((a, b) => isLast(a) - isLast(b))) {
     mkdirSync(dirname(join(dist, file)), { recursive: true })
     renameSync(join(fresh, file), join(dist, file))
   }
-  for (const file of files(dist)) if (!built.includes(file)) rmSync(join(dist, file), { force: true })
+  // The package has other files in dist/, from the build of the core.
+  const ours = values.package
+    ? ['content', serverFolder].flatMap((folder) => files(join(dist, folder)).map((file) => join(folder, file)))
+    : files(dist)
+  for (const file of ours) if (!built.includes(file)) rmSync(join(dist, file), { force: true })
 } catch (error) {
   const { status, errors } = error as { status?: number | null; errors?: unknown }
   if (status == null && !errors) console.error(error)

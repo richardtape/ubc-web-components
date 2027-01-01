@@ -13,12 +13,11 @@ Maths needs a second package, `ubc-web-components-content`. [Install and serve](
 ## Install and serve {#serve}
 
 1. Install both packages: `npm install ubc-web-components ubc-web-components-content`.
-2. Serve the core at `/ui`, and this package at `/ui/content`. This is for an Express server.
+2. Serve the core at `/ui`. It also serves the files of this package, at `/ui/content`. This is for an Express server.
 
 ```
 const app = express()
 app.use('/ui', express.static(assetsDir))
-app.use('/ui/content', express.static(contentDir))
 ```
 
 3. Put these lines in the `head` of each page that has maths.

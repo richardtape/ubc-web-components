@@ -1,4 +1,4 @@
-// The rules for the MathML of src/formula.ts. The library writes some layout as inline styles, and the policy of an app refuses
+// The rules for the MathML of src/content/formula.ts. The library writes some layout as inline styles, and the policy of an app refuses
 // those. So each inline style that common maths needs has a class here, and the renderer writes the class.
 
 /** The four colours that an author can use, and the named value of each. */

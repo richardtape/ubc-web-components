@@ -39,14 +39,17 @@ export type { DiagramFit, DiagramLook, Direction, Draw, Kind, Look, MoleculeLook
 /** The build writes the file of each renderer here. */
 declare const RENDERERS: Partial<Record<Kind, string>>
 
-/** The folder to serve. It holds content.css, content.js and the files that they need. */
-export const contentDir: string = join(import.meta.dirname, 'content')
+/** The way from this file to the folder that the app serves. The build writes it. */
+declare const CONTENT: string
+
+/** The folder that the app serves. It holds content.css, content.js and the files that they need. */
+const folder = join(import.meta.dirname, CONTENT)
 
 /** Draws one source. It gives the drawing without the element around it, and says whether it is good. A wrong source never throws. */
 export const draw: Draw = makeDraw(async (kind) => {
   const file = RENDERERS[kind]
   if (!file) throw new Error(`This version has no ${kind}`)
-  return ((await import(pathToFileURL(join(contentDir, file)).href)) as { default: Renderer }).default
+  return ((await import(pathToFileURL(join(folder, file)).href)) as { default: Renderer }).default
 })
 
 const said = new Set<string>()
@@ -66,7 +69,7 @@ function warn(kind: Kind, warnings: string[], count = { left: mostWarnings }): v
   }
 }
 
-/** The `id` of an equation, and the mark that says that we made it. src/numbers.ts reads both. */
+/** The `id` of an equation, and the mark that says that we made it. src/content/numbers.ts reads both. */
 const idAttributes = (number: string) => ` id="${escape(idOf(number))}" data-ubc-id="${escape(idOf(number))}"`
 
 type Settings = Omit<Options, 'look'> & { look?: Look | MoleculeLook | DiagramLook; fit?: DiagramFit }
@@ -338,7 +341,7 @@ export async function drawIn(html: string): Promise<string> {
   }
   const missed = kinds.find((kind) => rest.toLowerCase().includes(`<ubc-${kind}`))
   if (stop && missed) warn(missed, [`stays as source after "${rest.slice(0, 40)}", because ${stop.why}.`])
-  // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first. One in a noscript comes last.
+  // The same rule as in src/content/numbers.ts: the attribute `number` before a \tag, then the first. One in a noscript comes last.
   for (const { number, at } of places.sort((a, b) => a.rank - b.rank)) {
     // After a stop, nobody knows which of the words is an id.
     if (ids.has(idOf(number)) || rest.includes(idOf(number))) warn('formula', [faultOfNumber(number)], count)

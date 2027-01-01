@@ -35,7 +35,7 @@ Each kind has these places. Change only the ones of your kind.
 | `../pages/<kind>.html` | The page for apps |
 | `../scripts/docs.ts` | The kind in `ofContent`, and one line in the menu, beside `formula.html` |
 | `../pages/index.html` | One line in the list "Parts of a class app" |
-| `package.json` | The library, with its exact version, in `devDependencies` |
+| `../package.json` | The library, with its exact version, in `devDependencies` |
 
 - The source that you get is clean, not empty, and inside its limit. You test the other limits, such as atoms or boxes.
 - Long rules do not belong in `content.js`. The file of a renderer can also `export const styles`, a string of CSS for the shadow root. Each element of its kind gets it before its first drawing, and all share one sheet. A drawing of the server needs the same rules in `content.css`, which `src/content/page-styles.ts` writes.

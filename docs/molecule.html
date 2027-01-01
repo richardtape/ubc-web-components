@@ -99,11 +99,10 @@
 <h2 id="serve">Install and serve</h2>
 <ol>
 <li>Install both packages: <code>npm install ubc-web-components ubc-web-components-content</code>.</li>
-<li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
+<li>Serve the core at <code>/ui</code>. It also serves the files of this package, at <code>/ui/content</code>. This is for an Express server.</li>
 </ol>
 <pre><code>const app = express()
-app.use('/ui', express.static(assetsDir))
-app.use('/ui/content', express.static(contentDir))</code></pre>
+app.use('/ui', express.static(assetsDir))</code></pre>
 <ol start="3">
 <li>Put these lines in the <code>head</code> of each page that has a molecule.</li>
 </ol>

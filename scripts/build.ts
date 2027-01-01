@@ -1,5 +1,6 @@
 // Builds dist/. It builds in a folder of its own, then moves each file into place, then removes the old files.
 // So dist/ holds only this build, and a test or a server that reads dist/ at the same time always finds each file.
+// Maths, molecules and diagrams have a build of their own, content/scripts/build.ts. This one runs it at the end.
 import { execFileSync } from 'node:child_process'
 import { globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -71,7 +72,11 @@ try {
     mkdirSync(dirname(join(dist, file)), { recursive: true })
     renameSync(join(fresh, file), join(dist, file))
   }
-  for (const file of files(dist)) if (!built.includes(file)) rmSync(join(dist, file), { force: true })
+  // content/ and content-server/ are of the other build, and it removes its own old files.
+  const ofContent = /^content(-server)?[\\/]/
+  for (const file of files(dist))
+    if (!built.includes(file) && !ofContent.test(file)) rmSync(join(dist, file), { force: true })
+  execFileSync(process.execPath, ['content/scripts/build.ts', '--package', dist], { cwd: root, stdio: 'inherit' })
 } catch (error) {
   // tsc and esbuild already printed their own errors. A command that is not there has the status null, and printed nothing.
   const { status, errors } = error as { status?: number | null; errors?: unknown }

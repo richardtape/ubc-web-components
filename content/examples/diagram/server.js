@@ -1,10 +1,9 @@
 import express from 'express'
 import { assetsDir } from 'ubc-web-components'
-import { contentDir, diagram, drawIn } from 'ubc-web-components-content'
+import { diagram, drawIn } from 'ubc-web-components-content'
 
 const app = express()
 app.use('/ui', express.static(assetsDir))
-app.use('/ui/content', express.static(contentDir))
 
 app.get('/request.html', async (request, response) => {
   // Always write `await`. Put the HTML in the page as it is, and do not escape it.

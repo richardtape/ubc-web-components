@@ -391,6 +391,8 @@ test.describe('with the real repository', () => {
   })
 
   test('the files that are in no script are known: the types of the package, and a file with only types', () => {
+    // src/content/ is the second package. Its own build makes its scripts.
+    expect(real.inNoScript.filter((file) => file.startsWith('src/content/'))).toEqual([])
     expect(real.inNoScript).toEqual(expect.arrayContaining(['src/types.ts', 'src/record/look.ts']))
     for (const file of ['src/node.ts', 'src/base.ts', 'src/speak-pieces.ts', 'src/join.ts', 'src/timer.ts'])
       expect(real.inNoScript, file).not.toContain(file)

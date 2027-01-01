@@ -17,7 +17,7 @@ export function pageStyles(font: string): string {
   const all = `:where(${kinds.map((kind) => `ubc-${kind}`).join(', ')})`
   const hostOf = (rules: string, tag: string) =>
     rules.replace(/:host\(([^{]*)\)(?=\s*\{)/g, `${tag}$1`).replaceAll(':host', tag)
-  return `/* Made by scripts/build.ts, from src/page-styles.ts. Do not edit it. */
+  return `/* Made by scripts/build.ts, from src/content/page-styles.ts. Do not edit it. */
 @layer ubc {
   /* A browser asks for the file only when maths uses it. Until it comes, the maths shows in another font. */
   @font-face { font-family: "${mathsFont}"; src: url("${font}") format("woff2"); font-display: swap }

@@ -30,7 +30,7 @@ export type Facts = {
   /** The tags on each page of examples/, docs/ and tests/, by its path, and the tags that those elements can make.
    * A page of the docs has the tags of the examples that it shows. A script of examples/ is here too: a server can write an element. */
   pages: Record<string, string[]>
-  /** The files of src/ that are in no script of dist/, as `src/types.ts`. A change there changes only the types of the package. */
+  /** The files of src/ that are in no script of dist/, but for src/content/, as `src/types.ts`. A change there changes only the types of the package. */
   inNoScript: string[]
   /** Each file that is there, so we know when a changed file is gone. */
   files: string[]
@@ -188,7 +188,8 @@ export function readFacts(): Facts {
     ),
     specs: readSpecs(known, withMade),
     pages: readPages(known, withMade),
-    inNoScript: find('src/**/*.ts').filter((file) => !inScripts.has(file)),
+    // src/content/ has a build of its own, content/scripts/build.ts.
+    inNoScript: find('src/**/*.ts').filter((file) => !inScripts.has(file) && !file.startsWith('src/content/')),
     files: find(['{src,examples,pages,scripts,tests,content,docs,tools}/**/*', '*']).filter(
       (file) => !file.includes('node_modules/') && !/(^|\/)dist\//.test(file),
     ),

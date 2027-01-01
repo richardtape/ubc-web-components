@@ -17,6 +17,10 @@
     ".": {
       "types": "./dist/types.d.ts",
       "default": "./dist/node.js"
+    },
+    "./content": {
+      "types": "./dist/content-server/index.d.ts",
+      "default": "./dist/content-server/index.js"
     }
   },
   "types": "./dist/types.d.ts",
