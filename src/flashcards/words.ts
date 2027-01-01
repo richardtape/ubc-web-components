@@ -1,6 +1,6 @@
 // The words that ubc-flashcards adds.
 
-/** Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `front` and `back` are the names of the two sides, for a screen reader. */
+/** Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `{pile}` is what the app calls a pile. After the number of a pile comes `cards` or `oneCard`. `front` and `back` are the names of the two sides, for a screen reader. */
 export const defaults = {
   answer: 'Show the answer',
   question: 'Show the question',
@@ -10,6 +10,12 @@ export const defaults = {
   next: 'Next',
   card: 'Card {number} of {count}',
   end: 'That was the last card.',
+  left: '{count} left',
+  cards: 'cards',
+  oneCard: 'card',
+  sorted: 'You have been through all the cards',
+  round: 'Go through “{pile}” once more ({count})',
+  all: 'Start again with all',
 } as const
 /** The name of one of our words. */
 export type WordName = keyof typeof defaults

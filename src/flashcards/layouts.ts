@@ -2,6 +2,7 @@
 import type { Desk, Layout, LayoutPart } from './desk.ts'
 import { pageStyles } from './looks.ts'
 import type { Kind } from './order.ts'
+import { makePiles, pilesStyles } from './piles.ts'
 
 /**
  * Each layout, with what makes it. Its behaviour and its styles are in one file with its name. `undefined` says that the file is
@@ -12,7 +13,7 @@ const makers: Readonly<Record<Layout, ((desk: Desk) => LayoutPart) | undefined>>
   turn: () => ({}),
 
   // piles.ts
-  piles: undefined,
+  piles: makePiles,
 
   // beside.ts
   beside: undefined,
@@ -22,7 +23,7 @@ const makers: Readonly<Record<Layout, ((desk: Desk) => LayoutPart) | undefined>>
 }
 
 /** The styles for the cards in the page. A layout adds its own here, after those that it shares. */
-export const cardStyles = [pageStyles].join('')
+export const cardStyles = [pageStyles, pilesStyles].join('')
 
 /** The cards that are in the way in a layout. Only here does the order of the cards hear of a layout. */
 export const kindOf = (layout: Layout): Kind => (layout === 'piles' ? 'piles' : 'row')

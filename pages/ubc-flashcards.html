@@ -47,7 +47,18 @@
 
 <h2 id="layouts">Layouts</h2>
 <p><code>layout="turn"</code> is the default. One card shows at a time, and it turns in its place.</p>
-<p>The names <code>piles</code>, <code>beside</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
+<h3 id="piles">Piles</h3>
+<!-- live flashcards/piles.html wide | Two piles, with one card sorted already -->
+<p><code>layout="piles"</code> is for sorting. It needs <code>data-choices</code>, because each choice is a pile.</p>
+<ul>
+<li>Each pile says how many cards it has. A person can press it after the turn, and the card goes there.</li>
+<li>Only the cards with no choice come. <em>8 left</em> takes the place of <em>Card 3 of 8</em>.</li>
+<li><em>Next</em> goes past a card. That card comes again after the others.</li>
+<li>At the end, a person can go through one pile again, or through all cards.</li>
+<li>When your app writes <code>data-choice</code>, the card goes to that pile. Take it away, and the card comes back.</li>
+<li>When your app sets <code>current</code> to a card in a pile, that card comes out of its pile.</li>
+</ul>
+<p>The names <code>beside</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
 
 <h2 id="data">Data and events</h2>
 <p>The cards are the HTML in the list. The element sends these events:</p>
@@ -55,9 +66,10 @@
 <li><code>ubc-flip</code>: a person turned a card. Its <code>detail</code> is <code>{ id, side }</code>. The side is “front” or “back”.</li>
 <li><code>ubc-card</code>: a person came to another card. Its <code>detail</code> is <code>{ id }</code>.</li>
 <li><code>ubc-choose</code>: a person pressed a choice. Its <code>detail</code> is <code>{ id, value }</code>. Then the next card comes.</li>
-<li><code>ubc-end</code>: a person pressed a choice, or <em>Next</em>, on the last card. It can come again when the person chooses again there.</li>
+<li><code>ubc-end</code>: a person pressed a choice, or <em>Next</em>, on the last card. It can come again when the person chooses again there. In piles it comes when a person sorted the last card that was left.</li>
+<li><code>ubc-round</code>: in piles, a person goes through some cards again. Its <code>detail</code> is <code>{ ids }</code>. Those cards have no choice then, also when their <code>data-choice</code> is still in the page.</li>
 </ul>
-<p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a choice, in the order of the list.</p>
+<p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a choice, in the order of the list. A choice that your app writes sends no event.</p>
 <h3 id="current">Your app chooses the next card</h3>
 <p>Set <code>current</code> to the <code>data-card</code> of a card. You can also write it in the HTML, for the first card. No event comes.</p>
 <ul>
@@ -79,6 +91,7 @@
 <li><strong>A card has no <code>data-card</code>, or the name of another card.</strong> The console warns, and the card still shows.</li>
 <li><strong>A question has several parts.</strong> Only the first part shows, and the console warns. Put them in one <code>&lt;div&gt;</code>.</li>
 <li><strong><code>current</code> names no card.</strong> The console warns, and the card that shows stays.</li>
+<li><strong><code>layout="piles"</code> has no choices.</strong> The console warns, and the deck acts as <code>turn</code>.</li>
 <li><strong>A choice has no <code>value</code>.</strong> The console warns, and nothing happens.</li>
 <li><strong>A person presses two times quickly.</strong> The second click of a double click chooses nothing.</li>
 </ul>
@@ -92,7 +105,9 @@
 <li>After a turn, Tab goes to <em>Show the question</em> and then to the choices.</li>
 <li>After a choice on the last card, the focus stays on that choice.</li>
 <li>A screen reader and the Tab key do not find the side that nobody sees.</li>
-<li>With less motion set on the device, a card changes sides at once.</li>
+<li>A screen reader finds the number of each pile at any time. Before the turn, the pile is “dimmed” or “unavailable”.</li>
+<li>When no card is left in piles, the focus goes to the heading of the end.</li>
+<li>With less motion set on the device, a card changes sides at once. It goes to its pile with no flight.</li>
 </ul>
 
 <h2 id="no-script">Without the script</h2>
@@ -105,7 +120,7 @@
 <li>The answer is in the page, so a person who looks for it finds it.</li>
 <li>The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.</li>
 <li>The element saves nothing. Your app does that.</li>
-<li>The element does not show which choice a card has.</li>
+<li>The element does not show which choice a card has. In piles, a person sees only the numbers.</li>
 <li>The words that the element adds are in English. <a href="#words">Your own words</a> change them.</li>
 <li>Nobody has tried it on an old phone yet.</li>
 </ul>

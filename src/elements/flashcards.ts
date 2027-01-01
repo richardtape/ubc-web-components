@@ -10,6 +10,7 @@ import { makeMoves } from '../flashcards/moves.ts'
 import { makeOffer } from '../flashcards/offer.ts'
 import { makeTurning } from '../flashcards/turning.ts'
 import { defaults, fill, type FlashcardsWords } from '../flashcards/words.ts'
+import { pilesDeckStyles } from '../flashcards/piles.ts'
 import { ownWords } from '../own-words.ts'
 import { addSheet } from '../sheet.ts'
 
@@ -24,19 +25,20 @@ import { addSheet } from '../sheet.ts'
  *
  * The answer is in the page, so anybody can find it there. Do not use it for an exam.
  * @element ubc-flashcards
- * @attr {"turn" | "piles" | "beside" | "strip"} layout - The design of the deck. The default is "turn": one card that turns in its place. The three others are not there yet, and act as "turn".
+ * @attr {"turn" | "piles" | "beside" | "strip"} layout - The design of the deck. The default is "turn": one card that turns in its place. In "piles", each choice is a pile that says its number, and the card goes there. The two others are not there yet, and act as "turn".
  * @attr {string} current - The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows.
  * @fires {CustomEvent<{ id: string, side: "front" | "back" }>} ubc-flip - A person turned a card. `side` is the side that shows now, and "back" is the answer.
  * @fires {CustomEvent<{ id: string }>} ubc-card - A person came to another card.
  * @fires {CustomEvent<{ id: string, value: string }>} ubc-choose - A person pressed a choice. Then the next card comes. With `preventDefault()` nothing moves and nothing counts, and your app sets `current` later. When your app sets `current` in the listener, that card comes.
- * @fires {CustomEvent<{ choices: { id: string, value: string }[] }>} ubc-end - A person pressed a choice, or Next, on the last card. `choices` has each card with a choice, in the order of the list.
+ * @fires {CustomEvent<{ ids: string[] }>} ubc-round - In piles, a person goes through some cards again. `ids` has those cards, and they have no choice then.
+ * @fires {CustomEvent<{ choices: { id: string, value: string }[] }>} ubc-end - A person pressed a choice, or Next, on the last card. In piles, the person chose for the last card that was left. `choices` has each card with a choice, in the order of the list.
  * @slot - The list of cards.
  * @slot choices - The element puts `<div data-choices>` here. Do not write this slot yourself.
  */
 export class UbcFlashcards extends UbcElement {
   static tag = 'ubc-flashcards'
   static observedAttributes = ['layout', 'current']
-  static styles = flashcardsStyles
+  static styles = flashcardsStyles + pilesDeckStyles
 
   declare layout: Setting
   #words: FlashcardsWords = {}
@@ -134,6 +136,7 @@ export class UbcFlashcards extends UbcElement {
     'ubc-flip': (detail: unknown) => this.send('ubc-flip', detail),
     'ubc-card': (detail: unknown) => this.send('ubc-card', detail),
     'ubc-choose': (detail: unknown) => this.send('ubc-choose', detail),
+    'ubc-round': (detail: unknown) => this.send('ubc-round', detail),
     'ubc-end': (detail: unknown) => this.send('ubc-end', detail),
   }
 

@@ -10,7 +10,9 @@ export function makeFocus({ host: { element } }: Desk): Focus {
   /** An app can disable a choice while its server works. A browser takes the focus from it, and tells nobody. */
   const isOff = () => last !== undefined && last.matches(':disabled') && element.contains(last)
   const isInCards = () =>
-    element.contains(active()?.closest('[data-ubc-face], [data-choices]') ?? null) || (isNowhere() && isOff())
+    element.contains(active()?.closest('[data-ubc-face], [data-choices]') ?? null) ||
+    Boolean(element.shadowRoot!.activeElement?.closest('.place')) || // what a layout shows when no card is left
+    (isNowhere() && isOff())
   element.addEventListener('focusin', () => {
     last = isInCards() ? (active() ?? undefined) : undefined
   })

@@ -9,6 +9,7 @@ const doubleClick = 350
 export function makeOffer(desk: Desk): Offer {
   const { element, warn } = desk.host
   let box: HTMLElement | null = null
+  let isOpen = false
   let turnedAt = -Infinity
   let chosenAt = -Infinity
   // The time of the click itself, because a slow page can hear it late. A key has no `detail`, and it never waits.
@@ -16,7 +17,7 @@ export function makeOffer(desk: Desk): Offer {
 
   const buttonOf = ({ target }: Event) => {
     const button = target instanceof Element ? target.closest('button') : null
-    return button && box?.contains(button) && !box.inert ? button : undefined
+    return button && isOpen && box?.contains(button) ? button : undefined
   }
 
   element.addEventListener('click', (event) => {
@@ -36,7 +37,11 @@ export function makeOffer(desk: Desk): Offer {
       turnedAt = performance.now()
     },
     isSecondClick: (event) => isSoonAfter(event, chosenAt),
-    draw(isOpen) {
+    get isOpen() {
+      return isOpen
+    },
+    draw(isOpenNow) {
+      isOpen = isOpenNow
       const now = element.querySelector<HTMLElement>(':scope > [data-choices]')
       if (box && box !== now) {
         box.inert = false
@@ -45,8 +50,9 @@ export function makeOffer(desk: Desk): Offer {
       box = now
       if (!box) return
       box.slot = 'choices'
-      if (!isOpen && box.matches(':focus-within')) desk.controls.focusCard() // first, because `inert` takes the focus away
-      box.inert = !isOpen
+      const isShut = !isOpen && !desk.layout.keepsChoices
+      if (isShut && box.matches(':focus-within')) desk.controls.focusCard() // first, because `inert` takes the focus away
+      box.inert = isShut
     },
   }
 }

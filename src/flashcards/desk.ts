@@ -22,8 +22,14 @@ export type Layout = 'turn' | 'piles' | 'beside' | 'strip'
 export type LayoutPart = {
   /** The layout comes into use. The cards are read, and the controls are drawn. */
   start?(): void
-  /** After each drawing of the controls. */
+  /** After each drawing of the controls. The first one comes before `start`. */
   draw?(): void
+  /** The choices show before the turn too. The layout then says on each button that nobody can press it yet. */
+  readonly keepsChoices?: boolean
+  /** The card that showed got a choice, and another one shows now, or none. `side` is the one that a person saw. */
+  leaves?(card: CardInPage, side: Side): void
+  /** No card is left, and what the layout shows then gets the focus. */
+  focusEnd?(): void
   /** The app chose another layout. Take away all that this one added to the page. */
   stop?(): void
 }
@@ -41,7 +47,7 @@ export type Host = {
   addStyles(): void
   /** Tells the app. It gives false when the app called `preventDefault`. The app can change anything meanwhile: call `look`
    * before you go on. */
-  tell(name: 'ubc-flip' | 'ubc-card' | 'ubc-choose' | 'ubc-end', detail: unknown): boolean
+  tell(name: 'ubc-flip' | 'ubc-card' | 'ubc-choose' | 'ubc-round' | 'ubc-end', detail: unknown): boolean
   /** Sees at once what the app changed in the page. Else we see it when the script of the app ends. */
   look(): void
   /** Asks for a drawing in the next frame. */
@@ -98,7 +104,8 @@ export type Offer = {
   hasTurned(): void
   /** This is the second click of a double click on a choice. */
   isSecondClick(event: MouseEvent): boolean
-  /** `isOpen`: a person can press a choice now. */
+  /** A person can press a choice now. */
+  readonly isOpen: boolean
   draw(isOpen: boolean): void
 }
 
@@ -106,7 +113,7 @@ export type Offer = {
 export type Moves = {
   readonly current: string | undefined
   readonly isAtStart: boolean
-  /** The person pressed Next or a choice on the last card, and did not move since. */
+  /** The person pressed Next or a choice on the last card, and did not move since. In piles: no card comes after this one. */
   readonly isAtEnd: boolean
   /** Shows another card, on its question. `isByPerson` moves the focus there, and tells the app. */
   go(id: string, isByPerson: boolean): void
@@ -114,6 +121,8 @@ export type Moves = {
   step(by: 1 | -1): void
   /** A person chose. The app hears it, and then the next card comes. */
   choose(value: string): void
+  /** A person goes through these cards again. They have no choice then. */
+  again(ids: readonly string[]): void
   /** The app wants this card. When the card is not there yet, it shows as soon as it comes. The app hears no event. */
   want(id: string): void
   /** The cards had their time to come. When the card that the app wants is still not there, this warns, and forgets it. */
@@ -126,8 +135,10 @@ export type Moves = {
 export type Controls = {
   /** Put it in the shadow root. */
   readonly part: HTMLElement
+  /** The place of the cards. A layout can add to it what shows when no card is left. */
+  readonly place: HTMLElement
   draw(): void
-  /** Gives the focus to the side that shows. */
+  /** Gives the focus to the side that shows. When no card is left, the layout gives it to what shows then. */
   focusCard(): void
   /** Brings the top of the cards into view, when it is out of sight. A person can stand far below it in a very high card. */
   bringIntoView(): void

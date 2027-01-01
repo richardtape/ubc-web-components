@@ -27,6 +27,20 @@ function setOff(button: HTMLButtonElement, isOff: boolean): void {
   else button.removeAttribute('aria-disabled')
 }
 
+function focusCard(desk: Desk): void {
+  const card = desk.cards.find(desk.moves.current)
+  if (!card) return desk.layout.focusEnd?.()
+  const side = desk.cards.sideOf(card.id) === 'back' ? card.back : card.front
+  side?.focus({ preventScroll: true })
+}
+
+function bringIntoView(desk: Desk): void {
+  // The list, and not the card: a list can scroll its cards sideways, and this is only up and down.
+  const list = desk.cards.all[0]?.item.parentElement
+  const top = list?.getBoundingClientRect().top ?? 0
+  if (top < 0 || top > innerHeight) list?.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' })
+}
+
 /** Makes the controls. */
 export function makeControls(desk: Desk): Controls {
   const where = make('p', 'where')
@@ -46,51 +60,51 @@ export function makeControls(desk: Desk): Controls {
   // A person sees these words, and a screen reader says them when they come.
   const end = make('p', 'end')
   end.role = 'status'
-  const bar = make('div', 'bar', where, make('div', 'moves', previous, next))
+  const moves = make('div', 'moves', previous, next)
+  const bar = make('div', 'bar', where, moves)
+  const place = make('div', 'place', document.createElement('slot'))
   const foot = make('div', 'foot', toAnswer, after)
-  const part = make('div', 'deck', bar, document.createElement('slot'), foot, end)
-
-  function focusCard(): void {
-    const card = desk.cards.find(desk.moves.current)
-    if (!card) return
-    const side = desk.cards.sideOf(card.id) === 'back' ? card.back : card.front
-    side?.focus({ preventScroll: true })
-  }
-
-  function bringIntoView(): void {
-    // The list, and not the card: a list can scroll its cards sideways, and this is only up and down.
-    const list = desk.cards.find(desk.moves.current)?.item.parentElement
-    const top = list?.getBoundingClientRect().top ?? 0
-    if (top < 0 || top > innerHeight) list?.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' })
-  }
+  const part = make('div', 'deck', bar, place, foot, end)
 
   function draw(): void {
     drawParts()
     desk.layout.draw?.()
   }
 
+  /** In piles, the bar and the piles stay when no card is left, so nothing moves. The other buttons go out of sight. */
+  function drawEnd(isPiles: boolean): void {
+    if (bar.matches(':focus-within') || foot.matches(':focus-within')) focusCard(desk) // first, for the same reason as below
+    moves.classList.add('off')
+    bar.hidden = foot.hidden = !isPiles || desk.cards.all.length === 0
+    foot.classList.add('open')
+    toQuestion.hidden = true
+    desk.offer.draw(false)
+  }
+
   function drawParts(): void {
-    const { host, cards, moves, offer } = desk
-    const card = cards.find(moves.current)
-    bar.hidden = foot.hidden = !card
-    setWords(end, moves.isAtEnd ? [host.word('end')] : [])
-    if (!card) return offer.draw(false)
-    const { at, of } = placeOf(cards.all, host.kind, card.id)
-    setWords(where, [host.word('card', { number: at, count: of })])
+    const { host, cards, offer } = desk
+    const card = cards.find(desk.moves.current)
+    const isPiles = host.kind === 'piles'
+    const { at, of } = placeOf(cards.all, host.kind, card?.id ?? '')
+    setWords(where, [isPiles ? host.word('left', { count: of }) : host.word('card', { number: at, count: of })])
+    setWords(end, desk.moves.isAtEnd && !isPiles ? [host.word('end')] : [])
+    if (!card) return drawEnd(isPiles)
+    bar.hidden = foot.hidden = false
+    moves.classList.remove('off')
     setWords(previous, [host.word('previous')])
     setWords(next, [host.word('next')])
     setWords(toAnswer, [host.word('answer')])
     setWords(toQuestion, [host.word('question')])
-    setOff(previous, moves.isAtStart)
-    setOff(next, moves.isAtEnd)
+    setOff(previous, desk.moves.isAtStart)
+    setOff(next, desk.moves.isAtEnd)
     // A card with one side has nothing to turn, and its choices show at once.
     const isOpen = !card.hasBack || cards.sideOf(card.id) === 'back'
     const gone = isOpen ? toAnswer : toQuestion
-    if (gone.matches(':focus') || (!card.hasBack && toQuestion.matches(':focus'))) focusCard() // first, because a hidden button loses the focus
+    if (gone.matches(':focus') || (!card.hasBack && toQuestion.matches(':focus'))) focusCard(desk) // first, because a hidden button loses the focus
     foot.classList.toggle('open', isOpen)
     toQuestion.hidden = !card.hasBack
     offer.draw(isOpen)
   }
 
-  return { part, draw, focusCard, bringIntoView }
+  return { part, place, draw, focusCard: () => focusCard(desk), bringIntoView: () => bringIntoView(desk) }
 }

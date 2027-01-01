@@ -10,6 +10,7 @@ export const flashcardsStyles = `
     .bar { justify-content: space-between; margin-block-end: 0.75em }
     .where { font-weight: 700; font-variant-numeric: tabular-nums }
     .moves { display: flex; flex-wrap: wrap; gap: 0.5em }
+    .moves.off { visibility: hidden }
     .foot { display: grid; justify-items: center; align-items: start; min-block-size: var(--ubc-control-height, 3rem); margin-block-start: 0.875em }
     .foot > * { grid-area: 1 / 1 }
     .after { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5em }
