@@ -32,6 +32,7 @@ export function makeSite(folder: string): void {
   // dist/node.js is for a server, and the types are for an editor. No page loads them.
   for (const path of [
     'dist/theme.css',
+    'dist/theme-values.txt',
     ...globSync('dist/*.js', { cwd: root }).filter((each) => each !== 'dist/node.js'),
   ])
     cpSync(join(root, path), join(folder, path))

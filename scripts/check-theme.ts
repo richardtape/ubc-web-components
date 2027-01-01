@@ -3,6 +3,7 @@
 // It applies theme.css, then each stylesheet you name, in order.
 // It exits 1 when a pair is too close, and 2 when it cannot check everything.
 import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 type Pair = { what: string; front: string; back: string; under?: string; least: number; onBar?: true }
@@ -33,7 +34,7 @@ const both = (what: string, front: string, least: number): Pair[] => [
   { what: `${what} on a surface`, front, back: surface, least },
 ]
 
-// The fallbacks here are the ones in the list in theme.css. A test keeps them the same.
+// The fallbacks here are the ones in theme-values.txt. A test keeps them the same.
 const pairs: Pair[] = [
   ...both('words', text, words),
   ...both('muted words', 'var(--ubc-color-muted)', words),
@@ -414,7 +415,7 @@ function mistakes({ set, kinds }: { set: { name: string; css: string }[]; kinds:
     const isSeeThrough =
       Boolean(kind && real) && name.startsWith('--ubc-color-') && CSS.supports('color', real) && opacity(real) < 255
     const line = !kind
-      ? `There is no value ${name}. The comment at the top of theme.css lists each one.`
+      ? `There is no value ${name}. The file theme-values.txt, beside theme.css, lists each one.`
       : !real
         ? `${name} is empty. Write a value such as ${example}.`
         : !kind.properties.some((property) => CSS.supports(property, real))
@@ -595,10 +596,11 @@ async function openTab(colorScheme: 'light' | 'dark', paths: string[]) {
   return tab
 }
 
-/** Each named value and what theme.css has there: the list at its top, then the base values. */
+/** Each named value and what theme.css has there: the list beside it, then the base values. */
+const list = readFileSync(join(dirname(theme), 'theme-values.txt'), 'utf8')
 const css = readFileSync(theme, 'utf8')
 const defaults = Object.fromEntries([
-  ...[...css.matchAll(/^\s*(--ubc-[\w-]+) \| (.+?) \| /gm)].map(([, name, fallback]) => [name!, fallback!]),
+  ...[...list.matchAll(/^\s*(--ubc-[\w-]+) \| (.+?) \| /gm)].map(([, name, fallback]) => [name!, fallback!]),
   ...[...css.matchAll(/^\s*(--ubc-[\w-]+)\s*:/gm)].map(([, name]) => [name!, `var(${name})`]),
 ])
 const [plain, light, dark] = await Promise.all([

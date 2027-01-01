@@ -39,7 +39,7 @@ test.describe('the site for GitHub Pages', () => {
     expect(find('dist/*')).toEqual(
       globSync('dist/*.js', { cwd: root })
         .filter((path) => path !== 'dist/node.js')
-        .concat('dist/theme.css')
+        .concat('dist/theme.css', 'dist/theme-values.txt')
         .sort(),
     )
     expect(find('**/*.{ts,map}')).toEqual([])

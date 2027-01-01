@@ -33,18 +33,24 @@ export function smallStyles(source: string, path: string): string {
   })
 }
 
+/** The first two lines of `dist/theme.css`. The build makes `theme-values.txt` from src/theme/values.txt. */
+export const themeHead = `/* The look of UBC Web Components. theme-values.txt, in this folder, lists each named value that you can set.
+   Every rule is in the layer "ubc", so an ordinary rule in your stylesheet always wins. */
+`
+
 /**
- * theme.css without the comments that explain a rule: they are for who changes it, and stay in src/.
- * What an app reads stays: the list of named values at its top, and the words beside each base value. The lines stay too.
+ * The rules of theme.css without the comments that explain them: they are for who changes a rule, and stay in src/theme/.
+ * The words beside each base value stay, because an app reads them. The lines stay too.
  */
 export function smallTheme(css: string): string {
-  const list = /^\s*\/\*[\s\S]*?\*\//.exec(css)?.[0]
-  if (!list?.includes('--ubc-')) throw new Error('theme.css must begin with the comment that lists the named values.')
   const found = new RegExp(
     String.raw`(${string}|url\((?:${string}|\\[\s\S]|[^)"'\\])*\)|(?<=^ *--ubc-[\w-]+: [^\n]*; )${comment})|${comment}`,
     'gm',
   )
   // A space, and not nothing, so that words on both sides of a comment never become one word.
-  const rules = css.slice(list.length).replace(found, (_, keep: string | undefined) => keep ?? ' ')
-  return list + rules.replace(/[ \t]+$/gm, '').replace(/\n{2,}/g, '\n')
+  const rules = css.replace(found, (_, keep: string | undefined) => keep ?? ' ')
+  return rules
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{2,}/g, '\n')
+    .replace(/^\n/, '')
 }

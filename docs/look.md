@@ -617,6 +617,8 @@ tables.css:
 
 An element reads its own value first. When you did not set it, the element reads a shared value, and then a base value. So start with the base values.
 
+The file [`theme-values.txt`](../dist/theme-values.txt) has the same lists as plain text. It is beside `theme.css` in the package.
+
 ### Base values {#base}
 
 A change to one of these changes the whole page.

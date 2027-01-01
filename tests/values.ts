@@ -30,6 +30,6 @@ export const undefinedUses = (text: string, base: Set<string>) =>
 export const declared = (css: string) =>
   [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?<=[{;]\s*)(--[\w-]+)\s*:/g)].map((m) => m[1]!)
 
-/** The list of values in the comment of theme.css: `--ubc-name | fallback | what it is`. */
+/** The list of values, as in src/theme/values.txt: `--ubc-name | fallback | what it is`. */
 export const documented = (css: string) =>
   new Map([...css.matchAll(/^\s*(--[a-z]+-[\w-]+) \| (.+?) \| (.+)$/gm)].map((m) => [m[1]!, tidy(m[2]!)]))

@@ -1,8 +1,10 @@
 // The files of src/theme/ and the list that puts them in order. The build makes dist/theme.css from them.
-import { globSync, readFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { globSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { joinTheme, themeFiles } from '../scripts/theme.ts'
+import { joinTheme, themeFiles, themeValues } from '../scripts/theme.ts'
+import { documented } from './values.ts'
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'It reads files, and opens no page.')
 
@@ -63,4 +65,41 @@ test('an element has its rules in its own files', () => {
   expect(faults, 'Move the rule to the file of its element, or add an exception with the reason').toEqual([])
   // An exception that nothing needs any more goes.
   expect(exceptions.filter(({ why }) => !used.has(why))).toEqual([])
+})
+
+test('theme.css does not carry the list', () => {
+  const css = readFileSync(join(root, 'dist/theme.css'), 'utf8')
+  expect(css).toMatch(
+    /^\/\* The look of UBC Web Components\. theme-values\.txt, in this folder, lists each named value/,
+  )
+  expect(css).not.toMatch(/^ *--ubc-[\w-]+ \| /m)
+})
+
+test('theme-values.txt has the list', () => {
+  const list = documented(readFileSync(join(root, 'dist/theme-values.txt'), 'utf8'))
+  expect([...list.keys()]).toEqual([...documented(themeValues()).keys()])
+  expect(list.size).toBeGreaterThan(50)
+})
+
+test('check-theme works in the package', ({ browserName: _ }, info) => {
+  // An app has the package with no src/, and its own copy of playwright-core.
+  const app = info.outputPath('app')
+  mkdirSync(join(app, 'node_modules'), { recursive: true })
+  symlinkSync(join(root, 'node_modules/playwright-core'), join(app, 'node_modules/playwright-core'))
+  const packed = execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', app], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  const [{ filename }] = JSON.parse(packed) as [{ filename: string }]
+  execFileSync('tar', ['-xzf', join(app, filename), '-C', app])
+  const check = (sheet: string) =>
+    spawnSync(process.execPath, [join(app, 'package/dist/scripts/check-theme.js'), sheet], { encoding: 'utf8' })
+  const good = check(join(root, 'examples/themes/lab-bench.css'))
+  expect(good.status, good.stderr).toBe(0)
+  const wrong = join(app, 'wrong.css')
+  writeFileSync(wrong, ':root { --ubc-no-such-value: 1px }\n')
+  const bad = check(wrong)
+  expect(bad.status).toBe(1)
+  expect(bad.stdout + bad.stderr).toContain('There is no value --ubc-no-such-value.')
+  expect(bad.stdout + bad.stderr).toContain('theme-values.txt')
 })

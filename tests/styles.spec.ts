@@ -2,8 +2,8 @@
 import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { smallStyles, smallTheme } from '../scripts/styles.ts'
-import { themeSource, themeValues } from '../scripts/theme.ts'
+import { smallStyles, smallTheme, themeHead } from '../scripts/styles.ts'
+import { themeSource } from '../scripts/theme.ts'
 import { quietButton } from '../src/quiet.ts'
 
 /** The styles that a file has in one more place: the words of a source are in the list and in the card. */
@@ -98,30 +98,27 @@ test('the build stops, with the file and the place, at styles that it could dama
 })
 
 test('theme.css in dist/ gives the same rules, and keeps what an app reads', async ({ page }) => {
-  const source = `/*\n${themeValues()}*/\n\n${themeSource()}`
+  const source = themeSource()
   const built = smallTheme(source)
-  expect(readFileSync(join(root, 'dist/theme.css'), 'utf8')).toBe(built)
+  expect(readFileSync(join(root, 'dist/theme.css'), 'utf8')).toBe(themeHead + built)
   const found = await rules(page, source)
   expect(found.join('').length).toBeGreaterThan(50_000)
-  expect(await rules(page, built)).toEqual(found)
+  expect(await rules(page, themeHead + built)).toEqual(found)
 
-  const list = source.slice(0, source.indexOf('*/') + 2)
-  expect(built.startsWith(list)).toBe(true)
+  // Its first two lines say where the list of values is, and that an app's own rule wins.
+  expect(themeHead).toMatch(/^\/\* [^\n]*theme-values\.txt[^\n]*\n[^\n]* \*\/\n$/)
   expect(built).toMatch(/--ubc-color-brand: [^;]+; \/\* the colour of a department/)
   const base = (css: string) => css.match(/^ *--ubc-[\w-]+: [^\n]*; \/\*.*\*\/$/gm)
   expect(base(built)).toEqual(base(source))
-  expect(built.slice(list.length).replace(/^ *--ubc-.*$/gm, ''), 'a comment that explains a rule').not.toContain('/*')
+  expect(built.replace(/^ *--ubc-.*$/gm, ''), 'a comment that explains a rule').not.toContain('/*')
 })
 
 test('theme.css: what looks like a comment in a string or an address stays, and a comment never joins two words', () => {
-  const list = '/* --ubc-a | 1 | The first. */\n'
-  const theme = (css: string) => smallTheme(list + css).slice(list.length)
-  expect(theme('a { content: "/* no */"; background: url(x/*y*/z) }')).toBe(
+  expect(smallTheme('a { content: "/* no */"; background: url(x/*y*/z) }')).toBe(
     'a { content: "/* no */"; background: url(x/*y*/z) }',
   )
-  expect(theme('a/* one */b { color: red }')).toBe('a b { color: red }')
-  expect(theme('/* it\'s a quotation mark */\na { color: red } /* and "another */\nb { color: blue }')).toBe(
+  expect(smallTheme('a/* one */b { color: red }')).toBe('a b { color: red }')
+  expect(smallTheme('/* it\'s a quotation mark */\na { color: red } /* and "another */\nb { color: blue }')).toBe(
     'a { color: red }\nb { color: blue }',
   )
-  expect(() => smallTheme('a { color: red }')).toThrow('must begin with the comment')
 })

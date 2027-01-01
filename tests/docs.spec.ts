@@ -512,6 +512,7 @@ test.describe('the files', () => {
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js')).toEqual(
       [
         'dist/theme.css',
+        'dist/theme-values.txt',
         ...['ubc', 'node', 'scripts/check-theme', 'speak-pieces', ...others].map((name) => `dist/${name}.js`),
       ].sort(),
     )
