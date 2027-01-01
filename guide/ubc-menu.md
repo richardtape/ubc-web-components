@@ -15,6 +15,20 @@ A button with a list of actions about one thing. Do not use it for the page's me
 </form>
 ```
 
+In a table, the server writes each row, with one form and one menu in a cell:
+
+```html
+<td data-sort="2027-01-12">January 12</td>
+<td>
+<a href="/files/f2" aria-label="Open Ice core data">Open</a>
+<form method="post" action="/files/f2">
+<ubc-menu about="Ice core data">
+…
+</ubc-menu>
+</form>
+</td>
+```
+
 - `<li>`: link or submit button. `about`: the thing.
 - `layout`: "sheet", "card" or "strip" (in the page). `button="dots"`.
 - After a yes, the post has asked=yes. That is no proof: check the person and their rights. Without it, answer with a page that asks.

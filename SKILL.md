@@ -28,7 +28,7 @@ More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, 
 |---|---|
 | An element | `guide/<tag>.md`, such as `guide/ubc-app.md`: one for each that you use |
 | A join code; steps of a form | `guide/join-code.md`; `guide/steps.md` |
-| A server: chat; files | `guide/chat-server.md`; `guide/upload-server.md` |
+| A server: chat; files; questions | `guide/chat-server.md`; `guide/upload-server.md`; `guide/question-server.md` |
 
 The guides are enough for most pages. Each names a long page: read only the part that you need, by its heading, such as `{#layouts}`. Do not read `custom-elements.json`.
 

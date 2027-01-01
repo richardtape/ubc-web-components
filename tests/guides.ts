@@ -16,7 +16,7 @@ const ofHtml =
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
-  guide name data-max-files upload-server md action enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
+  guide name data-max-files upload-server chat-server question-server md action formaction enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
   ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset`.split(
     /\s+/,
   )
@@ -79,6 +79,11 @@ const mostOf: Record<string, number> = {
   'ubc-plot': 1300, // four kinds that each read a table in their own way, and what a table cannot have
   'ubc-upload': 2900, // two forms: files alone, and files with words. Its server has a file of its own
   'Upload server': 2400, // a wrong server loses files, or gives them to another person
+  'Chat server': 1100, // where the whole server is
+  'ubc-chat': 1100, // where the sources of each layout are
+  'ubc-prose': 1200, // a source that an AI made up must not become a link
+  'Question server': 1300, // a wrong server shows the right answers, or takes the answers of another person
+  'ubc-menu': 1300, // a menu in the row of a table, which an agent from outside did not find
   'ubc-record': 1300, // a voice of a person, which must not be lost, or reach another person
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person
   'ubc-notes': 1300, // a script that sends a note must not take the words that a person writes meanwhile
@@ -89,7 +94,7 @@ const mostOf: Record<string, number> = {
 const write = (title: string) => `Write it in pages/guide/${fileOf(title)}, then run \`npm run docs\`.`
 
 /** The files of guide/ that are no element: HTML that theme.css gives a look, and the server of a chat. Add the title of a new one here. */
-export const patterns = ['Chat server', 'Join code', 'Steps', 'Upload server']
+export const patterns = ['Chat server', 'Join code', 'Question server', 'Steps', 'Upload server']
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {

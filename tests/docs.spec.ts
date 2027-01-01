@@ -447,6 +447,22 @@ test.describe('the files', () => {
     }
   })
 
+  test('the guides say what stopped an agent from outside', () => {
+    const guide = (name: string) => read(`guide/${name}.md`)
+    expect(guide('ubc-menu'), 'a menu in the row of a table').toMatch(/<td>[\s\S]*<ubc-menu/)
+    expect(guide('ubc-chat')).toMatch(/"study"[^.]*sources[^.]*beside/)
+    expect(guide('ubc-prose')).toMatch(/`known`[^.]*`links`/)
+    expect(guide('ubc-timer')).toContain('data-ubc-more')
+    expect(guide('ubc-timer')).toContain('"essential"')
+    expect(guide('ubc-question')).toMatch(/<select[^>]*>[^.]*unit|unit[^.]*<select>/i)
+    expect(guide('chat-server')).toContain('docs/chat.md')
+    const server = existsSync(join(root, 'guide/question-server.md')) ? guide('question-server') : ''
+    for (const part of ['data-mark', 'data-answer', 'readNumber', 'docs/question-server.md'])
+      expect(server).toContain(part)
+    expect(server).toMatch(/never[^.]*right answer/i)
+    expect(server.length).toBeLessThanOrEqual(1300)
+  })
+
   test('the file of each core element names all that its element has, and nothing that does not exist', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = {
