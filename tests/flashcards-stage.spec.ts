@@ -31,6 +31,32 @@ test('at 1280 × 720 each side of each card fits, with words of 24 px or more', 
   }
 })
 
+test('in the layout beside, each card fits at 1280 × 720, and nothing moves when the answer comes', async ({
+  page,
+}) => {
+  await visit(page, path, 1280, 720)
+  await page.locator('ubc-flashcards').evaluate((deck) => deck.setAttribute('layout', 'beside'))
+  await settle(page)
+  /** Where the two sides are, and how large the words are. */
+  const places = () =>
+    page.locator('[data-ubc-now]').evaluate((card) =>
+      [...card.children].map((each) => {
+        const { x, y, width, height } = each.getBoundingClientRect()
+        return { x, y, width, height, size: getComputedStyle(each).fontSize }
+      }),
+    )
+  for (const card of ['osmosis', 'supply', 'meiosis']) {
+    await expect(page.locator(`[data-card="${card}"]`)).toHaveAttribute('data-ubc-now')
+    await expectFitted(page, `${card}, question`)
+    const before = await places()
+    expect(before[1]!.y, `${card}: the sides are beside each other`).toBe(before[0]!.y)
+    await press(page, 'Show the answer')
+    await expectFitted(page, `${card}, answer`)
+    expect(await places(), card).toEqual(before)
+    await press(page, 'Next')
+  }
+})
+
 test('a long card later in the deck does not make the words of a short one small', async ({ page }) => {
   await visit(page, path, 1280, 720)
   const size = () =>

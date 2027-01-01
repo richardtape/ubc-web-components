@@ -37,6 +37,7 @@ export function makeOffer(desk: Desk): Offer {
       turnedAt = performance.now()
     },
     isSecondClick: (event) => isSoonAfter(event, chosenAt),
+    isSecondClickOfTurn: (event) => isSoonAfter(event, turnedAt),
     get isOpen() {
       return isOpen
     },

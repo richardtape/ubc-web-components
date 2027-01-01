@@ -55,7 +55,7 @@ test('the question stays when the answer comes, and nothing moves or turns', asy
   expect(await read(page)).not.toContain(think)
   expect(await places(page)).toEqual(before)
   expect([before.transform, before.question.transform, before.answer.transform]).toEqual(['none', 'none', 'none'])
-  await button(page, 'Hide the answer').click()
+  await button(page, 'Hide the answer').press('Enter') // a click so soon would be the second one of a double click
   await expect(side(page, 'Question')).toBeFocused()
   expect(await read(page)).toContain(think)
   expect(await read(page)).not.toContain('Secret')
@@ -138,7 +138,7 @@ test('on a phone a person sees the start of the answer, and the page moves only 
   const first = page.getByText('Line 1', { exact: true })
   await button(page, 'Show the answer').click() // far below the start of the answer
   await expect(first.nth(0)).toBeInViewport({ ratio: 1 })
-  await button(page, 'Hide the answer').click()
+  await button(page, 'Hide the answer').press('Enter')
   await expect(page.getByText('Tell all')).toBeInViewport({ ratio: 1 })
   // The start is in sight now, so nothing moves.
   const before = await page.evaluate(() => scrollY)
@@ -152,6 +152,36 @@ test('on a phone a person sees the start of the answer, and the page moves only 
   const answer = page.getByText('A short answer')
   await expect(answer).toBeInViewport({ ratio: 1 })
   expect((await answer.boundingBox())!.y).toBeGreaterThan(350)
+})
+
+test('on a phone a person sees the top of an answer that begins with a very long table', async ({ page }) => {
+  const rows = Array.from({ length: 30 }, (_, at) => `<tr><th scope="row">Row ${at + 1}</th><td>Words</td></tr>`).join(
+    '',
+  )
+  await open(page, cardOf('a', '<p>Tell all</p>', `<table><tbody>${rows}</tbody></table>`), 390, 750)
+  await button(page, 'Show the answer').click() // below the table, so its top is above the screen
+  await expect(side(page, 'Answer')).toBeFocused()
+  await expect(page.getByText('Row 1', { exact: true })).toBeInViewport({ ratio: 1 })
+})
+
+test('a double click on a button counts one time, and a key never waits', async ({ page }) => {
+  await open(page)
+  await deck(page).evaluate((element) => {
+    const sides: string[] = []
+    Object.assign(window, { sides })
+    element.addEventListener('ubc-flip', (event) => sides.push((event as CustomEvent<{ side: string }>).detail.side))
+  })
+  const sides = () => page.evaluate(() => (window as unknown as { sides: string[] }).sides)
+  // "Hide the answer" comes in the same place, so the second click is on that button.
+  const box = (await button(page, 'Show the answer').boundingBox())!
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(side(page, 'Answer')).toHaveCount(1)
+  expect(await sides()).toEqual(['back'])
+  await side(page, 'Answer').focus() // the second click left it on the button
+  await page.keyboard.press('Space')
+  await button(page, 'Show the answer').press('Enter')
+  await button(page, 'Hide the answer').press('Enter')
+  expect(await sides()).toEqual(['back', 'front', 'back', 'front'])
 })
 
 test('a card with one side has the place alone', async ({ page }) => {
