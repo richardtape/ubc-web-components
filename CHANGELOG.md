@@ -33,16 +33,23 @@ These changes do not count:
 - Below 1.0, a release with a new middle number can break an app. Then the first lines of its notes say so, and say what to change.
 - Where we can, the old way stays for one more release with a new middle number. Until then, the element warns in the console.
 
-From 0.2.0 on, the notes of each release say that no page needs a change.
+From 0.2.0 to 0.6.0, the notes of each release say that no page needs a change. 0.7.0 says which apps need one.
 
 npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` takes 0.5.1, and never 0.6.0. So you choose the day for a new middle number.
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
-## Next
-Not released yet. Most pages need no change for this version, and no page looks different.
+## 0.7.0
+Released on 2027-01-01. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.0).
 
-**Smaller for each page: `ubc-chart`, `ubc-cards` and `ubc-message` have scripts of their own**
+Most pages load less, and no page looks different. An app that serves the whole `dist/` folder needs no change. Two kinds of app do:
+
+- An app that copied only some files of `dist/` must copy all of them.
+- An app with a `ubc-chart`, `ubc-cards` or `ubc-message` in the shadow root of its own element must load that script itself.
+
+A page with none of these three elements loads about 11 KB less, compressed. With one of them it loads about 5 KB less. With all three it loads about 5 KB more.
+
+**A smaller core: `ubc-chart`, `ubc-cards` and `ubc-message` have scripts of their own**
 - `ubc.js` loads their scripts only on a page that has the tag. So `ubc.js` is about 32 KB compressed, and not 39 KB.
 - A page with one of them loads one more file: `chart.js`, `cards.js` or `message.js`, with 4 to 6 KB each. The content of the element shows until then.
 - So a chart can draw a moment later than before. On a page that always has one, such as a projector page, write this in the `<head>`: `<link rel="modulepreload" href="/ui/chart.js">`. Give it the same ending as `ubc.js`, such as `chart.js?v=2`.
@@ -60,6 +67,13 @@ Not released yet. Most pages need no change for this version, and no page looks 
 - `theme.css` is smaller: about 23 KB compressed, and not 27 KB. The list of the named values was a comment at its top. Now it is a file of its own, `theme-values.txt`, beside `theme.css`.
 - `ubc-check-theme` reads that file. So copy the whole `dist/` folder when you copy it.
 - The source of `theme.css` is now a file for each element, in `src/theme/`. This matters only to a person who changes our code.
+
+**Known**
+- When a reply still arrives, a link in right-to-left text can be unclear for a moment. 0.6.0 has this too.
+
+**Not tested**
+- A real screen reader, and an old phone.
+- We make no claim of accessibility conformance.
 
 ## 0.6.0
 Released on 2027-01-01. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.6.0).

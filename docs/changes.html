@@ -14,7 +14,7 @@
 <a class="skip" href="#content">Skip to the content</a>
 <div class="bench">
 <header class="side">
-<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.6.0</small></p>
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.7.0</small></p>
 <div class="find" role="search" hidden>
 <label for="find-page">Find</label>
 <input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
@@ -90,7 +90,7 @@
 <li><a href="#what-we-promise">What we promise</a></li>
 </ul>
 </li>
-<li><a href="#next">Next</a></li>
+<li><a href="#v0-7-0">0.7.0</a></li>
 <li><a href="#v0-6-0">0.6.0</a></li>
 <li><a href="#v0-5-6">0.5.6</a></li>
 <li><a href="#v0-5-5">0.5.5</a></li>
@@ -143,12 +143,18 @@
 <li>Below 1.0, a release with a new middle number can break an app. Then the first lines of its notes say so, and say what to change.</li>
 <li>Where we can, the old way stays for one more release with a new middle number. Until then, the element warns in the console.</li>
 </ul>
-<p>From 0.2.0 on, the notes of each release say that no page needs a change.</p>
+<p>From 0.2.0 to 0.6.0, the notes of each release say that no page needs a change. 0.7.0 says which apps need one.</p>
 <p>npm helps here. When <code>package.json</code> asks for <code>^0.5.0</code>, the command <code>npm update</code> takes 0.5.1, and never 0.6.0. So you choose the day for a new middle number.</p>
 <p>The second package, <code>ubc-web-components-content</code>, has a version of its own. The same rules hold for it.</p>
-<h2 id="next">Next</h2>
-<p>Not released yet. Most pages need no change for this version, and no page looks different.</p>
-<p>**Smaller for each page: <code>ubc-chart</code>, <code>ubc-cards</code> and <code>ubc-message</code> have scripts of their own**</p>
+<h2 id="v0-7-0">0.7.0</h2>
+<p>Released on 2027-01-01. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.0">The notes on GitHub</a>.</p>
+<p>Most pages load less, and no page looks different. An app that serves the whole <code>dist/</code> folder needs no change. Two kinds of app do:</p>
+<ul>
+<li>An app that copied only some files of <code>dist/</code> must copy all of them.</li>
+<li>An app with a <code>ubc-chart</code>, <code>ubc-cards</code> or <code>ubc-message</code> in the shadow root of its own element must load that script itself.</li>
+</ul>
+<p>A page with none of these three elements loads about 11 KB less, compressed. With one of them it loads about 5 KB less. With all three it loads about 5 KB more.</p>
+<p>**A smaller core: <code>ubc-chart</code>, <code>ubc-cards</code> and <code>ubc-message</code> have scripts of their own**</p>
 <ul>
 <li><code>ubc.js</code> loads their scripts only on a page that has the tag. So <code>ubc.js</code> is about 32 KB compressed, and not 39 KB.</li>
 <li>A page with one of them loads one more file: <code>chart.js</code>, <code>cards.js</code> or <code>message.js</code>, with 4 to 6 KB each. The content of the element shows until then.</li>
@@ -169,6 +175,15 @@
 <li><code>theme.css</code> is smaller: about 23 KB compressed, and not 27 KB. The list of the named values was a comment at its top. Now it is a file of its own, <code>theme-values.txt</code>, beside <code>theme.css</code>.</li>
 <li><code>ubc-check-theme</code> reads that file. So copy the whole <code>dist/</code> folder when you copy it.</li>
 <li>The source of <code>theme.css</code> is now a file for each element, in <code>src/theme/</code>. This matters only to a person who changes our code.</li>
+</ul>
+<p><strong>Known</strong></p>
+<ul>
+<li>When a reply still arrives, a link in right-to-left text can be unclear for a moment. 0.6.0 has this too.</li>
+</ul>
+<p><strong>Not tested</strong></p>
+<ul>
+<li>A real screen reader, and an old phone.</li>
+<li>We make no claim of accessibility conformance.</li>
 </ul>
 <h2 id="v0-6-0">0.6.0</h2>
 <p>Released on 2027-01-01. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.6.0">The notes on GitHub</a>.</p>
