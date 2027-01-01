@@ -33,7 +33,7 @@ const turnAll = (page: Page): Promise<Run> =>
     for (const _ of deck.querySelectorAll('[data-card]')) {
       for (let side = 0; side < 2; side++) {
         const heard = listen(450) // the turn takes 420 ms. It begins first, so the frame of the press counts too
-        press('.turn')
+        press(side ? '.back' : '.turn')
         if (!document.getAnimations().length) throw new Error('The card did not turn.')
         times.push(...(await heard))
         turns++
