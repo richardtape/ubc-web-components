@@ -86,12 +86,12 @@ type Reader = ReturnType<typeof makeReader>
 function sourceChange(file: string, facts: Facts): Omit<Change, 'file'> {
   const all = Object.keys(facts.elements)
   const tags = all.filter((tag) => facts.elements[tag]!.includes(file)).sort()
-  if (file.startsWith('src/theme/'))
-    return { why: 'it has rules of the page, so everything runs', tags, isEverything: true }
   // The start file of the core imports it, so it is on each page, also when an element imports it too.
   if (facts.core.includes(file)) return { why: 'each page loads it, so everything runs', tags: [], isEverything: true }
   if (tags.length === all.length) return { why: 'each element uses it, so everything runs', tags, isEverything: true }
   if (tags.length) return { why: `a file of ${list(tags)}`, tags, isEverything: false }
+  if (file.startsWith('src/theme/'))
+    return { why: 'it has the look of ordinary HTML or of a pattern, so everything runs', tags, isEverything: true }
   // After a move, the new path is a file of its element, and each file that imported the old one changed its import.
   if (!facts.files.includes(file))
     return { why: 'it is gone, and the files that imported it changed too', tags, isEverything: false }
@@ -140,6 +140,8 @@ function touchesPage(change: Change, page: string, file: string, facts: Facts, {
 function touchesSpec(change: Change, file: string, spec: Spec, { names, tagsOf }: Reader): boolean {
   const tags = tagsOf(file)
   if (change.tags.some((tag) => tags.has(tag))) return true
+  // It reads the rules of all files of src/theme/ at once.
+  if (change.file.startsWith('src/theme/') && spec.imports.includes('scripts/theme.ts')) return true
   // It names no element that we can find, so it can be about each of them.
   if (!tags.size && change.file.startsWith('src/') && !isSecond(file)) return true
   if (names(file, change.file)) return true

@@ -3,6 +3,7 @@ import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { extras } from '../../src/extras.ts'
 import { filesOf, stringsIn } from '../manifest.ts'
+import { themeFilesOf } from '../theme.ts'
 
 /** What one spec file says about itself. All paths are from the root, with `/`. */
 export type Spec = {
@@ -20,7 +21,7 @@ export type Test = { file: string; title: string[]; isOnePage?: boolean; helper?
 
 /** All that the choice needs to know. */
 export type Facts = {
-  /** The files that make each element, by its tag: its own file and all that it imports, and the file that defines an extra. */
+  /** The files that make each element, by its tag: its own file and all that it imports, its files of src/theme/, and the file that defines an extra. */
   elements: Record<string, string[]>
   /** The files that each page loads, and that are no element: the start file of `ubc.js`, and what it imports itself. */
   core: string[]
@@ -61,12 +62,12 @@ export function pathsIn(text: string): string[] {
   return [...new Set(found)].sort()
 }
 
-/** The files of each element. An extra also has the file that defines it. */
+/** The files of each element, with its rules for the page. An extra also has the file that defines it. */
 function readElements(): Record<string, string[]> {
   const all = find('src/elements/*.ts').map((path): [string, string[]] => {
     const tag = /^ \* @element (\S+)/m.exec(read(path))?.[1] ?? `ubc-${posix.basename(path, '.ts')}`
     const entry = extras[tag] ? [`src/${extras[tag]}.ts`] : []
-    return [tag, [...filesOf(path), ...entry]]
+    return [tag, [...filesOf(path), ...entry, ...themeFilesOf(tag)]]
   })
   return Object.fromEntries(all)
 }
@@ -85,7 +86,7 @@ function readMakers(elements: Record<string, string[]>): (tags: string[]) => str
   const shared = Object.values(elements).reduce((all, files) => all.filter((file) => files.includes(file)))
   const made = new Map<string, string[]>()
   for (const [tag, files] of Object.entries(elements)) {
-    const own = files.filter((file) => !shared.includes(file))
+    const own = files.filter((file) => file.endsWith('.ts') && !shared.includes(file)) // a stylesheet makes no element
     const written = own.flatMap((file) => stringsIn(file, true)).flatMap((text) => text.match(/<ubc-[a-z]+/g) ?? [])
     const created = own.flatMap((file) => read(file).match(/createElement\(\s*['"`]ubc-[a-z]+/g) ?? [])
     const together = Object.keys(elements).filter((other) => extras[tag] && extras[other] === extras[tag])

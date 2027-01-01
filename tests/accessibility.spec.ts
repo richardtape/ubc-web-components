@@ -107,6 +107,25 @@ test.describe('the results of the accessibility checks', () => {
     )
   })
 
+  test('the styles of one element in the page count for that element alone', () => {
+    const file = 'src/theme/upload.css'
+    const withStyles = (text: string) => (path: string) => (path === file ? text : read(path))
+    const all = (reader = read) => [
+      fingerprintOf('ubc-upload', reader),
+      fingerprintOf('ubc-timer', reader),
+      sharedFingerprint(reader),
+    ]
+    const [upload, timer, shared] = all()
+    const css = read(file)
+    const [changedUpload, ...others] = all(withStyles(css.replace('display: block', 'display: grid')))
+    expect(changedUpload).not.toBe(upload)
+    expect(others).toEqual([timer, shared])
+    expect(all(withStyles(`/* Why. */\n${css}`))).toEqual([upload, timer, shared])
+    // The styles of ordinary HTML are for all elements.
+    expect(sharedFiles).toContain('src/theme/controls.css')
+    expect(sharedFiles).not.toContain(file)
+  })
+
   test('a check has passed, has a known problem, was done before the code changed, or is not done yet', () => {
     const now = fingerprintOf('ubc-made', from)
     expect(stateOf([], 'ubc-made', 'keyboard', now)).toEqual({ state: 'none' })

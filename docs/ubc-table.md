@@ -4,7 +4,7 @@ A table that people can sort, search and read on a phone. On a phone, each row s
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.6.0](accessibility.md#check-ubc-table)
+- [↻ **Automated** changed since 0.6.0](accessibility.md#check-ubc-table)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-table)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-table)
 - [– **Phone** not yet](accessibility.md#check-ubc-table)

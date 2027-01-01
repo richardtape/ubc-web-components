@@ -15,7 +15,13 @@ const facts: Facts = {
   elements: {
     'ubc-app': ['src/elements/app.ts', 'src/base.ts'],
     'ubc-timer': ['src/elements/timer.ts', 'src/base.ts', 'src/clock.ts', 'src/extras.ts', 'src/timer.ts'],
-    'ubc-upload': ['src/elements/upload.ts', 'src/base.ts', 'src/send-file.ts', 'src/upload.ts'],
+    'ubc-upload': [
+      'src/elements/upload.ts',
+      'src/base.ts',
+      'src/send-file.ts',
+      'src/upload.ts',
+      'src/theme/upload.css',
+    ],
     'ubc-record': ['src/elements/record.ts', 'src/base.ts', 'src/send-file.ts', 'src/record.ts'],
   },
   core: ['src/index.ts', 'src/extras.ts'],
@@ -37,6 +43,7 @@ const facts: Facts = {
       imports: ['tests/pages.ts', 'tests/open.ts', 'src/extras.ts'],
       names: ['examples/**/*', 'docs/*', 'README.md', 'custom-elements.json'],
     },
+    'tests/styles.spec.ts': { tags: ['ubc-app'], imports: ['scripts/theme.ts'], names: [] },
     'tests/reference.spec.ts': { tags: ['ubc-upload'], imports: [], names: ['custom-elements.json'] },
     'content/tests/formula.spec.ts': { tags: [], imports: ['content/tests/open.ts', 'tests/open.ts'], names: [] },
   },
@@ -75,6 +82,7 @@ const tests: Test[] = [
   { file: 'tests/docs.spec.ts', title: ['the files', 'no link is broken'] },
   { file: 'tests/reference.spec.ts', title: ['each attribute of the source is in the reference'] },
   { file: 'content/tests/formula.spec.ts', title: ['a fraction has a line'] },
+  { file: 'tests/styles.spec.ts', title: ['theme.css in dist/ gives the same rules'] },
 ]
 
 /** The chosen tests, as numbers of the list above, from 1. */
@@ -99,6 +107,14 @@ test.describe('a change of an element', () => {
     expect(run).toEqual([3, 4, 5, 7, 8, 10, 11])
   })
 
+  test('the styles of an element in the page run its tests, and the tests that read all the styles', () => {
+    const { tests: run, elements, everything } = chosen('src/theme/upload.css')
+    expect(elements).toEqual(['ubc-upload'])
+    // 13 reads all the files of src/theme/. The others are those of any file of the element.
+    expect(run).toEqual([...chosen('src/elements/upload.ts').tests, 13])
+    expect(everything).toBeUndefined()
+  })
+
   test('the file that defines an extra is a file of that element', () => {
     expect(chosen('src/timer.ts').elements).toEqual(['ubc-timer'])
   })
@@ -118,14 +134,15 @@ test.describe('a change of an element', () => {
   })
 
   test('a core element runs each page that has it, and each spec that opens such a page', () => {
-    expect(chosen('src/elements/app.ts').tests).toEqual([1, 2, 3, 4, 5, 6, 7, 9, 10, 11])
+    expect(chosen('src/elements/app.ts').tests).toEqual([1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13])
   })
 })
 
 test.describe('a shared file', () => {
   for (const [file, why] of [
     ['src/base.ts', /each element/],
-    ['src/theme/controls.css', /rules of the page/],
+    ['src/theme/controls.css', /ordinary HTML/],
+    ['src/theme/values.txt', /ordinary HTML/],
     ['src/index.ts', /each page loads/],
     ['src/extras.ts', /each page loads/],
     ['src/node.ts', /no element/],
@@ -311,6 +328,14 @@ test.describe('with the real repository', () => {
     expect(real.elements['ubc-timer']).toEqual(expect.arrayContaining(['src/elements/timer.ts', 'src/timer.ts']))
     expect(real.elements['ubc-app']).toContain('src/base.ts')
     for (const [tag, files] of Object.entries(real.elements)) expect(files, tag).toContain('src/base.ts')
+  })
+
+  test('an element has its files of src/theme/ too, and a file for two elements is in both', () => {
+    expect(choose(['src/theme/upload.css'], real, [])).toMatchObject({ elements: ['ubc-upload'] })
+    expect(choose(['src/theme/asking.css'], real, [])).toMatchObject({ elements: ['ubc-choice', 'ubc-writing'] })
+    for (const file of ['upload', 'asking'])
+      expect(choose([`src/theme/${file}.css`], real, []).everything, file).toBeUndefined()
+    expect(choose(['src/theme/controls.css'], real, []).everything).toMatch(/ordinary HTML/)
   })
 
   test('a page has the elements that its elements make while they run', () => {

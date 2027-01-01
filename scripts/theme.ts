@@ -46,6 +46,10 @@ export const themeFiles: readonly { file: string; tags: readonly string[] }[] = 
   { file: 'flashcards.css', tags: ['ubc-flashcards'] },
 ]
 
+/** The files with the rules of one element, as paths from the root, such as `src/theme/choice.css`. */
+export const themeFilesOf = (tag: string): string[] =>
+  themeFiles.filter(({ tags }) => tags.includes(tag)).map(({ file }) => `src/theme/${file}`)
+
 /** The comments above the layer, and what is in the layer. */
 const oneLayer = /^((?:\s*\/\*[\s\S]*?\*\/)*)\s*@layer ubc \{\n([\s\S]*)\n\}\s*$/
 /** What can hold a bracket that is no bracket of a rule. */

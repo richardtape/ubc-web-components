@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { transformSync } from 'esbuild'
 import { filesOf, nameOf } from '../manifest.ts'
 import { smallStyles } from '../styles.ts'
-import { themeFiles } from '../theme.ts'
+import { themeFiles, themeFilesOf } from '../theme.ts'
 
 const root = join(import.meta.dirname, '../..')
 /** Where the results are. `npm run accessibility` writes this file. */
@@ -72,8 +72,12 @@ export const readAt =
   }
 
 /** The code that all elements share. A change here makes no result old: the page says it in one line above the table. */
-export const sharedFiles = ['src/base.ts', 'src/language.ts', ...themeFiles.map(({ file }) => `src/theme/${file}`)]
-/** Until version 0.6.0 one file had all rules of the page. */
+export const sharedFiles = [
+  'src/base.ts',
+  'src/language.ts',
+  ...themeFiles.filter(({ tags }) => !tags.length).map(({ file }) => `src/theme/${file}`),
+]
+/** Until version 0.6.0 one file had all rules of the page, and all elements shared it. */
 const oldTheme = 'src/theme.css'
 
 const isIn = (read: Reader, file: string): boolean => {
@@ -84,9 +88,14 @@ const isIn = (read: Reader, file: string): boolean => {
     return false
   }
 }
-/** The shared files that a version has. The result of a version keeps the fingerprint of its own files. */
-const sharedIn = (read: Reader): string[] =>
-  [...sharedFiles, oldTheme].filter((file) => !/theme/.test(file) || isIn(read, file))
+/** The files of this list that a version has. The result of a version keeps the fingerprint of its own files. */
+const thereIn = (read: Reader, files: string[]): string[] =>
+  files.filter((file) => !file.startsWith('src/theme/') || (!isIn(read, oldTheme) && isIn(read, file)))
+/** The shared files of a version. */
+const sharedIn = (read: Reader): string[] => [
+  ...thereIn(read, sharedFiles),
+  ...(isIn(read, oldTheme) ? [oldTheme] : []),
+]
 
 /**
  * The code of a file with all taken away that a new format can change: types, comments, spaces, and a `;` that guards a line.
@@ -122,9 +131,11 @@ const fingerprint = (files: string[], read: Reader) => {
 }
 
 const fileOf = (tag: string) => `src/elements/${nameOf(tag)}.ts`
-/** The files of one element: its own file and each file that it imports, without the shared ones. */
-const ownFiles = (tag: string, read: Reader) =>
-  filesOf(fileOf(tag), { read }).filter((file) => !sharedFiles.includes(file))
+/** The files of one element: its own file, each file that it imports, and its rules for the page, without the shared ones. */
+const ownFiles = (tag: string, read: Reader) => [
+  ...filesOf(fileOf(tag), { read }).filter((file) => !sharedFiles.includes(file)),
+  ...thereIn(read, themeFilesOf(tag)),
+]
 
 /**
  * The elements that the code of an element puts in a page itself: it writes their tag in HTML, or makes them.
@@ -143,7 +154,7 @@ function madeBy(files: string[], read: Reader): string[] {
 }
 
 /**
- * The fingerprint of the code of an element: its file, each file that it imports, and the same of each element that it makes.
+ * The fingerprint of the code of an element: its file, each file that it imports, its rules for the page, and the same of each element that it makes.
  * The files that all elements share are not in it.
  */
 export function fingerprintOf(tag: string, read: Reader = fromDisk): string {
