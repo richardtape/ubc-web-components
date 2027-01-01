@@ -1,0 +1,70 @@
+/* ubc-record: the label and the field before the script comes and without it, and what the app writes after the answer is sent. */
+@layer ubc {
+  ubc-record {
+    display: block;
+  }
+  ubc-record audio {
+    max-inline-size: 100%;
+    vertical-align: top;
+  }
+  ubc-record [data-heard] {
+    max-inline-size: 42rem;
+    font-size: calc(var(--ubc-text-m) * 1.125);
+  }
+  ubc-record [data-unsure] {
+    background: none;
+    color: inherit;
+    text-decoration: underline dotted 3px var(--ubc-color-warn);
+    text-underline-offset: 4px;
+  }
+  ubc-record > .ubc-error[slot] {
+    margin: 0;
+  }
+  ubc-record:defined > label:has(~ input[hidden], > input[hidden]) {
+    display: inline;
+    margin-inline-end: 0.375rem;
+  }
+  /* The line above it, and the room of the words below its button. */
+  ubc-record:not(:defined):has(input) {
+    max-inline-size: 42rem;
+    padding-block: 1rem;
+    border-block-start: 1px solid var(--ubc-color-line);
+  }
+  @media (scripting: enabled) {
+    ubc-record:not(:defined):has(input) {
+      padding-block-end: 2rem;
+    }
+  }
+  /* `takes` has no line. Before the first take, it has one line of words more, and two on a phone. */
+  ubc-record[layout="takes"]:not(:defined):has(input) {
+    padding-block: 0;
+    border: 0;
+  }
+  @media (scripting: enabled) {
+    ubc-record[layout="takes"]:not(:defined):has(input) {
+      padding-block-end: 4.5rem;
+    }
+    @media (width < 28rem) {
+      ubc-record[layout="takes"]:not(:defined):has(input) {
+        padding-block-end: 6rem;
+      }
+    }
+  }
+  /* All is in the middle, with room for the time, the round button and the words. */
+  ubc-record[layout="button"] > input,
+  ubc-record[layout="button"] ~ button {
+    display: block;
+    margin-inline: auto;
+  }
+  ubc-record[layout="button"]:not(:defined):has(input) {
+    max-inline-size: none;
+    padding-block: 0;
+    border: 0;
+    text-align: center;
+  }
+  @media (scripting: enabled) {
+    ubc-record[layout="button"]:not(:defined):has(input) {
+      padding-block-end: 18.5rem;
+    }
+  }
+}

@@ -1,0 +1,34 @@
+@layer ubc {
+  /* ubc-message: the page owns the words. The first words of "empty" are the largest. */
+  ubc-message > * {
+    margin-block: 0 0.5em;
+    text-wrap: pretty;
+  }
+  ubc-message > :last-child {
+    margin-block-end: 0;
+  }
+  ubc-message[kind="empty"] > :first-child:not(button, a) {
+    max-inline-size: 24ch;
+    margin-block-end: 0.35em;
+    font-size: 1.75em;
+    font-weight: var(--ubc-heading-weight, 800);
+    letter-spacing: var(--ubc-heading-letter-spacing, -0.028em);
+    line-height: 1.15;
+    color: var(--ubc-color-text);
+  }
+  ubc-stage ubc-message[kind="empty"] > :first-child:not(button, a) {
+    font-size: 1.2em;
+  } /* smaller than the question */
+  ubc-message[kind="empty"] > p:has(button, a) {
+    margin-block-start: 1.25em;
+  }
+  ubc-message:not(:defined) {
+    padding: var(--ubc-message-padding, var(--ubc-space-3));
+    border-radius: var(--ubc-surface-radius, var(--ubc-radius));
+    background: var(--ubc-message-background, var(--ubc-color-surface));
+  }
+  ubc-message[kind="empty"]:not(:defined) {
+    padding-inline: 0;
+    background: none;
+  }
+}

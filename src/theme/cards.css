@@ -1,0 +1,48 @@
+@layer ubc {
+  /* ubc-cards: a list that the server writes looks like the cards that the script draws. */
+  ubc-cards,
+  ubc-message {
+    margin-block-end: var(--ubc-space-4);
+  }
+  :is(ubc-cards, ubc-message):not(:defined) {
+    display: block;
+  }
+  ubc-cards:not(:defined) {
+    font-size: calc(1.125 * var(--ubc-text-m));
+    line-height: 1.35;
+  }
+  ubc-stage > ubc-cards:not(:defined) {
+    font-size: inherit;
+  }
+  ubc-cards > :is(ul, ol) {
+    flex: 1 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ubc-cards-column, 17em)), 1fr));
+    gap: var(--ubc-cards-gap, 0px 2em);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ubc-cards > :is(ul, ol) > li {
+    max-inline-size: none;
+    margin: 0;
+    text-align: start;
+    padding-block: 0.6em 0.8em;
+    padding-inline: var(--ubc-cards-padding, 0px);
+    border-block-start: 1px solid var(--ubc-cards-line, var(--ubc-color-line));
+    border-radius: var(--ubc-cards-radius, 0px);
+    background: var(--ubc-cards-background, transparent);
+    font-weight: var(--ubc-cards-weight, 600);
+    text-wrap: pretty;
+  }
+  ubc-cards > :is(ul, ol) > li > p:first-child {
+    margin-block-start: 0;
+  }
+  ubc-cards > :is(ul, ol) small {
+    display: block;
+    margin-block-start: 0.15em;
+    font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.6em);
+    font-weight: 400;
+    color: var(--ubc-color-muted);
+  }
+}

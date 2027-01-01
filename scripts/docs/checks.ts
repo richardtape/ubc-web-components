@@ -48,7 +48,8 @@ export function sharedLine(states: Map<string, State[]>, now: string = sharedFin
     .flatMap((each) => (each.state !== 'none' && each.result.shared !== now ? [each.result.version] : []))
   if (!before.length) return ''
   const newest = before.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1)
-  const files = sharedFiles.map((file) => `<code>${file}</code>`)
+  const names = new Set(sharedFiles.map((file) => file.replace(/^(src\/theme\/).*/, '$1')))
+  const files = [...names].map((name) => `<code>${name}</code>`)
   return `<p class="shared">The code that all elements share changed after version ${newest}. It is in ${files.slice(0, -1).join(', ')} and ${files.at(-1)}. That change makes no result old, so read the results with it in mind.</p>\n`
 }
 

@@ -1,0 +1,318 @@
+@layer ubc {
+  /* ubc-app and ubc-stage. They reach the edge of the window, so the body has no padding. The rules here are for the
+     parts that belong to the page, and for a page whose script did not load: then :not(:defined) applies. */
+  body:has(ubc-app, ubc-stage) {
+    padding: 0;
+  }
+
+  :is(ubc-app > a[slot], ubc-app > :is([slot="nav"], nav[slot]) a, ubc-app > [slot]:not(p) > a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+  :is(ubc-app:defined > a[slot="nav"], ubc-app:defined > [slot="nav"] a) {
+    max-inline-size: 100%;
+    color: inherit;
+    text-underline-offset: 0.3em;
+  }
+  :is(ubc-app:defined > a[slot="nav"], ubc-app:defined > [slot="nav"] a):focus-visible {
+    outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)));
+  }
+  :is(ubc-app > a[slot="nav"], ubc-app > [slot] a)[aria-current]:not([aria-current="false"]) {
+    font-weight: 800;
+    text-decoration-thickness: 4px;
+  }
+
+  /* The links in the phone's menu. "push": each has a half of the line, or all of it when a word needs that. */
+  :is(ubc-app[menu="push"]:state(phone) > a[slot="nav"], ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(a, li)) {
+    flex: 1 1 calc(50% - 0.625rem);
+  }
+  :is(ubc-app[menu="push"]:state(phone) > a[slot="nav"], ubc-app[menu="push"]:state(phone) > [slot="nav"] a) {
+    display: block;
+    padding-block: calc(1.375rem - 0.625em);
+  } /* a block breaks a word only when it is longer than a line */
+  ubc-app[menu="push"]:state(phone) > [slot="nav"]:not(a),
+  ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(ul, ol) {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+  }
+  ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(h2, h3) {
+    flex: 1 1 100%;
+  }
+  ubc-app[menu="push"]:state(phone) :focus-visible {
+    scroll-margin-block: 0.5rem;
+  } /* room for the ring, when Tab closes the menu and the page moves */
+  /* "full": large links in the colours of the page, with a line below each. */
+  :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a) {
+    flex-wrap: wrap;
+    min-block-size: 3rem;
+    border-block-end: 1px solid var(--ubc-color-line);
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  :is(
+    ubc-app[menu="full"]:state(phone) > a[slot="nav"],
+    ubc-app[menu="full"]:state(phone) > [slot="nav"] a
+  )[aria-current]:not([aria-current="false"])::after {
+    content: "You are here" / ""; /* a screen reader says "current page" */
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    font-size: 1rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  :root:has(ubc-app:state(full)) {
+    overflow: hidden;
+  } /* the page behind the open menu stays where it is */
+  :is(
+    ubc-app[menu="full"]:state(phone) > a[slot="nav"],
+    ubc-app[menu="full"]:state(phone) > [slot="nav"] a
+  ):focus-visible {
+    outline-color: currentColor;
+  }
+
+  /* The app's own thing in the header of ubc-app: words, a link or a button. */
+  ubc-app:defined > [slot="bar"] {
+    max-inline-size: 100%;
+    margin: 0;
+    font-weight: 700;
+  }
+  ubc-app:defined > :is(a, button)[slot="bar"],
+  ubc-app:defined > [slot="bar"] :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin: 0;
+    color: inherit;
+    text-underline-offset: 0.3em;
+  }
+  ubc-app:defined > button[slot="bar"],
+  ubc-app:defined > [slot="bar"] button {
+    padding: 0 0.875rem;
+    border: 2px solid;
+    background: none;
+  }
+  :is(ubc-app:defined > [slot="bar"], ubc-app:defined > [slot="bar"] *):focus-visible {
+    outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)));
+  }
+  ubc-app:defined:not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) {
+    padding-inline-start: 1.25rem;
+    border-inline-start: calc(var(--ubc-bar-line, 1) * 1px) solid color-mix(in srgb, currentColor 45%, transparent);
+  }
+  ubc-app:state(phone):not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) {
+    padding-inline-start: calc(var(--ubc-bar-line, 1) * 0.75rem);
+  } /* 0 on a second line */
+  ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid transparent; /* forced colours show it */
+    border-radius: 99rem;
+    background: var(
+      --ubc-bar-background,
+      var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))
+    );
+    color: var(
+      --ubc-bar-text,
+      var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))
+    );
+  }
+  ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] :is(a, button) {
+    margin-block: calc(-0.375rem - 1px);
+    padding: 0;
+    border: 0;
+  } /* it is as high as the shape */
+  ubc-app:defined[bar-look="block"] > [slot="bar"] {
+    align-self: stretch;
+    margin-block: calc(-1 * var(--ubc-space-2));
+    padding: 0 1.25rem;
+    border-radius: 0;
+  }
+  ubc-app:state(phone)[bar-look="block"] > [slot="bar"] {
+    margin-block: -0.375rem;
+    padding-inline: 0.75rem;
+  }
+  :is(
+    ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"],
+    ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] *
+  ):focus-visible {
+    outline-color: currentColor;
+    outline-offset: -5px;
+  }
+  @media print {
+    ubc-app:defined > [slot="bar"][slot] {
+      background: none;
+      color: inherit;
+    }
+  }
+  /* The links in the phone's bar and in its menus "over" and "push". The rule is !important, because on a phone links that a
+     person can read go before an app's own rule or class: a page's colour for all links was dark on the dark header.
+     --ubc-header-text sets the colour, and --ubc-bar-text the one of a link in a filled shape or a block. The menu "full" has
+     the colours of the page, so it is not here. On paper the header has no background, so the rule is not for paper. */
+  @media not print {
+    :is(
+      ubc-app:state(phone):not([menu="full"]) > a[slot="nav"],
+      ubc-app:state(phone):not([menu="full"]) > [slot="nav"] a,
+      ubc-app:state(phone) > a[slot="bar"],
+      ubc-app:state(phone) > [slot="bar"] a
+    ) {
+      color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) !important;
+    }
+    :is(
+      ubc-app:state(phone):is([bar-look="filled"], [bar-look="block"]) > a[slot="bar"],
+      ubc-app:state(phone):is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] a
+    ) {
+      color: var(
+        --ubc-bar-text,
+        var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))
+      ) !important;
+    }
+  }
+
+  /* A group of links in ubc-app: an element that holds a heading and links. */
+  ubc-app > :is(ul, ol)[slot="nav"],
+  ubc-app > :is([slot="nav"], nav[slot]) :is(ul, ol) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ubc-app > [slot="nav"] :is(h2, h3) {
+    margin: 0;
+    font-size: var(--ubc-text-s);
+    letter-spacing: normal;
+    line-height: 1.25;
+  }
+  ubc-app:state(bar) > [slot="nav"]:not(a),
+  ubc-app:state(bar) > [slot="nav"] :is(ul, ol) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1.5rem;
+  }
+  :is(
+    ubc-app:is(:state(column), :state(menu)) > a[slot="nav"],
+    ubc-app:is(:state(column), :state(menu)) > [slot="nav"] a
+  ),
+  ubc-app > nav[slot="aside"] a {
+    display: flex;
+    padding-block: var(--ubc-space-2);
+    line-height: 1.25;
+  }
+  :is(
+    ubc-app:is(:state(column), :state(menu)) > a[slot="nav"],
+    ubc-app:is(:state(column), :state(menu)) > [slot="nav"] a
+  ):not(:hover, [aria-current]),
+  ubc-app > nav[slot="aside"] a:not(:hover) {
+    text-decoration: none;
+  }
+  ubc-app:is(:state(column), :state(menu)) > [slot="nav"]:not(a) ~ [slot="nav"]:not(a) {
+    margin-block-start: var(--ubc-space-4);
+  }
+  ubc-app:is(:state(column), :state(menu)) > [slot="nav"] :is(h2, h3) {
+    padding-block: var(--ubc-space-1);
+  }
+
+  /* Its column, and a list of links in its aside: <nav slot="aside" aria-label="Questions"> */
+  :is(ubc-app:state(column) > a[slot="nav"], ubc-app:state(column) > [slot="nav"] :is(a, h2, h3)),
+  ubc-app > nav[slot="aside"] a {
+    padding-inline: 0.75rem;
+    border-radius: var(--ubc-radius);
+  }
+  :is(ubc-app:state(column) > a[slot="nav"], ubc-app:state(column) > [slot="nav"] a):focus-visible {
+    outline-color: var(--ubc-side-text, var(--ubc-color-text));
+  }
+  ubc-app > nav[slot="aside"] a {
+    margin-inline: -0.75rem;
+    color: inherit;
+  } /* its words start where the heading starts */
+  :is(
+    :is(ubc-app:state(column) > a[slot="nav"], ubc-app:state(column) > [slot="nav"] a),
+    ubc-app > nav[slot="aside"] a
+  )[aria-current]:not([aria-current="false"]) {
+    padding-inline-start: 0.5rem;
+    border-inline-start: 0.25rem solid
+      var(--ubc-side-current-edge, var(--ubc-side-current-background, var(--ubc-color-text)));
+    background: var(--ubc-side-current-background, var(--ubc-color-text));
+    color: var(--ubc-side-current-text, var(--ubc-color-page));
+    font-weight: 700;
+    text-decoration: none;
+  }
+  @media print {
+    :is(
+      :is(ubc-app:state(column) > a[slot="nav"], ubc-app:state(column) > [slot="nav"] a),
+      ubc-app > nav[slot="aside"] a
+    )[aria-current]:not([aria-current="false"]) {
+      background: none;
+      color: var(--ubc-color-text);
+    }
+  }
+
+  ubc-app > [slot="footer"] {
+    margin: 0;
+  }
+  ubc-app > [slot="aside"]:not([slot="aside"] ~ *),
+  ubc-app > [slot="aside"] > :first-child {
+    margin-block-start: 0;
+  }
+  ubc-app > [slot="aside"] ~ :is(div, section, nav)[slot="aside"] {
+    margin-block-start: var(--ubc-space-5);
+  }
+  :is(ubc-app > [slot="aside"] .join-code, ubc-app > .join-code[slot="aside"]) {
+    display: block;
+    font: inherit;
+    font-size: 3.25rem;
+    font-weight: var(--ubc-heading-weight, 800);
+    letter-spacing: 0.06em;
+    line-height: 1.15;
+  }
+  :is(ubc-app > a[slot="footer"], ubc-app > [slot="footer"] a) {
+    color: inherit;
+  }
+  :is(ubc-app:defined > a[slot="footer"], ubc-app:defined > [slot="footer"] a):focus-visible {
+    outline-color: var(--ubc-footer-text, var(--ubc-color-muted));
+  }
+
+  ubc-app:not(:defined) {
+    display: block;
+    padding: 0 max(1.25rem, (100% - var(--ubc-page-width, 64rem)) / 2) var(--ubc-space-6);
+  }
+  ubc-app:not(:defined)::before {
+    content: attr(name);
+    display: block;
+    margin-block-end: var(--ubc-space-3);
+    padding-block: 1.25rem;
+    background: var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)));
+    box-shadow: 0 0 0 100vmax var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)));
+    clip-path: inset(0 -100vmax);
+    color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)));
+    font-size: 1.25rem;
+    font-weight: var(--ubc-heading-weight, 800);
+    line-height: 1.2;
+  }
+  @media print {
+    ubc-app:not(:defined)::before {
+      border-block-end: 1px solid var(--ubc-color-line);
+      background: none;
+      box-shadow: none;
+      color: var(--ubc-color-text);
+    }
+  }
+  ubc-app:not(:defined) > :is(a[slot="nav"], [slot="bar"]) {
+    margin-inline-end: var(--ubc-space-4);
+  }
+  ubc-app:not(:defined) > [slot="nav"] + :not([slot]) {
+    margin-block-start: var(--ubc-space-4);
+  }
+  ubc-app:not(:defined) > :is([slot="nav"]:not(a), [slot="aside"]) {
+    margin-block-start: var(--ubc-space-4);
+  }
+  ubc-app:not(:defined) > :not([slot="footer"]) + [slot="footer"] {
+    margin-block-start: var(--ubc-space-5);
+  }
+  :is(ubc-app:not(:defined) > a[slot="footer"], ubc-app:not(:defined) > [slot="nav"] > a) {
+    margin-inline-end: var(--ubc-space-4);
+  }
+}

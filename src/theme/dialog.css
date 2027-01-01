@@ -1,0 +1,17 @@
+@layer ubc {
+  :where(dialog) {
+    inline-size: 32rem;
+    max-inline-size: calc(100% - 2 * var(--ubc-space-3));
+    padding: var(--ubc-surface-padding, var(--ubc-space-4));
+    border: var(--ubc-control-edge-width, 2px) solid var(--ubc-control-edge, var(--ubc-color-control));
+    border-radius: var(--ubc-surface-radius, var(--ubc-radius));
+    background: var(--ubc-color-page);
+    color: var(--ubc-color-text);
+  }
+  :where(dialog) > :where(:first-child) {
+    margin-block-start: 0;
+  }
+  ::backdrop {
+    background: rgb(0 16 36 / 0.6);
+  }
+}

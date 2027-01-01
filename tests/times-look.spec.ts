@@ -1,6 +1,7 @@
 // The look of ubc-choice with a layout, with the real script: it makes the button of each day, and the words of a time that is gone.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { themeSource } from '../scripts/theme.ts'
 import { contrast, spacing } from './look.ts'
 import { adjust, axe, settle, sideways, visit } from './pages.ts'
 
@@ -111,7 +112,7 @@ const sizes = ['', ':root { font-size: 200% }', spacing, `:root { font-size: 200
 const day = (page: Page, n: number) => page.locator('fieldset fieldset').nth(n)
 
 test('each selector of the block starts with a layout, .ubc-why in ubc-choice, or .week-links', () => {
-  const theme = read('src/theme.css')
+  const theme = themeSource()
   const [from, to] = [theme.indexOf('/* The week that a page shows'), theme.indexOf('/* ubc-notes before its script')]
   expect(to).toBeGreaterThan(from) // the rules of newer elements stand after the block
   const block = theme.slice(from, to).replace(/\/\*[\s\S]*?\*\//g, '')

@@ -1,0 +1,26 @@
+@layer ubc {
+  /* The week that a page shows, with a link to each side: <nav class="week-links"><a>Earlier</a> <strong>11 to 15 January</strong> <a>Later</a></nav> */
+  .week-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--ubc-space-3);
+    margin-block: 0 1.25rem;
+    padding-block: 0.25rem;
+    border-block: 1px solid var(--ubc-color-line);
+  }
+  .week-links > a {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+  .week-links > a:last-child {
+    justify-content: end;
+  }
+  .week-links > :not(a) {
+    margin-inline: auto;
+    text-align: center;
+  } /* in the middle, also when a link is not there */
+}

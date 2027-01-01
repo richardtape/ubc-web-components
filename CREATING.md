@@ -9,7 +9,7 @@ The example here is `arts-raffle`. Its files have the name `raffle`.
 ## 1. Decide if it is an extra
 Look for what is there. Stop when one of these is enough.
 
-1. Ordinary HTML. `src/theme.css` gives headings, forms, tables and dialogs their look. `docs/look.html` lists them.
+1. Ordinary HTML. `src/theme/` gives headings, forms, tables and dialogs their look. `docs/look.html` lists them.
 2. A few lines of CSS in the app, or a named value from `docs/look.html`. A class of ours, such as `steps`, is enough for the steps of a long form.
 3. An element of the core, in `GUIDE.md`.
 4. An extra, in `EXTRAS.md`.
@@ -56,7 +56,8 @@ The files, in order:
 | `src/<name>.ts` | The script of the extra. It defines the element |
 | `src/extras.ts` | One line: the tag, and the name of the script. The name must be free in `src/` |
 | `src/types.ts` | The class of the element, in the same three places as the others |
-| `src/theme.css` | How it looks without the script, at the end of the file: before the script comes, when it never comes, and on paper |
+| `src/theme/<name>.css` | How it looks without the script: before the script comes, when it never comes, and on paper |
+| `scripts/theme.ts` | One line at the end of `themeFiles`: that file, and the tag |
 | `pages/<tag>.html` | The words for people: an overview, the line `<!-- build -->`, then the eight headings of `scripts/docs/parts.ts`. The build makes three pages. Each example has its place there, with `live`. The first comment of `scripts/docs.ts` lists the marks |
 | `pages/EXTRAS.md` | A section for agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what. It has at most 1,000 characters, with the example |
 
@@ -183,11 +184,16 @@ define(ArtsRaffle)
   'arts-raffle': 'raffle',
 ```
 
-`src/theme.css`, so that the page does not jump:
+`src/theme/raffle.css`, so that the page does not jump:
 ```css
 @layer ubc {
   arts-raffle:not(:defined) { display: block; padding-block-start: calc(3em + var(--ubc-control-height, 3rem)) }
 }
+```
+
+`scripts/theme.ts`, at the end of `themeFiles`:
+```ts
+  { file: 'raffle.css', tags: ['arts-raffle'] },
 ```
 
 `pages/arts-raffle.html`:
@@ -239,7 +245,7 @@ For more than this example has:
 - To keep words in the browser, use `src/draft.ts`. Then `clearAll` of `ubc-writing` removes them too, at sign-out.
 - In `connectedCallback`, call the one of `super` first. In `disconnectedCallback`, stop your timers and observers.
 - Our words are in English. Set them with `setWords` in `src/language.ts`: it writes `lang="en"`, and the words of the page keep their language.
-- For a named value of its own, read `var(--arts-raffle-size, 2em)`, and never set it. Add it to the list in the first comment of `src/theme.css`, under Layer 3, with the same fallback.
+- For a named value of its own, read `var(--arts-raffle-size, 2em)`, and never set it. Add it to the list in `src/theme/values.txt`, under Layer 3, with the same fallback.
 - The page must not jump when the script comes. If your element must take less room than its content, say so in its page. Do not hide the content before: when the script does not load, it is all that people have.
 - `ubc-stage` gives the size of the words and has a limited height. So write sizes in `em`, and let your element grow with its content. When it needs more or less room, call `this.send('ubc-refit', null)`. That event keeps our prefix.
 
@@ -274,7 +280,7 @@ This uses three browsers. Add `--project=chromium` for one. While you work, `npm
 
 1. Copy `dist/raffle.js` into a folder that your app serves, such as `/arts`.
 2. After `ubc.js`, add `<script type="module" src="/arts/raffle.js"></script>` to each page that has the tag.
-3. Copy your rules from `src/theme.css` into the stylesheet of the app.
+3. Copy your rules from `src/theme/raffle.css` into the stylesheet of the app.
 
 Or use your fork as the package: run `npm pack` in it, then `npm install <path of the .tgz file>` in the app. The tag alone is enough then.
 

@@ -125,7 +125,7 @@ test.describe('a change of an element', () => {
 test.describe('a shared file', () => {
   for (const [file, why] of [
     ['src/base.ts', /each element/],
-    ['src/theme.css', /all elements/],
+    ['src/theme/controls.css', /rules of the page/],
     ['src/index.ts', /each page loads/],
     ['src/extras.ts', /each page loads/],
     ['src/node.ts', /no element/],

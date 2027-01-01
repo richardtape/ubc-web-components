@@ -8,6 +8,7 @@ import { build, order } from '../scripts/docs.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
 import { listTests } from '../scripts/tests/list.ts'
+import { themeSource } from '../scripts/theme.ts'
 import { checkedIn, checkedPages } from './checked.ts'
 import { faultsOfExtras, faultsOfSkill, notNamed, notThere, patterns, sectionsOf } from './guides.ts'
 import { axe, listen, onePage, settle, sideways, visit } from './pages.ts'
@@ -430,7 +431,7 @@ test.describe('the files', () => {
       'ubc-writing': ['type', 'button', 'ul', 'li', 'span', 'map', 'png', 'aria-label'],
     }
     /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
-    const ourData = read('src/theme.css').match(/data-ubc-[a-z-]+/g)!
+    const ourData = themeSource().match(/data-ubc-[a-z-]+/g)!
     const tags = elements().map(({ tagName }) => tagName)
     for (const element of coreElements()) {
       const { tagName } = element
@@ -471,7 +472,7 @@ test.describe('the files', () => {
       ),
     ).toEqual([])
     // A class that a pattern names is in theme.css.
-    const theme = read('src/theme.css')
+    const theme = themeSource()
     const classes = patterns.flatMap((name) =>
       [
         ...sectionsOf(text)

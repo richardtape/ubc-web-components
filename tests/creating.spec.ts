@@ -129,10 +129,11 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
     'examples/raffle/smallest.html',
     'pages/EXTRAS.md',
     'pages/arts-raffle.html',
+    'scripts/theme.ts',
     'src/elements/raffle.ts',
     'src/extras.ts',
     'src/raffle.ts',
-    'src/theme.css',
+    'src/theme/raffle.css',
     'tests/raffle.spec.ts',
   ])
   for (const { path, code } of all) {
@@ -142,6 +143,10 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
           /(export const extras: Record<string, string> = \{)([\s\S]*?\})/,
           (_, start: string, rest: string) => `${start}\n${code}${rest}`,
         ),
+      )
+    else if (path === 'scripts/theme.ts')
+      change(path, (text) =>
+        text.replace(/(export const themeFiles[^=]*= \[[\s\S]*?)(?=^\])/m, (list) => `${list}${code}`),
       )
     else if (existsSync(join(copy, path))) change(path, (text) => `${text.trimEnd()}\n\n${code}`)
     else {
@@ -159,7 +164,7 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
   )
   // A named value of its own, with the same prefix.
   change('src/elements/raffle.ts', (text) => text.replace('font-size: 2em', 'font-size: var(--arts-raffle-size, 2em)'))
-  change('src/theme.css', (text) =>
+  change('src/theme/values.txt', (text) =>
     text.replace(
       'Layer 3: one element\n',
       'Layer 3: one element\n  --arts-raffle-size | 2em | The size of the picked line.\n',

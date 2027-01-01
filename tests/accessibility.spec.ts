@@ -29,10 +29,14 @@ const made: Record<string, string> = {
   'src/elements/other.ts': `/**\n * Another element.\n * @element ubc-other\n */\nexport class Other {\n  size = 3\n}\n`,
   'src/base.ts': `export class UbcElement {}\n`,
   'src/language.ts': '',
-  'src/theme.css': `ubc-made { display: block; --_gap: var(--ubc-space-2) }\n`,
+  'src/theme/page.css': `ubc-made { display: block; --_gap: var(--ubc-space-2) }\n`,
 }
-const withChange = (path: string, text: string) => (file: string) => (file === path ? text : made[file]!)
-const from = (file: string) => made[file]!
+const from = (file: string): string => {
+  const text = made[file]
+  if (text === undefined) throw new Error(`There is no ${file}.`) // as the disk and git do
+  return text
+}
+const withChange = (path: string, text: string) => (file: string) => (file === path ? text : from(file))
 
 const result = (more: Partial<Result>): Result => ({
   element: 'ubc-made',
@@ -91,14 +95,14 @@ test.describe('the results of the accessibility checks', () => {
   })
 
   test('the code that all elements share has a fingerprint of its own, so one change there does not make each result old', () => {
-    expect(sharedFiles).toEqual(['src/base.ts', 'src/language.ts', 'src/theme.css'])
+    expect(sharedFiles).toEqual(expect.arrayContaining(['src/base.ts', 'src/language.ts', 'src/theme/page.css']))
     const changed = withChange('src/base.ts', `export class UbcElement { more = 1 }\n`)
     expect(fingerprintOf('ubc-made', changed)).toBe(fingerprintOf('ubc-made', from))
     expect(sharedFingerprint(changed)).not.toBe(sharedFingerprint(from))
     // A new format of the stylesheet: a comment, line ends, a last semicolon, and spaces in a named value.
     const again = `/* The look. */\nubc-made {\n  display: block;\n  --_gap: var( --ubc-space-2 );\n}\n`
-    expect(sharedFingerprint(withChange('src/theme.css', again))).toBe(sharedFingerprint(from))
-    expect(sharedFingerprint(withChange('src/theme.css', `ubc-made { display: grid }\n`))).not.toBe(
+    expect(sharedFingerprint(withChange('src/theme/page.css', again))).toBe(sharedFingerprint(from))
+    expect(sharedFingerprint(withChange('src/theme/page.css', `ubc-made { display: grid }\n`))).not.toBe(
       sharedFingerprint(from),
     )
   })

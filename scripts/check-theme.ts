@@ -547,11 +547,11 @@ for (const sheet of sheets) {
   }
 }
 
-// theme.css is in src/ in the repository, and beside this folder in the package.
-const theme = ['../src/theme.css', '../theme.css']
+// The build makes theme.css: it is in dist/ in the repository, and beside this folder in the package.
+const theme = ['../dist/theme.css', '../theme.css']
   .map((path) => fileURLToPath(new URL(path, import.meta.url)))
   .find(existsSync)
-if (!theme) stop('check-theme cannot find theme.css.')
+if (!theme) stop('check-theme cannot find theme.css. In the repository, run first: npm run build')
 
 // The browser gets each file by URL, so a relative @import works. Nothing comes from the network.
 const origin = 'http://check-theme.test'

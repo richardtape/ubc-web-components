@@ -1,0 +1,85 @@
+@layer ubc {
+  /* What a person answered: <dl class="answers">, one div for each answer. A last dd with a Change link or button is the way to change it. */
+  dl.answers {
+    /* Its form follows its own width. In a box that fits its content, it asks for the second width. */
+    container: ubc-answers / inline-size;
+    contain-intrinsic-inline-size: min(16rem, 80vw);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0 0 var(--ubc-space-4);
+    border-block-end: 1px solid var(--ubc-answers-line, var(--ubc-color-line));
+  }
+  dl.answers > div {
+    display: grid;
+    grid-template-columns: minmax(0, var(--ubc-answers-question-width, 12rem)) minmax(0, 1fr) auto;
+    /* A tall question or Change takes the last row, so the answers stay together. */
+    grid-template-rows: repeat(99, auto) 1fr;
+    column-gap: 1.5rem;
+    padding-block: 0.75rem;
+    border-block-start: 1px solid var(--ubc-answers-line, var(--ubc-color-line));
+  }
+  dl.answers > div > dt {
+    grid-area: 1 / 1 / -1;
+    margin: 0;
+    color: var(--ubc-color-muted);
+    font-weight: 400;
+  }
+  dl.answers > div > dd {
+    grid-column: 2;
+    max-inline-size: none;
+    margin: 0;
+  }
+  dl.answers > div > dd strong {
+    color: var(--ubc-color-bad);
+    font-weight: 700;
+  }
+  /* Change is the last dd, after an answer. It holds only a link or a button with a label, or a form. */
+  dl.answers > div > dd ~ dd:last-child:has(> :is(:is(a, button)[aria-label], form):only-child) {
+    grid-area: 1 / 3 / -1;
+  }
+  /* In a list that a person can change, the answers are bold. */
+  dl.answers:has(dd ~ dd:last-child > :is(:is(a, button)[aria-label], form):only-child) dd {
+    font-weight: 600;
+  }
+  /* A button for Change looks like the link. */
+  dl.answers > div > dd ~ dd:last-child > :is(a, button)[aria-label]:only-child,
+  dl.answers > div > dd ~ dd:last-child > form:only-child > button {
+    display: flex;
+    align-items: center;
+    inline-size: fit-content;
+    min-block-size: 2.75rem;
+    margin: -0.625rem 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ubc-color-action);
+    font: inherit;
+    font-weight: 400;
+    text-decoration-line: underline;
+    text-underline-offset: 0.2em;
+  }
+  @container ubc-answers (width < 34rem) {
+    dl.answers > div {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    dl.answers > div > dt {
+      grid-row: 1;
+    }
+    dl.answers > div > dd {
+      grid-column: 1;
+    }
+    dl.answers > div > dd ~ dd:last-child:has(> :is(:is(a, button)[aria-label], form):only-child) {
+      grid-column: 2;
+    }
+  }
+  /* Very little room for the words, as with text at 200% on a phone: Change goes below the answer. */
+  @container ubc-answers (width < 14rem) {
+    dl.answers > div {
+      display: block;
+    }
+    dl.answers > div > dd ~ dd:last-child > :is(a, button)[aria-label]:only-child,
+    dl.answers > div > dd ~ dd:last-child > form:only-child > button {
+      margin-block: 0;
+    }
+  }
+}

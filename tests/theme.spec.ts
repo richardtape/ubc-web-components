@@ -3,11 +3,12 @@ import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'no
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
+import { themeSource, themeValues } from '../scripts/theme.ts'
 import { declared, documented, undefinedUses, uses } from './values.ts'
 
 const root = new URL('../', import.meta.url).pathname
 const read = (path: string) => (existsSync(root + path) ? readFileSync(root + path, 'utf8') : '')
-const theme = read('src/theme.css')
+const theme = themeSource()
 const example = 'examples/theme/index.html'
 
 const names = [
@@ -54,7 +55,7 @@ test.describe('the named values', () => {
     // A name that begins with --_ is for one rule and the elements inside it. An app does not read it or set it.
     expect(
       [...new Set(declared(theme))].filter((name) => !name.startsWith('--_')).sort(),
-      'theme.css sets only the base values. Read any other one with a fallback, and put it in the list of the first comment',
+      'theme.css sets only the base values. Read any other one with a fallback, and put it in the list of src/theme/values.txt',
     ).toEqual([...names].sort())
   })
 
@@ -70,31 +71,37 @@ test.describe('the named values', () => {
     const files = ['src/**/*.{css,ts}', 'scripts/*.ts', 'examples/**/*.{css,html}'].flatMap((g) =>
       globSync(g, { cwd: root }),
     )
-    expect(files).toContain('src/theme.css')
+    expect(files).toContain('src/theme/base.css')
     for (const file of files) expect(undefinedUses(read(file), base), file).toEqual([])
   })
 
   test('every part value is in the list, and has the same fallback wherever it is read', () => {
-    const list = documented(theme)
+    const list = documented(themeValues())
     expect(list.size).toBeGreaterThan(0)
     // A layout can have a fallback of its own, when the list says so. Then each of its rules reads the value with that one.
-    const own = [...theme.matchAll(/^\s*(--ubc-[\w-]+) \| .* In layout="(\w+)" the fallback is (.+)\.$/gm)].map(
+    const own = [...themeValues().matchAll(/^\s*(--ubc-[\w-]+) \| .* In layout="(\w+)" the fallback is (.+)\.$/gm)].map(
       ([, name, layout, fallback]) => ({ name, layout, fallback }),
     )
-    const rest = theme
-      .replace(/^ *ubc-choice\[layout="(\w+)"\][^{}]*\{[^{}]*\}/gm, (rule, layout) => {
-        for (const { name, fallback } of uses(rule))
-          if (!names.includes(name))
-            expect(fallback, `${name} in ${layout}`).toBe(
-              own.find((each) => each.name === name && each.layout === layout)?.fallback ?? list.get(name),
-            )
-        return ''
-      })
-      .replace(/ In layout="\w+" the fallback is .+$/gm, '')
+    const rest = theme.replace(/^ *ubc-choice\[layout="(\w+)"\][^{}]*\{[^{}]*\}/gm, (rule, layout) => {
+      for (const { name, fallback } of uses(rule))
+        if (!names.includes(name))
+          expect(fallback, `${name} in ${layout}`).toBe(
+            own.find((each) => each.name === name && each.layout === layout)?.fallback ?? list.get(name),
+          )
+      return ''
+    })
     expect(rest).not.toBe(theme)
     // The header has two defaults: the list gives the first, and says the one for a phone.
-    for (const file of ['src/**/*.{css,ts}', 'scripts/*.ts'].flatMap((g) => globSync(g, { cwd: root })))
-      for (const { name, fallback } of uses(file === 'src/theme.css' ? rest : read(file)))
+    // The files of src/theme/ count as the joined text without the rules of a layout, so they are not read one by one.
+    const texts = ['src/**/*.ts', 'scripts/*.ts']
+      .flatMap((g) => globSync(g, { cwd: root }))
+      .map((file) => ({ file, text: read(file) }))
+    for (const { file, text } of [
+      { file: 'src/theme/', text: rest },
+      { file: 'src/theme/values.txt', text: themeValues().replace(/ In layout="\w+" the fallback is .+$/gm, '') },
+      ...texts,
+    ])
+      for (const { name, fallback } of uses(text))
         if (!names.includes(name) && !(name === '--ubc-header-height' && fallback === '3.5rem'))
           expect(fallback, `${name} in ${file}`).toBe(list.get(name))
   })

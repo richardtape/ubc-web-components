@@ -5,6 +5,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
+import { themeSource, themeValues } from './theme.ts'
 
 /** `fieldName` is the property of an attribute, and `attribute` is the attribute of a property. */
 export type Entry = {
@@ -44,12 +45,12 @@ const read = (file: string) => readFileSync(join(root, file), 'utf8')
 const load = createRequire(join(root, 'node_modules/@custom-elements-manifest/analyzer/index.js'))
 
 /**
- * Every named value, from theme.css: the base values in :root, and the list in its first comment.
+ * Every named value, from src/theme/: the base values in :root, and the list in values.txt.
  * A base value has its description after it, or in the first line of the comment above it. A colour that is made from another one
  * has its results at the end of that line, "A quiet area on the page: #e6edf5, #0c3059", because nobody can read the formula as a colour.
  */
 export function namedValues(): Value[] {
-  const css = read('src/theme.css')
+  const css = themeSource()
   const rules = css.slice(css.indexOf('/* Layer 1'), css.indexOf(':where([data-ubc-brand])'))
   const base = [
     ...rules.matchAll(/(?:\/\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?(--ubc-[\w-]+): ([^;]+);(?: \/\* (.+?) \*\/)?/g),
@@ -60,7 +61,7 @@ export function namedValues(): Value[] {
       : ''
     return { name: name!, default: light ? `light-dark(${light}, ${dark})` : value!, description, layer: 'base' }
   })
-  const list = css.slice(0, css.indexOf('*/'))
+  const list = themeValues()
   const parts = (
     [
       ['shared', 'Layer 2:'],
@@ -199,7 +200,7 @@ const valuesIn = (css: string) =>
 function valuesOf(tag: string, path: string, all: Value[]): Entry[] {
   const code = filesOf(path).flatMap((file) => stringsIn(file, file === path || !file.startsWith('src/elements/')))
   const rules = [
-    ...read('src/theme.css')
+    ...themeSource()
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .matchAll(/([^{}]+)\{([^{}]*)\}/g),
   ]

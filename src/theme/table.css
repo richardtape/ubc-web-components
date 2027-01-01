@@ -1,0 +1,161 @@
+@layer ubc {
+  /* ubc-table. It puts the buttons and the data attributes in the table that belongs to the page. */
+  ubc-table:not(:defined) {
+    display: block;
+    margin-block-end: var(--ubc-space-4);
+    overflow-x: auto;
+  }
+  :where(ubc-table > table) {
+    margin-block-end: 0;
+  }
+  [data-ubc-filtered] {
+    display: none !important;
+  }
+  :where(:is(th, td)[data-number]) {
+    text-align: end;
+  }
+  :where(ubc-table th) > :where(.ubc-sort) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375em;
+    max-inline-size: none; /* its margin makes it a little wider than its cell */
+    min-block-size: 2.75rem;
+    margin: -0.625rem -0.375rem;
+    padding: 0.375rem;
+    border: 0;
+    border-radius: var(--ubc-control-radius, var(--ubc-radius));
+    background: none;
+    color: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-align: start;
+  }
+  :where(ubc-table th[data-number]) > :where(.ubc-sort) {
+    flex-direction: row-reverse;
+    text-align: end;
+  } /* the words are above the numbers */
+  :where(ubc-table .ubc-sort:hover) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  :where(ubc-table .ubc-sort):focus-visible {
+    outline-offset: -3px;
+  }
+  :where(ubc-table .ubc-sort)::after {
+    content: "";
+    flex: none;
+    inline-size: 0.625em;
+    block-size: 0.75em;
+    background: currentColor;
+    clip-path: polygon(
+      50% 0,
+      100% 40%,
+      50% 40%,
+      50% 60%,
+      100% 60%,
+      50% 100%,
+      0 60%,
+      50% 60%,
+      50% 40%,
+      0 40%
+    ); /* up and down: not sorted by this column */
+    forced-color-adjust: none;
+  }
+  :where(ubc-table [aria-sort="ascending"] > .ubc-sort)::after {
+    clip-path: polygon(0 85%, 50% 10%, 100% 85%);
+  }
+  :where(ubc-table [aria-sort="descending"] > .ubc-sort)::after {
+    clip-path: polygon(0 15%, 50% 90%, 100% 15%);
+  }
+
+  /* ubc-table with the attribute wide: the names of the rows stay in place while the other columns go under them. So a name has a solid
+     background: the colour of the page, then its stripe, then its own background. The page must have --ubc-color-page behind the table. */
+  :where([data-ubc-scrolls] [data-ubc-name]) {
+    max-inline-size: var(--ubc-table-name-size, none);
+  }
+  @media not print {
+    :where([data-ubc-scrolls] > caption) {
+      position: sticky;
+      inset-inline-start: 0;
+      inline-size: var(--ubc-table-box-size, 100%);
+    }
+    :where([data-ubc-stays] .ubc-stay) {
+      display: inline-block;
+      position: sticky;
+      inset-inline-start: var(--ubc-table-inset, min(0.75em, 2vw));
+      max-inline-size: calc(var(--ubc-table-box-size, 100%) - 2em);
+    }
+    :where([data-ubc-stays] [data-ubc-name]) {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: linear-gradient(var(--ubc-table-first-column-background, transparent) 0 100%), var(--ubc-color-page);
+    }
+    :where(
+      [data-ubc-stays]
+        tbody
+        > tr:nth-child(even of :not([hidden], [data-ubc-filtered], :has(> th[scope^="col"])))
+        > [data-ubc-name]
+    ) {
+      background:
+        linear-gradient(var(--ubc-table-first-column-background, transparent) 0 100%),
+        linear-gradient(var(--ubc-table-stripe, var(--ubc-color-surface)) 0 100%), var(--ubc-color-page);
+    }
+    :where([data-ubc-stays] thead [data-ubc-name]) {
+      z-index: 2;
+      background: linear-gradient(var(--ubc-table-first-row-background, transparent) 0 100%), var(--ubc-color-page);
+    }
+    :where([data-ubc-scrolled] [data-ubc-name])::after {
+      content: "";
+      position: absolute;
+      inset-block: -1px; /* over the line of the row */
+      inset-inline-end: 0;
+      border-inline-end: 2px solid var(--ubc-table-scrolled-line, var(--ubc-color-control));
+    }
+  }
+
+  /* ubc-table in a small space: each row is a block, and its name is first. The label of a cell is the heading of its column. */
+  :where([data-ubc-stacked]) :where(thead) {
+    display: none;
+  }
+  :where([data-ubc-stacked], [data-ubc-stacked] > caption, [data-ubc-stacked] > tbody, [data-ubc-stacked] > tfoot) {
+    display: block;
+  }
+  :where([data-ubc-stacked] > * > tr) {
+    display: flex;
+    flex-direction: column;
+    padding-inline: var(--ubc-table-inset, min(0.75em, 2vw));
+    padding-block-end: 0.5rem;
+    border-block-end: 1px solid var(--ubc-table-line, transparent);
+  }
+  :where([data-ubc-stacked] > * > tr) > :where(th, td) {
+    display: block;
+    padding-block: 0.25rem;
+    padding-inline: 40% 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  :where([data-ubc-stacked] > * > tr) > :where(th) {
+    order: -1;
+    margin-inline: calc(-1 * var(--ubc-table-inset, min(0.75em, 2vw)));
+    padding: 0.5rem var(--ubc-table-inset, min(0.75em, 2vw)) 0.25rem;
+  }
+  :where([data-ubc-stacked] > * > tr) > :where(th[data-ubc-label]) {
+    padding-inline-start: calc(40% + var(--ubc-table-inset, min(0.75em, 2vw)));
+  }
+  :where([data-ubc-stacked] > * > tr) > :where([data-ubc-label])::before {
+    content: attr(data-ubc-label);
+    float: inline-start;
+    inline-size: calc(100% * 2 / 3 - 0.75rem);
+    margin-inline-start: calc(-100% * 2 / 3);
+    color: var(--ubc-color-muted);
+    font-weight: 400;
+  }
+  :where([data-ubc-stacked] > * > tr) > :where(th)::before {
+    color: inherit;
+  } /* a heading can have a background */
+  :where([data-ubc-stacked] > tfoot > tr) > :where(td:empty) {
+    display: none;
+  }
+}

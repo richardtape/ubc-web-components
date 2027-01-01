@@ -54,7 +54,7 @@ The branch `next` holds the work for the next release, and `main` holds the last
 ## Which files you write
 A person writes these. Change them:
 
-- `src/`: the elements, the stylesheet `src/theme.css`, and the file for a server.
+- `src/`: the elements, the stylesheet in `src/theme/`, and the file for a server.
 - `pages/`: the words of each page of the docs, and of the two guides.
 - `examples/`: whole pages that use the elements. The docs show them, and the tests open them.
 - `tests/`: the tests.

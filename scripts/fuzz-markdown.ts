@@ -9,7 +9,6 @@
 //
 // In Node: only the list of tags and attributes, the rule for a link, our words from notesToHtml, and the time. Text that arrives, requests, and whether the server and
 // the browser make the same tree need a browser.
-import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { Worker } from 'node:worker_threads'
@@ -19,6 +18,7 @@ import type { Result } from './fuzz/page.ts'
 import { limitOf, limits, listOf, type Fault, type Html } from './fuzz/rules.ts'
 import { makeCase, makeSteps, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
 import type { Made } from './fuzz/worker.ts'
+import { themeSource } from './theme.ts'
 
 const limit = limits.time // ms of work for one text in Node: the reader itself is as quick for all writings
 const room = 8 // px above and below its box, where a text can paint: the focus ring of a link needs them
@@ -179,7 +179,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
     ' ubc-sources *, ubc-sources { color: rgb(1, 2, 3); background: rgb(1, 2, 3) } #ours { position: absolute; inset: 300px auto auto 700px; inline-size: 335px }'
   // Two pages where a text shows as in an app: with theme.css and the server's HTML, and with the script. The clip
   // of theme.css is only for a page without the script, so each must hold by itself.
-  files['/theme.css'] = { body: readFileSync(join(src, 'theme.css'), 'utf8'), contentType: 'text/css' }
+  files['/theme.css'] = { body: themeSource(), contentType: 'text/css' }
   files['/theme'] = {
     body: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Theme</title><link rel="stylesheet" href="/theme.css"><style>${style}</style><body><div id="box"></div><div id="ours"></div>`,
     contentType: 'text/html',

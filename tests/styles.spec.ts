@@ -3,6 +3,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { smallStyles, smallTheme } from '../scripts/styles.ts'
+import { themeSource, themeValues } from '../scripts/theme.ts'
 import { quietButton } from '../src/quiet.ts'
 
 /** The styles that a file has in one more place: the words of a source are in the list and in the card. */
@@ -97,7 +98,7 @@ test('the build stops, with the file and the place, at styles that it could dama
 })
 
 test('theme.css in dist/ gives the same rules, and keeps what an app reads', async ({ page }) => {
-  const source = readFileSync(join(root, 'src/theme.css'), 'utf8')
+  const source = `/*\n${themeValues()}*/\n\n${themeSource()}`
   const built = smallTheme(source)
   expect(readFileSync(join(root, 'dist/theme.css'), 'utf8')).toBe(built)
   const found = await rules(page, source)

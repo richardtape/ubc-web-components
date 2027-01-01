@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import { build, buildSync, type Plugin } from 'esbuild'
 import { extras } from '../src/extras.ts'
 import { smallStyles, smallTheme } from './styles.ts'
+import { themeSource, themeValues } from './theme.ts'
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
@@ -62,7 +63,7 @@ try {
     target: 'node20.11',
     logLevel: 'error',
   })
-  writeFileSync(join(fresh, 'theme.css'), smallTheme(readFileSync(join(root, 'src/theme.css'), 'utf8')))
+  writeFileSync(join(fresh, 'theme.css'), smallTheme(`/*\n${themeValues()}*/\n\n${themeSource()}`))
 
   const built = files(fresh)
   for (const file of built) {

@@ -1,0 +1,174 @@
+The look of UBC Web Components, as named values.
+
+How to change it. Add your own stylesheet to the page and set the values there:
+
+  :root { --ubc-color-brand: #00703c; --ubc-radius: 0.75rem }
+
+--ubc-color-brand is the one value for the colours of a department: the others follow it. You can also set each one.
+It works on :root. To give one part of a page its own brand colour, put the attribute data-ubc-brand on that part,
+and set the value there: <section data-ubc-brand class="biology"> and .biology { --ubc-color-brand: #00703c }.
+Without the attribute, the brand colour of a part changes nothing. With it, the part takes each colour from its own
+brand colour, so a colour that you set on :root, such as --ubc-color-action, does not reach it. Set that again there.
+
+Every rule in this file is in the layer "ubc". Thus an ordinary rule in your stylesheet always wins.
+A colour has two parts: light-dark(the light colour, the dark colour). Set `color-scheme: dark` on
+the page, or on one part of it, to make it dark. Then run check-theme on your stylesheet.
+
+There are three layers of values.
+
+1. Base values. This file declares them in :root. A change to one goes to everything that uses it.
+2. Values for a shared part, such as a heading or a control.
+3. Values for one element, such as a chart.
+
+This file does not declare the values of layers 2 and 3. Each is read with a fallback to a layer below.
+Set one to change only that part. The list gives the name, the fallback, and what the value sets.
+
+Layer 2: shared parts
+  --ubc-page-width | 64rem | The widest that the content of a plain page becomes.
+  --ubc-line-height | 1.5 | The space between the lines of ordinary words, as a part of their size.
+  --ubc-heading-width | 24ch | The widest that h1 becomes before it goes to a new line.
+  --ubc-heading-weight | 800 | The weight of h1.
+  --ubc-heading-letter-spacing | -0.028em | The letter spacing of h1.
+  --ubc-subheading-weight | var(--ubc-heading-weight, 800) | The weight of h2 to h6.
+  --ubc-subheading-letter-spacing | -0.01em | The letter spacing of h2 to h6.
+  --ubc-prose-width | 68ch | The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.
+  --ubc-code-font | ui-monospace, SFMono-Regular, Menlo, Consolas, monospace | The typeface of code and of keys.
+  --ubc-code-background | var(--ubc-color-surface) | The background of a block of code, in <pre>. Its words are --ubc-color-text. Code in a line has no background.
+  --ubc-quote-edge | var(--ubc-color-line) | The line beside a quotation.
+  --ubc-callout-background | var(--ubc-color-surface) | The background of a callout.
+  --ubc-callout-edge | var(--ubc-color-action) | The thick line at the start of a callout. With class="callout warn" it is always --ubc-color-warn.
+  --ubc-control-background | var(--ubc-color-page) | The background of an input.
+  --ubc-control-edge | var(--ubc-color-control) | The edge of an input and of a quiet button.
+  --ubc-control-edge-width | 2px | The thickness of that edge.
+  --ubc-control-height | 3rem | The least height of a button and of an input. Keep it at 44 px or more.
+  --ubc-control-radius | var(--ubc-radius) | The corners of a button and of an input.
+  --ubc-button-background | var(--ubc-color-action) | The background of a main button.
+  --ubc-button-text | var(--ubc-color-on-action) | The words on a main button.
+  --ubc-button-weight | 700 | The weight of the words on a button.
+  --ubc-button-quiet-text | var(--ubc-color-text) | The words on a quiet button.
+  --ubc-surface-padding | var(--ubc-space-4) | The space inside a dialog or a surface.
+  --ubc-surface-radius | var(--ubc-radius) | The corners of a dialog or a surface.
+  --ubc-table-stripe | var(--ubc-color-surface) | The background of every second row of a table. Use transparent for no stripes.
+  --ubc-table-cell-padding | 0.75rem | The space above and below the words of a cell. On a stage it follows the size of the words.
+  --ubc-table-line | transparent | The thin line below each row.
+  --ubc-table-inset | min(0.75em, 2vw) | The space between the words and the two sides of a table. Use 0px when a table has no stripes. Write the unit: 0px, not 0. In a box that scrolls it is at least 6px.
+  --ubc-table-first-row-background | transparent | The background of the first row, when its cells are headings. The corner is a part of the first row.
+  --ubc-table-first-row-text | var(--ubc-color-text) | The words, links and quiet buttons in the first row.
+  --ubc-table-first-row-weight | 800 | The weight of the words in the first row.
+  --ubc-table-first-row-line | var(--ubc-color-text) | The line below the first row. With more than one row of headings, it is below the last one.
+  --ubc-table-first-row-line-width | max(2px, 0.06em) | The thickness of that line.
+  --ubc-table-first-column-background | transparent | The background of the first column, when its cells are headings. A stripe shows through it.
+  --ubc-table-first-column-text | var(--ubc-color-text) | The words, links and quiet buttons in the first column.
+  --ubc-table-first-column-weight | 650 | The weight of the words in the first column.
+  --ubc-table-first-column-line-width | 0px | The thickness of a line beside the first column. The line has the colour of the words there.
+  --ubc-table-scrolled-line | var(--ubc-color-control) | The line beside the names of the rows, while other columns of ubc-table are under them.
+  --ubc-answers-line | var(--ubc-color-line) | The line between two answers of a list with the class "answers", and above and below the list.
+  --ubc-answers-question-width | 12rem | The width of the questions, when the list has room for them beside the answers.
+  --ubc-steps-line | var(--ubc-color-line) | The line of each other step.
+  --ubc-steps-done-line | var(--ubc-color-text) | The line of a step with a link, and of each step before the current one. The layouts "sentence" and "place" do not use it.
+  --ubc-steps-current-line | var(--ubc-color-text) | The line of the current step.
+  --ubc-steps-line-width | 2px | The thickness of the line of a step. The layouts "sentence" and "place" use half of it. Write the unit.
+  --ubc-steps-current-line-width | 6px | The thickness of the line of the current step. Keep it thicker than the others, because colour alone is not a sign. Write the unit.
+  --ubc-steps-side-width | 15rem | The width of the column of steps in the layout "side".
+  --ubc-steps-side-gap | var(--ubc-space-6) | The space between that column and the page.
+
+Layer 3: one element
+  --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
+  --ubc-header-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu "full".
+  --ubc-header-height | 4rem | The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.
+  --ubc-bar-background | var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) | The app's own thing in the header, with bar-look="filled" or "block".
+  --ubc-bar-text | var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))) | The words and the focus ring of that thing.
+  --ubc-side-width | 16rem | The width of the column of ubc-app layout="side".
+  --ubc-side-background | var(--ubc-color-surface) | The background of the column.
+  --ubc-side-text | var(--ubc-color-text) | The words, links and focus ring in the column.
+  --ubc-side-edge | transparent | The thin line between the column and the content.
+  --ubc-side-current-background | var(--ubc-color-text) | The link to this page, in the column and in a list of links in the aside.
+  --ubc-side-current-text | var(--ubc-color-page) | The words of that link.
+  --ubc-side-current-edge | var(--ubc-side-current-background, var(--ubc-color-text)) | The thick line at the start of that link.
+  --ubc-aside-width | 18rem | The width of the aside of ubc-app.
+  --ubc-footer-background | var(--ubc-color-page) | The footer of ubc-app.
+  --ubc-footer-text | var(--ubc-color-muted) | The words, links and focus ring in the footer.
+  --ubc-footer-edge | var(--ubc-color-line) | The thin line above the footer.
+  --ubc-band-background | var(--ubc-color-surface) | The background of a band: a part of the content with data-ubc-band. Set the words with it.
+  --ubc-band-text | var(--ubc-color-text) | The words, headings, links, quiet buttons and focus ring in a band.
+  --ubc-band-padding | 2.5rem | The space above and below the content of a band.
+  --ubc-band-inset | 1.25rem | The space at the two sides of data-ubc-band="wide". With 0px, a picture touches both edges. Write the unit.
+  --ubc-stage-columns | minmax(0, 1fr) | The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.
+  --ubc-stage-padding | 4.5vh 4vw 0 | The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.
+  --ubc-stage-gap | 3.5vh 5vw | The space between the question and its answers: first when it is above them, then when it is beside them.
+  --ubc-stage-title-background | transparent | A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.
+  --ubc-stage-title-text | var(--ubc-color-text) | The words of the question.
+  --ubc-stage-note-text | var(--ubc-color-muted) | The smaller line below the question.
+  --ubc-stage-side-width | 23% | The width of the column at the side of ubc-stage, as a part of the window. With a clock in it, the column is 33% until you set this.
+  --ubc-stage-side-background | var(--ubc-color-surface) | The background of that column.
+  --ubc-stage-aside-align | space-between | Where the parts of the line at the bottom are. Use start to put them together.
+  --ubc-join-panel-background | light-dark(var(--ubc-color-text), var(--ubc-color-page)) | The panel behind the words of join-picture, on ubc-stage.
+  --ubc-join-panel-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words on that panel.
+  --ubc-join-code-text | light-dark(var(--ubc-color-action), var(--ubc-color-text)) | The large code of join-letters, on ubc-stage.
+  --ubc-join-line-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The band of join-line, the code at the bottom of a question. It reaches the edges of the window.
+  --ubc-join-line-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words on that band.
+  --ubc-chart-bar | light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))) | The drawn part of a bar. It has the hue of the action colour, at a brightness that words are easy to read on. In xyz-d65, y is that brightness, so every hue is safe.
+  --ubc-chart-track | var(--ubc-color-page) | The full length behind a bar.
+  --ubc-chart-edge | var(--ubc-color-line) | The thin edge of the track.
+  --ubc-chart-bar-size | 100% | The thickness of a bar, measured from the bottom of its row. 100% is a full band behind the words.
+  --ubc-chart-bar-room | 0px | The height below the words that is kept for the bar. Make it more than the size to put a line below the words.
+  --ubc-chart-bar-radius | 0px | The corners of the drawn part.
+  --ubc-chart-row-height | 3rem | The least height of a row.
+  --ubc-chart-gap | max(0.3em, 0.5rem) | The space between two rows.
+  --ubc-chart-radius | var(--ubc-radius) | The corners of the track.
+  --ubc-chart-words-align | center | Where the words are in a row that is taller than them. Use end for a line below the words.
+  --ubc-chart-words-inset | max(0.8em, 1rem) | The space between the words and each end of the track.
+  --ubc-chart-label-weight | 650 | The weight of a label.
+  --ubc-chart-count-weight | 800 | The weight of a number.
+  --ubc-timer-size | 1.875rem | The size of the figures of ubc-timer, and of "Time is up". With the look clock, the large figures on a page are 4.8 times this. A sentence on a page is a little smaller than this. On a stage this does nothing: a clock and a line follow the window, and a sentence follows the size of the words there.
+  --ubc-timer-weight | 750 | The weight of the figures, as a number. In the last minute it is 100 more. The large figures of the look clock are lighter until then. On a stage this does nothing for a clock.
+  --ubc-timer-background | var(--ubc-color-page) | The background of the strip. With the look clock on a page it is the colour of the header, until you set this. A clock on a stage takes its colours from the theme.
+  --ubc-timer-text | var(--ubc-color-text) | The figures, the words, the button and the focus ring in the strip. With the look clock on a page they are light, until you set this.
+  --ubc-timer-line | var(--ubc-color-action) | The line that is as long as the time that is left.
+  --ubc-timer-line-size | 0.5rem | The thickness of that line. On a stage it follows the window. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.
+  --ubc-choice-background | var(--ubc-color-surface) | The background of a choice. In layout="sheet" the fallback is transparent.
+  --ubc-choice-edge | var(--ubc-control-edge, var(--ubc-color-control)) | The edge of a choice.
+  --ubc-choice-edge-width | var(--ubc-control-edge-width, 2px) | Its thickness. Four values set each side: 0 0 1px 0 is a line below. In layout="sheet" the fallback is 0px.
+  --ubc-choice-radius | var(--ubc-control-radius, var(--ubc-radius)) | The corners of a choice. In layout="sheet" the fallback is 0px.
+  --ubc-choice-chosen-background | var(--ubc-color-action) | The background of the chosen choice.
+  --ubc-choice-chosen-text | var(--ubc-color-on-action) | The words of the chosen choice.
+  --ubc-choice-chosen-edge | var(--ubc-color-action) | The edge of the chosen choice.
+  --ubc-choice-chosen-edge-width | var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px)) | The thickness of that edge. In layout="sheet" the fallback is var(--ubc-choice-edge-width, 0px).
+  --ubc-cards-column | 17em | The least width of a column of ubc-cards. 100% always gives one column.
+  --ubc-cards-weight | 600 | The weight of what people wrote.
+  --ubc-cards-line | var(--ubc-color-line) | The line above each card.
+  --ubc-cards-background | transparent | The background of each card.
+  --ubc-cards-padding | 0px | The space between the words of a card and its two sides. Write the unit.
+  --ubc-cards-radius | 0px | The corners of a card.
+  --ubc-cards-gap | 0px 2em | The space between two cards: first above, then beside.
+  --ubc-chat-width | var(--_chat-width, 60rem) | The widest that ubc-chat becomes. Without it, that is 60rem, 46rem for "round" and 64rem for "facing".
+  --ubc-chat-height | calc(100dvh - 6.5rem) | The least height of ubc-chat with a box, so that the box is at the bottom of the window. Use 0px when it is one part of a page. Write the unit.
+  --ubc-chat-bar-background | var(--ubc-color-page) | The background of the bar with the box. Words of the page are on it.
+  --ubc-turn-me-background | var(--_turn-me, var(--ubc-color-surface)) | The background of the messages of the person who looks at the page. Without it, that is a shade of --ubc-color-action for "round".
+  --ubc-cite-text | var(--ubc-color-action) | The number in a source mark.
+  --ubc-cite-edge | var(--ubc-color-control) | The edge of a source mark. Keep it 3 to 1 on the page.
+  --ubc-message-background | var(--ubc-color-surface) | The background of ubc-message. The kind "failed" has the page colour and an edge. The kind "empty" has no box.
+  --ubc-message-padding | var(--ubc-space-3) | The space inside it.
+  --ubc-choice-padding | 1rem | The space between the edge of a choice and its words, at both ends of the line. A tile is small, so layout="tiles" uses a quarter of it, and layout="sheet" three quarters. Write the unit: 0px, not 0.
+  --ubc-choice-gap | 0.625rem | The space between two choices. In layout="tiles" the space is 0.8 of it. In layout="sheet" the fallback is 0px.
+  --ubc-choice-weight | 600 | The weight of the words of a choice.
+  --ubc-choice-chosen-weight | var(--ubc-choice-weight, 600) | The weight of the words of the chosen choice.
+  --ubc-upload-width | 46rem | The widest that ubc-upload becomes. layout="sheets" takes all the width.
+  --ubc-upload-line | var(--ubc-color-line) | The thin lines above and below each file.
+  --ubc-upload-name-weight | 650 | The weight of the name of a file.
+  --ubc-plot-1 | var(--ubc-color-action) | The first colour of ubc-plot. Keep each of the four 3 to 1 on the page.
+  --ubc-plot-2 | light-dark(#d4580a, #e76624) | The second colour of ubc-plot.
+  --ubc-plot-3 | light-dark(#00a088, #00a888) | The third colour of ubc-plot.
+  --ubc-plot-4 | light-dark(#8a3ffc, #c77dff) | The fourth colour of ubc-plot.
+  --ubc-plot-bar | var(--ubc-plot-1, var(--ubc-color-action)) | The bars of a histogram and the boxes of a box plot.
+  --ubc-plot-grid | var(--ubc-color-line) | The thin lines behind the marks.
+  --ubc-plot-line-width | calc(1.5px + 0.07em) | The thickness of a line. It follows the size of the words.
+  --ubc-plot-point-size | 0.6em | The width of a point. It follows the size of the words.
+
+An element sets these values for the elements inside it. Read them, and do not set them.
+  --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
+  --ubc-band-room | 100% | Read only. The width of the page of ubc-app, from edge to edge. A band uses it.
+  --ubc-bar-line | 1 | Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.
+  --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.
+  --ubc-timer-room | auto | Read only. The height at the top of the page that the strip of ubc-timer covers, and a little more. The page keeps it free for what gets the focus.
+  --ubc-table-box-size | 100% | Read only. The width of the box that a table scrolls in, for its caption.

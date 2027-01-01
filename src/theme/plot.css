@@ -1,0 +1,10 @@
+@layer ubc {
+  /* ubc-plot before its script comes, and without it: the table. */
+  ubc-plot:not(:defined) {
+    display: block;
+    overflow-x: auto;
+  }
+  ubc-plot:not(:defined) > table {
+    font-size: var(--ubc-text-s);
+  }
+}

@@ -86,8 +86,8 @@ type Reader = ReturnType<typeof makeReader>
 function sourceChange(file: string, facts: Facts): Omit<Change, 'file'> {
   const all = Object.keys(facts.elements)
   const tags = all.filter((tag) => facts.elements[tag]!.includes(file)).sort()
-  if (file === 'src/theme.css')
-    return { why: 'it has the rules of all elements, so everything runs', tags, isEverything: true }
+  if (file.startsWith('src/theme/'))
+    return { why: 'it has rules of the page, so everything runs', tags, isEverything: true }
   // The start file of the core imports it, so it is on each page, also when an element imports it too.
   if (facts.core.includes(file)) return { why: 'each page loads it, so everything runs', tags: [], isEverything: true }
   if (tags.length === all.length) return { why: 'each element uses it, so everything runs', tags, isEverything: true }

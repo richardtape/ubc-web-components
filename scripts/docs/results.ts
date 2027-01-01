@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { transformSync } from 'esbuild'
 import { filesOf, nameOf } from '../manifest.ts'
 import { smallStyles } from '../styles.ts'
+import { themeFiles } from '../theme.ts'
 
 const root = join(import.meta.dirname, '../..')
 /** Where the results are. `npm run accessibility` writes this file. */
@@ -41,22 +42,51 @@ export type Result = {
   fingerprint: string
   shared: string
 }
-/** Gives the text of a file of the repository by its path. */
+/** Gives the text of a file of the repository by its path. It throws for a file that is not there. */
 type Reader = (file: string) => string
 
 const fromDisk: Reader = (file) => readFileSync(join(root, file), 'utf8')
+/** What git said for a file of a version: its text, or the error when that version does not have it. Many results are of one version. */
+const known = new Map<string, { text: string } | { error: unknown }>()
 /** The files as they were at a commit or a tag, such as `v0.5.0`. */
 export const readAt =
   (ref: string): Reader =>
-  (file) =>
-    execFileSync('git', ['show', `${ref}:${file}`], {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
+  (file) => {
+    const name = `${ref}:${file}`
+    let found = known.get(name)
+    if (!found) {
+      try {
+        const text = execFileSync('git', ['show', name], {
+          cwd: root,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        })
+        found = { text }
+      } catch (error) {
+        found = { error }
+      }
+      known.set(name, found)
+    }
+    if ('error' in found) throw found.error
+    return found.text
+  }
 
 /** The code that all elements share. A change here makes no result old: the page says it in one line above the table. */
-export const sharedFiles = ['src/base.ts', 'src/language.ts', 'src/theme.css']
+export const sharedFiles = ['src/base.ts', 'src/language.ts', ...themeFiles.map(({ file }) => `src/theme/${file}`)]
+/** Until version 0.6.0 one file had all rules of the page. */
+const oldTheme = 'src/theme.css'
+
+const isIn = (read: Reader, file: string): boolean => {
+  try {
+    read(file)
+    return true
+  } catch {
+    return false
+  }
+}
+/** The shared files that a version has. The result of a version keeps the fingerprint of its own files. */
+const sharedIn = (read: Reader): string[] =>
+  [...sharedFiles, oldTheme].filter((file) => !/theme/.test(file) || isIn(read, file))
 
 /**
  * The code of a file with all taken away that a new format can change: types, comments, spaces, and a `;` that guards a line.
@@ -129,7 +159,7 @@ export function fingerprintOf(tag: string, read: Reader = fromDisk): string {
 }
 
 /** The fingerprint of the code that all elements share. */
-export const sharedFingerprint = (read: Reader = fromDisk): string => fingerprint(sharedFiles, read)
+export const sharedFingerprint = (read: Reader = fromDisk): string => fingerprint(sharedIn(read), read)
 
 export const readResults = (): Result[] => (JSON.parse(fromDisk(resultsFile)) as { results: Result[] }).results
 

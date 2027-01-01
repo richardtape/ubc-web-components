@@ -4,7 +4,7 @@
   "files": {
     "includes": [
       "src/**/*.ts",
-      "src/theme.css",
+      "src/theme/*.css",
       "scripts/**/*.ts",
       "tests/**/*.ts",
       "playwright.config.ts",

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { themeValues } from '../scripts/theme.ts'
 import { adjust, contrast, expectFitted, pageScroll, settle, shown, spacing, visit, wcag } from './look.ts'
 import { open } from './open.ts'
 import { declared, documented } from './values.ts'
@@ -511,7 +512,7 @@ test.describe('the example pages', () => {
   })
 
   test('tables.css sets named values only, each one is in the list, and no table changes another', async ({ page }) => {
-    const list = documented(readFileSync(new URL('src/theme.css', root), 'utf8'))
+    const list = documented(themeValues())
     const rules = sheet.replace(/\/\*[\s\S]*?\*\//g, '')
     expect(rules.match(/[\w-]+(?=\s*:\s)/g)).toEqual(declared(sheet))
     for (const name of declared(sheet)) expect(list.has(name), name).toBe(true)

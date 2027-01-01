@@ -1,7 +1,8 @@
 // Bands: parts of the content of ubc-app that run from edge to edge.
-import { globSync, readFileSync } from 'node:fs'
+import { globSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { themeSource } from '../scripts/theme.ts'
 import { adjust, contrast, pageScroll, settle, spacing, visit, wcag, words } from './look.ts'
 import { open } from './open.ts'
 
@@ -494,7 +495,7 @@ test('our elements and a table have the colour of the page behind them, and each
         .evaluate((el) => getComputedStyle(el).backgroundColor),
       part,
     ).toBe('rgb(255, 255, 255)')
-  const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8').split('/* The words of a band.')[1]!
+  const css = themeSource().split('/* The words of a band.')[1]!
   const tags = globSync('*.ts', { cwd: new URL('../src/elements/', import.meta.url) }).map(
     (file) => `ubc-${file.slice(0, -3)}`,
   )

@@ -3,6 +3,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { expect, test, type Page } from '@playwright/test'
 import { pageIn, pages, themes } from '../examples/themes/build.ts'
+import { themeSource, themeValues } from '../scripts/theme.ts'
 import { adjust, expectFitted, settle, spacing, visit, wcag, windows, words } from './look.ts'
 import { open } from './open.ts'
 import { onePage } from './pages.ts'
@@ -10,7 +11,7 @@ import { declared, documented } from './values.ts'
 
 const root = new URL('../', import.meta.url).pathname
 const read = (path: string) => readFileSync(root + path, 'utf8')
-const theme = read('src/theme.css')
+const theme = themeSource()
 const css = Object.fromEntries(themes.map((name) => [name, read(`examples/themes/${name}.css`)]))
 const everyPage = globSync('examples/*/*.html', { cwd: root })
   .filter((path) => !/^examples\/(look|themes)\//.test(path))
@@ -20,7 +21,7 @@ const schemes = ['light', 'dark'] as const
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core'), 'utf8')
 
 test.describe('a theme is a stylesheet of named values alone', () => {
-  const list = theme.slice(0, theme.indexOf('An element sets these values'))
+  const list = themeValues().split('An element sets these values')[0]!
   const known = new Set([...documented(list).keys(), ...declared(theme)])
 
   for (const [name, sheet] of Object.entries(css))

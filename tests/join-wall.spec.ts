@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
+import { themeSource } from '../scripts/theme.ts'
 import { readCode } from './join-read.ts'
 import { adjust, contrast, pageScroll, settle, shown, spacing, visit, wcag, windows, words } from './look.ts'
 
@@ -409,7 +410,7 @@ test('200% text at 1440 px still fits, and the rule of an app wins', async ({ pa
 })
 
 test('no rule for this page reaches a join code in the line at the bottom', async ({ page }) => {
-  const block = read('src/theme.css')
+  const block = themeSource()
     .split('/* join: the page before the activity */')[1]!
     .split('/* join: the end of the page before')[0]!
   const selectors = [...block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?<=^|[{};])\s*(ubc-stage[^{}]+?)\s*\{/g)].map(
