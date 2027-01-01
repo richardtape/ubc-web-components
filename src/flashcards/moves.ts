@@ -77,21 +77,16 @@ class MovesOfDeck implements Moves {
     if (!focus.isInCards()) controls.focusCard() // for Safari, as in `choose`
     choices.forget(ids)
     host.look() // the first of them shows, and gets the focus
-    controls.bringIntoView()
     const id = this.#current
     host.tell('ubc-round', { ids })
     if (id !== undefined && id === this.#current) host.tell('ubc-card', { id })
   }
 
   want(id: string): void {
-    const { host, focus, controls } = this.#desk
-    const old = this.#current
-    const needsFocus = focus.isInCards()
-    const isAnswer = id === this.#asked
+    const { host } = this.#desk
     this.#wanted = id
-    if (old !== undefined) host.look() // the app can have written that card just now
+    if (this.#current !== undefined) host.look() // the app can have written that card just now
     if (this.#wanted !== undefined) host.changed()
-    else if (needsFocus && (isAnswer || old !== this.#current)) controls.bringIntoView()
   }
 
   giveUp(): void {
@@ -101,7 +96,7 @@ class MovesOfDeck implements Moves {
   }
 
   stay(hasLostFocus: boolean): void {
-    const { host, cards, focus } = this.#desk
+    const { host, cards, focus, controls } = this.#desk
     const { all } = cards
     // With no card of before, the app put another deck here, and it starts at its first card.
     const isSameDeck = this.#before.some((id) => cards.find(id))
@@ -111,9 +106,12 @@ class MovesOfDeck implements Moves {
     this.#before = all.map(({ id }) => id)
     const old = cards.find(this.#current)
     const side = old && cards.sideOf(old.id)
-    if (next === undefined) this.#showNone(hasLostFocus || (old !== undefined && focus.isInCards()))
-    else if (next !== this.#current || isAnswer) this.#show(next, hasLostFocus || focus.isInCards())
+    const isOther = next !== this.#current || isAnswer
+    const needsFocus = hasLostFocus || (isOther && focus.isInCards())
+    if (next === undefined) this.#showNone(needsFocus)
+    else if (isOther) this.#show(next, needsFocus)
     else this.#mark(hasLostFocus)
+    if (isOther && needsFocus) controls.bringIntoView() // before the flight, which measures where things are
     if (old && side) this.#leave(old, side)
     if (this.#next(1) !== undefined) this.#isAtEnd = false
   }
@@ -137,9 +135,8 @@ class MovesOfDeck implements Moves {
 
   /** In piles, the choice of a person took this card out of the way, so another one shows already, or none. */
   #sorted(id: string): void {
-    const { host, controls } = this.#desk
+    const { host } = this.#desk
     if (this.#current === id) return // the app took the choice away
-    controls.bringIntoView()
     if (this.#current === undefined) this.#tellEnd()
     else host.tell('ubc-card', { id: this.#current })
   }

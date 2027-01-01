@@ -113,3 +113,25 @@ test('another card, and a picture that comes late, send ubc-refit, and the card 
   await expect.poll(refits).toBe(before + 1)
   await expectFitted(page, 'with the late picture')
 })
+
+test('in the layout piles, the end fits at 1280 × 720', async ({ page }) => {
+  await visit(page, path, 1280, 720)
+  await page.locator('ubc-flashcards').evaluate((deck) => {
+    const box = document.createElement('div')
+    box.dataset.choices = ''
+    for (const [value, name] of [
+      ['again', 'Review again'],
+      ['know', 'Know it'],
+    ] as const)
+      box.append(Object.assign(document.createElement('button'), { type: 'button', value, textContent: name }))
+    deck.append(box)
+    deck.setAttribute('layout', 'piles')
+  })
+  for (const pile of [/^Review again/, /^Know it/, /^Know it/]) {
+    await page.getByRole('button', { name: 'Show the answer' }).press('Enter')
+    await page.getByRole('button', { name: pile }).press('Enter')
+  }
+  await expect(page.getByRole('heading', { name: 'You have been through all the cards' })).toBeFocused()
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+  await expectFitted(page, 'the end')
+})

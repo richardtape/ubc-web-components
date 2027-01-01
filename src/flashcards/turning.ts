@@ -32,6 +32,7 @@ export function makeTurning(desk: Desk): Turning {
     // In the middle of a turn a card is thin, and a press beside it finds the list.
     const end = path.indexOf(card?.item.parentElement ?? element)
     if (!card || end < 0 || event.defaultPrevented) return
+    if (desk.offer.isSecondClick(event)) return // the button of another round was here a moment ago
     if (path.slice(0, end).some((part) => part instanceof Element && part.matches(ownPress))) return
     if (desk.layout.hasTwoPlaces && desk.cards.sideOf(card.id) === 'back') return // a person reads both sides
     if (getSelection()?.isCollapsed === false) return // it is the end of a selection of text

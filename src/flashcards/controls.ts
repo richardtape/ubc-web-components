@@ -47,8 +47,8 @@ export function makeControls(desk: Desk): Controls {
   const previous = makeButton('previous', () => desk.moves.step(-1))
   const next = makeButton('next', () => desk.moves.step(1))
   const turn = (event: MouseEvent) => {
-    // Where a card turns, a second press turns it back. Where nothing turns, it would only undo the first one.
-    if (desk.layout.hasTwoPlaces && desk.offer.isSecondClickOfTurn(event)) return
+    // One of the two buttons takes the place of the other, so the second click would undo the first one.
+    if (desk.offer.isSecondClickOfTurn(event)) return
     if (desk.moves.current !== undefined) desk.turning.turn(desk.moves.current)
   }
   const toAnswer = makeButton('turn main', (event) => {

@@ -107,7 +107,9 @@ export type Turning = {
 export type Offer = {
   /** A card turned, so the choices come under the pointer. */
   hasTurned(): void
-  /** This is the second click of a double click on a choice. */
+  /** A person pressed a choice, or started another round, so another card comes under the pointer. */
+  hasChosen(event: MouseEvent): void
+  /** This is the second click of a double click on a choice, or on the button of another round. */
   isSecondClick(event: MouseEvent): boolean
   /** This is the second click of a double click that showed or hid the answer. */
   isSecondClickOfTurn(event: MouseEvent): boolean
