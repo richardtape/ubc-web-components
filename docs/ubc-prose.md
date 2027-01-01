@@ -4,7 +4,7 @@ Long text that an AI or a person wrote in Markdown, made safe to show. HTML in t
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.7.0](accessibility.md#check-ubc-prose)
+- [✓ **Automated** passed 0.7.1](accessibility.md#check-ubc-prose)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-prose)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-prose)
 - [– **Phone** not yet](accessibility.md#check-ubc-prose)

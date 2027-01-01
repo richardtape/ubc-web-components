@@ -2417,6 +2417,71 @@
       "words": "",
       "fingerprint": "19ef6d883fe3ef0c",
       "shared": "f170705ad05f74d4"
+    },
+    {
+      "element": "ubc-prose",
+      "check": "automated",
+      "version": "0.7.1",
+      "date": "2027-01-01",
+      "who": "program",
+      "browser": "Chromium, Firefox, WebKit",
+      "screenReader": "",
+      "result": "passed",
+      "words": "",
+      "fingerprint": "f47154baede8c49c",
+      "shared": "f170705ad05f74d4"
+    },
+    {
+      "element": "ubc-cite",
+      "check": "automated",
+      "version": "0.7.1",
+      "date": "2027-01-01",
+      "who": "program",
+      "browser": "Chromium, Firefox, WebKit",
+      "screenReader": "",
+      "result": "passed",
+      "words": "",
+      "fingerprint": "5398af78fcaf2f15",
+      "shared": "f170705ad05f74d4"
+    },
+    {
+      "element": "ubc-sources",
+      "check": "automated",
+      "version": "0.7.1",
+      "date": "2027-01-01",
+      "who": "program",
+      "browser": "Chromium, Firefox, WebKit",
+      "screenReader": "",
+      "result": "passed",
+      "words": "",
+      "fingerprint": "f47154baede8c49c",
+      "shared": "f170705ad05f74d4"
+    },
+    {
+      "element": "ubc-chat",
+      "check": "automated",
+      "version": "0.7.1",
+      "date": "2027-01-01",
+      "who": "program",
+      "browser": "Chromium, Firefox, WebKit",
+      "screenReader": "",
+      "result": "passed",
+      "words": "",
+      "fingerprint": "ce342cdda369e71c",
+      "shared": "f170705ad05f74d4"
+    },
+    {
+      "element": "ubc-turn",
+      "check": "automated",
+      "version": "0.7.1",
+      "date": "2027-01-01",
+      "who": "program",
+      "browser": "Chromium, Firefox, WebKit",
+      "screenReader": "",
+      "result": "passed",
+      "words": "",
+      "fingerprint": "ef76c9a9f22bf407",
+      "shared": "f170705ad05f74d4"
     }
   ]
 }

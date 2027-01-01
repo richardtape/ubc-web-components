@@ -4,7 +4,7 @@ The number after a sentence that has a source. A press opens a card with the sou
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.7.0](accessibility.md#check-ubc-cite)
+- [✓ **Automated** passed 0.7.1](accessibility.md#check-ubc-cite)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-cite)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-cite)
 - [– **Phone** not yet](accessibility.md#check-ubc-cite)
