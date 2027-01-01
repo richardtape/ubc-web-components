@@ -36,6 +36,7 @@ export function makeOffer(desk: Desk): Offer {
       turnedAt = performance.now()
     },
     isSecondClick: (event) => isSoonAfter(event, chosenAt),
+    isSecondClickOfTurn: (event) => isSoonAfter(event, turnedAt),
     draw(isOpen) {
       const now = element.querySelector<HTMLElement>(':scope > [data-choices]')
       if (box && box !== now) {

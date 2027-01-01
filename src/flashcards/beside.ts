@@ -33,6 +33,8 @@ export const besideStyles = `
       color: var(--ubc-color-muted);
       text-align: center;
     }
+    /* As in stage.ts, or the words would be higher than those of the question. */
+    ubc-stage ${two}:not([data-ubc-side])::after { grid-template-rows: min(100%, 75svh) }
     ${beside} > li > details > div > :first-child { scroll-margin-block: 2em }
     @container (min-width: 44em) {
       ${two} { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto }
@@ -68,9 +70,11 @@ export function makeBeside({ host, cards }: Desk): LayoutPart {
       const start = answer?.firstElementChild ?? answer
       if (!start) return
       const { top, bottom } = start.getBoundingClientRect()
+      const isAbove = top < 0
       // Some lines are enough to see that the answer is there.
-      if (top < 0 || Math.min(bottom, top + 48) > innerHeight)
-        start.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+      if (!isAbove && Math.min(bottom, top + 48) <= innerHeight) return
+      // `nearest` would show the end of a high table that begins above the screen.
+      start.scrollIntoView({ block: isAbove ? 'start' : 'nearest', inline: 'nearest', behavior: 'instant' })
     },
   }
 }

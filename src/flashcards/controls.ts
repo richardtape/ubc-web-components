@@ -32,11 +32,13 @@ export function makeControls(desk: Desk): Controls {
   const where = make('p', 'where')
   const previous = makeButton('previous', () => desk.moves.step(-1))
   const next = makeButton('next', () => desk.moves.step(1))
-  const turn = () => {
+  const turn = (event: MouseEvent) => {
+    // Where a card turns, a second press turns it back. Where nothing turns, it would only undo the first one.
+    if (desk.layout.hasTwoPlaces && desk.offer.isSecondClickOfTurn(event)) return
     if (desk.moves.current !== undefined) desk.turning.turn(desk.moves.current)
   }
   const toAnswer = makeButton('turn main', (event) => {
-    if (!desk.offer.isSecondClick(event)) turn()
+    if (!desk.offer.isSecondClick(event)) turn(event)
   })
   const toQuestion = makeButton('back', turn)
   // The choices of the app go in this slot, beside "Show the question". Both rows have one place, so nothing moves at a turn.

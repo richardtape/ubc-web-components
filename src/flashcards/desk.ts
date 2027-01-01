@@ -103,6 +103,8 @@ export type Offer = {
   hasTurned(): void
   /** This is the second click of a double click on a choice. */
   isSecondClick(event: MouseEvent): boolean
+  /** This is the second click of a double click that showed or hid the answer. */
+  isSecondClickOfTurn(event: MouseEvent): boolean
   /** `isOpen`: a person can press a choice now. */
   draw(isOpen: boolean): void
 }
