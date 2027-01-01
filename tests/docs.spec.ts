@@ -505,7 +505,11 @@ test.describe('the files', () => {
     for (const part of ['reply?.source(source)', 'askModel(', 'places: [{ page, quote, checked', 'turns.splice'])
       expect(guide('chat-server'), 'a reply that streams, with its sources').toContain(part)
     expect(guide('ubc-chat')).toContain('56rem')
-    expect(guide('ubc-plot')).toContain("['Week 1', 42]")
+    // An agent gave `values` to a line, because the only script here was for a histogram.
+    expect(guide('ubc-plot')).toContain("{ name: 'Present', points: [['Week 1', 42], ['Week 2', 40]] }")
+    expect(guide('ubc-plot')).toMatch(/Histogram, box: `values`/)
+    expect(guide('ubc-question')).toContain('<select name="speed-unit" aria-label="Unit">')
+    expect(guide('ubc-chat')).toContain("chat.addEventListener('ubc-send'")
     expect(guide('ubc-chart')).toContain("pause.addEventListener('click'")
     expect(guide('ubc-table')).toContain('empty `<td>`')
     expect(guide('ubc-timer')).toMatch(/`form\.noValidate = true`[^.]*`form\.requestSubmit\(\)`/)

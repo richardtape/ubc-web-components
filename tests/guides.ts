@@ -8,7 +8,7 @@ const ofTheWeb =
     /\s+/,
   )
 /** For an extra and a pattern: each element of HTML, the attributes that any element can have, and a few names of JavaScript. An app writes data-ubc-more on its own button.
- * The third last line has the functions of our server, and what they take.
+ * The third last line has the functions of our server, and what they take. The last one ends with the names in the data of ubc-plot.
  * Other attributes are not here, such as "size", because an extra can have a setting with that name. */
 const ofHtml =
   `a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details
@@ -17,7 +17,7 @@ const ofHtml =
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   guide name data-max-files upload-server chat-server question-server md action formaction enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
-  ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset`.split(
+  ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset inputmode Unit series points values`.split(
     /\s+/,
   )
 
@@ -78,19 +78,19 @@ const most = 1000
 const mostOf: Record<string, number> = {
   'ubc-chart': 1100, // the Pause button of bars that change
   'ubc-timer': 1200, // what closes at the end, and how the page sends half an answer
-  'ubc-plot': 1400, // four kinds that each read a table in their own way, and what a table cannot have
+  'ubc-plot': 1500, // four kinds that each read a table in their own way, and what a table cannot have
   'ubc-upload': 2900, // two forms: files alone, and files with words. Its server has a file of its own
   'Upload server': 2500, // a wrong server loses files, or gives them to another person
   Look: 6000, // the base values, which each app that wants its own look needs
   'Chat server': 2600, // a reply that streams, stops and fails, with its sources: agents read the whole server for it
-  'ubc-chat': 1100, // where the sources of each layout are
+  'ubc-chat': 1200, // where the sources of each layout are
   'ubc-prose': 1200, // a source that an AI made up must not become a link
   'Question server': 1400, // a wrong server shows the right answers, or takes the answers of another person
   'ubc-menu': 1300, // a menu in the row of a table, which an agent from outside did not find
   'ubc-record': 1300, // a voice of a person, which must not be lost, or reach another person
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person
   'ubc-notes': 1300, // a script that sends a note must not take the words that a person writes meanwhile
-  'ubc-question': 1300, // four kinds, each with its own HTML, and a server that must keep the right answers
+  'ubc-question': 1400, // four kinds, each with its own HTML, and a server that must keep the right answers
   'ubc-flashcards': 1300, // four layouts, and an app that chooses the next card or waits for its server
   'ubc-speak': 1300, // a voice is private, and a wrong app sends it to a company or loses it
 }
