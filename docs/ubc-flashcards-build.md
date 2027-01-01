@@ -632,6 +632,8 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 - In piles, a screen reader finds the number of each pile at any time. Before the turn, the pile is “dimmed” or “unavailable”.
 - With less motion set on the device, a card changes sides at once. It goes to its pile with no flight.
 
+[Accessibility](accessibility.md) says what we tested, and what your app must do.
+
 ## Without the script {#no-script}
 
 The cards are a list. Each question has a closed answer below it, and a person can open it. The choices do not show.

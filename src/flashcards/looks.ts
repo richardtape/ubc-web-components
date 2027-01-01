@@ -2,9 +2,9 @@
 // small when its name ends in `Styles`.
 import { quietButton } from '../quiet.ts'
 
-/** The styles for the shadow root. The bar and the button stay above a card that turns, so a person can press them then. */
+/** The styles for the shadow root. The width is there for a deck in a flex box, which has only the width of its bar without it. The bar and the button stay above a card that turns, so a person can press them then. */
 export const flashcardsStyles = `
-    :host { display: block; isolation: isolate; max-inline-size: 44em; margin-inline: auto }
+    :host { display: block; isolation: isolate; inline-size: 100%; max-inline-size: 44em; margin-inline: auto }
     p { margin: 0 }
     .bar, .foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em }
     .bar { justify-content: space-between; margin-block-end: 0.75em }
@@ -83,10 +83,14 @@ const allStyles = `
     ubc-flashcards > :is(ol, ul) > li > [data-ubc-face][inert] { opacity: 0.001 !important }
     ubc-flashcards > :is(ol, ul) > li > :not([data-ubc-face]) { display: none !important }
   }
-  /* No card scrolls inside itself. So on a phone a table gets more of the card, and a word that is still too long breaks. */
+  /* No card scrolls inside itself. So a table on a narrow card gets more room, and a word that is still too long breaks. The card
+     says if it is narrow, and not the window: a deck can be in a small column of a wide page. */
+  ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { container: ubc-card / inline-size }
+  @container ubc-card (width < 30rem) {
+    :where(ubc-flashcards [data-ubc-face]) :where(th, td) { padding-inline: 0.25rem; overflow-wrap: anywhere; hyphens: auto }
+  }
   @media (width < 30rem) {
     ubc-flashcards > :is(ol, ul) > li > [data-ubc-face]:has(table) { padding-inline: 0.75rem }
-    :where(ubc-flashcards [data-ubc-face]) :where(th, td) { padding-inline: 0.25rem; overflow-wrap: anywhere; hyphens: auto }
   }
   @media (forced-colors: active) {
     ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { border: 2px solid CanvasText }

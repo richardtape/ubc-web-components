@@ -12,10 +12,22 @@ const sourceStyles = /sourceStyles =\s+`([^`]*)`/.exec(
 
 const root = join(import.meta.dirname, '..')
 /** The styles in a file, as the script has them when it runs. */
-const stylesIn = (source: string) =>
-  [...source.matchAll(/(?:[sS]tyles|quietButton) =\s+(`[^`]*`)/g)].map(
-    (match) => new Function('quietButton', 'sourceStyles', `return ${match[1]}`)(quietButton, sourceStyles) as string,
-  )
+const stylesIn = (source: string) => {
+  // Long styles give a name to a selector that they use often. A name that is made in another way becomes a rule of its own.
+  const given = [...source.matchAll(/^const \w+ = (?:'[^'\n]*'|`[^`\n]*`)$/gm)].map(([line]) => `${line};`).join('')
+  const known = new Set([...given.matchAll(/const (\w+) =/g)].map(([, name]) => name))
+  return [...source.matchAll(/(?:[sS]tyles|quietButton) =\s+(`[^`]*`)/g)].map(([, css]) => {
+    const others = [...css!.matchAll(/\$\{(\w+)\}/g)].map(([, name]) => name!)
+    const made = [...new Set(others)].filter(
+      (name) => !known.has(name) && name !== 'quietButton' && name !== 'sourceStyles',
+    )
+    const rest = made.map((name) => `const ${name} = '${name} { color: red }';`).join('')
+    return new Function('quietButton', 'sourceStyles', `${given}${rest}return ${css}`)(
+      quietButton,
+      sourceStyles,
+    ) as string
+  })
+}
 /** What the browser reads. */
 const rules = (page: Page, css: string) =>
   page.evaluate((css) => {

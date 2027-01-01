@@ -408,13 +408,15 @@ test('a card much taller than the others is not cut, at 320 px with text of 200%
 const table = `<table><thead><tr><th scope="col">Process</th><th scope="col">Photosynthesis</th><th scope="col">Cellular respiration</th></tr></thead>
   <tbody><tr><th scope="row">Takes place in</th><td>Chloroplasts</td><td>Mitochondria</td></tr><tr><th scope="row">Conductivity</th><td>Carbon dioxide and water</td><td>Electronegativity</td></tr></tbody></table>`
 
-for (const [where, example] of [
-  ['a page', path],
-  ['a stage', 'examples/flashcards/projector.html'],
+for (const [where, example, width] of [
+  ['a page', path, 390],
+  ['a stage', 'examples/flashcards/projector.html', 390],
+  ['a small column of a wide page', path, 1200],
 ] as const)
-  for (const layout of ['turn', 'beside'])
+  for (const layout of ['turn', 'beside', 'strip'])
     test(`on ${where} of 390 px a table of three columns is whole on its card, in ${layout}`, async ({ page }) => {
-      await visit(page, example, 390, 844)
+      await visit(page, example, width, 844)
+      if (width > 390) await addStyles(page, 'ubc-flashcards { max-inline-size: 358px }')
       await page.locator('ubc-flashcards > ol').evaluate(
         (list, html) => {
           list.innerHTML = html

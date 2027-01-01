@@ -5,9 +5,9 @@ const beside = 'ubc-flashcards[data-ubc-layout="beside"] > :is(ol, ul)'
 /** A card with an answer. The attribute has the words for the place of the answer. */
 const two = `${beside} > li[data-ubc-think]`
 
-/** The styles for the shadow root. The width is there for a deck in a flex box, which has only the width of its bar without it. */
+/** The styles for the shadow root. */
 export const besideDeckStyles = `
-    :host([data-ubc-layout="beside"]) { inline-size: 100%; max-inline-size: 60em }
+    :host([data-ubc-layout="beside"]) { max-inline-size: 60em }
   `
 
 /** The styles for the cards. The words "Think first" lie on the place of the answer, as a part of the card itself: the answer is
