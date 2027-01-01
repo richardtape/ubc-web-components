@@ -14,7 +14,7 @@
 <a class="skip" href="#content">Skip to the content</a>
 <div class="bench">
 <header class="side">
-<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.7.1</small></p>
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.7.2</small></p>
 <div class="find" role="search" hidden>
 <label for="find-page">Find</label>
 <input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
@@ -90,6 +90,7 @@
 <li><a href="#what-we-promise">What we promise</a></li>
 </ul>
 </li>
+<li><a href="#v0-7-2">0.7.2</a></li>
 <li><a href="#v0-7-1">0.7.1</a></li>
 <li><a href="#v0-7-0">0.7.0</a></li>
 <li><a href="#v0-6-0">0.6.0</a></li>
@@ -147,6 +148,22 @@
 <p>From 0.2.0 to 0.6.0, the notes of each release say that no page needs a change. 0.7.0 says which apps need one.</p>
 <p>npm helps here. When <code>package.json</code> asks for <code>^0.5.0</code>, the command <code>npm update</code> takes 0.5.1, and never 0.6.0. So you choose the day for a new middle number.</p>
 <p>The second package, <code>ubc-web-components-content</code>, has a version of its own. The same rules hold for it.</p>
+<h2 id="v0-7-2">0.7.2</h2>
+<p>Released on 2027-01-01. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.2">The notes on GitHub</a>.</p>
+<p>Shorter documentation for a developer and for an AI agent. The elements are the same as in 0.7.1, and no page needs a change.</p>
+<p><strong>New in the documentation</strong></p>
+<ul>
+<li><code>SKILL.md</code> says what a page loads, how the script of an element comes, and where to read next.</li>
+<li><code>guide/look.md</code> has the look of a whole page. <code>guide/look/</code> has one short file for the look of each element, some with a few lines of CSS to copy.</li>
+<li><code>guide/question-server.md</code> says what <code>ubc-question</code> needs from your server.</li>
+<li><code>llms.txt</code> names the short guides first. It is now also at the root of the public site.</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>The guides say more where agents from outside had to guess. Examples are a reply that streams, a menu in a table, a line from a script, and the end of a time limit.</li>
+<li>Long code in the Markdown pages is now a file of its own, in <code>docs/code/</code>. The HTML pages still show all of it.</li>
+<li><code>README.md</code> has a link to the list of elements, in place of the list.</li>
+</ul>
 <h2 id="v0-7-1">0.7.1</h2>
 <p>Released on 2027-01-01. <a href="https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.1">The notes on GitHub</a>.</p>
 <p>A mend for apps that show text from an AI or from students. No page needs a change.</p>

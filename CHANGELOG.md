@@ -39,6 +39,22 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## 0.7.2
+Released on 2027-01-01. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.2).
+
+Shorter documentation for a developer and for an AI agent. The elements are the same as in 0.7.1, and no page needs a change.
+
+**New in the documentation**
+- `SKILL.md` says what a page loads, how the script of an element comes, and where to read next.
+- `guide/look.md` has the look of a whole page. `guide/look/` has one short file for the look of each element, some with a few lines of CSS to copy.
+- `guide/question-server.md` says what `ubc-question` needs from your server.
+- `llms.txt` names the short guides first. It is now also at the root of the public site.
+
+**Changed**
+- The guides say more where agents from outside had to guess. Examples are a reply that streams, a menu in a table, a line from a script, and the end of a time limit.
+- Long code in the Markdown pages is now a file of its own, in `docs/code/`. The HTML pages still show all of it.
+- `README.md` has a link to the list of elements, in place of the list.
+
 ## 0.7.1
 Released on 2027-01-01. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.7.1).
 
