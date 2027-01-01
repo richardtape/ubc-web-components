@@ -36,3 +36,6 @@ Times to book: write one `<fieldset>` with a `<legend>` for each day, inside the
 - `max="2"` with `kind="many"`: the most choices, in any question. Say it before the first choice.
 - `unavailable = [{ value: 's72', why: 'Just taken.' }]` marks choices that go while the page is open. Give the whole list each time.
 - The server checks and takes the time in one write, and refuses one that is gone.
+
+## More
+- Long examples and details: `docs/ubc-choice-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

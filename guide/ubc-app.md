@@ -22,3 +22,6 @@ Put `slot="nav"` on each main link, `slot="aside"` on things beside the content,
 - A header link with its own background needs `--ubc-header-text` too. On a phone, its own text colour does not count.
 - `menu`, in a narrow window: `"over"` for most apps, `"push"` for many short links, `"full"` for apps used on phones.
 - `data-ubc-band` on a part of the content: its colour reaches both edges. `data-ubc-band="wide"` suits a wide table or chart. Set `--ubc-band-background` and `--ubc-band-text` together.
+
+## More
+- Long examples and details: `docs/ubc-app-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

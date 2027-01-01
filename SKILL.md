@@ -2,7 +2,7 @@
 name: ubc-web-components
 description: Use when you build or change a page of a class app, such as a poll, marked answers, records or projector page.
 ---
-`theme.css` styles HTML.
+Each page loads `theme.css` and `ubc.js`, and nothing more. `theme.css` also styles ordinary HTML. `ubc.js` loads the script of each other element when the page has its tag.
 
 ```js
 import { assetsDir } from 'ubc-web-components'
@@ -16,15 +16,30 @@ app.use('/ui', express.static(assetsDir))
 | Projector | `ubc-stage` |
 | Counts | `ubc-chart`: `rows` = `[{label, count}]` |
 | What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]` |
-| Records | `ubc-table` around `<table>`. No links in cells: `columns`, `rows` |
+| Records | `ubc-table`. Only text: set `columns`, `rows`. Links or buttons in cells: the server writes the `<table>` inside |
 | Saved, failed, empty | `ubc-message kind="saved\|failed\|empty"`. `hidden = true` before a try, then `false` |
 | Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"` |
 | Write an answer | `ubc-writing name="…" max="500"` around label and `<textarea>` |
 
-Read `guide/<tag>.md` for each element that you use, such as `guide/ubc-app.md`. The setting `sign-in` is `signIn` in a script.
+More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Notes `ubc-notes`; long list `ubc-pick`; plot `ubc-plot`; `ubc-flashcards`. Spoken answer `ubc-record`; dictation `ubc-speak`. Maths, molecules, diagrams: the package `ubc-web-components-content`. Nothing fits? Use ordinary HTML.
 
-More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Notes `ubc-notes`; long list `ubc-pick`; plot `ubc-plot`; `ubc-flashcards`. Spoken answer `ubc-record`; dictation `ubc-speak`. Only HTML: `guide/join-code.md`, `guide/steps.md`. Your server: `guide/chat-server.md`, `guide/upload-server.md`. Maths, molecules, diagrams: the package `ubc-web-components-content`. Nothing fits? Use ordinary HTML.
+## Where to read next
+| You need | Read |
+|---|---|
+| An element | `guide/<tag>.md`, such as `guide/ubc-app.md`: one for each that you use |
+| A join code; steps of a form | `guide/join-code.md`; `guide/steps.md` |
+| A server: chat; files | `guide/chat-server.md`; `guide/upload-server.md` |
 
+The guides are enough for most pages. Each names a long page: read only the part that you need, by its heading, such as `{#layouts}`. Do not read `custom-elements.json`.
+
+## Scripts
+- Serve the whole folder that `assetsDir` gives. A script can add a tag later.
+- Until a script comes, or when it does not load, the words inside the element show. Write words that people can use.
+- Set settings and data, and add listeners, at any time. The element keeps them. The setting `sign-in` is `signIn` in a script.
+- Before you call a method, write `await customElements.whenDefined('ubc-chat')`, with its tag. If the script does not load, that line waits for ever. So do nothing after it that the page needs.
+- In the shadow root of an element of your own, load the script yourself. The guide gives its name.
+
+## Three pages
 Phone:
 ```html
 <!doctype html>

@@ -19,8 +19,6 @@ Or leave it empty, and set `rows` in a script: `chart.rows = [{ label: 'Methane'
 
 Bars that change by themselves need a Pause button.
 
-## Its script
-- `ubc.js` loads it when the page has the tag, also when a script adds the tag later. Serve the whole folder that `assetsDir` gives.
-- Until then, and when it does not load, the page shows what is inside the element. Write words there that people can use.
-- Set settings and data, and add listeners, at any time. The element keeps them.
-- In the shadow root of an element of your own, load `/ui/chart.js` yourself.
+## More
+- Its script is `/ui/chart.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Long examples and details: `docs/ubc-chart-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

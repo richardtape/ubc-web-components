@@ -17,7 +17,7 @@
 //   <!-- build -->                                             in the page of an element: the overview ends here, and “Build with it” starts.
 //                                                              The build then makes three pages. scripts/docs/parts.ts has the headings.
 // pages/guide/ has a file for each element and for each pattern: it is for an AI agent, which reads only the ones that it needs. They take only
-// `part`. The build adds to the file of an extra what each extra needs: how its script comes. Change them there, and not in guide/.
+// `part`. The build adds to the file of an element where its script and its long examples are, in scripts/docs/guides.ts. Change them there, and not in guide/.
 // The page of an element becomes three pages: its overview, “Build with it”, and the reference with its documentation comment.
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -26,6 +26,7 @@ import { extras } from '../src/extras.ts'
 import { listOf, marksOf, statesOf, tableOf } from './docs/checks.ts'
 import { frame, frameIds, type Entry, type Group, type Menu, type Page } from './docs/frame.ts'
 import { htmlOf } from './docs/from-markdown.ts'
+import { moreOf } from './docs/guides.ts'
 import { markdownOf } from './docs/markdown.ts'
 import { buildHeadings, buildMark, faultOfBuild, headingsOf, idsOf, partsOf as threePagesOf } from './docs/parts.ts'
 import {
@@ -417,24 +418,6 @@ function menuOf(elements: ElementDoc[]): Menu {
   }
 }
 
-/** What an agent must know of the script of an extra. It is in the file of each extra, because an agent reads only that one. An element of the core has none. */
-function scriptPartOf({ tagName, members }: ElementDoc): string {
-  const name = extras[tagName]
-  if (!name) return ''
-  const hasMethod = members.some(({ kind }) => kind === 'method')
-  return `
-## Its script
-- \`ubc.js\` loads it when the page has the tag, also when a script adds the tag later. Serve the whole folder that \`assetsDir\` gives.
-- Until then, and when it does not load, the page shows what is inside the element. Write words there that people can use.
-- Set settings and data, and add listeners, at any time. The element keeps them.
-${
-  hasMethod
-    ? `- Before you call a method, write \`await customElements.whenDefined('${tagName}')\`. If the script does not load, that line waits for ever. So do nothing after it that the page needs.\n`
-    : ''
-}- In the shadow root of an element of your own, load \`/ui/${name}.js\` yourself.
-`
-}
-
 /** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. An extra is never here: the extras are last. */
 export const order = ['app', 'stage', 'table', 'choice', 'writing']
 
@@ -515,7 +498,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
       return `\`\`\`${kind}\n${code}\n\`\`\``
     })
     const element = elements.find(({ tagName }) => text.startsWith(`# ${tagName}\n`))
-    files.set(source.slice('pages/'.length), element ? text + scriptPartOf(element) : text)
+    files.set(source.slice('pages/'.length), element ? text + moreOf(element) : text)
   }
 
   const menu = menuOf(elements)

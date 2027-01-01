@@ -5,12 +5,13 @@ import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
+import { buildHeadings } from '../scripts/docs/parts.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
 import { listTests } from '../scripts/tests/list.ts'
 import { themeSource } from '../scripts/theme.ts'
 import { checkedIn, checkedPages } from './checked.ts'
-import { faultsOfGuide, faultsOfSkill, fileOf, notNamed, notThere, patterns, titled } from './guides.ts'
+import { faultsOfGuide, faultsOfSkill, fileOf, notNamed, notThere, patterns, titled, written } from './guides.ts'
 import { axe, listen, onePage, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
 import { extrasReady } from './open.ts'
@@ -36,8 +37,10 @@ const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements
 const referenceOf = (tag: string) =>
   existsSync(join(root, `docs/${tag}-reference.html`)) ? `docs/${tag}-reference.html` : `docs/${tag}.html`
 const coreElements = () => elements().filter(({ tagName }) => !(tagName in extras))
-/** The files of guide/, by the tag of their element or the name of their pattern. */
-const sections = () => titled(find('guide/*.md').map(read))
+/** What a person wrote in the files of guide/, by the tag of their element or the name of their pattern. */
+const sections = () => titled(find('guide/*.md').map(read).map(written))
+/** The address of a Markdown copy in a guide, perhaps with a part of it. */
+const copyAddress = /`docs\/[\w-]+\.md(?:#[\w-]+)?`/g
 const tidy = (text: string) =>
   text
     .split('\n')
@@ -364,8 +367,8 @@ test.describe('the files', () => {
         ).toBe(true)
     }
     // An agent that has only the text of SKILL.md learns there where the other files are, and each one that it names is in the package.
-    const named = [...read('SKILL.md').matchAll(/guide\/[\w-]+\.md/g)].map(([path]) => path)
-    expect(named.length).toBeGreaterThan(3)
+    const named = forAgents.flatMap((file) => read(file).match(/(?:guide|docs)\/[\w/-]+\.\w+/g) ?? [])
+    expect(named.length).toBeGreaterThan(25)
     expect(named.filter((path) => !inside.includes(path))).toEqual([])
     expect(faultsOfSkill(read('SKILL.md'), extras)).toEqual([])
     for (const path of ['SKILL.md', 'guide/']) expect(read('README.md')).toContain(`](${path})`)
@@ -386,7 +389,6 @@ test.describe('the files', () => {
 
   test('SKILL.md is short, and says when to use it', () => {
     const text = read('SKILL.md')
-    expect(text.length).toBeLessThanOrEqual(4300) // 4,000 until it became the only list of the elements, on 2026-12-31
     expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: "?Use when /)
     for (const { tagName } of coreElements()) expect(text).toContain(tagName)
     // One page is complete. The others have the same head, so only what comes after it is there.
@@ -416,17 +418,32 @@ test.describe('the files', () => {
       // ubc-choice also has the times to book: three layouts, a limit, and times that go. ubc-stage has a whole page that gets its answers.
       expect(section.length, tagName).toBeLessThanOrEqual({ 'ubc-choice': 2400, 'ubc-stage': 2200 }[tagName] ?? 1650)
       expect(section, `${tagName} has an example`).toContain('```')
-      expect(section, `${tagName} has no script of its own`).not.toContain('## Its script')
     }
   })
 
-  test('the file of an extra says how its script comes, because an agent reads no other', () => {
-    for (const element of elements().filter(({ tagName }) => tagName in extras)) {
-      const part = sections().get(element.tagName)!.split('## Its script')[1]
-      expect(part, element.tagName).toContain('Serve the whole folder')
-      expect(part, element.tagName).toContain(`/ui/${extras[element.tagName]}.js`)
+  test('SKILL.md says once what to load and how scripts come, and each guide says where more is', () => {
+    const skill = read('SKILL.md')
+    expect(skill.length).toBeLessThanOrEqual(5500)
+    for (const part of [
+      'theme.css',
+      'ubc.js',
+      'Serve the whole folder',
+      'customElements.whenDefined',
+      'shadow root',
+      'custom-elements.json',
+    ])
+      expect(skill).toContain(part)
+    for (const element of elements()) {
+      const { tagName } = element
+      const more = read(`guide/${tagName}.md`).split('\n## More\n')[1]!
+      expect(more, tagName).toContain(`docs/${tagName}-build.md`)
+      for (const { id } of buildHeadings) expect(more, tagName).toContain(`#${id}`)
+      expect(more, tagName).not.toContain('Serve the whole folder')
+      const script = extras[tagName]
+      expect(more.includes(`/ui/${script}.js`), tagName).toBe(Boolean(script))
+      expect(more.includes('SKILL.md'), tagName).toBe(Boolean(script))
       const hasMethod = element.members.some(({ kind }) => kind === 'method')
-      expect(part!.includes('customElements.whenDefined'), element.tagName).toBe(hasMethod)
+      expect(more.includes('whenDefined'), tagName).toBe(Boolean(script) && hasMethod)
     }
   })
 
@@ -461,7 +478,9 @@ test.describe('the files', () => {
       'tagName' in each ? each.tagName : each.name,
     )
     for (const file of forAgents)
-      for (const [name] of read(file).matchAll(/(?<![\w-])(?:--)?ubc-[\w-]+/g))
+      for (const [name] of read(file)
+        .replace(copyAddress, '')
+        .matchAll(/(?<![\w-])(?:--)?ubc-[\w-]+/g))
         expect(
           [...real, 'ubc-web-components', 'ubc-web-components-content', 'ubc-formula', 'ubc-molecule', 'ubc-diagram'],
           file,
@@ -500,11 +519,15 @@ test.describe('the files', () => {
     expect(classes.filter((name) => !new RegExp(`${name}(?![\\w-])`).test(theme))).toEqual([])
   })
 
-  test('SKILL.md and each file of guide/ are enough alone, and name no other kind of app and no time between updates', () => {
+  test('SKILL.md and each file of guide/ name only pages that are there, no other kind of app and no time between updates', () => {
     for (const file of forAgents) {
-      const text = read(file)
+      // A page of docs/ is there only as the address of a Markdown copy, with the parts of it to choose from.
+      const text = read(file).replace(copyAddress, '')
+      expect(text, file).not.toMatch(/docs\//)
+      for (const [, page, part] of read(file).matchAll(/`(docs\/[\w-]+\.md)#([\w-]+)`/g))
+        expect(read(page!), `${file}: ${page}#${part}`).toContain(`{#${part}}`)
       expect(text, file).not.toMatch(
-        /quiz|feedback|week-\d|sign[- ]?ups?\b|grade[- ]?book|node_modules|docs\/|check-theme|playwright/i,
+        /quiz|feedback|week-\d|sign[- ]?ups?\b|grade[- ]?book|node_modules|check-theme|playwright/i,
       )
       expect(text, file).not.toMatch(
         /\b(?:every|each)\s+(?:[\w.]+\s+)?(?:s|ms|seconds?|milliseconds?|minutes?)\b|setInterval/i,

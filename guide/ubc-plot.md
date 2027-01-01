@@ -24,8 +24,6 @@ Line, scatter, histogram, box plots. Do not use it for counts of words, such as 
 plot.data = { series: [{ name: 'Hours of sleep', values }] }
 ```
 
-## Its script
-- `ubc.js` loads it when the page has the tag, also when a script adds the tag later. Serve the whole folder that `assetsDir` gives.
-- Until then, and when it does not load, the page shows what is inside the element. Write words there that people can use.
-- Set settings and data, and add listeners, at any time. The element keeps them.
-- In the shadow root of an element of your own, load `/ui/plot.js` yourself.
+## More
+- Its script is `/ui/plot.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Long examples and details: `docs/ubc-plot-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

@@ -171,7 +171,7 @@ test('a pattern is a file with no element: it is there, short, and has an exampl
 })
 
 test('the part about the script does not count for the length, because the build writes it', () => {
-  expect(faultsOf([`${good}\n## Its script\n${'More words. '.repeat(90)}\n`], all, list)).toEqual([])
+  expect(faultsOf([`${good}\n## More\n${'More words. '.repeat(90)}\n`], all, list)).toEqual([])
 })
 
 test('a tag of the wrong shape is a fault', () => {

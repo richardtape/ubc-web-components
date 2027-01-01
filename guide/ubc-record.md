@@ -21,8 +21,6 @@ A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.
 - Time is up: `form.noValidate = true`, then `form.requestSubmit()`. Never `form.submit()`: it posts an old recording or none.
 - `words`: your own. Slots `heard`, `error`, `wrong`: ours.
 
-## Its script
-- `ubc.js` loads it when the page has the tag, also when a script adds the tag later. Serve the whole folder that `assetsDir` gives.
-- Until then, and when it does not load, the page shows what is inside the element. Write words there that people can use.
-- Set settings and data, and add listeners, at any time. The element keeps them.
-- In the shadow root of an element of your own, load `/ui/record.js` yourself.
+## More
+- Its script is `/ui/record.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Long examples and details: `docs/ubc-record-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

@@ -29,3 +29,6 @@ When a cell needs a link or a button, the server writes the `<table>` inside. It
 - `sortable`: a heading sorts when its column has a clear order. `filter`: a search box.
 - `download`: the address of a file that your server makes.
 - `wide`: keeps many columns, and scrolls sideways.
+
+## More
+- Long examples and details: `docs/ubc-table-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

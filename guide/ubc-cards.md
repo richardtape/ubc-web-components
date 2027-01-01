@@ -20,8 +20,6 @@ For a projector, send the newest 8. Cards that change by themselves need a Pause
 
 To hide cards, write `<ubc-cards moderate>` on the presenter's page only. On `ubc-moderate`, save its `event.detail`, `{ id, hidden }`, on your server. Then set `items`: the card changes only then. The presenter's list keeps it, with `hidden: true`. Never send a hidden card to the class.
 
-## Its script
-- `ubc.js` loads it when the page has the tag, also when a script adds the tag later. Serve the whole folder that `assetsDir` gives.
-- Until then, and when it does not load, the page shows what is inside the element. Write words there that people can use.
-- Set settings and data, and add listeners, at any time. The element keeps them.
-- In the shadow root of an element of your own, load `/ui/cards.js` yourself.
+## More
+- Its script is `/ui/cards.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Long examples and details: `docs/ubc-cards-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

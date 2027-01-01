@@ -13,9 +13,7 @@ Shows Markdown from an AI or a person, safely. Do not use it for your own text: 
 - `sources`: `[{ id, title, by, href, known, places: [{ page, quote, checked }] }]`. The text names one with `[^week3]`, or `[^week3:2]` for its second place. Your app sets `known`.
 - On a server, `markdownToHtml(text, { links, heading, from, sources, key })` gives what is inside. `key` is unique on the page.
 
-## Its script
-- `ubc.js` loads it when the page has the tag, also when a script adds the tag later. Serve the whole folder that `assetsDir` gives.
-- Until then, and when it does not load, the page shows what is inside the element. Write words there that people can use.
-- Set settings and data, and add listeners, at any time. The element keeps them.
-- Before you call a method, write `await customElements.whenDefined('ubc-prose')`. If the script does not load, that line waits for ever. So do nothing after it that the page needs.
-- In the shadow root of an element of your own, load `/ui/prose.js` yourself.
+## More
+- Its script is `/ui/prose.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Before you call a method, write `await customElements.whenDefined('ubc-prose')`.
+- Long examples and details: `docs/ubc-prose-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

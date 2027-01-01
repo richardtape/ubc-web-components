@@ -57,8 +57,6 @@ Files with an answer in words. `to` is the address for the files, on your site:
 - `files`: chosen, not stored. `words`: your own.
 - `ubc-files` `{ files }`, `ubc-uploaded` `{ stored }`.
 
-## Its script
-- `ubc.js` loads it when the page has the tag, also when a script adds the tag later. Serve the whole folder that `assetsDir` gives.
-- Until then, and when it does not load, the page shows what is inside the element. Write words there that people can use.
-- Set settings and data, and add listeners, at any time. The element keeps them.
-- In the shadow root of an element of your own, load `/ui/upload.js` yourself.
+## More
+- Its script is `/ui/upload.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Long examples and details: `docs/ubc-upload-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

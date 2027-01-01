@@ -52,3 +52,6 @@ pause.addEventListener('click', () => {
 - With no slot: one main thing, such as a chart.
 
 Do not set a height or a font size. Write the public join address, not `location`. Other controls go on another page.
+
+## More
+- Long examples and details: `docs/ubc-stage-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

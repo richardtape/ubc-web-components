@@ -36,8 +36,8 @@ export const titled = (texts: readonly string[]) =>
   new Map(texts.map((text) => [/^# (.+)$/m.exec(text)?.[1] ?? '', text.replace(/^# /, '')] as const))
 /** The name of the file for a title. */
 export const fileOf = (title: string) => `${title.toLowerCase().replaceAll(' ', '-')}.md`
-/** What a person wrote of a file. The build adds the part about the script of an extra. */
-export const written = (text: string) => text.split(/^## Its script$/m)[0]!
+/** What a person wrote of a file. The build adds the part “More”. */
+export const written = (text: string) => text.split(/^## More$/m)[0]!
 
 /** What the element has, and the section does not name in code. */
 export function notNamed(section: string, element: ElementDoc): string[] {
