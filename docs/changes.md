@@ -44,6 +44,35 @@ npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` 
 
 The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
 
+## 0.6.0 {#v0-6-0}
+
+Released on 2027-01-01. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.6.0).
+
+A new element, `ubc-flashcards`: a deck of cards that a person turns. No page needs a change for this version.
+
+\*\*New: `ubc-flashcards`\*\*
+
+- It has four layouts. In `turn`, a card turns in its place. In `piles`, each choice is a pile. In `beside`, the answer comes beside the question. In `strip`, a person swipes along a row.
+- A side of a card holds ordinary HTML: words, tables, pictures and our own elements.
+- Your app gives the choices, and hears each turn and each choice. It decides what to save and which card comes next.
+- The answer is hidden before the turn, also from a screen reader and the Tab key. But it is in the page, so do not use this element for an exam.
+- It is an extra: only a page with the tag loads its script.
+
+**Mended**
+
+- In Safari, `ubc-menu`, `ubc-notes`, `ubc-pick`, `ubc-question` and `ubc-speak` could add their styles to the page again and again. Now they add them once.
+
+**Good to know**
+
+- With `ubc-web-components-content` 0.1.0, a molecule on a card does not stand in the middle. The next version of that package mends this.
+
+**Not tested**
+
+- A real screen reader, and an old phone.
+- We make no claim of accessibility conformance.
+
+`ubc-web-components-content` stays at 0.1.0.
+
 ## 0.5.6 {#v0-5-6}
 
 Released on 2026-12-31. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.6).
