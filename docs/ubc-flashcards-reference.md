@@ -18,7 +18,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 
 | Name | Value | What it does |
 |---|---|---|
-| `layout` | `"turn" \| "piles" \| "beside" \| "strip"` | The design of the deck. The default is "turn": one card that turns in its place. "beside": nothing turns, and the answer comes beside the question, or below it on a phone. The two others are not there yet, and act as "turn". |
+| `layout` | `"turn" \| "piles" \| "beside" \| "strip"` | The design of the deck. The default is "turn": one card that turns in its place. In "piles", each choice is a pile that says its number, and the card goes there. In "beside", nothing turns, and the answer comes beside the question, or below it on a phone. |
 | `current` | `string` | The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows. |
 
 ### Data {#properties}
@@ -38,7 +38,8 @@ Each event bubbles. Its data is in `event.detail`.
 | `ubc-flip` | `CustomEvent<{ id: string, side: "front" \| "back" }>` | A person turned a card. `side` is the side that shows now, and "back" is the answer. |
 | `ubc-card` | `CustomEvent<{ id: string }>` | A person came to another card. |
 | `ubc-choose` | `CustomEvent<{ id: string, value: string }>` | A person pressed a choice. Then the next card comes. With `preventDefault()` nothing moves and nothing counts, and your app sets `current` later. When your app sets `current` in the listener, that card comes. |
-| `ubc-end` | `CustomEvent<{ choices: { id: string, value: string }[] }>` | A person pressed a choice, or Next, on the last card. `choices` has each card with a choice, in the order of the list. |
+| `ubc-round` | `CustomEvent<{ ids: string[] }>` | In piles, a person goes through some cards again. `ids` has those cards, and they have no choice then. |
+| `ubc-end` | `CustomEvent<{ choices: { id: string, value: string }[] }>` | A person pressed a choice, or Next, on the last card. In piles, the person chose for the last card that was left. `choices` has each card with a choice, in the order of the list. |
 | `ubc-refit` | `CustomEvent<null>` | Another card shows, or a picture came. `<ubc-stage>` uses this. |
 
 ### Slots {#slots}
@@ -52,7 +53,7 @@ Each event bubbles. Its data is in `event.detail`.
 
 Set `words` in a script, with only the names that you change. These are the names, and what we say.
 
-Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `front` and `back` are the names of the two sides, for a screen reader. `hide` and `think` are for the layout `beside`.
+Our words. `{number}` is the place of the card, and `{count}` is how many cards there are. `{pile}` is what the app calls a pile. After the number of a pile comes `cards` or `oneCard`. `front` and `back` are the names of the two sides, for a screen reader. `hide` and `think` are for the layout `beside`.
 
 | Name | Our words |
 |---|---|
@@ -66,6 +67,12 @@ Our words. `{number}` is the place of the card, and `{count}` is how many cards 
 | `next` | Next |
 | `card` | Card {number} of {count} |
 | `end` | That was the last card. |
+| `left` | {count} left |
+| `cards` | cards |
+| `oneCard` | card |
+| `sorted` | You have been through all the cards |
+| `round` | Go through “{pile}” once more ({count}) |
+| `all` | Start again with all |
 
 ## Change its look {#look}
 

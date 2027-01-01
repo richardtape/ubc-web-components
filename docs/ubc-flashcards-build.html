@@ -99,7 +99,7 @@
 <li><a href="#layouts">Layouts</a>
 <ul>
 <li><a href="#beside">The answer beside the question</a></li>
-<li><a href="#later">Layouts for later</a></li>
+<li><a href="#piles">Piles</a></li>
 <li><a href="#projector">On a projector</a></li>
 </ul>
 </li>
@@ -350,8 +350,79 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li>The two sides are beside each other when the deck is 44em wide or more.</li>
 <li>Your app can change <code>layout</code> at any time. The card, its side and the choices stay.</li>
 </ul>
-<h3 id="later">Layouts for later</h3>
-<p>The names <code>piles</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
+<h3 id="piles">Piles</h3>
+<section class="example">
+<h3>Two piles, with one card sorted already</h3>
+<div class="live wide"><iframe src="examples/flashcards/piles.html" title="Example: Two piles, with one card sorted already" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/flashcards/piles.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>piles.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy piles.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Before the midterm, Introduction to Biology&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Introduction to Biology&quot;&gt;
+    &lt;h1&gt;Before the midterm&lt;/h1&gt;
+    &lt;ubc-flashcards layout=&quot;piles&quot;&gt;
+      &lt;ol&gt;
+        &lt;li data-card=&quot;ribosome&quot;&gt;
+          &lt;div&gt;&lt;p&gt;What does a ribosome make?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Protein.&lt;/strong&gt; It reads the message in the RNA.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;enzyme&quot;&gt;
+          &lt;div&gt;&lt;p&gt;Why does an enzyme stop working at 80 °C?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;It loses its shape.&lt;/strong&gt; Then the molecule that it works on no longer fits.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;mitochondrion&quot; data-choice=&quot;know&quot;&gt;
+          &lt;div&gt;&lt;p&gt;Which part of a cell makes most of its ATP?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;The mitochondrion.&lt;/strong&gt;&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;diffusion&quot;&gt;
+          &lt;div&gt;&lt;p&gt;How does diffusion differ from active transport?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Diffusion needs no energy.&lt;/strong&gt; Active transport moves a substance to where there is more of it, and that takes energy.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+      &lt;div data-choices&gt;
+        &lt;button type=&quot;button&quot; value=&quot;again&quot;&gt;Review again&lt;/button&gt;
+        &lt;button type=&quot;button&quot; value=&quot;know&quot;&gt;Know it&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/ubc-flashcards&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p><code>layout="piles"</code> is for sorting. It needs <code>data-choices</code>, because each choice is a pile.</p>
+<ul>
+<li>Each pile says how many cards it has. A person can press it after the turn, and the card goes there.</li>
+<li>Only the cards with no choice come. <em>8 left</em> takes the place of <em>Card 3 of 8</em>.</li>
+<li><em>Next</em> goes past a card. That card comes again after the others.</li>
+<li>At the end, a person can go through one pile again, or through all cards.</li>
+<li>When your app writes <code>data-choice</code>, the card goes to that pile. Take it away, and the card comes back.</li>
+<li>When your app sets <code>current</code> to a card in a pile, that card comes out of its pile.</li>
+</ul>
 <h3 id="projector">On a projector</h3>
 <section class="example">
 <h3>A class says the answer, and then the card turns</h3>
@@ -360,8 +431,8 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -429,10 +500,11 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li><code>ubc-flip</code>: a person turned a card. Its <code>detail</code> is <code>{ id, side }</code>. The side is “front” or “back”.</li>
 <li><code>ubc-card</code>: a person came to another card. Its <code>detail</code> is <code>{ id }</code>.</li>
 <li><code>ubc-choose</code>: a person pressed a choice. Its <code>detail</code> is <code>{ id, value }</code>. Then the next card comes.</li>
-<li><code>ubc-end</code>: a person pressed a choice, or <em>Next</em>, on the last card. It can come again when the person chooses again there.</li>
+<li><code>ubc-end</code>: a person pressed a choice, or <em>Next</em>, on the last card. It can come again when the person chooses again there. In piles it comes when a person sorted the last card that was left.</li>
+<li><code>ubc-round</code>: in piles, a person goes through some cards again. Its <code>detail</code> is <code>{ ids }</code>. Those cards have no choice then, also when their <code>data-choice</code> is still in the page.</li>
 <li><code>ubc-refit</code>: another card shows, or a picture came. <code>ubc-stage</code> uses it.</li>
 </ul>
-<p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a choice, in the order of the list.</p>
+<p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a choice, in the order of the list. A choice that your app writes sends no event.</p>
 <h3 id="current">Your app chooses the next card</h3>
 <p>Set <code>current</code> to the <code>data-card</code> of a card. You can also write it in the HTML, for the first card. No event comes.</p>
 <ul>
@@ -455,6 +527,7 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li><strong>A card has no <code>data-card</code>, or the name of another card.</strong> The console warns, and the card still shows.</li>
 <li><strong>A question has several parts.</strong> Only the first part shows, and the console warns. Put them in one <code>&lt;div&gt;</code>.</li>
 <li><strong><code>current</code> names no card.</strong> The console warns, and the card that shows stays.</li>
+<li><strong><code>layout="piles"</code> has no choices.</strong> The console warns, and the deck acts as <code>turn</code>.</li>
 <li><strong>A choice has no <code>value</code>.</strong> The console warns, and nothing happens.</li>
 <li><strong>A person presses two times quickly.</strong> The second click of a double click chooses nothing.</li>
 </ul>
@@ -469,7 +542,9 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li>After a choice on the last card, the focus stays on that choice.</li>
 <li>A screen reader and the Tab key do not find the side that nobody sees.</li>
 <li>With <code>layout="beside"</code>, a screen reader finds “Think first” at the place of the answer. After the press it finds both sides.</li>
-<li>With less motion set on the device, a card changes sides at once.</li>
+<li>A screen reader finds the number of each pile at any time. Before the turn, the pile is “dimmed” or “unavailable”.</li>
+<li>When no card is left in piles, the focus goes to the heading of the end.</li>
+<li>With less motion set on the device, a card changes sides at once. It goes to its pile with no flight.</li>
 </ul>
 
 <h2 id="no-script">Without the script</h2>
@@ -482,7 +557,7 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li>The answer is in the page, so a person who looks for it finds it.</li>
 <li>The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.</li>
 <li>The element saves nothing. Your app does that.</li>
-<li>The element does not show which choice a card has.</li>
+<li>The element does not show which choice a card has. In piles, a person sees only the numbers.</li>
 <li>The words that the element adds are in English. <a href="#words">Your own words</a> change them.</li>
 <li>Nobody has tried it on an old phone yet.</li>
 </ul>

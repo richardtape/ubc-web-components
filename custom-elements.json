@@ -3149,7 +3149,7 @@
               "type": {
                 "text": "\"turn\" | \"piles\" | \"beside\" | \"strip\""
               },
-              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. \"beside\": nothing turns, and the answer comes beside the question, or below it on a phone. The two others are not there yet, and act as \"turn\".",
+              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. In \"piles\", each choice is a pile that says its number, and the card goes there. In \"beside\", nothing turns, and the answer comes beside the question, or below it on a phone.",
               "fieldName": "layout"
             },
             {
@@ -3169,7 +3169,7 @@
               "type": {
                 "text": "\"turn\" | \"piles\" | \"beside\" | \"strip\" | null"
               },
-              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. \"beside\": nothing turns, and the answer comes beside the question, or below it on a phone. The two others are not there yet, and act as \"turn\"."
+              "description": "The design of the deck. The default is \"turn\": one card that turns in its place. In \"piles\", each choice is a pile that says its number, and the card goes there. In \"beside\", nothing turns, and the answer comes beside the question, or below it on a phone."
             },
             {
               "kind": "field",
@@ -3212,11 +3212,18 @@
               "description": "A person pressed a choice. Then the next card comes. With `preventDefault()` nothing moves and nothing counts, and your app sets `current` later. When your app sets `current` in the listener, that card comes."
             },
             {
+              "name": "ubc-round",
+              "type": {
+                "text": "CustomEvent<{ ids: string[] }>"
+              },
+              "description": "In piles, a person goes through some cards again. `ids` has those cards, and they have no choice then."
+            },
+            {
               "name": "ubc-end",
               "type": {
                 "text": "CustomEvent<{ choices: { id: string, value: string }[] }>"
               },
-              "description": "A person pressed a choice, or Next, on the last card. `choices` has each card with a choice, in the order of the list."
+              "description": "A person pressed a choice, or Next, on the last card. In piles, the person chose for the last card that was left. `choices` has each card with a choice, in the order of the list."
             },
             {
               "name": "ubc-refit",

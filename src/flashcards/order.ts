@@ -6,7 +6,8 @@ export type Card = { id: string; hasBack: boolean; choice: string | undefined }
 /** In `row`, each card is in the way. In `piles`, only a card with no choice is. */
 export type Kind = 'row' | 'piles'
 
-const isInWay = ({ choice }: Card, kind: Kind): boolean => kind === 'row' || choice === undefined
+/** Whether a person comes to this card. */
+export const isInWay = ({ choice }: Card, kind: Kind): boolean => kind === 'row' || choice === undefined
 
 /** The card to show first. There is none when no card is in the way. */
 export function firstOf(cards: readonly Card[], kind: Kind): string | undefined {

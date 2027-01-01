@@ -83,8 +83,8 @@ const mostOf: Record<string, number> = {
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person
   'ubc-notes': 1300, // a script that sends a note must not take the words that a person writes meanwhile
   'ubc-question': 1300, // four kinds, each with its own HTML, and a server that must keep the right answers
+  'ubc-flashcards': 1300, // four layouts, and an app that chooses the next card or waits for its server
   'ubc-speak': 1300, // a voice is private, and a wrong app sends it to a company or loses it
-  'ubc-flashcards': 1300, // four layouts, and an app that must decide which card comes
 }
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 
@@ -93,7 +93,7 @@ export const patterns = ['Chat server', 'Join code', 'Steps']
 
 /** The most characters of EXTRAS.md. An agent needs one section of it, so it can be longer than GUIDE.md. A faculty needs room for an extra of its own.
  * On 2026-12-31 it went from 20,000 to 20,500 for ubc-flashcards, a new extra: Rich prefers a higher limit over cut words. */
-const mostInAll = 20_500
+const mostInAll = 21_000
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {

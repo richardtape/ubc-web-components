@@ -1,6 +1,6 @@
 // Owns the card that shows, and tells the app when a person chooses, or comes to another card or to the end.
-import type { Desk, Moves } from './desk.ts'
-import { choicesOf, stay, step } from './order.ts'
+import type { CardInPage, Desk, Moves, Side } from './desk.ts'
+import { choicesOf, isInWay, stay, step } from './order.ts'
 
 class MovesOfDeck implements Moves {
   #desk: Desk
@@ -26,6 +26,7 @@ class MovesOfDeck implements Moves {
     return this.#next(-1) === undefined
   }
   get isAtEnd(): boolean {
+    if (this.#desk.host.kind === 'piles') return this.#next(1) === undefined
     return this.#isAtEnd
   }
 
@@ -44,14 +45,15 @@ class MovesOfDeck implements Moves {
   step(by: 1 | -1): void {
     const next = this.#next(by)
     if (next !== undefined) return this.go(next, true)
-    if (by === -1 || this.#isAtEnd || this.#current === undefined) return
+    if (by === -1 || this.isAtEnd || this.#current === undefined) return
     this.#end()
   }
 
   choose(value: string): void {
-    const { host, choices, focus, controls } = this.#desk
+    const { host, cards, choices, focus, controls, layout } = this.#desk
     const id = this.#current
     if (id === undefined) return
+    const side = cards.sideOf(id)
     if (!focus.isInCards()) controls.focusCard() // Safari gives no focus to a button that a mouse presses
     this.#isByApp = false
     this.#asked = id
@@ -60,10 +62,25 @@ class MovesOfDeck implements Moves {
     keep()
     this.#asked = undefined
     host.look() // the app can have written a choice, taken the card away, or chosen another one
-    if (this.#isByApp || this.#current !== id) return
+    const card = cards.find(id)
+    if (this.#current !== id && card?.choice !== undefined) layout.leaves?.(card, side)
+    if (this.#isByApp) return
+    if (host.kind === 'piles') return this.#sorted(id)
+    if (this.#current !== id) return
     const next = this.#next(1)
     if (next === undefined) this.#end()
     else this.go(next, true)
+  }
+
+  again(ids: readonly string[]): void {
+    const { host, choices, focus, controls } = this.#desk
+    if (!focus.isInCards()) controls.focusCard() // for Safari, as in `choose`
+    choices.forget(ids)
+    host.look() // the first of them shows, and gets the focus
+    controls.bringIntoView()
+    const id = this.#current
+    host.tell('ubc-round', { ids })
+    if (id !== undefined && id === this.#current) host.tell('ubc-card', { id })
   }
 
   want(id: string): void {
@@ -92,25 +109,49 @@ class MovesOfDeck implements Moves {
     const isAnswer = taken !== undefined && taken === this.#asked
     const next = taken ?? stay(this.#before, all, host.kind, isSameDeck ? this.#current : undefined)
     this.#before = all.map(({ id }) => id)
-    if (next === undefined) this.#current = undefined
+    const old = cards.find(this.#current)
+    const side = old && cards.sideOf(old.id)
+    if (next === undefined) this.#showNone(hasLostFocus || (old !== undefined && focus.isInCards()))
     else if (next !== this.#current || isAnswer) this.#show(next, hasLostFocus || focus.isInCards())
     else this.#mark(hasLostFocus)
+    if (old && side) this.#leave(old, side)
     if (this.#next(1) !== undefined) this.#isAtEnd = false
   }
 
+  /** The card that showed is out of the way because it got a choice, from the person or from the app. */
+  #leave(old: CardInPage, side: Side): void {
+    const { host, layout } = this.#desk
+    if (old.id !== this.#current && !isInWay(old, host.kind)) layout.leaves?.(old, side)
+  }
+
   #end(): void {
-    const { host, cards, controls } = this.#desk
     this.#isAtEnd = true
-    controls.draw()
+    this.#desk.controls.draw()
+    this.#tellEnd()
+  }
+
+  #tellEnd(): void {
+    const { host, cards } = this.#desk
     host.tell('ubc-end', { choices: choicesOf(cards.all) })
+  }
+
+  /** In piles, the choice of a person took this card out of the way, so another one shows already, or none. */
+  #sorted(id: string): void {
+    const { host, controls } = this.#desk
+    if (this.#current === id) return // the app took the choice away
+    controls.bringIntoView()
+    if (this.#current === undefined) this.#tellEnd()
+    else host.tell('ubc-card', { id: this.#current })
   }
 
   /** The card that the app wants, when it is there. Then the wish is done. */
   #take(): string | undefined {
-    const wanted = this.#desk.cards.find(this.#wanted)
+    const { host, cards, choices } = this.#desk
+    const wanted = cards.find(this.#wanted)
     if (!wanted) return undefined
     this.#wanted = undefined
     this.#isByApp = true
+    if (!isInWay(wanted, host.kind)) choices.forget([wanted.id]) // it comes out of its pile
     return wanted.id
   }
 
@@ -139,8 +180,23 @@ class MovesOfDeck implements Moves {
     now.item.dataset.ubcNow = ''
     now.item.inert = false
     if (needsFocus) controls.focusCard()
-    for (const { item } of cards.all) {
-      if (item === now.item) continue
+    this.#putAway(now.item)
+  }
+
+  /** No card is left. What shows then gets the focus before the last card goes out of reach. */
+  #showNone(needsFocus: boolean): void {
+    const { cards, controls } = this.#desk
+    const old = this.#current
+    this.#current = undefined
+    if (needsFocus) controls.focusCard()
+    this.#putAway()
+    if (old !== undefined) cards.show(old, 'front')
+  }
+
+  /** Each card is out of sight and out of reach, but not this one. */
+  #putAway(now?: HTMLElement): void {
+    for (const { item } of this.#desk.cards.all) {
+      if (item === now) continue
       item.inert = true
       delete item.dataset.ubcNow
     }

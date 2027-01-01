@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Before the midterm, Introduction to Biology</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Biology">
+    <h1>Before the midterm</h1>
+    <ubc-flashcards layout="piles">
+      <ol>
+        <li data-card="ribosome">
+          <div><p>What does a ribosome make?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Protein.</strong> It reads the message in the RNA.</p></div>
+          </details>
+        </li>
+        <li data-card="enzyme">
+          <div><p>Why does an enzyme stop working at 80 °C?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>It loses its shape.</strong> Then the molecule that it works on no longer fits.</p></div>
+          </details>
+        </li>
+        <li data-card="mitochondrion" data-choice="know">
+          <div><p>Which part of a cell makes most of its ATP?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>The mitochondrion.</strong></p></div>
+          </details>
+        </li>
+        <li data-card="diffusion">
+          <div><p>How does diffusion differ from active transport?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Diffusion needs no energy.</strong> Active transport moves a substance to where there is more of it, and that takes energy.</p></div>
+          </details>
+        </li>
+      </ol>
+      <div data-choices>
+        <button type="button" value="again">Review again</button>
+        <button type="button" value="know">Know it</button>
+      </div>
+    </ubc-flashcards>
+  </ubc-app>
+</body>
+</html>

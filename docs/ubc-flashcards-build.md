@@ -228,9 +228,76 @@ beside.html:
 - The two sides are beside each other when the deck is 44em wide or more.
 - Your app can change `layout` at any time. The card, its side and the choices stay.
 
-### Layouts for later {#later}
+### Piles {#piles}
 
-The names `piles` and `strip` are for later. Now they act as `turn`.
+### Two piles, with one card sorted already
+
+[Example: Two piles, with one card sorted already](examples/flashcards/piles.html)
+
+piles.html:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Before the midterm, Introduction to Biology</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Biology">
+    <h1>Before the midterm</h1>
+    <ubc-flashcards layout="piles">
+      <ol>
+        <li data-card="ribosome">
+          <div><p>What does a ribosome make?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Protein.</strong> It reads the message in the RNA.</p></div>
+          </details>
+        </li>
+        <li data-card="enzyme">
+          <div><p>Why does an enzyme stop working at 80 °C?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>It loses its shape.</strong> Then the molecule that it works on no longer fits.</p></div>
+          </details>
+        </li>
+        <li data-card="mitochondrion" data-choice="know">
+          <div><p>Which part of a cell makes most of its ATP?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>The mitochondrion.</strong></p></div>
+          </details>
+        </li>
+        <li data-card="diffusion">
+          <div><p>How does diffusion differ from active transport?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Diffusion needs no energy.</strong> Active transport moves a substance to where there is more of it, and that takes energy.</p></div>
+          </details>
+        </li>
+      </ol>
+      <div data-choices>
+        <button type="button" value="again">Review again</button>
+        <button type="button" value="know">Know it</button>
+      </div>
+    </ubc-flashcards>
+  </ubc-app>
+</body>
+</html>
+```
+
+`layout="piles"` is for sorting. It needs `data-choices`, because each choice is a pile.
+
+- Each pile says how many cards it has. A person can press it after the turn, and the card goes there.
+- Only the cards with no choice come. *8 left* takes the place of *Card 3 of 8*.
+- *Next* goes past a card. That card comes again after the others.
+- At the end, a person can go through one pile again, or through all cards.
+- When your app writes `data-choice`, the card goes to that pile. Take it away, and the card comes back.
+- When your app sets `current` to a card in a pile, that card comes out of its pile.
 
 ### On a projector {#projector}
 
@@ -309,10 +376,11 @@ The cards are the HTML in the list. The element sends these events:
 - `ubc-flip`: a person turned a card. Its `detail` is `{ id, side }`. The side is “front” or “back”.
 - `ubc-card`: a person came to another card. Its `detail` is `{ id }`.
 - `ubc-choose`: a person pressed a choice. Its `detail` is `{ id, value }`. Then the next card comes.
-- `ubc-end`: a person pressed a choice, or *Next*, on the last card. It can come again when the person chooses again there.
+- `ubc-end`: a person pressed a choice, or *Next*, on the last card. It can come again when the person chooses again there. In piles it comes when a person sorted the last card that was left.
+- `ubc-round`: in piles, a person goes through some cards again. Its `detail` is `{ ids }`. Those cards have no choice then, also when their `data-choice` is still in the page.
 - `ubc-refit`: another card shows, or a picture came. `ubc-stage` uses it.
 
-The `detail` of `ubc-end` is `{ choices }`. It has `{ id, value }` for each card with a choice, in the order of the list.
+The `detail` of `ubc-end` is `{ choices }`. It has `{ id, value }` for each card with a choice, in the order of the list. A choice that your app writes sends no event.
 
 ### Your app chooses the next card {#current}
 
@@ -344,6 +412,7 @@ Two choices for one card can come, when a person goes back. Keep the last one.
 - **A card has no `data-card`, or the name of another card.** The console warns, and the card still shows.
 - **A question has several parts.** Only the first part shows, and the console warns. Put them in one `<div>`.
 - **`current` names no card.** The console warns, and the card that shows stays.
+- **`layout="piles"` has no choices.** The console warns, and the deck acts as `turn`.
 - **A choice has no `value`.** The console warns, and nothing happens.
 - **A person presses two times quickly.** The second click of a double click chooses nothing.
 
@@ -358,7 +427,9 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 - After a choice on the last card, the focus stays on that choice.
 - A screen reader and the Tab key do not find the side that nobody sees.
 - With `layout="beside"`, a screen reader finds “Think first” at the place of the answer. After the press it finds both sides.
-- With less motion set on the device, a card changes sides at once.
+- A screen reader finds the number of each pile at any time. Before the turn, the pile is “dimmed” or “unavailable”.
+- When no card is left in piles, the focus goes to the heading of the end.
+- With less motion set on the device, a card changes sides at once. It goes to its pile with no flight.
 
 ## Without the script {#no-script}
 
@@ -373,6 +444,6 @@ On paper, each question has its answer below it, with the script and without it.
 - The answer is in the page, so a person who looks for it finds it.
 - The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.
 - The element saves nothing. Your app does that.
-- The element does not show which choice a card has.
+- The element does not show which choice a card has. In piles, a person sees only the numbers.
 - The words that the element adds are in English. [Your own words](#words) change them.
 - Nobody has tried it on an old phone yet.

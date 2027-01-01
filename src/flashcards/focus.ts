@@ -7,7 +7,9 @@ export function makeFocus({ host: { element } }: Desk): Focus {
   const active = () => (element.getRootNode() as Document | ShadowRoot).activeElement
   const isNowhere = () => (active() ?? document.body) === document.body
   let last: Element | undefined
-  const isOnCards = () => element.contains(active()?.closest('[data-ubc-face], [data-choices]') ?? null)
+  const isOnCards = () =>
+    element.contains(active()?.closest('[data-ubc-face], [data-choices]') ?? null) ||
+    Boolean(element.shadowRoot!.activeElement?.closest('.place')) // what a layout shows when no card is left
   /** An app can disable a choice while its server works. A browser then takes the focus from it. So the focus counts as there,
    * also when the app enables the choice again, until it goes somewhere else or the person presses elsewhere. */
   const isInCards = () => isOnCards() || (isNowhere() && last !== undefined && element.contains(last))
