@@ -7,7 +7,7 @@ import { join } from 'node:path'
 const root = join(import.meta.dirname, '..')
 
 /** The guides for agents, which the start page and llms.txt link to. */
-export const guides = ['SKILL.md', 'GUIDE.md', 'EXTRAS.md']
+export const guides = ['SKILL.md', 'guide']
 
 /** The first page of the site. It sends the browser to the docs with no script, and has a link for a browser that does not go. */
 const first = `<!doctype html>
@@ -37,7 +37,7 @@ export function makeSite(folder: string): void {
   ])
     cpSync(join(root, path), join(folder, path))
   // The guides for agents are beside docs/ in the package. So a link from a page to `../SKILL.md` works in both places.
-  for (const guide of guides) cpSync(join(root, guide), join(folder, guide))
+  for (const guide of guides) cpSync(join(root, guide), join(folder, guide), { recursive: true })
   writeFileSync(join(folder, 'index.html'), first)
 }
 

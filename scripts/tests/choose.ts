@@ -16,7 +16,7 @@ type Change = { file: string; why: string; tags: string[]; isEverything: boolean
 const settings =
   /^(package(-lock)?\.json|(content\/)?playwright\.config\.ts|tsconfig[\w.]*\.json|(content\/)?tests\/build\.ts)$/
 /** `npm run docs` makes these from src/, pages/, examples/ and content/. */
-const made = /^(docs\/|custom-elements\.json$|GUIDE\.md$|EXTRAS\.md$)/
+const made = /^(docs\/|custom-elements\.json$|guide\/)/
 const sources = /^(src|pages|examples|content|docs)\//
 const isSecond = (file: string) => file.startsWith('content/')
 const list = (words: string[]) => [words.slice(0, -1).join(', '), words.at(-1)].filter(Boolean).join(' and ')

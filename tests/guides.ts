@@ -1,4 +1,4 @@
-// What the tests of GUIDE.md and EXTRAS.md share. Each fault is a sentence that says what to write, and where.
+// What the tests of SKILL.md and guide/ share. Each fault is a sentence that says what to write, and where.
 import { tagShape, type ElementDoc, type Entry } from '../scripts/manifest.ts'
 
 /** Names of HTML and of JavaScript, and not of an element. */
@@ -7,7 +7,7 @@ const ofTheWeb =
   data-mark data-sort right partly wrong id event customElements whenDefined then detail null true false Date`.split(
     /\s+/,
   )
-/** For EXTRAS.md: each element of HTML, the attributes that any element can have, and a few names of JavaScript. An app writes data-ubc-more on its own button.
+/** For an extra and a pattern: each element of HTML, the attributes that any element can have, and a few names of JavaScript. An app writes data-ubc-more on its own button.
  * The third last line has the functions of our server, and what they take.
  * Other attributes are not here, such as "size", because an extra can have a setting with that name. */
 const ofHtml =
@@ -16,8 +16,8 @@ const ofHtml =
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
-  markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
-  target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset`.split(
+  assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
+  ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset`.split(
     /\s+/,
   )
 
@@ -31,14 +31,13 @@ const ownOf = ({ attributes, members, events, slots }: ElementDoc) =>
     .filter(Boolean)
 const typeOf = ({ type }: Entry) => type?.text ?? ''
 
-/** The sections of a guide, by the name of their element. */
-export const sectionsOf = (text: string) =>
-  new Map(
-    text
-      .split(/^## /m)
-      .slice(1)
-      .map((part) => [part.slice(0, part.indexOf('\n')), part] as const),
-  )
+/** The files of guide/, by their title: the tag of an element, or the name of a pattern. Each text has its title first, without the `#`. */
+export const titled = (texts: readonly string[]) =>
+  new Map(texts.map((text) => [/^# (.+)$/m.exec(text)?.[1] ?? '', text.replace(/^# /, '')] as const))
+/** The name of the file for a title. */
+export const fileOf = (title: string) => `${title.toLowerCase().replaceAll(' ', '-')}.md`
+/** What a person wrote of a file. The build adds the part about the script of an extra. */
+export const written = (text: string) => text.split(/^## Its script$/m)[0]!
 
 /** What the element has, and the section does not name in code. */
 export function notNamed(section: string, element: ElementDoc): string[] {
@@ -73,7 +72,7 @@ export function notThere(section: string, element: ElementDoc, others: readonly 
   return [...names, ...values]
 }
 
-/** The most characters of one section of EXTRAS.md. An agent reads one section, with SKILL.md. */
+/** The most characters that a person writes in one file of guide/. An agent reads one file for each element that it uses, with SKILL.md. */
 const most = 1000
 /** An extra that needs more, and why. */
 const mostOf: Record<string, number> = {
@@ -86,15 +85,10 @@ const mostOf: Record<string, number> = {
   'ubc-flashcards': 1300, // four layouts, and an app that chooses the next card or waits for its server
   'ubc-speak': 1300, // a voice is private, and a wrong app sends it to a company or loses it
 }
-const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
+const write = (title: string) => `Write it in pages/guide/${fileOf(title)}, then run \`npm run docs\`.`
 
-/** The sections at the end of EXTRAS.md that are no element: HTML that theme.css gives a look. Add the heading of a new one here. */
+/** The files of guide/ that are no element: HTML that theme.css gives a look, and the server of a chat. Add the title of a new one here. */
 export const patterns = ['Chat server', 'Join code', 'Steps']
-
-/** The most characters of EXTRAS.md. An agent needs one section of it, so it can be longer than GUIDE.md. A faculty needs room for an extra of its own.
- * On 2026-12-31 it went from 20,000 to 21,000 for ubc-flashcards, a new extra: Rich prefers a higher limit over cut words. Then it went to
- * 24,000, because three elements left the core, and their sections came from GUIDE.md. */
-const mostInAll = 24_000
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {
@@ -104,31 +98,24 @@ export function faultsOfSkill(text: string, extras: Record<string, string>): str
   return [
     ...ours
       .filter((tag) => !new RegExp(`${tag}(?![\\w-])`).test(text))
-      .map(
-        (tag) =>
-          `SKILL.md does not name ${tag}. Write in SKILL.md what it is for, with its tag, and that EXTRAS.md has more.`,
-      ),
-    ...(text.split('EXTRAS.md').length === 2 ? [] : ['SKILL.md must name EXTRAS.md one time, with the extras.']),
+      .map((tag) => `SKILL.md does not name ${tag}. Write in SKILL.md what it is for, with its tag.`),
+    ...(text.includes('`guide/<tag>.md`') ? [] : ['SKILL.md must say to read `guide/<tag>.md` of each element.']),
   ]
 }
 
-/** What is wrong with EXTRAS.md. `elements` is the whole reference, and `extras` is the list of src/extras.ts. `others` are more names that exist, and
- * `ofHtmlOnly` are the headings of the patterns. */
-export function faultsOfExtras(
-  text: string,
+/** What is wrong with the files of guide/ for the extras and the patterns. `sections` has each text by its title, `elements` is the whole reference, and
+ * `extras` is the list of src/extras.ts. `others` are more names that exist, and `ofHtmlOnly` are the titles of the patterns. */
+export function faultsOfGuide(
+  sections: ReadonlyMap<string, string>,
   elements: readonly ElementDoc[],
   extras: Record<string, string>,
   others: readonly string[] = [],
   ofHtmlOnly: readonly string[] = [],
 ): string[] {
   const faults: string[] = []
-  if (text.length > mostInAll)
-    faults.push(
-      `EXTRAS.md has ${text.length} characters, and ${mostInAll} is the most. Make the longest sections of pages/EXTRAS.md shorter.`,
-    )
-  const sections = sectionsOf(text)
   const tags = elements.map(({ tagName }) => tagName)
   for (const tag of Object.keys(extras)) {
+    const file = `guide/${fileOf(tag)}`
     if (!tagShape.test(tag))
       faults.push(`src/extras.ts: "${tag}" is not a tag as ${tagShape} in scripts/manifest.ts says.`)
     const element = elements.find(({ tagName }) => tagName === tag)
@@ -141,55 +128,58 @@ export function faultsOfExtras(
     const section = sections.get(tag)
     if (!section) {
       faults.push(
-        `EXTRAS.md has no section "## ${tag}": what it is for, "Do not use it" for what, the smallest example, its settings, data and events. ${write}`,
+        `There is no ${file}: what the element is for, "Do not use it" for what, the smallest example, its settings, data and events. ${write(tag)}`,
       )
       continue
     }
     const limit = mostOf[tag] ?? most
-    if (section.length > limit)
+    const { length } = written(section)
+    if (length > limit)
       faults.push(
-        `EXTRAS.md, ${tag}: the section has ${section.length} characters, and ${limit} is the most. Move words to pages/${tag}.html.`,
+        `${file} has ${length} characters, and ${limit} is the most. Move words of pages/${file} to pages/${tag}.html.`,
       )
     if (!section.includes('```'))
       faults.push(
-        `EXTRAS.md, ${tag}: there is no example. Put <!-- part <file of examples/> | <first text> | <last text> --> in pages/EXTRAS.md.`,
+        `${file}: there is no example. Put <!-- part <file of examples/> | <first text> | <last text> --> in pages/${file}.`,
       )
     if (!/\bDo not use it\b/.test(section))
-      faults.push(`EXTRAS.md, ${tag}: nothing says when not to use it. Write a sentence that starts "Do not use it".`)
+      faults.push(`${file}: nothing says when not to use it. Write a sentence that starts "Do not use it".`)
     const missing = notNamed(section, element).filter((name) => name !== 'ubc-refit') // the stage listens for it, and an app does not
-    if (missing.length) faults.push(`EXTRAS.md, ${tag}: the section does not name ${missing.join(', ')}. ${write}`)
-    const wrong = notThere(section, element, [...tags, ...ofHtml])
+    if (missing.length) faults.push(`${file} does not name ${missing.join(', ')}. ${write(tag)}`)
+    const wrong = notThere(section, element, [...tags, ...ofHtml, 'ubc', extras[tag]!])
     if (wrong.length)
       faults.push(
-        `EXTRAS.md, ${tag}: the element does not have ${wrong.join(', ')}. Correct the name in pages/EXTRAS.md. If it is an attribute of HTML or a name of JavaScript, add it to ofHtml in tests/guides.ts.`,
+        `${file}: the element does not have ${wrong.join(', ')}. Correct the name in pages/${file}. If it is an attribute of HTML or a name of JavaScript, add it to ofHtml in tests/guides.ts.`,
       )
   }
   for (const name of ofHtmlOnly) {
+    const file = `guide/${fileOf(name)}`
     const section = sections.get(name)
-    if (!section)
-      faults.push(`EXTRAS.md has no section "## ${name}", and \`patterns\` in tests/guides.ts has it. ${write}`)
+    if (!section) faults.push(`There is no ${file}, and \`patterns\` in tests/guides.ts has "${name}". ${write(name)}`)
     else if (section.length > most)
       faults.push(
-        `EXTRAS.md, ${name}: the section has ${section.length} characters, and ${most} is the most. Move words to its page in pages/.`,
+        `${file} has ${section.length} characters, and ${most} is the most. Move words to its page in pages/.`,
       )
-    else if (!section.includes('```')) faults.push(`EXTRAS.md, ${name}: there is no example. ${write}`)
+    else if (!section.includes('```')) faults.push(`${file}: there is no example. ${write(name)}`)
   }
   for (const name of sections.keys())
     if (!(name in extras) && !ofHtmlOnly.includes(name))
       faults.push(
-        `EXTRAS.md has a section "## ${name}", and src/extras.ts has no such extra. Add the line there, or remove the section from pages/EXTRAS.md. A pattern that is only HTML goes into \`patterns\` in tests/guides.ts.`,
+        `guide/${fileOf(name)} has the title "${name}", and src/extras.ts has no such extra. Add the line there, or remove pages/guide/${fileOf(name)}. A pattern that is only HTML goes into \`patterns\` in tests/guides.ts.`,
       )
 
   // A name with one of our prefixes, or with the prefix of an extra, is a tag, an event or a named value.
   const prefixes = new Set(['ubc', ...Object.keys(extras).map((tag) => tag.split('-')[0]!)])
   const real = new Set([...tags, ...elements.flatMap(({ events }) => events.map(({ name }) => name)), ...others])
-  const written = [...text.matchAll(/(?<![\w-])(?:--)?([a-z]+)-[\w-]+/g)]
-    .filter((match) => prefixes.has(match[1]!))
-    .map(([name]) => name)
-  for (const name of new Set(written))
-    if (!real.has(name))
-      faults.push(
-        `EXTRAS.md names ${name}, and there is no such element, event or named value. Correct it in pages/EXTRAS.md.`,
-      )
+  for (const [title, text] of sections) {
+    const names = [...text.matchAll(/(?<![\w-])(?:--)?([a-z]+)-[\w-]+/g)]
+      .filter((match) => prefixes.has(match[1]!))
+      .map(([name]) => name)
+    for (const name of new Set(names))
+      if (!real.has(name))
+        faults.push(
+          `guide/${fileOf(title)} names ${name}, and there is no such element, event or named value. Correct it in pages/guide/${fileOf(title)}.`,
+        )
+  }
   return faults
 }

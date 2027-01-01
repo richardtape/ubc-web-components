@@ -10,7 +10,7 @@ import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from 
 import { listTests } from '../scripts/tests/list.ts'
 import { themeSource } from '../scripts/theme.ts'
 import { checkedIn, checkedPages } from './checked.ts'
-import { faultsOfExtras, faultsOfSkill, notNamed, notThere, patterns, sectionsOf } from './guides.ts'
+import { faultsOfGuide, faultsOfSkill, fileOf, notNamed, notThere, patterns, titled } from './guides.ts'
 import { axe, listen, onePage, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
 import { extrasReady } from './open.ts'
@@ -22,8 +22,8 @@ const find = (pattern: string) => globSync(pattern, { cwd: root }).sort()
 const pages = find('docs/*.html')
 // examples/look holds the three pictures that Rich chose from. They are not examples of the elements.
 const examples = find('examples/**/*.html').filter((path) => !path.startsWith('examples/look/'))
-const forAgents = ['SKILL.md', 'GUIDE.md']
-const words = [...forAgents, 'EXTRAS.md', 'README.md']
+const forAgents = ['SKILL.md', ...find('guide/*.md')]
+const words = [...forAgents, 'README.md']
 
 const plain = (html: string) =>
   html
@@ -35,10 +35,9 @@ const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements
 /** The page that has the reference of an element: its own page, or the third of its three pages. */
 const referenceOf = (tag: string) =>
   existsSync(join(root, `docs/${tag}-reference.html`)) ? `docs/${tag}-reference.html` : `docs/${tag}.html`
-/** SKILL.md and GUIDE.md are about the core. EXTRAS.md is about the extras. */
 const coreElements = () => elements().filter(({ tagName }) => !(tagName in extras))
-/** The sections of GUIDE.md, by the name of their element. */
-const sections = () => sectionsOf(read('GUIDE.md'))
+/** The files of guide/, by the tag of their element or the name of their pattern. */
+const sections = () => titled(find('guide/*.md').map(read))
 const tidy = (text: string) =>
   text
     .split('\n')
@@ -338,20 +337,19 @@ test.describe('the files', () => {
     }
   })
 
-  test('the package holds SKILL.md, GUIDE.md, EXTRAS.md and what README.md points to, and nothing that is for us', () => {
+  test('the package holds SKILL.md, guide/ and what README.md points to, and nothing that is for us', () => {
     const [{ files }] = JSON.parse(
       execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' }),
     ) as [{ files: { path: string }[] }]
     const inside = files.map(({ path }) => path)
     expect([...new Set(inside.map((path) => path.split('/')[0]))].sort()).toEqual([
-      'EXTRAS.md',
-      'GUIDE.md',
       'LICENSE',
       'README.md',
       'SKILL.md',
       'custom-elements.json',
       'dist',
       'docs',
+      'guide',
       'package.json',
     ])
     for (const file of ['README.md', 'docs/themes.html']) {
@@ -365,10 +363,12 @@ test.describe('the files', () => {
           `${file} → ${path}`,
         ).toBe(true)
     }
-    // An agent that has only the text of SKILL.md learns the name of the other guide there, one time.
-    expect(read('SKILL.md').split('GUIDE.md')).toHaveLength(2)
+    // An agent that has only the text of SKILL.md learns there where the other files are, and each one that it names is in the package.
+    const named = [...read('SKILL.md').matchAll(/guide\/[\w-]+\.md/g)].map(([path]) => path)
+    expect(named.length).toBeGreaterThan(3)
+    expect(named.filter((path) => !inside.includes(path))).toEqual([])
     expect(faultsOfSkill(read('SKILL.md'), extras)).toEqual([])
-    for (const file of [...forAgents, 'EXTRAS.md']) expect(read('README.md')).toContain(`](${file})`)
+    for (const path of ['SKILL.md', 'guide/']) expect(read('README.md')).toContain(`](${path})`)
   })
 
   test('each page installs the package by its name, and the lock file has its version', () => {
@@ -386,7 +386,7 @@ test.describe('the files', () => {
 
   test('SKILL.md is short, and says when to use it', () => {
     const text = read('SKILL.md')
-    expect(text.length).toBeLessThanOrEqual(4050) // 4,000 until charts, cards and messages became extras, on 2026-12-31
+    expect(text.length).toBeLessThanOrEqual(4300) // 4,000 until it became the only list of the elements, on 2026-12-31
     expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: "?Use when /)
     for (const { tagName } of coreElements()) expect(text).toContain(tagName)
     // One page is complete. The others have the same head, so only what comes after it is there.
@@ -402,23 +402,35 @@ test.describe('the files', () => {
     }
   })
 
-  test('GUIDE.md has one short section for each element, in the order of the docs', () => {
-    const text = read('GUIDE.md')
-    expect(text.length).toBeLessThanOrEqual(10_000)
-    expect([...sections().keys()]).toEqual(order.map((name) => `ubc-${name}`))
-    expect([...sections().keys()].sort()).toEqual(
+  test('guide/ has one short file for each element and each pattern, and no other', () => {
+    const titles = [...elements().map(({ tagName }) => tagName), ...patterns]
+    expect([...sections().keys()].sort()).toEqual([...titles].sort())
+    expect(find('guide/*')).toEqual(titles.map((title) => `guide/${fileOf(title)}`).sort())
+    expect(order.map((name) => `ubc-${name}`).sort()).toEqual(
       coreElements()
         .map(({ tagName }) => tagName)
         .sort(),
     )
-    for (const [name, section] of sections()) {
+    for (const { tagName } of coreElements()) {
+      const section = sections().get(tagName)!
       // ubc-choice also has the times to book: three layouts, a limit, and times that go.
-      expect(section.length, name).toBeLessThanOrEqual(name === 'ubc-choice' ? 2400 : 1650)
-      expect(section, `${name} has an example`).toContain('```')
+      expect(section.length, tagName).toBeLessThanOrEqual(tagName === 'ubc-choice' ? 2400 : 1650)
+      expect(section, `${tagName} has an example`).toContain('```')
+      expect(section, `${tagName} has no script of its own`).not.toContain('## Its script')
     }
   })
 
-  test('each section of GUIDE.md names all that its element has, and nothing that does not exist', () => {
+  test('the file of an extra says how its script comes, because an agent reads no other', () => {
+    for (const element of elements().filter(({ tagName }) => tagName in extras)) {
+      const part = sections().get(element.tagName)!.split('## Its script')[1]
+      expect(part, element.tagName).toContain('Serve the whole folder')
+      expect(part, element.tagName).toContain(`/ui/${extras[element.tagName]}.js`)
+      const hasMethod = element.members.some(({ kind }) => kind === 'method')
+      expect(part!.includes('customElements.whenDefined'), element.tagName).toBe(hasMethod)
+    }
+  })
+
+  test('the file of each core element names all that its element has, and nothing that does not exist', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = {
       'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.',
@@ -426,7 +438,7 @@ test.describe('the files', () => {
     }
     /** The data of another element, or ordinary HTML, in a section that shows it. */
     const ofAnother: Record<string, string[]> = {
-      'ubc-stage': ['EXTRAS', 'md'],
+      'ubc-stage': ['guide', 'join', 'join-code', 'md'],
       'ubc-choice': ['details'],
       'ubc-writing': ['type', 'button', 'ul', 'li', 'span', 'map', 'png', 'aria-label'],
     }
@@ -450,14 +462,18 @@ test.describe('the files', () => {
     )
     for (const file of forAgents)
       for (const [name] of read(file).matchAll(/(?<![\w-])(?:--)?ubc-[\w-]+/g))
-        expect([...real, 'ubc-web-components'], file).toContain(name)
+        expect(
+          [...real, 'ubc-web-components', 'ubc-web-components-content', 'ubc-formula', 'ubc-molecule', 'ubc-diagram'],
+          file,
+        ).toContain(name)
   })
 
-  test('EXTRAS.md has one right section for each extra, and says which extras there are', () => {
-    const text = read('EXTRAS.md')
+  test('guide/ has one right file for each extra and each pattern', () => {
+    const core = coreElements().map(({ tagName }) => tagName)
+    const others = new Map([...sections()].filter(([title]) => !core.includes(title)))
     expect(
-      faultsOfExtras(
-        text,
+      faultsOfGuide(
+        others,
         elements(),
         extras,
         [
@@ -475,22 +491,17 @@ test.describe('the files', () => {
     const theme = themeSource()
     const classes = patterns.flatMap((name) =>
       [
-        ...sectionsOf(text)
+        ...sections()
           .get(name)!
           .matchAll(/class="([^"]+)"|`\.([\w-]+)`/g),
       ].flatMap((match) => (match[1] ?? match[2]!).split(' ')),
     )
     expect(classes.length).toBeGreaterThan(3)
     expect(classes.filter((name) => !new RegExp(`${name}(?![\\w-])`).test(theme))).toEqual([])
-    const tags = Object.keys(extras).sort()
-    expect(text.split(/^## /m)[0]).toContain(
-      tags.length ? `This version has ${tags.map((tag) => `\`${tag}\``).join(', ')}.` : 'This version has no extras.',
-    )
-    expect(text).toContain('customElements.whenDefined')
   })
 
-  test('SKILL.md, GUIDE.md and EXTRAS.md are enough alone, and name no other kind of app and no time between updates', () => {
-    for (const file of [...forAgents, 'EXTRAS.md']) {
+  test('SKILL.md and each file of guide/ are enough alone, and name no other kind of app and no time between updates', () => {
+    for (const file of forAgents) {
       const text = read(file)
       expect(text, file).not.toMatch(
         /quiz|feedback|week-\d|sign[- ]?ups?\b|grade[- ]?book|node_modules|docs\/|check-theme|playwright/i,
@@ -501,8 +512,10 @@ test.describe('the files', () => {
       expect(text, `${file}: a link, or a page of the docs`).not.toMatch(
         /\]\(|https?:|(?:app|themes|look|accessibility|index|ubc-\w+)\.html|see (?:above|below)/i,
       )
-      if (file !== 'EXTRAS.md') expect(text, `${file}: WCAG 2.2.2`).toContain('Pause button')
     }
+    // What can change by itself on a page.
+    for (const file of ['SKILL.md', 'guide/ubc-stage.md', 'guide/ubc-chart.md', 'guide/ubc-cards.md'])
+      expect(read(file), `${file}: WCAG 2.2.2`).toContain('Pause button')
   })
 
   test('dist/ has the core and each extra, small, alone and with no comments, and one file for a server', () => {

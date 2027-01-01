@@ -44,7 +44,7 @@ test.describe('the site for GitHub Pages', () => {
     )
     expect(find('**/*.{ts,map}')).toEqual([])
     // The guides for agents are beside docs/, as in the package, so the same link finds them in both places.
-    expect(find('*').sort()).toEqual(['EXTRAS.md', 'GUIDE.md', 'SKILL.md', 'dist', 'docs', 'index.html'])
+    expect(find('*').sort()).toEqual(['SKILL.md', 'dist', 'docs', 'guide', 'index.html'])
     expect(readFileSync(join(site, 'docs/index.html'), 'utf8')).toContain('<a href="../SKILL.md">')
     expect(readFileSync(join(site, 'docs/llms.txt'), 'utf8')).toContain('](../SKILL.md)')
   })

@@ -158,6 +158,11 @@
 <li><strong>In a shadow root of your own element,</strong> load the script yourself: <code>&lt;script type=&quot;module&quot; src=&quot;/ui/chart.js&quot;&gt;&lt;/script&gt;</code>. <code>ubc.js</code> does not look there.</li>
 <li>**Write a <code>ubc-message</code> in the page from the start, with <code>hidden</code>.** Its script is then there when a later try finds no network.</li>
 </ul>
+<p><strong>For AI agents: one short file for each element</strong></p>
+<ul>
+<li><code>guide/ubc-chart.md</code> tells all about <code>ubc-chart</code>, and each other element has such a file. They take the place of <code>GUIDE.md</code> and <code>EXTRAS.md</code>.</li>
+<li>An agent reads <code>SKILL.md</code> first, and then only the files that it needs.</li>
+</ul>
 <p><strong>Changed</strong></p>
 <ul>
 <li><code>theme.css</code> is smaller: about 23 KB compressed, and not 27 KB. The list of the named values was a comment at its top. Now it is a file of its own, <code>theme-values.txt</code>, beside <code>theme.css</code>.</li>

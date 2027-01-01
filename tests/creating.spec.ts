@@ -47,7 +47,6 @@ test.describe('the words', () => {
       'STANDARDS.md',
       'AGENTS.md',
       'CLAUDE.md',
-      'EXTRAS.md',
       'CHANGELOG.md',
       'CONTRIBUTING.md',
       'ARCHITECTURE.md',
@@ -127,8 +126,8 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
   const all = blocks()
   expect(all.map(({ path }) => path).sort()).toEqual([
     'examples/raffle/smallest.html',
-    'pages/EXTRAS.md',
     'pages/arts-raffle.html',
+    'pages/guide/arts-raffle.md',
     'scripts/theme.ts',
     'src/elements/raffle.ts',
     'src/extras.ts',

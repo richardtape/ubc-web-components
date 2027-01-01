@@ -3,7 +3,7 @@
 > Web components that make a class app look finished, and work for everyone.
 
 Each page of this documentation has a copy as Markdown, with the same words and the same code. This file names each copy.
-An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) first. It names [GUIDE.md](../GUIDE.md) and [EXTRAS.md](../EXTRAS.md).
+An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) first. It names one short file for each element, such as [guide/ubc-app.md](../guide/ubc-app.md).
 
 ## Start
 - [Start here](index.md): Web components that make a class app look finished, and work for everyone.

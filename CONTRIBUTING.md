@@ -38,7 +38,7 @@ The branch `next` holds the work for the next release, and `main` holds the last
 | `npm ci` | Installs the tools |
 | `npm ci --prefix tools/lint` | Installs the lint tools, which have a folder of their own |
 | `npm run build` | Builds `dist/` |
-| `npm run docs` | Builds `dist/`, `docs/`, `GUIDE.md`, `EXTRAS.md` and `custom-elements.json` |
+| `npm run docs` | Builds `dist/`, `docs/`, `guide/` and `custom-elements.json` |
 | `npx tsc` | Checks the types. It must print nothing |
 | `npm run format` | Writes the format of the code |
 | `npm run lint` | Checks the format and the rules |
@@ -64,7 +64,7 @@ A person writes these. Change them:
 The build makes these. Never edit them by hand:
 
 - `dist/`: the files that an app serves. Git ignores this folder.
-- `docs/`, `GUIDE.md`, `EXTRAS.md` and `custom-elements.json`: `npm run docs` makes them. Commit them with your change.
+- `docs/`, `guide/` and `custom-elements.json`: `npm run docs` makes them. Commit them with your change.
 
 A change to the code of an element makes its accessibility checks old. The page “Accessibility” in `docs/` then says “Changed since”. That is right, so leave it. Add a result only for a check that you did yourself.
 

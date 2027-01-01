@@ -11,8 +11,7 @@ Look for what is there. Stop when one of these is enough.
 
 1. Ordinary HTML. `src/theme/` gives headings, forms, tables and dialogs their look. `docs/look.html` lists them.
 2. A few lines of CSS in the app, or a named value from `docs/look.html`. A class of ours, such as `steps`, is enough for the steps of a long form.
-3. An element of the core, in `GUIDE.md`.
-4. An extra, in `EXTRAS.md`.
+3. An element that is there. `SKILL.md` lists them, and `guide/<tag>.md` says what each is for.
 
 Make an extra for one clear need of many classes. What only one app needs belongs in that app.
 
@@ -59,9 +58,9 @@ The files, in order:
 | `src/theme/<name>.css` | Only its early rules: how it looks before the script comes, when it never comes, and on paper. Its other rules for the page go in its script, with `addSheet` in `src/sheet.ts` |
 | `scripts/theme.ts` | One line at the end of `themeFiles`: that file, and the tag |
 | `pages/<tag>.html` | The words for people: an overview, the line `<!-- build -->`, then the eight headings of `scripts/docs/parts.ts`. The build makes three pages. Each example has its place there, with `live`. The first comment of `scripts/docs.ts` lists the marks |
-| `pages/EXTRAS.md` | A section for agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what. It has at most 1,000 characters, with the example |
+| `pages/guide/<tag>.md` | For agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what. It has at most 1,000 characters, with the example |
 
-Then run `npm run docs`. It makes `dist/`, `docs/`, `EXTRAS.md` and `custom-elements.json`. Never edit the last three, but commit them. Each page of `docs/` changes, because its menu has the new element: `git add docs` is right. `npx tsc` must print nothing. A test measures your sentences: keep them under 20 words.
+Then run `npm run docs`. It makes `dist/`, `docs/`, `guide/` and `custom-elements.json`. Never edit the last three, but commit them. Each page of `docs/` changes, because its menu has the new element: `git add docs` is right. `npx tsc` must print nothing. A test measures your sentences: keep them under 20 words.
 
 A whole extra:
 
@@ -224,9 +223,9 @@ define(ArtsRaffle)
 <p>Each line has one turn before a line has a second one.</p>
 ```
 
-`pages/EXTRAS.md`, at the end:
+`pages/guide/arts-raffle.md`:
 ```md
-## arts-raffle
+# arts-raffle
 Picks one line of the list inside it. Each line has one turn before a line has a second one. Do not use it when a person must choose: use `ubc-choice`.
 
 <!-- part raffle/smallest.html | <arts-raffle | </arts-raffle> -->

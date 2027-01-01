@@ -104,7 +104,7 @@ The build works in a folder of its own. Then it moves each file into `dist/`, an
 - `accessibility/results.json`: each accessibility check of an element, with the version that was checked.
 - `CHANGELOG.md`: the page “Changes” is this file.
 
-Four things come out: `docs/`, `GUIDE.md`, `EXTRAS.md` and `custom-elements.json`. Nobody edits them by hand, and each commit has them. So the reference cannot say something else than the code.
+Three things come out: `docs/`, `guide/` and `custom-elements.json`. Nobody edits them by hand, and each commit has them. So the reference cannot say something else than the code.
 
 The files in `scripts/docs/` each do one job:
 

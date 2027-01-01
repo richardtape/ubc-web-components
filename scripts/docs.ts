@@ -1,4 +1,4 @@
-// Builds custom-elements.json, GUIDE.md, EXTRAS.md and docs/ from the source, the examples and pages/. Run `npm run docs`.
+// Builds custom-elements.json, guide/ and docs/ from the source, the examples and pages/. Run `npm run docs`.
 // Each page of docs/ gets a copy as Markdown beside it, and docs/llms.txt names the copies: they are for agents.
 //
 // A file in pages/ is the words of one page. In it, a comment puts something in its place:
@@ -16,8 +16,8 @@
 //   <!-- results -->                                           each result of that file, with who made it and how
 //   <!-- build -->                                             in the page of an element: the overview ends here, and “Build with it” starts.
 //                                                              The build then makes three pages. scripts/docs/parts.ts has the headings.
-// pages/GUIDE.md is the guide for AI agents, and pages/EXTRAS.md is the one for the extras. They take only `part`, and EXTRAS.md takes
-// <!-- extras -->, the list of them. Change them there, and not in the files that this makes.
+// pages/guide/ has a file for each element and for each pattern: it is for an AI agent, which reads only the ones that it needs. They take only
+// `part`. The build adds to the file of an extra what each extra needs: how its script comes. Change them there, and not in guide/.
 // The page of an element becomes three pages: its overview, “Build with it”, and the reference with its documentation comment.
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -150,7 +150,7 @@ function llmsOf(menu: Menu, inThree: Set<string>): string {
 > ${words(leadOf('index'))}
 
 Each page of this documentation has a copy as Markdown, with the same words and the same code. This file names each copy.
-An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) first. It names [GUIDE.md](../GUIDE.md) and [EXTRAS.md](../EXTRAS.md).
+An agent that builds an app with the elements reads [SKILL.md](../SKILL.md) first. It names one short file for each element, such as [guide/ubc-app.md](../guide/ubc-app.md).
 
 ${groups.map(({ title, entries }) => `## ${title}\n${entries.flatMap(lineOf).join('\n')}`).join('\n\n')}
 `
@@ -417,6 +417,24 @@ function menuOf(elements: ElementDoc[]): Menu {
   }
 }
 
+/** What an agent must know of the script of an extra. It is in the file of each extra, because an agent reads only that one. An element of the core has none. */
+function scriptPartOf({ tagName, members }: ElementDoc): string {
+  const name = extras[tagName]
+  if (!name) return ''
+  const hasMethod = members.some(({ kind }) => kind === 'method')
+  return `
+## Its script
+- \`ubc.js\` loads it when the page has the tag, also when a script adds the tag later. Serve the whole folder that \`assetsDir\` gives.
+- Until then, and when it does not load, the page shows what is inside the element. Write words there that people can use.
+- Set settings and data, and add listeners, at any time. The element keeps them.
+${
+  hasMethod
+    ? `- Before you call a method, write \`await customElements.whenDefined('${tagName}')\`. If the script does not load, that line waits for ever. So do nothing after it that the page needs.\n`
+    : ''
+}- In the shadow root of an element of your own, load \`/ui/${name}.js\` yourself.
+`
+}
+
 /** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. An extra is never here: the extras are last. */
 export const order = ['app', 'stage', 'table', 'choice', 'writing']
 
@@ -489,20 +507,14 @@ export async function build(): Promise<Map<string, string | Buffer>> {
 
   for (const name of ['docs.css', 'docs.js', 'moved.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
-  const tags = Object.keys(extras)
-    .sort()
-    .map((tag) => `\`${tag}\``)
-    .join(', ')
-  for (const guide of ['GUIDE.md', 'EXTRAS.md'])
-    files.set(
-      guide,
-      read(`pages/${guide}`)
-        .replace(
-          /^<!-- part (.*?) -->$/gm,
-          (_, rest: string) => `\`\`\`${/\.(\w+) /.exec(rest)![1]}\n${linesOf(rest)}\n\`\`\``,
-        )
-        .replace(/^<!-- extras -->$/m, tags ? `This version has ${tags}.` : 'This version has no extras.'),
+  for (const source of globSync('pages/guide/*.md', { cwd: root }).sort()) {
+    const text = read(source).replace(
+      /^<!-- part (.*?) -->$/gm,
+      (_, rest: string) => `\`\`\`${/\.(\w+) /.exec(rest)![1]}\n${linesOf(rest)}\n\`\`\``,
     )
+    const element = elements.find(({ tagName }) => text.startsWith(`# ${tagName}\n`))
+    files.set(source.slice('pages/'.length), element ? text + scriptPartOf(element) : text)
+  }
 
   const menu = menuOf(elements)
   /** A page, and its copy as Markdown for an agent. */

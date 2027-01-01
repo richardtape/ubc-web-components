@@ -1,7 +1,7 @@
-// The checks of EXTRAS.md, tried on extras that do not exist. So they are right for no extra, for one and for many.
+// The checks of guide/, tried on extras that do not exist. So they are right for no extra, for one and for many.
 import { expect, test } from '@playwright/test'
 import type { ElementDoc } from '../scripts/manifest.ts'
-import { faultsOfExtras, faultsOfSkill } from './guides.ts'
+import { faultsOfGuide, faultsOfSkill, titled } from './guides.ts'
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
 
@@ -31,12 +31,13 @@ const pick = element('arts-pick', {
   events: [{ name: 'arts-picked', type: { text: 'CustomEvent<{ text: string }>' } }],
   slots: [{ name: '' }, { name: 'empty' }],
 })
+/** The checks of these files of guide/, each as its text. */
+const faultsOf = (texts: string[], ...rest: Tail<Parameters<typeof faultsOfGuide>>) =>
+  faultsOfGuide(titled(texts), ...rest)
+type Tail<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : never
 const all = [element('ubc-chart'), pick]
 const list = { 'arts-pick': 'pick' }
-const good = `# Extras
-Opening words.
-
-## arts-pick
+const good = `# arts-pick
 Picks one line. Do not use it to give a grade. For numbers, use \`ubc-chart\`.
 
 \`\`\`html
@@ -49,31 +50,26 @@ Picks one line. Do not use it to give a grade. For numbers, use \`ubc-chart\`.
 `
 
 test('no extra, one and many are right', () => {
-  expect(faultsOfExtras('# Extras\nThis version has no extras.\n', all.slice(0, 1), {})).toEqual([])
-  expect(faultsOfExtras(good, all, list)).toEqual([])
-  const timer = '\n## ubc-timer\nShows the time. Do not use it for a date.\n\n```html\n<ubc-timer></ubc-timer>\n```\n'
-  expect(faultsOfExtras(good + timer, [...all, element('ubc-timer')], { ...list, 'ubc-timer': 'timer' })).toEqual([])
+  expect(faultsOf([], all.slice(0, 1), {})).toEqual([])
+  expect(faultsOf([good], all, list)).toEqual([])
+  const timer = '# ubc-timer\nShows the time. Do not use it for a date.\n\n```html\n<ubc-timer></ubc-timer>\n```\n'
+  expect(faultsOf([good, timer], [...all, element('ubc-timer')], { ...list, 'ubc-timer': 'timer' })).toEqual([])
 })
 
-/** What is wrong, the text, the list of src/extras.ts, and what the only fault says: what to write, and where. */
+/** What is wrong, the texts with `---` between two files, the list of src/extras.ts, and what the only fault says: what to write, and where. */
 const wrong: [string, string, Record<string, string>, RegExp][] = [
+  ['an extra with no file', '', list, /no guide\/arts-pick\.md.*pages\/guide\/arts-pick\.md, then run `npm run docs`/],
   [
-    'an extra with no section',
-    '# Extras\n',
+    'a file with no extra',
+    `# arts-old\nOld.\n---\n${good}`,
     list,
-    /no section "## arts-pick".*pages\/EXTRAS\.md, then run `npm run docs`/,
-  ],
-  [
-    'a section with no extra',
-    good.replace('## arts-pick', '## arts-old\nOld.\n\n## arts-pick'),
-    list,
-    /section "## arts-old", and src\/extras\.ts has no such extra/,
+    /title "arts-old", and src\/extras\.ts has no such extra/,
   ],
   [
     'a setting that the section does not name',
     good.replace('`unit`: what', 'What'),
     list,
-    /does not name unit\. .*pages\/EXTRAS\.md/,
+    /does not name unit\. .*pages\/guide\/arts-pick\.md/,
   ],
   [
     'an event that the section does not name',
@@ -91,7 +87,7 @@ const wrong: [string, string, Record<string, string>, RegExp][] = [
     'a setting that does not exist',
     good.replace('`unit`: what', '`unit`, `size`: what'),
     list,
-    /does not have size\. .*pages\/EXTRAS\.md/,
+    /does not have size\. .*pages\/guide\/arts-pick\.md/,
   ],
   ['a value that does not exist', good.replace('kind="many"', 'kind="all"'), list, /does not have kind="all"\./],
   [
@@ -108,7 +104,7 @@ const wrong: [string, string, Record<string, string>, RegExp][] = [
   ],
   [
     'a named value that does not exist',
-    good.replace('Opening words.', 'Set --arts-pick-size.'),
+    good.replace('Picks one line.', 'Picks one line. Set --arts-pick-size.'),
     list,
     /names --arts-pick-size, and/,
   ],
@@ -116,9 +112,9 @@ const wrong: [string, string, Record<string, string>, RegExp][] = [
     'a section that is too long',
     good + 'More words. '.repeat(70),
     list,
-    /the section has \d{4} characters, and 1000 is the most\. Move words to pages\/arts-pick\.html/,
+    /guide\/arts-pick\.md has \d{4} characters, and 1000 is the most\. .*to pages\/arts-pick\.html/,
   ],
-  ['a section with no example', good.replaceAll('```', ''), list, /there is no example.*pages\/EXTRAS\.md/],
+  ['a section with no example', good.replaceAll('```', ''), list, /there is no example.*pages\/guide\/arts-pick\.md/],
   [
     'a section that does not say when not to use it',
     good.replace('Do not use it to give a grade. ', ''),
@@ -134,13 +130,13 @@ const wrong: [string, string, Record<string, string>, RegExp][] = [
 ]
 for (const [what, text, extras, says] of wrong)
   test(`${what} is a fault, and it says what to write and where`, () => {
-    // The tag of a section with no extra is also a name that does not exist.
-    const faults = faultsOfExtras(text, all, extras)
+    // The tag of a file with no extra is also a name that does not exist.
+    const faults = faultsOf(text.split('---\n').filter(Boolean), all, extras)
     expect(
       faults.some((fault) => says.test(fault)),
       faults.join('\n'),
     ).toBe(true)
-    expect(faults.length).toBeLessThanOrEqual(what === 'a section with no extra' ? 2 : 1)
+    expect(faults.length).toBeLessThanOrEqual(what === 'a file with no extra' ? 2 : 1)
   })
 
 test('names of HTML are right, and `ubc-refit` is for the stage and not for an app', () => {
@@ -149,37 +145,36 @@ test('names of HTML are right, and `ubc-refit` is for the stage and not for an a
     '- Put a `figure` with a `figcaption` and a `picture` in it, and write `aria-label` and `tabindex` on it.\n- `lines`',
   )
   const refits = { ...pick, events: [...pick.events, { name: 'ubc-refit', type: { text: 'CustomEvent<null>' } }] }
-  expect(faultsOfExtras(more, [all[0]!, refits], list)).toEqual([])
+  expect(faultsOf([more], [all[0]!, refits], list)).toEqual([])
 })
 
-test('SKILL.md names each extra of ours, and says nothing of extras when there is none', () => {
+test('SKILL.md names each extra of ours, and says where the file of each element is', () => {
   const both = { 'ubc-timer': 'timer', 'ubc-upload': 'upload', 'arts-pick': 'pick' }
-  expect(faultsOfSkill('A timer: `ubc-timer`. A file: `ubc-upload`. `EXTRAS.md` has more.', both)).toEqual([])
+  const where = 'Read `guide/<tag>.md`.'
+  expect(faultsOfSkill(`A timer: \`ubc-timer\`. A file: \`ubc-upload\`. ${where}`, both)).toEqual([])
   expect(faultsOfSkill('A chart.', { 'arts-pick': 'pick' })).toEqual([])
-  expect(faultsOfSkill('`EXTRAS.md` has more.', {})).toEqual([expect.stringContaining('Remove that')])
-  expect(faultsOfSkill('A timer: `ubc-timers`. A file: `ubc-upload`. `EXTRAS.md` has more.', both)).toEqual([
+  expect(faultsOfSkill(`The extras: ${where}`, {})).toEqual([expect.stringContaining('Remove that')])
+  expect(faultsOfSkill(`A timer: \`ubc-timers\`. A file: \`ubc-upload\`. ${where}`, both)).toEqual([
     expect.stringContaining('does not name ubc-timer. Write in SKILL.md'),
   ])
-  expect(faultsOfSkill('`ubc-timer`, `ubc-upload`', both)).toEqual([expect.stringContaining('must name EXTRAS.md')])
+  expect(faultsOfSkill('`ubc-timer`, `ubc-upload`', both)).toEqual([expect.stringContaining('must say to read')])
 })
 
-test('a pattern is a section with no element: it is there, short, and has an example', () => {
-  const join = '\n## Join code\nA room joins.\n\n```html\n<p class="join">KMPT</p>\n```\n'
-  const faults = (text: string, names = ['Join code']) => faultsOfExtras(text, all, list, [], names)
-  expect(faults(good + join)).toEqual([])
-  expect(faults(good)).toEqual([expect.stringContaining('no section "## Join code"')])
-  expect(faults(good + join, [])).toEqual([expect.stringContaining('goes into `patterns` in tests/guides.ts')])
-  expect(faults(good + join.replaceAll('```', ''))).toEqual([expect.stringContaining('there is no example')])
-  expect(faults(`${good}${join}${'More words. '.repeat(90)}`)).toEqual([expect.stringContaining('1000 is the most')])
+test('a pattern is a file with no element: it is there, short, and has an example', () => {
+  const join = '# Join code\nA room joins.\n\n```html\n<p class="join">KMPT</p>\n```\n'
+  const faults = (texts: string[], names = ['Join code']) => faultsOf(texts, all, list, [], names)
+  expect(faults([good, join])).toEqual([])
+  expect(faults([good])).toEqual([expect.stringContaining('no guide/join-code.md')])
+  expect(faults([good, join], [])).toEqual([expect.stringContaining('goes into `patterns` in tests/guides.ts')])
+  expect(faults([good, join.replaceAll('```', '')])).toEqual([expect.stringContaining('there is no example')])
+  expect(faults([good, `${join}${'More words. '.repeat(90)}`])).toEqual([expect.stringContaining('1000 is the most')])
 })
 
-test('EXTRAS.md as a whole has a limit', () => {
-  expect(faultsOfExtras(`${'Word. '.repeat(4000)}\n${good}`, all, list)).toEqual([
-    expect.stringContaining('24000 is the most'),
-  ])
+test('the part about the script does not count for the length, because the build writes it', () => {
+  expect(faultsOf([`${good}\n## Its script\n${'More words. '.repeat(90)}\n`], all, list)).toEqual([])
 })
 
 test('a tag of the wrong shape is a fault', () => {
-  const [fault] = faultsOfExtras('', [{ ...pick, tagName: 'artspick' }], { artspick: 'pick' })
+  const [fault] = faultsOf([], [{ ...pick, tagName: 'artspick' }], { artspick: 'pick' })
   expect(fault).toContain('"artspick" is not a tag')
 })

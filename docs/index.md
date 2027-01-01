@@ -101,7 +101,7 @@ For other things, use ordinary HTML. [Buttons, forms, tables and dialogs](look.m
 
 ## Elements with a script of their own {#extras}
 
-An extra is an element with a script of its own. Write its tag, and `ubc.js` loads that script. The guide for AI agents, `EXTRAS.md`, lists the extras of this version.
+An extra is an element with a script of its own. Write its tag, and `ubc.js` loads that script. For an AI agent, the folder `guide/` of the package has one short file for each element.
 
 - Serve the whole folder, because each script is in it.
 - The script comes a moment after `ubc.js`. On a page that always has the element, ask for it early, in the `<head>`: `<link rel="modulepreload" href="/ui/chart.js">`. Give it the same ending as `ubc.js`, such as `chart.js?v=2`.
