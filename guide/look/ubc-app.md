@@ -2,11 +2,9 @@
 
 Set a value in your own stylesheet, in `:root` or on one element. The ones that apps change most come first. `guide/look.md` has the values of the whole page, such as the colours and the corners.
 
-A light header, and a quiet column of links:
+A light header, and a quiet column of links, in `:root`:
 
 ```css
-:root {
-…
 --ubc-header-background: var(--ubc-color-page);
 --ubc-header-text: var(--ubc-color-text);
 --ubc-side-background: var(--ubc-color-page);
@@ -14,8 +12,6 @@ A light header, and a quiet column of links:
 --ubc-side-current-background: transparent;
 --ubc-side-current-text: var(--ubc-color-action);
 --ubc-side-current-edge: var(--ubc-color-action);
-…
-}
 ```
 
 | Name | What it sets | Default |

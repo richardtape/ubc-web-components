@@ -2,22 +2,18 @@
 
 Set a value in your own stylesheet, in `:root` or on one element. The ones that apps change most come first. `guide/look.md` has the values of the whole page, such as the colours and the corners.
 
-Thin bars below the words:
+Thin bars below the words, in `:root`:
 
 ```css
-:root {
-…
 --ubc-chart-bar: var(--ubc-color-action);
---ubc-chart-track: light-dark(#d5dde7, #0c3059);
+--ubc-chart-track: var(--ubc-color-line);
 --ubc-chart-edge: transparent;
---ubc-chart-bar-size: 0.3em;
---ubc-chart-bar-room: 0.4em;
+--ubc-chart-gap: 0.45em;
+--ubc-chart-radius: 0;
+--ubc-chart-bar-size: 0.35em;
+--ubc-chart-bar-room: 0.35em;
 --ubc-chart-words-align: end;
 --ubc-chart-words-inset: 0;
---ubc-chart-label-weight: 400;
---ubc-chart-count-weight: 400;
-…
-}
 ```
 
 | Name | What it sets | Default |

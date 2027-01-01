@@ -6,7 +6,7 @@ For each post, in this order:
 1. The person comes from your sign-in, and never from a field. Nobody: 401.
 2. The header `Sec-Fetch-Site` must be `same-origin`. Else 403.
 3. The time when the post started decides if the work is still open. Closed: 403.
-4. Read the field `upload-id`, then its file. The file is in the field with the `name` of its input. Count the bytes while they arrive, and stop at the limit: 413.
+4. Read the field `upload-id`, then its file. The file is in the field with the `name` of its input. Count the bytes while they arrive, and stop at the limit: 413. To read the post, use a parser of your framework, or copy `docs/code/upload/multipart.js.txt`.
 5. The first bytes say the kind. The name and the type are only words. Wrong kind: 415. A CSV has no such bytes, so check that it is text.
 6. Look for this person and this `upload-id` together. It is there: 201, and store no copy. In a database, lock the row of the person, then count, then store.
 7. Make your own name for the stored file. Never use the name from the person as a path.

@@ -1,3 +1,3 @@
-A light header, and a quiet column of links:
+A light header, and a quiet column of links, in `:root`:
 
-<!-- part themes/quiet-page.css | :root { | :root { | --ubc-header-background | --ubc-side-current-edge | } | } -->
+<!-- part themes/quiet-page.css | --ubc-header-background | --ubc-side-current-edge -->

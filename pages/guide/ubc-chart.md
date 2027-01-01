@@ -10,4 +10,6 @@ Or leave it empty, and set `rows` in a script: `chart.rows = [{ label: 'Methane'
 - `total`: the count of a full bar. The default is the sum. If people choose several answers, set the number of people.
 - `unit`: what the bars count, in the plural. The default is "answers".
 
-Bars that change by themselves need a Pause button.
+Bars that change by themselves need a Pause button. Ask for no new rows while it says Continue:
+
+<!-- part chart/live.js | pause.addEventListener | }) -->

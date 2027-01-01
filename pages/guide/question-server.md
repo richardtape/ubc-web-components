@@ -18,6 +18,6 @@ Send the same HTML back, with `<fieldset disabled>`, the answers and the marks:
 <!-- part question/marked.html | <p><input name="speed" | The answer is 19.6 -->
 
 - After the legend, one for all: `<p data-mark="partly">`. It is "right", "partly" or "wrong".
-- `data-answer` has the value of the right answer.
+- `data-answer` has the value of the right answer. Each `<select>` and `<input>` has its mark after it, so a number and its unit each have a mark of its own.
 
 A whole example, which you do not need: `docs/question-server.md`.

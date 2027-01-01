@@ -920,3 +920,24 @@ test('the form goes away while files are sent, and the upload is outside it: no 
   await page.waitForTimeout(300)
   expect(said.filter((each) => /Error|null|undefined/.test(each))).toEqual([])
 })
+
+test('at the end of a time limit, a script sends half an answer with its files: noValidate, and then requestSubmit()', async ({
+  page,
+  lab,
+}) => {
+  const question = `<ubc-question kind="number" required><fieldset><legend>How fast?</legend>
+    <p><input name="speed" aria-label="Speed, in m/s"> m/s</p></fieldset></ubc-question>`
+  await lab.open(form(question + upload()))
+  await choose(page, [file('a.pdf')])
+  // No words in the box, and no number: a press of the button would stop here.
+  await page.evaluate(() => {
+    const quiz = document.querySelector('form')!
+    quiz.noValidate = true
+    quiz.requestSubmit()
+  })
+  await expect.poll(() => lab.stored.length).toBe(1)
+  await expect.poll(() => lab.posts.some(({ path }) => path === '/answer')).toBe(true)
+  const post = lab.posts.find(({ path }) => path === '/answer')!
+  expect(JSON.stringify(post)).toContain('upload-id')
+  expect(JSON.stringify(post)).toContain('speed')
+})

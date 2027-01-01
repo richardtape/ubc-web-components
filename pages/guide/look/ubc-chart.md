@@ -1,3 +1,3 @@
-Thin bars below the words:
+Thin bars below the words, in `:root`:
 
-<!-- part chart/line-below.css | :root { | :root { | --ubc-chart-bar: | --ubc-chart-count-weight | } | } -->
+<!-- part themes/quiet-page.css | --ubc-chart-bar: | --ubc-chart-words-inset -->

@@ -2,17 +2,13 @@
 
 Set a value in your own stylesheet, in `:root` or on one element. The ones that apps change most come first. `guide/look.md` has the values of the whole page, such as the colours and the corners.
 
-The question beside its answers:
+The question beside its answers, in `:root`:
 
 ```css
-:root {
-…
 --ubc-stage-columns: minmax(0, 5fr) minmax(0, 6fr);
 --ubc-stage-padding: 7vh 5vw 0;
 --ubc-stage-gap: 3vh 7vw;
 --ubc-stage-aside-align: start;
-…
-}
 ```
 
 | Name | What it sets | Default |

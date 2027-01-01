@@ -27,11 +27,11 @@ More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, 
 | You need | Read |
 |---|---|
 | An element | `guide/<tag>.md`, such as `guide/ubc-app.md`: one for each that you use |
-| Another look | `guide/look.md` for the page; `guide/look/<tag>.md` for one element |
+| Your own look, more than a colour | `guide/look.md` for the page; `guide/look/<tag>.md` for one element |
 | A join code; steps of a form | `guide/join-code.md`; `guide/steps.md` |
 | A server: chat; files; questions | `guide/chat-server.md`; `guide/upload-server.md`; `guide/question-server.md` |
 
-The guides are enough for most pages. Each names a long page: read only the part that you need, by its heading, such as `{#layouts}`. Do not read `custom-elements.json`.
+The guides are enough for most pages. Each names a long page: read only the part that you need, by its heading, such as `{#layouts}`. Do not read `custom-elements.json` or `dist/`.
 
 ## Scripts
 - Serve the whole folder that `assetsDir` gives. A script can add a tag later.

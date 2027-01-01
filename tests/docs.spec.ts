@@ -40,8 +40,8 @@ const referenceOf = (tag: string) =>
 const coreElements = () => elements().filter(({ tagName }) => !(tagName in extras))
 /** What a person wrote in the files of guide/, by the tag of their element or the name of their pattern. */
 const sections = () => titled(find('guide/*.md').map(read).map(written))
-/** The address of a Markdown copy in a guide, perhaps with a part of it. */
-const copyAddress = /`docs\/[\w-]+\.md(?:#[\w-]+)?`/g
+/** The address of a Markdown copy or of long code in a guide, perhaps with a part of it. */
+const copyAddress = /`docs\/(?:[\w-]+\.md(?:#[\w-]+)?|code\/[\w/-]+\.\w+\.txt)`/g
 const tidy = (text: string) =>
   text
     .split('\n')
@@ -368,7 +368,7 @@ test.describe('the files', () => {
         ).toBe(true)
     }
     // An agent that has only the text of SKILL.md learns there where the other files are, and each one that it names is in the package.
-    const named = forAgents.flatMap((file) => read(file).match(/(?:guide|docs)\/[\w/-]+\.\w+/g) ?? [])
+    const named = forAgents.flatMap((file) => read(file).match(/(?:guide|docs)\/[\w/-]+(?:\.\w+)+/g) ?? [])
     expect(named.length).toBeGreaterThan(25)
     expect(named.filter((path) => !inside.includes(path))).toEqual([])
     expect(faultsOfSkill(read('SKILL.md'), extras)).toEqual([])
@@ -500,12 +500,25 @@ test.describe('the files', () => {
     expect(guide('ubc-timer')).toContain('data-ubc-more')
     expect(guide('ubc-timer')).toContain('"essential"')
     expect(guide('ubc-question')).toMatch(/<select[^>]*>[^.]*unit|unit[^.]*<select>/i)
-    expect(guide('chat-server')).toContain('docs/chat.md')
+    // The second round: what sent the agents of the trials to the long files.
+    expect(guide('chat-server')).toContain('docs/code/chat/server.js.txt')
+    for (const part of ['reply?.source(source)', 'askModel(', 'places: [{ page, quote, checked', 'turns.splice'])
+      expect(guide('chat-server'), 'a reply that streams, with its sources').toContain(part)
+    expect(guide('ubc-chat')).toContain('56rem')
+    expect(guide('ubc-plot')).toContain("['Week 1', 42]")
+    expect(guide('ubc-chart')).toContain("pause.addEventListener('click'")
+    expect(guide('ubc-table')).toContain('empty `<td>`')
+    expect(guide('ubc-timer')).toMatch(/`form\.noValidate = true`[^.]*`form\.requestSubmit\(\)`/)
+    expect(guide('upload-server')).toContain('docs/code/upload/multipart.js.txt')
+    expect(guide('question-server')).toMatch(/number[^.]*unit[^.]*mark of its own/)
+    expect(guide('look')).toContain('--ubc-header-background: var(--ubc-color-brand)')
+    for (const file of find('guide/look/*')) expect(read(file), `${file}: a recipe is whole`).not.toContain('…')
+    expect(read('SKILL.md')).toContain('Do not read `custom-elements.json` or `dist/`.')
     const server = existsSync(join(root, 'guide/question-server.md')) ? guide('question-server') : ''
     for (const part of ['data-mark', 'data-answer', 'readNumber', 'docs/question-server.md'])
       expect(server).toContain(part)
     expect(server).toMatch(/never[^.]*right answer/i)
-    expect(server.length).toBeLessThanOrEqual(1300)
+    expect(server.length).toBeLessThanOrEqual(1400)
   })
 
   test('the file of each core element names all that its element has, and nothing that does not exist', () => {
@@ -518,6 +531,7 @@ test.describe('the files', () => {
     const ofAnother: Record<string, string[]> = {
       'ubc-stage': ['guide', 'join', 'join-code', 'md', 'results', 'text', 'event-stream'],
       'ubc-choice': ['details'],
+      'ubc-table': ['td'],
       'ubc-writing': ['type', 'button', 'ul', 'li', 'span', 'map', 'png', 'aria-label'],
     }
     /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */

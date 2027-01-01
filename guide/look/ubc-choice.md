@@ -2,11 +2,9 @@
 
 Set a value in your own stylesheet, in `:root` or on one element. The ones that apps change most come first. `guide/look.md` has the values of the whole page, such as the colours and the corners.
 
-Quiet lines in place of boxes:
+Quiet lines in place of boxes, in `:root`:
 
 ```css
-:root {
-…
 --ubc-choice-background: transparent;
 --ubc-choice-radius: 0;
 --ubc-choice-gap: 0;
@@ -17,8 +15,6 @@ Quiet lines in place of boxes:
 --ubc-choice-chosen-text: var(--ubc-color-action);
 --ubc-choice-chosen-weight: 600;
 --ubc-choice-chosen-edge-width: 0 0 3px;
-…
-}
 ```
 
 | Name | What it sets | Default |
