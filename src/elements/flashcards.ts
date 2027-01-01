@@ -115,7 +115,7 @@ export class UbcFlashcards extends UbcElement {
   /** Which layout is in use now. It says if that is another one than before. */
   #readLayout(): boolean {
     const layout = layoutOf(this, this.#desk.host.warn)
-    this.dataset.ubcLayout = layout
+    if (this.dataset.ubcLayout !== layout) this.dataset.ubcLayout = layout // a stage hears each write
     if (layout === this.#layout) return false
     this.#desk.layout.stop?.()
     this.#layout = layout
@@ -149,14 +149,11 @@ export class UbcFlashcards extends UbcElement {
   /** What the parts need of the element. */
   #makeHost(): Host {
     // A getter has no `this` of the element.
-    const layout = () => this.#layout
+    const kind = () => kindOf(this.#layout)
     return {
       element: this,
-      get layout() {
-        return layout()
-      },
       get kind() {
-        return kindOf(layout())
+        return kind()
       },
       warn: (text) => this.warn(text),
       addStyles: () => addSheet(this, cardStyles + stageStyles),

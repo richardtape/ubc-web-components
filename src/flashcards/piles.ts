@@ -65,6 +65,7 @@ class PilesOfDeck implements LayoutPart {
     for (const [item, { id }] of this.#flights)
       if (id === moves.current || cards.find(id)?.item !== item) this.#land(item)
     const piles = this.#piles()
+    this.#lookForLost(piles)
     for (const pile of piles) this.#drawPile(pile)
     this.#drawStack()
     this.#drawEnd(isEnd ? piles.filter(({ cards: some }) => some.length > 0) : [])
@@ -144,6 +145,17 @@ class PilesOfDeck implements LayoutPart {
     if (number.textContent !== String(cards.length)) number.textContent = String(cards.length)
     setWords(word, [host.word(cards.length === 1 ? 'oneCard' : 'cards')])
     button.dataset.ubcPile = String(Math.min(cards.length, thickest))
+  }
+
+  /** Warns about a card with a choice that no button has. It is in no pile, so nobody would find it. */
+  #lookForLost(piles: readonly Pile[]): void {
+    const { host, cards } = this.#desk
+    const values = new Set(piles.map(({ value }) => value))
+    for (const { choice } of cards.all)
+      if (choice !== undefined && !values.has(choice))
+        host.warn(
+          `has data-choice="${choice}", and no choice with this value. Write <button type="button" value="${choice}">.`,
+        )
   }
 
   /** The cards that wait lie behind the one that shows, with no words. */

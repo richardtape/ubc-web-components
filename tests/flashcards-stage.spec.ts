@@ -100,6 +100,10 @@ test('another card, another layout, and a picture that comes late, send ubc-refi
     await settle(page)
   }
   expect(await refits()).toBe(3)
+  // What the app says of a card, and our own look at the cards, need no other room.
+  await page.locator('[data-card="osmosis"]').evaluate((card) => card.setAttribute('data-choice', 'know'))
+  await settle(page)
+  expect(await refits()).toBe(3)
   let send = () => {}
   const late = new Promise<void>((done) => {
     send = done

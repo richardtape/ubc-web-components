@@ -1,7 +1,11 @@
 // What the parts of ubc-flashcards give to each other. The element makes the parts, and gives each one the desk: all of them together.
 // A part on this page reads another one only when it works, and never imports its file. So this page is the map of who owns what.
-// The other files are helpers that a part may import: order.ts (which card comes), looks.ts (the styles) and words.ts.
-// layouts.ts knows the layouts, and only the element uses it.
+// The other files:
+// - order.ts decides which card comes, with no page. A part may import it.
+// - layouts.ts knows the layouts, and only the element uses it. piles.ts, beside.ts and strip.ts are one layout each.
+// - looks.ts has the styles that the layouts share.
+// - stage.ts tells a stage when the cards need other room, and has the styles for a stage.
+// - words.ts has our words. A part asks `host.word` for them.
 import type { Theirs } from '../language.ts'
 import type { Card, Kind } from './order.ts'
 import type { WordName } from './words.ts'
@@ -17,7 +21,7 @@ export type Layout = 'turn' | 'piles' | 'beside' | 'strip'
  * 1. It exports a function that takes the desk and makes this. Name it in `makers` of layouts.ts.
  * 2. It exports its styles for the cards. Name them in `cardStyles` of layouts.ts. Each rule begins with
  *    `ubc-flashcards[data-ubc-layout="piles"]`. looks.ts says which rules a layout shares.
- * A part that must behave otherwise in one layout asks `host.layout`. When a layout must hear more, add a function here.
+ * No other part asks for the name of the layout. When one must behave otherwise in a layout, or a layout must hear more, add it here.
  */
 export type LayoutPart = {
   /** A card that a person turned stays turned when they leave it. Else each card that comes shows its question. */
@@ -48,9 +52,7 @@ export type LayoutPart = {
 /** What the parts need of the element. */
 export type Host = {
   readonly element: HTMLElement
-  /** The layout that is really in use. `data-ubc-layout` on the element is the same, for the styles. */
-  readonly layout: Layout
-  /** What order.ts needs to know of the layout. */
+  /** What order.ts needs to know of the layout: in piles, a card with a choice is out of the way. */
   readonly kind: Kind
   /** Tells the developer what is wrong, in the console. */
   warn(text: string): void
@@ -140,8 +142,9 @@ export type Moves = {
   choose(value: string): void
   /** A person goes through these cards again. They have no choice then. */
   again(ids: readonly string[]): void
-  /** The app wants this card. When the card is not there yet, it shows as soon as it comes. The app hears no event. The card
-   * that shows stays as it is. But when it is the answer of the app to a choice, it shows its question again. */
+  /** The app wants this card, and hears no event. Before the first cards are there, the wish waits for them. Later, the card must
+   * come before the next frame, or `giveUp` forgets it. The card that shows stays as it is. But when it is the answer of the app
+   * to a choice, it shows its question again. */
   want(id: string): void
   /** The cards had their time to come. When the card that the app wants is still not there, this warns, and forgets it. */
   giveUp(): void
@@ -149,7 +152,7 @@ export type Moves = {
   stay(hasLostFocus: boolean): void
 }
 
-/** controls.ts owns what is in the shadow root: the bar, the button below the card, and the words at the end. */
+/** controls.ts owns what is in the shadow root: the bar, the buttons below the card, and the words at the end. */
 export type Controls = {
   /** Put it in the shadow root. */
   readonly part: HTMLElement
@@ -164,6 +167,7 @@ export type Controls = {
 
 /** All parts of one ubc-flashcards. */
 export type Desk = {
+  /** The element makes this one. */
   host: Host
   cards: Cards
   choices: Choices
@@ -172,5 +176,6 @@ export type Desk = {
   offer: Offer
   moves: Moves
   controls: Controls
+  /** Of the layout that is in use. Another one takes its place when the app changes `layout`. */
   layout: LayoutPart
 }

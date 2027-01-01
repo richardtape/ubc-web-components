@@ -1,7 +1,7 @@
 // The layout `piles` of ubc-flashcards: each choice is a pile that says its number, and at the end a person goes through one again.
 import { expect, test, type Page } from '@playwright/test'
 import { button, cardOf, deck, place, read, side, slowly, start, still } from './flashcards-deck.ts'
-import { checkExamples, settle, sideways, tooSmall } from './pages.ts'
+import { checkExamples, listen, settle, sideways, tooSmall } from './pages.ts'
 
 checkExamples(['examples/flashcards/piles.html'])
 
@@ -445,4 +445,30 @@ test('when the app answers later, a person on a phone sees the next question, an
     await expect(next).toBeInViewport({ ratio: 1 })
     expect(await listTop()).toBeGreaterThanOrEqual(0)
   }
+})
+
+test('an app that answers a choice with the same card keeps it out of its pile, and shows its question', async ({
+  page,
+}) => {
+  await begin(page, cards('abc'))
+  await deck(page).evaluate((element: Element) =>
+    element.addEventListener('ubc-choose', (event) => {
+      element.current = (event as CustomEvent).detail.id
+    }),
+  )
+  await sort(page, again)
+  await question(page, 'a')
+  await expect(side(page, 'Question')).toBeFocused()
+  await place(page, '3 left')
+  await expect(button(page, 'Review again 0 cards')).toBeVisible()
+  expect(await heard(page, 'ubc-card', 'ubc-end')).toEqual([])
+})
+
+test('a card whose `data-choice` no button has is in no pile, and that warns one time', async ({ page }) => {
+  const said = listen(page)
+  await begin(page, cards('abc', { b: 'known' }))
+  await place(page, '2 left')
+  await write(page, 'c', 'know')
+  await settle(page)
+  expect(said.filter((each) => each.includes('data-choice="known"'))).toHaveLength(1)
 })

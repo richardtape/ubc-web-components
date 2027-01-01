@@ -1,6 +1,7 @@
 // The layout `strip` of ubc-flashcards: a row of cards that a person swipes. The card in the middle is the one that shows.
 import { expect, test, type Page } from '@playwright/test'
 import { addStyles, button, cardOf, deck, place, read, side, start, still } from './flashcards-deck.ts'
+import { contrast, shown } from './look.ts'
 import { checkExamples, settle, sideways, tooSmall } from './pages.ts'
 
 checkExamples(['examples/flashcards/steps.html'])
@@ -531,3 +532,52 @@ test('an eye sees no answer before the turn, and beside the middle a turned card
   // Now its right part looks in, and nothing is loud there. In a mirror it would be.
   expect((await loud('b')).count, 'its right part').toBeLessThan(200)
 })
+
+test('an app that answers a choice with the same card shows its question again', async ({ page }) => {
+  await begin(page, eight, 1000, 900, choices)
+  await deck(page).evaluate((element) =>
+    element.addEventListener('ubc-choose', (event) => {
+      ;(element as HTMLElement & { current: string }).current = (event as CustomEvent).detail.id
+    }),
+  )
+  await button(page, 'Show the answer').click()
+  await wait(page)
+  await button(page, 'Know it').click()
+  await expect(side(page, 'Question')).toHaveText('Question a')
+  await expect(side(page, 'Question')).toBeFocused()
+  expect(await read(page)).not.toContain('Secret')
+  await place(page, 'Card 1 of 8')
+  expect(await heard(page)).toEqual([
+    ['ubc-flip', 'a'],
+    ['ubc-choose', 'a'],
+  ])
+})
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`the words of the paler cards have a contrast of 4.5 to 1, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await begin(page)
+    await button(page, 'Next').click()
+    await button(page, 'Show the answer').click()
+    await button(page, 'Next').click()
+    await comes(page, 'c')
+    await still(page)
+    const sides = await deck(page).evaluate((element) =>
+      ['b', 'd'].map((id) => {
+        const card = element.querySelector(`[data-card="${id}"]`)!
+        const { opacity, color, backgroundColor } = getComputedStyle(
+          card.querySelector('[data-ubc-face]:not([inert])')!,
+        )
+        const page = getComputedStyle(document.body).backgroundColor
+        return { opacity: Number(opacity), color, side: backgroundColor, page }
+      }),
+    )
+    for (const { opacity, color, side, page: behind } of sides) {
+      expect(opacity, 'it is paler').toBeLessThan(1)
+      const seen = (top: string) => {
+        const under = shown(behind)
+        return `rgb(${shown(top).map((part, at) => part * opacity + under[at]! * (1 - opacity))})`
+      }
+      expect(contrast(seen(color), seen(side))).toBeGreaterThanOrEqual(4.5)
+    }
+  })

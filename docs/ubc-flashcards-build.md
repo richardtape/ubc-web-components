@@ -372,7 +372,7 @@ steps.html:
 
 - A person swipes, or presses *Next*, or presses a card beside the middle. The card in the middle is the one that shows.
 - The cards beside the middle are paler. They are only to see, so Tab and a screen reader do not find them.
-- A card that a person turned stays turned.
+- A card that a person turned stays turned, also when your app brings it back later. So use `turn` or `piles` for spaced review.
 - After a swipe, `ubc-card` comes when the row is at rest. The focus moves only when it was in a card.
 - The row takes all the width that you give it, and shows no scrollbar.
 - With less motion set on the device, *Next* does not glide.
@@ -474,8 +474,10 @@ Set `current` to the `data-card` of a card. You can also write it in the HTML, f
 
 - When your app knows the next card at once, set `current` in the listener of `ubc-choose`.
 - When your server must answer first, call `preventDefault()`. Then nothing moves, and nothing counts. Write `data-choice` and set `current` when the answer is there.
-- To ask the same card again after a choice, set `current` to that card. It then shows its question.
+- When the card comes later than your answer, call `preventDefault()` too. Add the card first, and then set `current`.
+- To ask the same card again after a choice, set `current` to that card. It then shows its question. In piles, it stays out of its pile.
 - The focus goes to the new question only when it was in the cards or on a choice.
+- An app that disables the button with the focus on the last card must move the focus itself.
 - In piles, an app that calls `preventDefault()` for each choice gets no `ubc-end`.
 
 ### Spaced review {#spaced}
@@ -607,12 +609,13 @@ Two choices for one card can come, when a person goes back. Keep the last one.
 
 ## When things go wrong {#wrong}
 
-In the first five, the console also warns.
+In the first six, the console also warns.
 
 - **A card has no `data-card`, or the name of another card.** The card still shows, with a name that we make.
 - **A question has several parts.** Only the first part shows. Put them in one `<div>`.
 - **`current` names no card.** The card that shows stays.
 - **`layout="piles"` has no choices, or the name of a layout is wrong.** The deck acts as `turn`.
+- **In piles, no button has the value of a `data-choice`.** The card is in no pile, and comes only when a person goes through all cards.
 - **A choice has no `value`.** A press on it does nothing.
 - **A person clicks two times quickly.** The second click on a button does nothing. So it chooses nothing, and hides no answer.
 

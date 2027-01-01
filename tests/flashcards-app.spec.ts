@@ -285,7 +285,9 @@ test('an app that sets `current` while it hears a choice has the last word, and 
   expect(await heard(page, 'ubc-end')).toEqual([['ubc-end', { choices: [{ id: 'a', value: 'again' }] }]])
 })
 
-test('an app that takes the card away while it hears a choice gets the next card', async ({ page }) => {
+test('an app that takes the card away while it hears a choice gets the next card, and hears of it', async ({
+  page,
+}) => {
   await begin(page)
   await deck(page).evaluate((element) =>
     element.addEventListener('ubc-choose', () => element.querySelector('li')!.remove()),
@@ -295,6 +297,34 @@ test('an app that takes the card away while it hears a choice gets the next card
   await place(page, 'Card 1 of 2')
   await expect(side(page, 'Question')).toHaveText('Question b')
   await expect(side(page, 'Question')).toBeFocused()
+  expect(await heard(page, 'ubc-card')).toEqual([['ubc-card', { id: 'b' }]])
+  // The last one goes too, and then no card is left.
+  await page.locator('[data-card="c"]').evaluate((card) => card.remove())
+  await page.waitForTimeout(400)
+  await open(page)
+  await button(page, 'Know it').click()
+  expect(await heard(page, 'ubc-card', 'ubc-end')).toEqual([
+    ['ubc-card', { id: 'b' }],
+    ['ubc-end', { choices: [] }],
+  ])
+})
+
+test('an app that wants a card that comes later, while it hears a choice, is told to call preventDefault()', async ({
+  page,
+}) => {
+  await begin(page)
+  const said = listen(page)
+  await deck(page).evaluate((element: Element) =>
+    element.addEventListener('ubc-choose', () => {
+      element.current = 'new'
+    }),
+  )
+  await open(page)
+  await button(page, 'Know it').click()
+  await expect(side(page, 'Question')).toHaveText('Question b')
+  await settle(page)
+  expect(said.filter((each) => each.includes('current="new"') && each.includes('preventDefault()'))).toHaveLength(1)
+  expect(said).toHaveLength(1)
 })
 
 test('a choice on the last card ends the deck, also when it ended before, and the focus stays', async ({ page }) => {

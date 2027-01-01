@@ -503,7 +503,7 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <ul>
 <li>A person swipes, or presses <em>Next</em>, or presses a card beside the middle. The card in the middle is the one that shows.</li>
 <li>The cards beside the middle are paler. They are only to see, so Tab and a screen reader do not find them.</li>
-<li>A card that a person turned stays turned.</li>
+<li>A card that a person turned stays turned, also when your app brings it back later. So use <code>turn</code> or <code>piles</code> for spaced review.</li>
 <li>After a swipe, <code>ubc-card</code> comes when the row is at rest. The focus moves only when it was in a card.</li>
 <li>The row takes all the width that you give it, and shows no scrollbar.</li>
 <li>With less motion set on the device, <em>Next</em> does not glide.</li>
@@ -604,8 +604,10 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <ul>
 <li>When your app knows the next card at once, set <code>current</code> in the listener of <code>ubc-choose</code>.</li>
 <li>When your server must answer first, call <code>preventDefault()</code>. Then nothing moves, and nothing counts. Write <code>data-choice</code> and set <code>current</code> when the answer is there.</li>
-<li>To ask the same card again after a choice, set <code>current</code> to that card. It then shows its question.</li>
+<li>When the card comes later than your answer, call <code>preventDefault()</code> too. Add the card first, and then set <code>current</code>.</li>
+<li>To ask the same card again after a choice, set <code>current</code> to that card. It then shows its question. In piles, it stays out of its pile.</li>
 <li>The focus goes to the new question only when it was in the cards or on a choice.</li>
+<li>An app that disables the button with the focus on the last card must move the focus itself.</li>
 <li>In piles, an app that calls <code>preventDefault()</code> for each choice gets no <code>ubc-end</code>.</li>
 </ul>
 <h3 id="spaced">Spaced review</h3>
@@ -731,12 +733,13 @@ function finish() {
 <p>Two choices for one card can come, when a person goes back. Keep the last one.</p>
 
 <h2 id="wrong">When things go wrong</h2>
-<p>In the first five, the console also warns.</p>
+<p>In the first six, the console also warns.</p>
 <ul>
 <li><strong>A card has no <code>data-card</code>, or the name of another card.</strong> The card still shows, with a name that we make.</li>
 <li><strong>A question has several parts.</strong> Only the first part shows. Put them in one <code>&lt;div&gt;</code>.</li>
 <li><strong><code>current</code> names no card.</strong> The card that shows stays.</li>
 <li><strong><code>layout="piles"</code> has no choices, or the name of a layout is wrong.</strong> The deck acts as <code>turn</code>.</li>
+<li><strong>In piles, no button has the value of a <code>data-choice</code>.</strong> The card is in no pile, and comes only when a person goes through all cards.</li>
 <li><strong>A choice has no <code>value</code>.</strong> A press on it does nothing.</li>
 <li><strong>A person clicks two times quickly.</strong> The second click on a button does nothing. So it chooses nothing, and hides no answer.</li>
 </ul>

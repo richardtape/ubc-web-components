@@ -68,14 +68,15 @@ class MovesOfDeck implements Moves {
     this.#asked = id
     const keep = choices.press(id, value)
     if (!host.tell('ubc-choose', { id, value })) return
-    keep()
+    // In piles, an app that asks the same card again keeps it out of its pile.
+    if (!(this.#isByApp && this.#current === id && host.kind === 'piles')) keep()
     this.#asked = undefined
     host.look() // the app can have written a choice, taken the card away, or chosen another one
+    this.#dropLateWish()
     const card = cards.find(id)
     if (this.#current !== id && card?.choice !== undefined) layout.leaves?.(card, side)
     if (this.#isByApp) return
-    if (host.kind === 'piles') return this.#sorted(id)
-    if (this.#current !== id) return
+    if (host.kind === 'piles' || this.#current !== id) return this.#hasLeft(id)
     const next = this.#next(1)
     if (next === undefined) this.#end()
     else this.go(next, true)
@@ -118,7 +119,7 @@ class MovesOfDeck implements Moves {
     const isOther = next !== this.#current || isAnswer
     const needsFocus = hasLostFocus || (isOther && focus.isInCards())
     if (next === undefined) this.#showNone(needsFocus)
-    else if (isOther) this.#show(next, needsFocus)
+    else if (isOther) this.#show(next, needsFocus, isAnswer)
     else this.#mark(hasLostFocus)
     if (isOther && needsFocus) controls.bringIntoView() // before the flight, which measures where things are
     if (old && side) this.#leave(old, side)
@@ -142,8 +143,17 @@ class MovesOfDeck implements Moves {
     host.tell('ubc-end', { choices: choicesOf(cards.all) })
   }
 
-  /** In piles, the choice of a person took this card out of the way, so another one shows already, or none. */
-  #sorted(id: string): void {
+  /** The app wants a card that is not there, and did not hold the choice. The next card comes now, so the wish is too late. */
+  #dropLateWish(): void {
+    if (this.#wanted === undefined) return
+    this.#desk.host.warn(
+      `has no card for current="${this.#wanted}" yet, so the next card comes. Call preventDefault() on ubc-choose, and set current when the card is there.`,
+    )
+    this.#wanted = undefined
+  }
+
+  /** The card that got the choice went to its pile, or the app took it away. So another one shows already, or none. */
+  #hasLeft(id: string): void {
     const { host } = this.#desk
     if (this.#current === id) return // the app took the choice away
     if (this.#current === undefined) this.#tellEnd()
@@ -167,14 +177,14 @@ class MovesOfDeck implements Moves {
   }
 
   /** Another card shows, on its question. The one that leaves goes back to its question, out of sight. In some layouts both
-   * stay as the person left them. */
-  #show(id: string, needsFocus: boolean): void {
+   * stay as the person left them. But `isAnswer`, when the app asks the same card again, always shows its question. */
+  #show(id: string, needsFocus: boolean, isAnswer = false): void {
     const { cards, layout } = this.#desk
     const old = this.#current
     this.#current = id
     this.#asked = undefined
     this.#isAtEnd = false
-    if (!layout.keepsTurned) cards.show(id, 'front')
+    if (isAnswer || !layout.keepsTurned) cards.show(id, 'front')
     this.#mark(needsFocus)
     if (old !== undefined && !layout.keepsTurned) cards.show(old, 'front')
   }
@@ -184,7 +194,7 @@ class MovesOfDeck implements Moves {
     const { cards, controls } = this.#desk
     const now = cards.find(this.#current)
     if (!now) return
-    now.item.dataset.ubcNow = ''
+    if (now.item.dataset.ubcNow === undefined) now.item.dataset.ubcNow = '' // a stage fits its words again after each write
     now.item.inert = false
     now.item.removeAttribute('aria-hidden')
     if (needsFocus) controls.focusCard()

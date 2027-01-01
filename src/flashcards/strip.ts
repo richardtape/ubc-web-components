@@ -40,7 +40,7 @@ export const stripStyles = `
     ${strip} > :is(ol, ul) > li[data-ubc-side="back"] { transform-style: preserve-3d }
     /* A card beside the middle is paler, and a high one is cut. Its sides are, and not the card: see looks.ts. */
     ${strip} > :is(ol, ul) > li:not([data-ubc-now]) { grid-template-rows: minmax(0, 1fr); max-block-size: 34em }
-    ${strip} > :is(ol, ul) > li:not([data-ubc-now]) > [data-ubc-face] { opacity: 0.55 }
+    ${strip} > :is(ol, ul) > li:not([data-ubc-now]) > [data-ubc-face] { opacity: 0.65 }
   }
   @media screen and (prefers-reduced-motion: no-preference) {
     ${strip} > :is(ol, ul) > li:not([data-ubc-turning]) > [data-ubc-face]:not([inert]) { transition: opacity 200ms !important }
