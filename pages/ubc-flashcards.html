@@ -47,7 +47,18 @@
 
 <h2 id="layouts">Layouts</h2>
 <p><code>layout="turn"</code> is the default. One card shows at a time, and it turns in its place.</p>
-<p>The names <code>piles</code>, <code>beside</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
+<p>The names <code>piles</code> and <code>beside</code> are for later. Now they act as <code>turn</code>.</p>
+<h3 id="strip">A row to swipe</h3>
+<p>With <code>layout="strip"</code>, the cards are in a row. Use it for cards with an order, such as the steps of a worked answer.</p>
+<!-- live flashcards/steps.html wide | A worked answer in six cards, each with one side -->
+<ul>
+<li>A person swipes, or presses <em>Next</em>, or presses a card beside the middle. The card in the middle is the one that shows.</li>
+<li>The cards beside the middle are paler. They are only to see, so Tab and a screen reader do not find them.</li>
+<li>A card that a person turned stays turned.</li>
+<li>After a swipe, <code>ubc-card</code> comes when the row is at rest. The focus moves only when it was in a card.</li>
+<li>The row takes all the width that you give it, and shows no scrollbar.</li>
+<li>With less motion set on the device, <em>Next</em> does not glide.</li>
+</ul>
 
 <h2 id="data">Data and events</h2>
 <p>The cards are the HTML in the list. The element sends these events:</p>

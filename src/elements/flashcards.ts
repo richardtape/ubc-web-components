@@ -24,7 +24,7 @@ import { addSheet } from '../sheet.ts'
  *
  * The answer is in the page, so anybody can find it there. Do not use it for an exam.
  * @element ubc-flashcards
- * @attr {"turn" | "piles" | "beside" | "strip"} layout - The design of the deck. The default is "turn": one card that turns in its place. The three others are not there yet, and act as "turn".
+ * @attr {"turn" | "piles" | "beside" | "strip"} layout - The design of the deck. The default is "turn": one card that turns in its place. "strip" is a row of cards that a person swipes. The two others are not there yet, and act as "turn".
  * @attr {string} current - The `data-card` of the card that shows. Set it to choose the card, and no event comes. The attribute stays as you wrote it, and the property gives the card that shows.
  * @fires {CustomEvent<{ id: string, side: "front" | "back" }>} ubc-flip - A person turned a card. `side` is the side that shows now, and "back" is the answer.
  * @fires {CustomEvent<{ id: string }>} ubc-card - A person came to another card.
@@ -86,6 +86,7 @@ export class UbcFlashcards extends UbcElement {
 
   disconnectedCallback(): void {
     this.#observer.disconnect()
+    this.#desk.layout.pause?.()
   }
 
   protected render(): void {
