@@ -39,4 +39,5 @@ In a table, the server writes each row, with one form and one menu in a cell:
 
 ## More
 - Its script is `/ui/menu.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-menu.md`.
 - Long examples and details: `docs/ubc-menu-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

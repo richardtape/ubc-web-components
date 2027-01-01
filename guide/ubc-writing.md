@@ -21,4 +21,5 @@ When a script sends the words, call `clear()` after the server has them. That re
 On a shared computer, put the person in `keep`, and remove all drafts on the page after sign-out: `customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`.
 
 ## More
+- Its look: `guide/look/ubc-writing.md`.
 - Long examples and details: `docs/ubc-writing-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

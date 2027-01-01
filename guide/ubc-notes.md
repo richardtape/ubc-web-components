@@ -21,4 +21,5 @@ Notes on exact words of a text. Do not use it for a comment on a whole piece of 
 
 ## More
 - Its script is `/ui/ubc-notes.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-notes.md`.
 - Long examples and details: `docs/ubc-notes-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

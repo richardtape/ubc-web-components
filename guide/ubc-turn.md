@@ -11,4 +11,5 @@ One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` w
 
 ## More
 - Its script is `/ui/chat.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-turn.md`.
 - Long examples and details: `docs/ubc-turn-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

@@ -79,6 +79,7 @@ const mostOf: Record<string, number> = {
   'ubc-plot': 1300, // four kinds that each read a table in their own way, and what a table cannot have
   'ubc-upload': 2900, // two forms: files alone, and files with words. Its server has a file of its own
   'Upload server': 2400, // a wrong server loses files, or gives them to another person
+  Look: 6000, // the base values, which each app that wants its own look needs
   'Chat server': 1100, // where the whole server is
   'ubc-chat': 1100, // where the sources of each layout are
   'ubc-prose': 1200, // a source that an AI made up must not become a link
@@ -94,7 +95,7 @@ const mostOf: Record<string, number> = {
 const write = (title: string) => `Write it in pages/guide/${fileOf(title)}, then run \`npm run docs\`.`
 
 /** The files of guide/ that are no element: HTML that theme.css gives a look, and the server of a chat. Add the title of a new one here. */
-export const patterns = ['Chat server', 'Join code', 'Question server', 'Steps', 'Upload server']
+export const patterns = ['Chat server', 'Join code', 'Look', 'Question server', 'Steps', 'Upload server']
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {

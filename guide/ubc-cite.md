@@ -12,4 +12,5 @@ The number of a source in a text. A press opens a card with the source and what 
 
 ## More
 - Its script is `/ui/prose.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-cite.md`.
 - Long examples and details: `docs/ubc-cite-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

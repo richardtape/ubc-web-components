@@ -1,6 +1,7 @@
 // The checks of guide/, tried on extras that do not exist. So they are right for no extra, for one and for many.
 import { expect, test } from '@playwright/test'
 import type { ElementDoc } from '../scripts/manifest.ts'
+import { lookFileOf, shortDefault } from '../scripts/docs/guides.ts'
 import { faultsOfGuide, faultsOfSkill, titled } from './guides.ts'
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
@@ -177,4 +178,34 @@ test('the part about the script does not count for the length, because the build
 test('a tag of the wrong shape is a fault', () => {
   const [fault] = faultsOf([], [{ ...pick, tagName: 'artspick' }], { artspick: 'pick' })
   expect(fault).toContain('"artspick" is not a tag')
+})
+
+test('a look file has the recipe, the values that apps set most first, short defaults and the parts', () => {
+  const own = [
+    { name: '--arts-pick-gap', default: '1rem', description: 'The space.' },
+    {
+      name: '--arts-pick-bar',
+      default: `light-dark(${'x'.repeat(60)}, var(--ubc-color-action))`,
+      description: 'The bar.',
+    },
+  ]
+  const withPart = { ...pick, cssParts: [{ name: 'row', description: 'A row.' }] }
+  const made = lookFileOf(withPart, own, 'A recipe.', new Map([['--arts-pick-bar', 3]]))
+  expect(made).toMatch(/^# The look of arts-pick\n/)
+  expect(made.indexOf('A recipe.')).toBeGreaterThan(0)
+  expect(made.indexOf('A recipe.')).toBeLessThan(made.indexOf('--arts-pick-bar'))
+  expect(made.indexOf('--arts-pick-bar')).toBeLessThan(made.indexOf('--arts-pick-gap'))
+  expect(made).toContain('from `--ubc-color-action`')
+  expect(made).toContain('arts-pick::part(row)')
+  // No value, no part and no recipe: it says so, and points to the look of the page.
+  const empty = lookFileOf(pick, [], '', new Map())
+  expect(empty).toContain('no values of its own')
+  expect(empty).toContain('guide/look.md')
+  expect(empty).not.toContain('::part(')
+})
+
+test('a short default stays, and a long one says where it comes from', () => {
+  expect(shortDefault('var(--ubc-radius)')).toBe('`var(--ubc-radius)`')
+  expect(shortDefault(`calc(${'1px + '.repeat(12)}var(--ubc-space-1))`)).toBe('from `--ubc-space-1`')
+  expect(shortDefault('x'.repeat(61))).toBe('a formula')
 })

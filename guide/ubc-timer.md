@@ -14,4 +14,5 @@ Shows the time that is left. Do not use it to close work: your server does.
 
 ## More
 - Its script is `/ui/timer.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-timer.md`.
 - Long examples and details: `docs/ubc-timer-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

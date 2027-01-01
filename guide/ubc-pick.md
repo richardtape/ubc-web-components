@@ -28,4 +28,5 @@ Chooses one or several from a long list. Do not use it for up to 10 choices: use
 ## More
 - Its script is `/ui/pick.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
 - Before you call a method, write `await customElements.whenDefined('ubc-pick')`.
+- Its look: `guide/look/ubc-pick.md`.
 - Long examples and details: `docs/ubc-pick-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

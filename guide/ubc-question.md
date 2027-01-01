@@ -18,4 +18,5 @@ Order, match, blanks, or a number with its unit. Do not use it to choose from yo
 
 ## More
 - Its script is `/ui/question.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-question.md`.
 - Long examples and details: `docs/ubc-question-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

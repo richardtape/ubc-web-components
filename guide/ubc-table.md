@@ -31,4 +31,5 @@ When a cell needs a link or a button, the server writes the `<table>` inside. It
 - `wide`: keeps many columns, and scrolls sideways.
 
 ## More
+- Its look: `guide/look/ubc-table.md`.
 - Long examples and details: `docs/ubc-table-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

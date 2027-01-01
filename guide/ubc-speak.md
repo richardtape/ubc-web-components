@@ -23,4 +23,5 @@ document.addEventListener('ubc-speak', ({ detail }) => detail.answer(writeDown(d
 
 ## More
 - Its script is `/ui/speak.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-speak.md`.
 - Long examples and details: `docs/ubc-speak-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

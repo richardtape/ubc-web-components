@@ -38,4 +38,5 @@ Times to book: write one `<fieldset>` with a `<legend>` for each day, inside the
 - The server checks and takes the time in one write, and refuses one that is gone.
 
 ## More
+- Its look: `guide/look/ubc-choice.md`.
 - Long examples and details: `docs/ubc-choice-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

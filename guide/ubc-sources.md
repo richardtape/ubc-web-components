@@ -11,4 +11,5 @@ Shows what your app says about a text: its sources with what you checked, and th
 
 ## More
 - Its script is `/ui/prose.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-sources.md`.
 - Long examples and details: `docs/ubc-sources-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

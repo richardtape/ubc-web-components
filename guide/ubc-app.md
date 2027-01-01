@@ -24,4 +24,5 @@ Put `slot="nav"` on each main link, `slot="aside"` on things beside the content,
 - `data-ubc-band` on a part of the content: its colour reaches both edges. `data-ubc-band="wide"` suits a wide table or chart. Set `--ubc-band-background` and `--ubc-band-text` together.
 
 ## More
+- Its look: `guide/look/ubc-app.md`.
 - Long examples and details: `docs/ubc-app-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

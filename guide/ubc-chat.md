@@ -20,4 +20,5 @@ A conversation with an AI or between people. Do not use it for one text: use `ub
 ## More
 - Its script is `/ui/chat.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
 - Before you call a method, write `await customElements.whenDefined('ubc-chat')`.
+- Its look: `guide/look/ubc-chat.md`.
 - Long examples and details: `docs/ubc-chat-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

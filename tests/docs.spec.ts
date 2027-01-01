@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
+import { ownValuesOf } from '../scripts/docs/guides.ts'
 import { buildHeadings } from '../scripts/docs/parts.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
@@ -23,7 +24,7 @@ const find = (pattern: string) => globSync(pattern, { cwd: root }).sort()
 const pages = find('docs/*.html')
 // examples/look holds the three pictures that Rich chose from. They are not examples of the elements.
 const examples = find('examples/**/*.html').filter((path) => !path.startsWith('examples/look/'))
-const forAgents = ['SKILL.md', ...find('guide/*.md')]
+const forAgents = ['SKILL.md', ...find('guide/**/*.md')]
 const words = [...forAgents, 'README.md']
 
 const plain = (html: string) =>
@@ -407,7 +408,7 @@ test.describe('the files', () => {
   test('guide/ has one short file for each element and each pattern, and no other', () => {
     const titles = [...elements().map(({ tagName }) => tagName), ...patterns]
     expect([...sections().keys()].sort()).toEqual([...titles].sort())
-    expect(find('guide/*')).toEqual(titles.map((title) => `guide/${fileOf(title)}`).sort())
+    expect(find('guide/*.*')).toEqual(titles.map((title) => `guide/${fileOf(title)}`).sort())
     expect(order.map((name) => `ubc-${name}`).sort()).toEqual(
       coreElements()
         .map(({ tagName }) => tagName)
@@ -445,6 +446,42 @@ test.describe('the files', () => {
       const hasMethod = element.members.some(({ kind }) => kind === 'method')
       expect(more.includes('whenDefined'), tagName).toBe(Boolean(script) && hasMethod)
     }
+  })
+
+  test('guide/look/ has one short file for each element, with each of its values and parts', () => {
+    expect(find('guide/look/*')).toEqual(
+      elements()
+        .map(({ tagName }) => `guide/look/${tagName}.md`)
+        .sort(),
+    )
+    const real = new Set(namedValues().map(({ name }) => name))
+    for (const element of elements()) {
+      const { tagName, cssParts } = element
+      const text = read(`guide/look/${tagName}.md`)
+      expect(text.length, tagName).toBeLessThanOrEqual(3500)
+      for (const { name } of ownValuesOf(element, namedValues(), elements()))
+        expect(text, tagName).toContain(`| \`${name}\` |`)
+      for (const { name } of element.cssProperties)
+        if (name.startsWith(`--${tagName}-`)) expect(text, tagName).toContain(`| \`${name}\` |`)
+      // Each element uses the base values, and guide/look.md has them. A given value is not for an app to set.
+      for (const { name } of element.cssProperties)
+        if (!['base', 'given'].includes(namedValues().find((value) => value.name === name)!.layer))
+          expect(text, tagName).toContain(`\`${name}\``)
+      for (const { name } of cssParts) expect(text, tagName).toContain(`\`${name}\``)
+      for (const [name] of text.matchAll(/--ubc-[\w-]+/g)) expect(real, `${tagName}: ${name}`).toContain(name)
+      expect(read(`guide/${tagName}.md`).split('\n## More\n')[1]).toContain(`guide/look/${tagName}.md`)
+    }
+    // A recipe is real code of an example.
+    expect(read('guide/look/ubc-chart.md')).toContain('--ubc-chart-bar-room: ')
+  })
+
+  test('guide/look.md has the look of the whole page in few words', () => {
+    const text = existsSync(join(root, 'guide/look.md')) ? read('guide/look.md') : ''
+    expect(text.length).toBeLessThanOrEqual(6000)
+    for (const { name, layer } of namedValues()) if (layer === 'base') expect(text).toContain(`\`${name}\``)
+    for (const part of ['color-scheme', 'npx ubc-check-theme', 'h1, h2, h3', 'font-family', 'guide/look/'])
+      expect(text).toContain(part)
+    expect(read('SKILL.md')).toContain('`guide/look.md`')
   })
 
   test('the guides say what stopped an agent from outside', () => {
@@ -498,7 +535,15 @@ test.describe('the files', () => {
         .replace(copyAddress, '')
         .matchAll(/(?<![\w-])(?:--)?ubc-[\w-]+/g))
         expect(
-          [...real, 'ubc-web-components', 'ubc-web-components-content', 'ubc-formula', 'ubc-molecule', 'ubc-diagram'],
+          [
+            ...real,
+            'ubc-web-components',
+            'ubc-web-components-content',
+            'ubc-check-theme',
+            'ubc-formula',
+            'ubc-molecule',
+            'ubc-diagram',
+          ],
           file,
         ).toContain(name)
   })
@@ -515,6 +560,7 @@ test.describe('the files', () => {
           ...namedValues().map(({ name }) => name),
           'ubc-web-components',
           'ubc-web-components-content',
+          'ubc-check-theme',
           'ubc-formula',
           'ubc-molecule',
           'ubc-diagram',
@@ -538,13 +584,13 @@ test.describe('the files', () => {
   test('SKILL.md and each file of guide/ name only pages that are there, no other kind of app and no time between updates', () => {
     for (const file of forAgents) {
       // A page of docs/ is there only as the address of a Markdown copy, with the parts of it to choose from.
-      const text = read(file).replace(copyAddress, '')
+      const text = read(file).replace(copyAddress, '').replace('every second row', '')
       expect(text, file).not.toMatch(/docs\//)
       for (const [, page, part] of read(file).matchAll(/`(docs\/[\w-]+\.md)#([\w-]+)`/g))
         expect(read(page!), `${file}: ${page}#${part}`).toContain(`{#${part}}`)
-      expect(text, file).not.toMatch(
-        /quiz|feedback|week-\d|sign[- ]?ups?\b|grade[- ]?book|node_modules|check-theme|playwright/i,
-      )
+      expect(text, file).not.toMatch(/quiz|feedback|week-\d|sign[- ]?ups?\b|grade[- ]?book|node_modules/i)
+      // The check of the colours is only where an agent changes them.
+      if (file !== 'guide/look.md') expect(text, file).not.toMatch(/check-theme|playwright/i)
       expect(text, file).not.toMatch(
         /\b(?:every|each)\s+(?:[\w.]+\s+)?(?:s|ms|seconds?|milliseconds?|minutes?)\b|setInterval/i,
       )

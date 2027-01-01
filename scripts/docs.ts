@@ -26,7 +26,7 @@ import { extras } from '../src/extras.ts'
 import { listOf, marksOf, statesOf, tableOf } from './docs/checks.ts'
 import { frame, frameIds, type Entry, type Group, type Menu, type Page } from './docs/frame.ts'
 import { htmlOf } from './docs/from-markdown.ts'
-import { moreOf } from './docs/guides.ts'
+import { lookFileOf, moreOf, ownValuesOf, valueTableOf } from './docs/guides.ts'
 import { markdownOf } from './docs/markdown.ts'
 import { buildHeadings, buildMark, faultOfBuild, headingsOf, idsOf, partsOf as threePagesOf } from './docs/parts.ts'
 import {
@@ -319,15 +319,11 @@ ${table(
 }
 
 function look(element: ElementDoc, values: Value[], elements: ElementDoc[]): string {
-  // A value of another element that this one uses too changes both, so it is a shared value here.
-  const isOfAnother = (name: string) =>
-    elements.some(({ tagName }) => tagName !== element.tagName && name.startsWith(`--${tagName}-`))
-  const layer = ({ name }: Named) => {
-    const { layer } = values.find((value) => value.name === name)!
-    return layer === 'element' && isOfAnother(name) ? 'shared' : layer
-  }
-  const own = element.cssProperties.filter((entry) => layer(entry) === 'element')
-  const shared = element.cssProperties.filter((entry) => layer(entry) === 'shared')
+  const layer = ({ name }: Named) => values.find((value) => value.name === name)!.layer
+  const own = ownValuesOf(element, values, elements)
+  const shared = element.cssProperties.filter(
+    (entry) => layer(entry) === 'shared' || (layer(entry) === 'element' && !own.includes(entry)),
+  )
   const given = element.cssProperties.filter((entry) => layer(entry) === 'given')
   const base = element.cssProperties.filter((entry) => layer(entry) === 'base')
   const heads = (id: string, title: string, words: string, entries: Named[]) =>
@@ -490,15 +486,46 @@ export async function build(): Promise<Map<string, string | Buffer>> {
 
   for (const name of ['docs.css', 'docs.js', 'moved.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
+  /** The text of a file of pages/guide/, with the code and the tables in their places. */
+  const guideOf = (source: string) =>
+    read(source)
+      .replace(/^<!-- part (.*?) -->$/gm, (_, rest: string) => {
+        const kind = /\.(\w+)(?: |$)/.exec(rest)![1]!
+        // An agent must see that lines of the example are left out here.
+        const code = rest.includes(' | ') ? linesOf(rest, '…') : read(`examples/${rest}`).trimEnd()
+        return `\`\`\`${kind}\n${code}\n\`\`\``
+      })
+      .replace(/^<!-- values (\w+) ?(.*?) -->$/gm, (_, layer: string, rest: string) => {
+        const starts = rest.split(' ')
+        const some = values.filter(
+          (each) => each.layer === layer && starts.some((start) => each.name.startsWith(start)),
+        )
+        return valueTableOf(some, layer === 'base')
+      })
   for (const source of globSync('pages/guide/*.md', { cwd: root }).sort()) {
-    const text = read(source).replace(/^<!-- part (.*?) -->$/gm, (_, rest: string) => {
-      const kind = /\.(\w+)(?: |$)/.exec(rest)![1]!
-      // An agent must see that lines of the example are left out here.
-      const code = rest.includes(' | ') ? linesOf(rest, '…') : read(`examples/${rest}`).trimEnd()
-      return `\`\`\`${kind}\n${code}\n\`\`\``
-    })
+    const text = guideOf(source)
     const element = elements.find(({ tagName }) => text.startsWith(`# ${tagName}\n`))
     files.set(source.slice('pages/'.length), element ? text + moreOf(element) : text)
+  }
+  /** How often our examples set each named value. */
+  const uses = new Map<string, number>()
+  for (const path of examples.filter((each) => each.endsWith('.css')))
+    for (const [name] of read(`examples/${path}`).matchAll(/--[a-z]+-[\w-]+(?=:)/g))
+      uses.set(name, (uses.get(name) ?? 0) + 1)
+  for (const element of elements) {
+    const { tagName } = element
+    const own = ownValuesOf(element, values, elements)
+    // ubc-table shares its values with each ordinary table, and an app looks for them here.
+    const named = element.cssProperties.filter((each) => own.includes(each) || each.name.startsWith(`--${tagName}-`))
+    const shared = element.cssProperties.filter(
+      (each) =>
+        !named.includes(each) && !['base', 'given'].includes(values.find(({ name }) => name === each.name)!.layer),
+    )
+    const recipe = `pages/guide/look/${tagName}.md`
+    files.set(
+      `guide/look/${tagName}.md`,
+      lookFileOf(element, named, existsSync(join(root, recipe)) ? guideOf(recipe) : '', uses, shared),
+    )
   }
 
   const menu = menuOf(elements)

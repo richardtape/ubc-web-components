@@ -23,4 +23,5 @@ A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.
 
 ## More
 - Its script is `/ui/record.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-record.md`.
 - Long examples and details: `docs/ubc-record-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

@@ -26,4 +26,5 @@ Cards that a person turns: a question, then its answer. Do not use it for an exa
 
 ## More
 - Its script is `/ui/flashcards.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-flashcards.md`.
 - Long examples and details: `docs/ubc-flashcards-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

@@ -58,7 +58,7 @@ The files, in order:
 | `src/theme/<name>.css` | Only its early rules: how it looks before the script comes, when it never comes, and on paper. Its other rules for the page go in its script, with `addSheet` in `src/sheet.ts` |
 | `scripts/theme.ts` | One line at the end of `themeFiles`: that file, and the tag |
 | `pages/<tag>.html` | The words for people: an overview, the line `<!-- build -->`, then the eight headings of `scripts/docs/parts.ts`. The build makes three pages. Each example has its place there, with `live`. The first comment of `scripts/docs.ts` lists the marks |
-| `pages/guide/<tag>.md` | For agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what. It has at most 1,000 characters, with the example |
+| `pages/guide/<tag>.md` | For agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what. It has at most 1,000 characters, with the example. The build makes the file of its look. `pages/guide/look/<tag>.md` can add a few lines of CSS there |
 
 Then run `npm run docs`. It makes `dist/`, `docs/`, `guide/` and `custom-elements.json`. Never edit the last three, but commit them. Each page of `docs/` changes, because its menu has the new element: `git add docs` is right. `npx tsc` must print nothing. A test measures your sentences: keep them under 20 words.
 

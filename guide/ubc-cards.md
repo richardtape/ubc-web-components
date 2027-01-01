@@ -22,4 +22,5 @@ To hide cards, write `<ubc-cards moderate>` on the presenter's page only. On `ub
 
 ## More
 - Its script is `/ui/cards.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-cards.md`.
 - Long examples and details: `docs/ubc-cards-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

@@ -26,4 +26,5 @@ plot.data = { series: [{ name: 'Hours of sleep', values }] }
 
 ## More
 - Its script is `/ui/plot.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-plot.md`.
 - Long examples and details: `docs/ubc-plot-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

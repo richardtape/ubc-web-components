@@ -16,4 +16,5 @@ Shows Markdown from an AI or a person, safely. Do not use it for your own text: 
 ## More
 - Its script is `/ui/prose.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
 - Before you call a method, write `await customElements.whenDefined('ubc-prose')`.
+- Its look: `guide/look/ubc-prose.md`.
 - Long examples and details: `docs/ubc-prose-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.

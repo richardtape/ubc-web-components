@@ -59,4 +59,5 @@ Files with an answer in words. `to` is the address for the files, on your site:
 
 ## More
 - Its script is `/ui/upload.js`, and `ubc.js` loads it. `SKILL.md` says how scripts come.
+- Its look: `guide/look/ubc-upload.md`.
 - Long examples and details: `docs/ubc-upload-build.md`. Read one part of it: `#smallest`, `#layouts`, `#data`, `#server`, `#wrong`, `#keyboard`, `#no-script`, `#limits`.
