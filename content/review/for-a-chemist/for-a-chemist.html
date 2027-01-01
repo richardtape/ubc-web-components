@@ -4136,6 +4136,7 @@
       ubc-pick,
       ubc-plot,
       ubc-record,
+      ubc-flashcards,
       table,
       .table-scroll,
       :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)
@@ -4174,6 +4175,7 @@
             ubc-pick,
             ubc-plot,
             ubc-record,
+            ubc-flashcards,
             table,
             .table-scroll,
             ol.steps,
@@ -4784,6 +4786,38 @@
   }
 }
 @layer ubc {
+  ubc-flashcards {
+    display: block;
+  }
+  ubc-flashcards:not(:defined) > :is(ol, ul) {
+    max-inline-size: 44em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ubc-flashcards:not(:defined) > :is(ol, ul) > li {
+    max-inline-size: none;
+    padding-block: var(--ubc-space-3);
+    border-block-end: 1px solid var(--ubc-color-line);
+  }
+  ubc-flashcards:not(:defined) > :is(ol, ul) > li > details > summary {
+    min-block-size: 2.75rem;
+    padding-block: 0.625rem;
+    color: var(--ubc-color-action);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  ubc-flashcards > [data-choices]:not([slot]) {
+    display: none;
+  }
+  @media print {
+    ubc-flashcards:not(:defined) > :is(ol, ul) > li > details::details-content {
+      block-size: auto;
+      content-visibility: visible;
+    }
+  }
+}
+@layer ubc {
     :where(ubc-formula, ubc-molecule, ubc-diagram) { position: relative }
     ubc-formula[block]:not([block="false" i], [block="0"]) {
       display: block; margin-block: var(--_formula-around, var(--_formula-space, 0.85rem));
@@ -5301,6 +5335,7 @@ math [class].ubc-m-ink { background: currentColor }
     }
     button:not(.quiet) ubc-molecule, ubc-choice label:has(input:checked):not(:has([data-mark], .ubc-why)) ubc-molecule { --_ubc-mol-ink: currentColor; --_ubc-mol-hollow: none; --_ubc-mol-dashes: 6 4 }
     ubc-choice fieldset > ubc-molecule { --_ubc-mol-in-around: 0px 1.25rem }
+    ubc-flashcards ubc-molecule { --_ubc-mol-in-middle: auto; --_ubc-mol-in-text: center; --_ubc-mol-in-text-side: auto }
     ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) { max-inline-size: var(--_ubc-mol-answer-most, 40rem) }
     ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--_ubc-mol-answer-column, calc((100% - 0.625rem) / 2 - 0.1px)), 1fr)); gap: var(--_ubc-mol-answer-gap, 0.625rem) }
     ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > :not(label) { grid-column: 1 / -1 }
@@ -5366,6 +5401,10 @@ math [class].ubc-m-ink { background: currentColor }
         --_dia-written: block; --_dia-other: none;
         --_dia-display: flex; --_dia-align: stretch; --_dia-position: absolute; --_dia-least: 6em; --_dia-full: 100%; --_dia-wide: auto; --_dia-room: 0px;
         display: flex; flex-direction: column; flex: 1 1 0; min-block-size: 10em; margin: 0;
+      }
+      ubc-stage:defined ubc-flashcards ubc-diagram {
+        --_dia-written: block; --_dia-other: none;
+        --_dia-position: absolute; --_dia-least: 40vh; --_dia-full: 100%; --_dia-wide: auto; --_dia-room: 0px;
       }
     }
   :where(ubc-formula, ubc-molecule, ubc-diagram):not(:defined) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere; white-space: pre-wrap }
