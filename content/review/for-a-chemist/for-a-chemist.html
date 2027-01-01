@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ten drawings for a chemist to check</title>
   <style>
-
 @layer ubc {
   :root {
     color-scheme: light dark;
@@ -370,12 +369,6 @@
   }
   :where(thead:has(th) :is(th, td), th[scope^="col"]) :focus-visible {
     outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text));
-  }
-  :where(ubc-chart tbody > tr) {
-    background: none;
-  }
-  :where(ubc-chart tbody > tr > :not([scope^="col"])) {
-    border-block-end-color: var(--ubc-color-line);
   }
   @media print, (forced-colors: active) {
     :where(thead:has(th) > tr:last-child, tr:has(> th[scope^="col"]):not(thead > *, :has(+ tr > th[scope^="col"]))) {
@@ -1068,11 +1061,6 @@
   ubc-stage > [slot="side"] > :last-child {
     margin-block-end: 0;
   }
-  ubc-stage:defined > [slot="timer"]:not(:defined) {
-    display: block;
-    margin: 0;
-    padding: 3vh 2.5vw;
-  }
   :is(ubc-stage, ubc-stage > ubc-chart, ubc-stage > ubc-table) > table {
     margin: 0;
   }
@@ -1108,11 +1096,17 @@
   ubc-stage:not(:defined) > :is(h1, h2, h3)[slot="title"] {
     font-size: var(--ubc-text-xl);
   }
+  ubc-stage:not(:defined) > :not([slot]) {
+    margin-block: var(--ubc-space-4);
+  }
   ubc-chart:not(:defined) {
     display: block;
   }
-  ubc-stage:not(:defined) > :not([slot]) {
-    margin-block: var(--ubc-space-4);
+  :where(ubc-chart tbody > tr) {
+    background: none;
+  }
+  :where(ubc-chart tbody > tr > :not([scope^="col"])) {
+    border-block-end-color: var(--ubc-color-line);
   }
   .join > svg {
     forced-color-adjust: none;
@@ -1579,11 +1573,10 @@
       color: var(--ubc-color-text);
     }
   }
-  ubc-cards,
-  ubc-message {
+  ubc-cards {
     margin-block-end: var(--ubc-space-4);
   }
-  :is(ubc-cards, ubc-message):not(:defined) {
+  ubc-cards:not(:defined) {
     display: block;
   }
   ubc-cards:not(:defined) {
@@ -1624,6 +1617,12 @@
     font-weight: 400;
     color: var(--ubc-color-muted);
   }
+  ubc-message {
+    margin-block-end: var(--ubc-space-4);
+  }
+  ubc-message:not(:defined) {
+    display: block;
+  }
   ubc-message > * {
     margin-block: 0 0.5em;
     text-wrap: pretty;
@@ -1654,6 +1653,11 @@
   ubc-message[kind="empty"]:not(:defined) {
     padding-inline: 0;
     background: none;
+  }
+  ubc-stage:defined > [slot="timer"]:not(:defined) {
+    display: block;
+    margin: 0;
+    padding: 3vh 2.5vw;
   }
   :root {
     scroll-padding-block-start: var(--ubc-timer-room, auto);
@@ -1851,6 +1855,12 @@
   }
   ubc-writing > .ubc-error {
     margin-block-end: var(--ubc-space-1);
+  }
+  @media (width < 30rem) {
+    form:has(ubc-choice, ubc-writing) > button {
+      inline-size: 100%;
+      min-block-size: 3.5rem;
+    }
   }
   ubc-pick {
     display: block;
@@ -2184,6 +2194,36 @@
     margin-block-end: var(--ubc-space-3);
     padding-inline-start: calc(var(--ubc-choice-padding, 1rem) + 2.375rem);
   }
+  @media (hover: hover) {
+    ubc-choice:not([kind="rating"]) label:has(> input:enabled):hover::after,
+    ubc-choice[kind="rating"] label:hover > input:enabled {
+      border-color: var(--ubc-color-text);
+    }
+  }
+  @media (forced-colors: active) {
+    ubc-choice:not([kind="rating"]) label:has(> input:checked)::after {
+      border: 4px solid Highlight;
+    }
+    ubc-choice [data-mark]::before {
+      forced-color-adjust: none;
+      color: CanvasText;
+    }
+    ubc-choice[kind="rating"] label:has(> input:checked) {
+      forced-color-adjust: none;
+      color: HighlightText;
+    }
+    ubc-choice[kind="rating"] label:has(> input:checked) > small {
+      color: CanvasText;
+    }
+    ubc-choice[kind="rating"] label > input:checked {
+      border-color: Highlight;
+      background: Highlight;
+    }
+    ubc-choice[kind="rating"] label > input:checked::before {
+      content: "" !important;
+      background: HighlightText;
+    }
+  }
   ubc-writing textarea {
     field-sizing: content;
     max-inline-size: none;
@@ -2281,10 +2321,6 @@
   :where(ubc-writing > [slot^="tools"] > svg:not([fill])) {
     fill: currentColor;
   }
-  :where(ubc-writing:defined) > ubc-speak:not(:defined) {
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-  }
   :where(ubc-writing > ul[slot="added"]) {
     display: flex;
     flex-wrap: wrap;
@@ -2340,41 +2376,9 @@
     min-block-size: 3.5rem;
     margin-block-end: var(--ubc-space-2);
   }
-  @media (hover: hover) {
-    ubc-choice:not([kind="rating"]) label:has(> input:enabled):hover::after,
-    ubc-choice[kind="rating"] label:hover > input:enabled {
-      border-color: var(--ubc-color-text);
-    }
-  }
-  @media (width < 30rem) {
-    form:has(ubc-choice, ubc-writing) > button {
-      inline-size: 100%;
-      min-block-size: 3.5rem;
-    }
-  }
-  @media (forced-colors: active) {
-    ubc-choice:not([kind="rating"]) label:has(> input:checked)::after {
-      border: 4px solid Highlight;
-    }
-    ubc-choice [data-mark]::before {
-      forced-color-adjust: none;
-      color: CanvasText;
-    }
-    ubc-choice[kind="rating"] label:has(> input:checked) {
-      forced-color-adjust: none;
-      color: HighlightText;
-    }
-    ubc-choice[kind="rating"] label:has(> input:checked) > small {
-      color: CanvasText;
-    }
-    ubc-choice[kind="rating"] label > input:checked {
-      border-color: Highlight;
-      background: Highlight;
-    }
-    ubc-choice[kind="rating"] label > input:checked::before {
-      content: "" !important;
-      background: HighlightText;
-    }
+  :where(ubc-writing:defined) > ubc-speak:not(:defined) {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
   }
   ubc-upload {
     display: block;
@@ -4718,8 +4722,6 @@
   ubc-plot:not(:defined) > table {
     font-size: var(--ubc-text-s);
   }
-}
-@layer ubc {
   ubc-record {
     display: block;
   }
@@ -4784,8 +4786,6 @@
       padding-block-end: 18.5rem;
     }
   }
-}
-@layer ubc {
   ubc-flashcards {
     display: block;
   }
