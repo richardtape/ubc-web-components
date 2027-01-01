@@ -1,6 +1,6 @@
 // The layout `piles` of ubc-flashcards: each choice is a pile that says its number, and at the end a person goes through one again.
 import { expect, test, type Page } from '@playwright/test'
-import { button, cardOf, deck, place, read, side, start, still } from './flashcards-deck.ts'
+import { button, cardOf, deck, place, read, side, slowly, start, still } from './flashcards-deck.ts'
 import { checkExamples, settle, sideways, tooSmall } from './pages.ts'
 
 checkExamples(['examples/flashcards/piles.html'])
@@ -210,7 +210,7 @@ test('a double click on a pile sorts one card, and turns no other', async ({ pag
   await begin(page, cards('abc'))
   await button(page, 'Show the answer').click()
   await page.waitForTimeout(400)
-  await deck(page).getByRole('button', { name: know }).dblclick()
+  await deck(page).getByRole('button', { name: know }).dblclick(slowly)
   await question(page, 'b')
   await expect(button(page, 'Know it 1 card')).toBeVisible()
   expect(await heard(page, 'ubc-choose')).toHaveLength(1)

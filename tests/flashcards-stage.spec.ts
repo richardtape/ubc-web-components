@@ -80,7 +80,9 @@ test('a long card later in the deck does not make the words of a short one small
   expect(await size()).toBe(alone)
 })
 
-test('another card, and a picture that comes late, send ubc-refit, and the card fits', async ({ page }) => {
+test('another card, another layout, and a picture that comes late, send ubc-refit, and the card fits', async ({
+  page,
+}) => {
   await visit(page, path, 1280, 720)
   await page.evaluate(() => {
     Object.assign(window, { refits: 0 })
@@ -92,6 +94,12 @@ test('another card, and a picture that comes late, send ubc-refit, and the card 
   await press(page, 'Next')
   await settle(page)
   expect(await refits()).toBe(1)
+  // Another layout needs other room. The same one, written again, does not.
+  for (const layout of ['beside', 'beside', 'turn']) {
+    await page.locator('ubc-flashcards').evaluate((deck, name) => deck.setAttribute('layout', name), layout)
+    await settle(page)
+  }
+  expect(await refits()).toBe(3)
   let send = () => {}
   const late = new Promise<void>((done) => {
     send = done

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cards for today, Introduction to Statistics</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="spaced.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Statistics">
+    <h1>Cards for today</h1>
+    <p id="said" role="status">Left today: 4</p>
+    <ubc-flashcards>
+      <ol>
+        <li data-card="median">
+          <div><p>One value is very large. Which one changes more, the mean or the median?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>The mean.</strong> The median is only the value in the middle.</p></div>
+          </details>
+        </li>
+        <li data-card="deviation">
+          <div><p>What does a standard deviation measure?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>How far the values are from their mean</strong>, as a typical distance.</p></div>
+          </details>
+        </li>
+        <li data-card="cause">
+          <div><p>Ice cream sales and sunburns go up together. Does one cause the other?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>No.</strong> Sunny days raise both.</p></div>
+          </details>
+        </li>
+        <li data-card="p-value">
+          <div><p>A study gives p = 0.03. What does this number say?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>If there were no effect</strong>, 3% of such studies would give a result this far from zero, or further.</p></div>
+          </details>
+        </li>
+      </ol>
+      <div data-choices>
+        <button type="button" value="again">Again</button>
+        <button type="button" value="hard">Hard</button>
+        <button type="button" value="good">Good</button>
+        <button type="button" value="easy">Easy</button>
+      </div>
+    </ubc-flashcards>
+  </ubc-app>
+</body>
+</html>

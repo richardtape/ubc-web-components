@@ -83,6 +83,11 @@ const allStyles = `
     ubc-flashcards > :is(ol, ul) > li > [data-ubc-face][inert] { opacity: 0.001 !important }
     ubc-flashcards > :is(ol, ul) > li > :not([data-ubc-face]) { display: none !important }
   }
+  /* No card scrolls inside itself. So on a phone a table gets more of the card, and a word that is still too long breaks. */
+  @media (width < 30rem) {
+    ubc-flashcards > :is(ol, ul) > li > [data-ubc-face]:has(table) { padding-inline: 0.75rem }
+    :where(ubc-flashcards [data-ubc-face]) :where(th, td) { padding-inline: 0.25rem; overflow-wrap: anywhere; hyphens: auto }
+  }
   @media (forced-colors: active) {
     ubc-flashcards > :is(ol, ul) > li > [data-ubc-face] { border: 2px solid CanvasText }
   }
