@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { answerFor } from './open.ts'
 import {
@@ -822,4 +823,35 @@ test('a message whose script comes late is silent only when it came with the pag
     document.querySelector('ubc-app')!.append(message)
   })
   await expect(page.locator('#opens').getByRole('status')).toContainText('Nothing yet.')
+})
+
+test('a message of the page that an app shows or changes before its script comes is news', async ({ page }) => {
+  let go = () => {}
+  const wait = new Promise<void>((done) => (go = done))
+  const html = (await readFile(new URL('../examples/app/smallest.html', import.meta.url), 'utf8')).replace(
+    '</ubc-app>',
+    `<ubc-message id="info" hidden>Nothing yet.</ubc-message>
+     <section hidden><ubc-message id="inside" kind="empty">No results yet.</ubc-message></section>
+     <ubc-message id="changed">Loading.</ubc-message><ubc-message id="same">Welcome.</ubc-message></ubc-app>`,
+  )
+  await page.route('http://ubc.test/**', async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (pathname === '/ui/message.js') await wait
+    return route.fulfill({ ...(await answerFor(pathname)), ...(pathname.endsWith('.html') && { body: html }) })
+  })
+  await page.goto('http://ubc.test/examples/app/smallest.html')
+  await page.evaluate(() => {
+    const find = (selector: string) => document.querySelector<HTMLElement>(selector)!
+    find('#info').hidden = false
+    find('section').hidden = false
+    find('#changed').textContent = 'Three answers.'
+  })
+  go()
+  for (const [id, words] of [
+    ['info', 'Nothing yet.'],
+    ['inside', 'No results yet.'],
+    ['changed', 'Three answers.'],
+  ])
+    await expect(page.locator(`#${id}`).getByRole('status'), id).toContainText(words!)
+  await expect(page.locator('#same').getByRole('status')).toHaveText('')
 })

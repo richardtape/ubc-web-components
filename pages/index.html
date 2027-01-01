@@ -50,14 +50,14 @@
 </ul>
 <p>For other things, use ordinary HTML. <a href="look.html#html">Buttons, forms, tables and dialogs</a> already have the look.</p>
 
-<h2 id="extras">Elements that few pages need</h2>
+<h2 id="extras">Elements with a script of their own</h2>
 <p>An extra is an element with a script of its own. Write its tag, and <code>ubc.js</code> loads that script. The guide for AI agents, <code>EXTRAS.md</code>, lists the extras of this version.</p>
 <ul>
 <li>Serve the whole folder, because each script is in it.</li>
-<li>The script comes a moment after <code>ubc.js</code>. On a page that always has the element, ask for it early, in the <code>&lt;head&gt;</code>: <code>&lt;link rel="modulepreload" href="/ui/chart.js"&gt;</code>.</li>
+<li>The script comes a moment after <code>ubc.js</code>. On a page that always has the element, ask for it early, in the <code>&lt;head&gt;</code>: <code>&lt;link rel="modulepreload" href="/ui/chart.js"&gt;</code>. Give it the same ending as <code>ubc.js</code>, such as <code>chart.js?v=2</code>.</li>
 <li>Set its data and add listeners at any time. The element keeps them until its script is there.</li>
 <li>Before you call a method, write <code>await customElements.whenDefined('…')</code>, with the tag. If the script does not load, that line waits for ever.</li>
-<li>When a tag is in the shadow root of an element of your own, load the script yourself. <code>ubc.js</code> does not look there.</li>
+<li>When a tag is in the shadow root of an element of your own, load the script yourself: <code>&lt;script type="module" src="/ui/chart.js"&gt;&lt;/script&gt;</code>. <code>ubc.js</code> does not look there.</li>
 <li>After an update, a browser can still have the old <code>ubc.js</code>. Then only the words inside a new extra show. Load the page again.</li>
 <li>To make an update sure, change the address: <code>ubc.js?v=2</code>. The scripts of the extras get the same ending.</li>
 </ul>

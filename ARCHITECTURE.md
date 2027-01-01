@@ -35,7 +35,7 @@ An element never throws for a wrong value of the app. It warns, and keeps the la
 ## The core and the extras
 `src/index.ts` is the script of a page. The build makes `ubc.js` from it. It defines the five elements that most pages use: `ubc-app`, `ubc-stage`, `ubc-table`, `ubc-choice` and `ubc-writing`. Then it calls `loadExtras`.
 
-An extra is an element that few pages need, such as `ubc-timer`. Each extra has a script of its own.
+An extra is an element that not every page needs, such as `ubc-chart` or `ubc-timer`. Each extra has a script of its own.
 
 - `src/extras.ts` holds the list: a tag, and the name of its script. Two tags can have one script.
 - `loadExtras` looks for those tags in the page. It also watches for a tag that a script adds later.

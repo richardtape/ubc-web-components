@@ -152,10 +152,10 @@
 <ul>
 <li><code>ubc.js</code> loads their scripts only on a page that has the tag. So <code>ubc.js</code> is about 32 KB compressed, and not 39 KB.</li>
 <li>A page with one of them loads one more file: <code>chart.js</code>, <code>cards.js</code> or <code>message.js</code>, with 4 to 6 KB each. The content of the element shows until then.</li>
-<li>So a chart can draw a moment later than before. On a page that always has one, such as a projector page, write this in the <code>&lt;head&gt;</code>: <code>&lt;link rel=&quot;modulepreload&quot; href=&quot;/ui/chart.js&quot;&gt;</code>.</li>
+<li>So a chart can draw a moment later than before. On a page that always has one, such as a projector page, write this in the <code>&lt;head&gt;</code>: <code>&lt;link rel=&quot;modulepreload&quot; href=&quot;/ui/chart.js&quot;&gt;</code>. Give it the same ending as <code>ubc.js</code>, such as <code>chart.js?v=2</code>.</li>
 <li>Your app can still set data, settings and listeners at any time.</li>
 <li>**Serve the whole <code>dist/</code> folder.** An app that copied only <code>ubc.js</code> and <code>theme.css</code> must copy the new files too.</li>
-<li><strong>In a shadow root of your own element,</strong> load the script yourself. <code>ubc.js</code> does not look there.</li>
+<li><strong>In a shadow root of your own element,</strong> load the script yourself: <code>&lt;script type=&quot;module&quot; src=&quot;/ui/chart.js&quot;&gt;&lt;/script&gt;</code>. <code>ubc.js</code> does not look there.</li>
 <li>**Write a <code>ubc-message</code> in the page from the start, with <code>hidden</code>.** Its script is then there when a later try finds no network.</li>
 </ul>
 <p><strong>Changed</strong></p>

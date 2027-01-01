@@ -52,10 +52,10 @@ Not released yet. Most pages need no change for this version, and no page looks 
 
 - `ubc.js` loads their scripts only on a page that has the tag. So `ubc.js` is about 32 KB compressed, and not 39 KB.
 - A page with one of them loads one more file: `chart.js`, `cards.js` or `message.js`, with 4 to 6 KB each. The content of the element shows until then.
-- So a chart can draw a moment later than before. On a page that always has one, such as a projector page, write this in the `<head>`: `<link rel="modulepreload" href="/ui/chart.js">`.
+- So a chart can draw a moment later than before. On a page that always has one, such as a projector page, write this in the `<head>`: `<link rel="modulepreload" href="/ui/chart.js">`. Give it the same ending as `ubc.js`, such as `chart.js?v=2`.
 - Your app can still set data, settings and listeners at any time.
 - \*\*Serve the whole `dist/` folder.\*\* An app that copied only `ubc.js` and `theme.css` must copy the new files too.
-- **In a shadow root of your own element,** load the script yourself. `ubc.js` does not look there.
+- **In a shadow root of your own element,** load the script yourself: `<script type="module" src="/ui/chart.js"></script>`. `ubc.js` does not look there.
 - \*\*Write a `ubc-message` in the page from the start, with `hidden`.\*\* Its script is then there when a later try finds no network.
 
 **Changed**

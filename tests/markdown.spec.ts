@@ -6,7 +6,7 @@ import type { Part } from '../src/part.ts'
 import type { Source } from '../src/source.ts'
 import type { Reader } from './markdown/page.ts'
 import { attackTests, flat } from './markdown-attacks.ts'
-import { open } from './open.ts'
+import { extrasReady, open } from './open.ts'
 import { answer, options as answerOptions } from './markdown/answer.ts'
 import { background, checkExamples, listen, settle } from './pages.ts'
 
@@ -1424,6 +1424,7 @@ test.describe('ubc-prose', () => {
       expect(await page.locator('#two').innerHTML()).toContain(
         '<p dir="ltr">Early <em>words</em><ubc-cite source="a1">',
       )
+      if (order.includes('ubc')) await extrasReady(page) // the core loads the script of ubc-message
       expect(await page.evaluate(() => !!document.querySelector('ubc-message')!.shadowRoot)).toBe(order.includes('ubc'))
       expect(said).toEqual([])
     }

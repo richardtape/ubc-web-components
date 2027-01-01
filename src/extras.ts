@@ -1,4 +1,4 @@
-// Extras are elements that few pages use, so each has a script of its own. The core loads one when a page has its tag.
+// Extras are elements that not every page uses, so each has a script of its own. The core loads one when a page has its tag.
 
 /** The script of each extra, by its tag. `timer` is `src/timer.ts`, built as `timer.js` beside `ubc.js`. Two tags can have one script. */
 export const extras: Record<string, string> = {
@@ -25,6 +25,8 @@ export const extras: Record<string, string> = {
 /** An element of an extra has this property: when it came into the page, by performance.now(), in ms. It is 0 for the first HTML of the page.
  * The script of the extra can come much later, and ubc-timer must know how much. Each script has its own copy of this file, so it is a shared symbol. */
 export const came = Symbol.for('ubc-came')
+/** The words that an element of an extra showed when the core first saw it, and no words when it was hidden. So ubc-message knows what is new since then. */
+export const firstWords = Symbol.for('ubc-first-words')
 
 /**
  * Loads the script of each tag that the page has, or gets later. A page asks only for what it uses, and once.
@@ -52,7 +54,11 @@ export function loadExtras(files: Record<string, string>): void {
     for (const [tag, file] of waiting) {
       const found = [...root.querySelectorAll(tag)]
       if (root instanceof Element && root.localName === tag) found.push(root)
-      for (const each of found) (each as { [came]?: number })[came] ??= at
+      for (const each of found as (Element & { [came]?: number; [firstWords]?: string })[]) {
+        each[came] ??= at
+        // While the page loads, the rest of the words can still come.
+        if (document.readyState !== 'loading') each[firstWords] ??= each.closest('[hidden]') ? '' : each.textContent
+      }
       if (found.length && !loading.has(tag)) load(tag, file)
     }
   }

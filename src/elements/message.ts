@@ -1,6 +1,6 @@
 import { UbcElement } from '../base.ts'
 import { makeVoice } from '../announce.ts'
-import { came } from '../extras.ts'
+import { came, firstWords } from '../extras.ts'
 import { setLanguage } from '../language.ts'
 
 /** A shape for each kind, 24 by 24, so that the colour is never the only sign: a tick, an octagon with a mark, and an i. */
@@ -144,15 +144,17 @@ export class UbcMessage extends UbcElement {
     document.addEventListener('visibilitychange', this.#turn)
   }
 
-  /** The message was there before the page was complete. Its script can come later than that, so the core wrote down when the element came.
+  /** The message was there before the page was complete, and still says the same. Its script can come later than that, so the core wrote down
+   * when the element came and what it said. A message that the app showed or changed since then is news.
    * This counts once: a message that leaves the page and comes back is a new one. */
   #cameWithPage(): boolean {
-    const own = this as { [came]?: number }
-    const at = own[came]
+    const own = this as { [came]?: number; [firstWords]?: string }
+    const { [came]: at, [firstWords]: words = this.textContent } = own
     Reflect.deleteProperty(own, came)
+    Reflect.deleteProperty(own, firstWords)
     if (document.readyState !== 'complete') return true
     const [page] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-    return at !== undefined && at <= (page?.domComplete ?? 0)
+    return at !== undefined && at <= (page?.domComplete ?? 0) && words === this.textContent
   }
 
   disconnectedCallback(): void {

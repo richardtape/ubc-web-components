@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { startClass, type Route } from './class-server.ts'
-import { policy } from './open.ts'
+import { extrasReady, policy } from './open.ts'
 
 const noon = new Date('2027-01-14T19:00:00Z')
 
@@ -11,6 +11,7 @@ test('serves the examples and /ui under the strict policy', async ({ page }) => 
     expect(answer!.status()).toBe(200)
     expect(answer!.headers()['content-security-policy']).toBe(policy)
     await expect(page.locator('ubc-message').first()).toBeVisible()
+    await extrasReady(page)
     expect(await page.evaluate(() => !!customElements.get('ubc-message'))).toBe(true)
     expect((await fetch(`${server.url}/ui/theme.css`)).headers.get('content-type')).toContain('text/css')
   } finally {
