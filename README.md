@@ -6,7 +6,7 @@ Web components for class apps at a university: a live poll, a weekly quiz, offic
 
 - The elements improve ordinary HTML. The words and the forms work when the script does not load.
 - One stylesheet gives the look to the elements, and to ordinary headings, forms, buttons and tables.
-- There is no framework, no dependency and nothing to build.
+- No framework, no dependency, no build.
 - Each page works on a phone, a laptop and a projector, in light and dark, and with a keyboard.
 
 Maths, molecules and diagrams are in a second package, `ubc-web-components-content`.
