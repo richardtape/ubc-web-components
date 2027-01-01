@@ -4,7 +4,7 @@ A deck of cards that a person turns: first the question, and then the answer.
 
 Accessibility checks:
 
-- [– **Automated** not yet](accessibility.md#check-ubc-flashcards)
+- [✓ **Automated** passed 0.6.0](accessibility.md#check-ubc-flashcards)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-flashcards)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-flashcards)
 - [– **Phone** not yet](accessibility.md#check-ubc-flashcards)
