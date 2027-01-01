@@ -20,18 +20,18 @@ smallest.html:
       <div><p>What is osmosis?</p></div>
       <details>
         <summary>Show the answer</summary>
-        <div><p><strong>Water moves through a membrane</strong> to the side with more salt.</p></div>
+        <div><p><strong>Water moves through a membrane</strong> to the side with more dissolved in it.</p></div>
       </details>
     </li>
 ```
 
-A side holds ordinary HTML, such as words, a table or a picture. Your app hears each turn, each move and each choice. It decides what a choice means.
+A side holds ordinary HTML, such as words, a table, a picture or a formula. Your app hears each turn, each move and each choice, and decides what a choice means.
 
 ## Use it when {#when}
 
 - A student tests what they know, alone, on a phone or a laptop.
-- Each question has an answer that the student compares with their own.
 - The student says how it went, such as “Know it”, and your app chooses the next card.
+- A class says the answer, and then you turn the card on a projector.
 
 ## Use something else when {#not}
 
@@ -40,8 +40,9 @@ A side holds ordinary HTML, such as words, a table or a picture. Your app hears 
 
 ## What your app must provide {#need}
 
-- A list, with an `<li>` for each card. It has a question and an answer.
+- A list, with an `<li>` for each card.
 - A name for each card, in `data-card`. The events have this name.
+- A place to keep the choices. The element saves nothing.
 
 ## The other pages {#pages}
 

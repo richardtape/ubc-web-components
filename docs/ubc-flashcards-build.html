@@ -53,7 +53,7 @@
 <ul>
 <li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
 <li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
-<li><a href="ubc-flashcards.html" data-find="flashcard flash card deck study self-test review revise turn flip question answer" class="here">Flashcards <code>ubc-flashcards</code></a>
+<li><a href="ubc-flashcards.html" data-find="flashcard flash card deck study self-test review revise turn flip question answer spaced repetition sort pile" class="here">Flashcards <code>ubc-flashcards</code></a>
 <ul class="parts">
 <li><a href="ubc-flashcards.html">Overview</a></li>
 <li><a href="ubc-flashcards-build.html" aria-current="page">Build with it</a></li>
@@ -106,8 +106,9 @@
 </li>
 <li><a href="#data">Data and events</a>
 <ul>
-<li><a href="#current">Your app chooses the next card</a></li>
 <li><a href="#known">Choices that your app knows</a></li>
+<li><a href="#current">Your app chooses the next card</a></li>
+<li><a href="#spaced">Spaced review</a></li>
 <li><a href="#words">Your own words</a></li>
 </ul>
 </li>
@@ -146,7 +147,7 @@
           &lt;div&gt;&lt;p&gt;What is osmosis?&lt;/p&gt;&lt;/div&gt;
           &lt;details&gt;
             &lt;summary&gt;Show the answer&lt;/summary&gt;
-            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Water moves through a membrane&lt;/strong&gt; to the side with more salt.&lt;/p&gt;&lt;/div&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Water moves through a membrane&lt;/strong&gt; to the side with more dissolved in it.&lt;/p&gt;&lt;/div&gt;
           &lt;/details&gt;
         &lt;/li&gt;
         &lt;li data-card=&quot;supply&quot;&gt;
@@ -187,10 +188,10 @@
 
 <ul>
 <li>The question is one <code>&lt;div&gt;</code>. The answer is in a <code>&lt;details&gt;</code> after it.</li>
-<li>Give each <code>&lt;li&gt;</code> a <code>data-card</code> of its own.</li>
 <li>A card with no <code>&lt;details&gt;</code> has one side, and does not turn.</li>
 <li>Your app can add, move and remove cards at any time. The card that shows stays.</li>
 </ul>
+<p><strong>Do not give the answer away.</strong> A screen reader says the <code>alt</code> of a picture in a question, and the <code>name</code> of a molecule or a diagram. Write “A common medicine”, and not “Aspirin”.</p>
 <h3 id="choices">Choices after the answer</h3>
 <section class="example">
 <h3>Two choices, and what the app hears</h3>
@@ -268,16 +269,21 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <ul>
 <li>Put a <code>&lt;div data-choices&gt;</code> after the list, with as many buttons as you want.</li>
 <li>Give each button a <code>value</code>. The event has this value.</li>
-<li>Before the turn, nobody can press a choice. A card with one side shows its choices at once.</li>
-<li>Without <code>data-choices</code>, there are only the turn and the moves.</li>
+<li>Nobody can press a choice before the turn. A card with one side shows its choices at once.</li>
 </ul>
 
-<p>A screen reader says the <code>alt</code> of a picture in a question. So those words must not give the answer.</p>
-
 <h2 id="layouts">Layouts</h2>
-<p><code>layout="turn"</code> is the default. One card shows at a time, and it turns in its place.</p>
+<p>The HTML of the cards is the same in each layout. Your app can change <code>layout</code> at any time: the card, its side and the choices stay.</p>
+<ubc-table><table aria-labelledby="layouts">
+<thead><tr><th scope="col"><code>layout</code></th><th scope="col">What a person does</th><th scope="col">Use it for</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>turn</code>, the default</th><td>Turns one card in its place</td><td>A self-test, or a projector</td></tr>
+<tr><th scope="row"><code>beside</code></th><td>Opens the answer beside the question, and nothing turns</td><td>Long answers, diagrams, comparing, or a projector</td></tr>
+<tr><th scope="row"><code>piles</code></th><td>Turns a card, and puts it in a pile</td><td>Sorting by what is known</td></tr>
+<tr><th scope="row"><code>strip</code></th><td>Swipes along a row of cards, and turns them</td><td>Cards with an order, such as the steps of a worked answer</td></tr>
+</tbody>
+</table></ubc-table>
 <h3 id="beside">The answer beside the question</h3>
-<p>With <code>layout="beside"</code>, nothing turns. The question stays, and the answer comes in a place of its own. That place is beside the question, or below it on a phone.</p>
 <section class="example">
 <h3>The question stays when the answer comes</h3>
 <div class="live wide"><iframe src="examples/flashcards/beside.html" title="Example: The question stays when the answer comes" loading="lazy"></iframe></div>
@@ -345,11 +351,9 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 </section>
 
 <ul>
-<li>Use it for long answers, for diagrams, and to compare the two sides.</li>
-<li>Before the answer shows, its place says “Think first. Then show the answer.” Your app can change these words, with the name <code>think</code>.</li>
-<li>A press on the card shows the answer. The button <em>Hide the answer</em> or Space hides it.</li>
-<li>The two sides are beside each other when the deck is 44em wide or more.</li>
-<li>Your app can change <code>layout</code> at any time. The card, its side and the choices stay.</li>
+<li>In a deck that is narrower than 44em, as on a phone, the answer is below the question.</li>
+<li>Before the answer shows, its place says “Think first. Then show the answer.”</li>
+<li>A press on the card shows the answer, and does not hide it. The button <em>Hide the answer</em> or Space does that.</li>
 </ul>
 <h3 id="piles">Piles</h3>
 <section class="example">
@@ -415,17 +419,15 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 </details>
 </section>
 
-<p><code>layout="piles"</code> is for sorting. It needs <code>data-choices</code>, because each choice is a pile.</p>
+<p>Each choice is a pile, so this layout needs <code>data-choices</code>.</p>
 <ul>
-<li>Each pile says how many cards it has. A person can press it after the turn, and the card goes there.</li>
-<li>Only the cards with no choice come. <em>8 left</em> takes the place of <em>Card 3 of 8</em>.</li>
+<li>Only the cards with no choice come. <em>3 left</em> takes the place of <em>Card 1 of 4</em>.</li>
 <li><em>Next</em> goes past a card. That card comes again after the others.</li>
 <li>At the end, a person can go through one pile again, or through all cards.</li>
 <li>When your app writes <code>data-choice</code>, the card goes to that pile. Take it away, and the card comes back.</li>
 <li>When your app sets <code>current</code> to a card in a pile, that card comes out of its pile.</li>
 </ul>
 <h3 id="strip">A row to swipe</h3>
-<p>With <code>layout="strip"</code>, the cards are in a row. Use it for cards with an order, such as the steps of a worked answer.</p>
 <section class="example">
 <h3>A worked answer in six cards, each with one side</h3>
 <div class="live wide"><iframe src="examples/flashcards/steps.html" title="Example: A worked answer in six cards, each with one side" loading="lazy"></iframe></div>
@@ -574,75 +576,195 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 </details>
 </section>
 
-<p>In <code>ubc-stage</code>, the words are as large as the card that shows allows. So they can have another size on the next card.</p>
-<p>There, a diagram gets a part of the height of the window. So the words of a high flowchart are small. Give it <code>direction="right"</code>.</p>
+<p>Put the deck in <code>ubc-stage</code>, with the layout <code>turn</code> or <code>beside</code>. The words are as large as the card that shows allows, so the next card can have another size.</p>
+<p>A flowchart from top to bottom has small words there, because it gets only a part of the height. Give it <code>direction="right"</code>.</p>
 
 <h2 id="data">Data and events</h2>
-<p>The cards are the HTML in the list. The element sends these events:</p>
+<p>The cards are the HTML in the list. Only a person causes the first five events. What your app changes sends none of them.</p>
+<ubc-table><table aria-labelledby="data">
+<thead><tr><th scope="col">Event</th><th scope="col"><code>detail</code></th><th scope="col">When</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-flip</code></th><td><code>{ id, side }</code></td><td>A person turned a card. <code>side</code> is the one that shows now: “front” or “back”.</td></tr>
+<tr><th scope="row"><code>ubc-card</code></th><td><code>{ id }</code></td><td>A person came to another card.</td></tr>
+<tr><th scope="row"><code>ubc-choose</code></th><td><code>{ id, value }</code></td><td>A person pressed a choice. Then the next card comes.</td></tr>
+<tr><th scope="row"><code>ubc-end</code></th><td><code>{ choices }</code></td><td>A person pressed a choice, or <em>Next</em>, on the last card. In piles: a person sorted the last card that was left.</td></tr>
+<tr><th scope="row"><code>ubc-round</code></th><td><code>{ ids }</code></td><td>In piles, a person goes through these cards again. They have no choice now.</td></tr>
+<tr><th scope="row"><code>ubc-refit</code></th><td>None</td><td>Another card or layout shows, or a picture came. <code>ubc-stage</code> uses it.</td></tr>
+</tbody>
+</table></ubc-table>
 <ul>
-<li><code>ubc-flip</code>: a person turned a card. Its <code>detail</code> is <code>{ id, side }</code>. The side is “front” or “back”.</li>
-<li><code>ubc-card</code>: a person came to another card. Its <code>detail</code> is <code>{ id }</code>.</li>
-<li><code>ubc-choose</code>: a person pressed a choice. Its <code>detail</code> is <code>{ id, value }</code>. Then the next card comes.</li>
-<li><code>ubc-end</code>: a person pressed a choice, or <em>Next</em>, on the last card. It can come again when the person chooses again there. In piles it comes when a person sorted the last card that was left.</li>
-<li><code>ubc-round</code>: in piles, a person goes through some cards again. Its <code>detail</code> is <code>{ ids }</code>. Those cards have no choice then. Take their <code>data-choice</code> away in the listener. If the old value stays, an app that writes only changed values does not write the same choice again.</li>
-<li><code>ubc-refit</code>: another card shows, or a picture came. <code>ubc-stage</code> uses it.</li>
+<li><code>choices</code> has <code>{ id, value }</code> for each card with a choice, in the order of the list.</li>
+<li><code>ubc-end</code> can come again, when the person chooses again on the last card.</li>
+<li>On <code>ubc-round</code>, take the <code>data-choice</code> of those cards away. An app that writes only what changed would else not write the same choice again.</li>
 </ul>
-<p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a choice, in the order of the list. A choice that your app writes sends no event.</p>
-<p>So in piles, an app that calls <code>preventDefault()</code> for each choice gets no <code>ubc-end</code>.</p>
+<h3 id="known">Choices that your app knows</h3>
+<p>Write <code>data-choice="know"</code> on an <code>&lt;li&gt;</code>, such as a choice from your server. The last one to write wins: the person with a press, or your app. Take the attribute away, and the card has no choice.</p>
 <h3 id="current">Your app chooses the next card</h3>
-<p>Set <code>current</code> to the <code>data-card</code> of a card. You can also write it in the HTML, for the first card. No event comes.</p>
+<p>Set <code>current</code> to the <code>data-card</code> of a card. You can also write it in the HTML, for the first card.</p>
 <ul>
 <li>When your app knows the next card at once, set <code>current</code> in the listener of <code>ubc-choose</code>.</li>
 <li>When your server must answer first, call <code>preventDefault()</code>. Then nothing moves, and nothing counts. Write <code>data-choice</code> and set <code>current</code> when the answer is there.</li>
+<li>To ask the same card again after a choice, set <code>current</code> to that card. It then shows its question.</li>
+<li>The focus goes to the new question only when it was in the cards or on a choice.</li>
+<li>In piles, an app that calls <code>preventDefault()</code> for each choice gets no <code>ubc-end</code>.</li>
 </ul>
-<p>To ask the same card again after a choice, set <code>current</code> to that card. It then shows its question.</p>
-<p>The focus goes to the new question only when it was in the cards or on a choice.</p>
-<h3 id="known">Choices that your app knows</h3>
-<p>Write <code>data-choice="know"</code> on an <code>&lt;li&gt;</code>. The last one to write wins: the person with a press, or your app. Take the attribute away, and the card has no choice.</p>
+<h3 id="spaced">Spaced review</h3>
+<section class="example">
+<h3>Again brings a card back after two others</h3>
+<div class="live wide"><iframe src="examples/flashcards/spaced.html" title="Example: Again brings a card back after two others" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/flashcards/spaced.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>spaced.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy spaced.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Cards for today, Introduction to Statistics&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;spaced.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Introduction to Statistics&quot;&gt;
+    &lt;h1&gt;Cards for today&lt;/h1&gt;
+    &lt;p id=&quot;said&quot; role=&quot;status&quot;&gt;Left today: 4&lt;/p&gt;
+    &lt;ubc-flashcards&gt;
+      &lt;ol&gt;
+        &lt;li data-card=&quot;median&quot;&gt;
+          &lt;div&gt;&lt;p&gt;One value is very large. Which one changes more, the mean or the median?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;The mean.&lt;/strong&gt; The median is only the value in the middle.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;deviation&quot;&gt;
+          &lt;div&gt;&lt;p&gt;What does a standard deviation measure?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;How far the values are from their mean&lt;/strong&gt;, as a typical distance.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;cause&quot;&gt;
+          &lt;div&gt;&lt;p&gt;Ice cream sales and sunburns go up together. Does one cause the other?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;No.&lt;/strong&gt; Sunny days raise both.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;p-value&quot;&gt;
+          &lt;div&gt;&lt;p&gt;A study gives p = 0.03. What does this number say?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;If there were no effect&lt;/strong&gt;, 3% of such studies would give a result this far from zero, or further.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+      &lt;div data-choices&gt;
+        &lt;button type=&quot;button&quot; value=&quot;again&quot;&gt;Again&lt;/button&gt;
+        &lt;button type=&quot;button&quot; value=&quot;hard&quot;&gt;Hard&lt;/button&gt;
+        &lt;button type=&quot;button&quot; value=&quot;good&quot;&gt;Good&lt;/button&gt;
+        &lt;button type=&quot;button&quot; value=&quot;easy&quot;&gt;Easy&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/ubc-flashcards&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>spaced.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy spaced.js" hidden>Copy</button></figcaption>
+<pre><code id="code-10">// Spaced review: a person says how well they knew a card, the server saves it, and the app chooses the next card.
+const deck = document.querySelector('ubc-flashcards')
+const buttons = deck.querySelectorAll('[data-choices] button')
+const said = document.getElementById('said')
+
+/** The schedule: a card comes back after this many other cards. &quot;good&quot; and &quot;easy&quot; are not here, so the card is done for today. */
+const backAfter = { again: 2, hard: 4 }
+/** The cards that are left today, in their order. */
+let left = [...deck.querySelectorAll('li[data-card]')].map((card) =&gt; card.dataset.card)
+
+/** Your app sends the choice to its server here, and throws when the server did not save it. The server decides on which day the
+ * card comes again. This example only waits. */
+const save = (id, value) =&gt; new Promise((done) =&gt; setTimeout(done, 400))
+
+deck.addEventListener('ubc-choose', async (event) =&gt; {
+  event.preventDefault() // the answer stays until the choice is saved
+  const { id, value } = event.detail
+  said.textContent = 'Saving…'
+  for (const button of buttons) button.disabled = true // so nobody chooses two times
+  const isSaved = await save(id, value).then(() =&gt; true, () =&gt; false)
+  for (const button of buttons) button.disabled = false
+  if (!isSaved) {
+    said.textContent = 'We could not save that. Choose again.'
+    return
+  }
+
+  left = left.filter((each) =&gt; each !== id)
+  if (value in backAfter) left.splice(backAfter[value], 0, id)
+  deck.querySelector(`[data-card=&quot;${id}&quot;]`).dataset.choice = value
+  said.textContent = `Left today: ${left.length}`
+  if (!left.length) finish()
+  else if (deck.current === id) deck.current = left[0] // a person who pressed Next meanwhile stays there
+})
+
+/** No card is left. A heading takes the place of the deck, and the focus goes there. */
+function finish() {
+  const heading = document.createElement('h2')
+  heading.textContent = 'You are done for today'
+  heading.tabIndex = -1
+  deck.replaceWith(heading)
+  heading.focus()
+}</code></pre>
+</figure>
+</details>
+</section>
+
+<p>Here the app keeps the cards that are left today, in a list. <em>Again</em> and <em>Hard</em> put a card back in that list, and the others take it out.</p>
+<p>While the choice is on its way, the answer stays, the page says “Saving…”, and nobody can choose again. At the end, a heading takes the place of the deck.</p>
 <h3 id="words">Your own words</h3>
 <p>Set <code>words</code> in a script to change what the element says, also in another language. Write only the ones that you change, such as <code>deck.words = { answer: 'Voir la réponse' }</code>. <a href="ubc-flashcards-reference.html#word-names">The reference</a> has each name with our words.</p>
 
 <h2 id="server">What your server does</h2>
-<p>This element sends nothing to a server. Your server writes the cards in the page. Your app sends each choice to it.</p>
+<p>This element sends nothing to a server. Your server writes the cards in the page, and your app sends each choice to it.</p>
 <p>Two choices for one card can come, when a person goes back. Keep the last one.</p>
 
 <h2 id="wrong">When things go wrong</h2>
+<p>In the first five, the console also warns.</p>
 <ul>
-<li><strong>A card has no <code>data-card</code>, or the name of another card.</strong> The console warns, and the card still shows.</li>
-<li><strong>A question has several parts.</strong> Only the first part shows, and the console warns. Put them in one <code>&lt;div&gt;</code>.</li>
-<li><strong><code>current</code> names no card.</strong> The console warns, and the card that shows stays.</li>
-<li><strong><code>layout="piles"</code> has no choices.</strong> The console warns, and the deck acts as <code>turn</code>.</li>
-<li><strong>A choice has no <code>value</code>.</strong> The console warns, and nothing happens.</li>
-<li><strong>A person presses two times quickly.</strong> The second click of a double click on a button does nothing. So it chooses nothing, and turns no card back.</li>
+<li><strong>A card has no <code>data-card</code>, or the name of another card.</strong> The card still shows, with a name that we make.</li>
+<li><strong>A question has several parts.</strong> Only the first part shows. Put them in one <code>&lt;div&gt;</code>.</li>
+<li><strong><code>current</code> names no card.</strong> The card that shows stays.</li>
+<li><strong><code>layout="piles"</code> has no choices, or the name of a layout is wrong.</strong> The deck acts as <code>turn</code>.</li>
+<li><strong>A choice has no <code>value</code>.</strong> A press on it does nothing.</li>
+<li><strong>A person clicks two times quickly.</strong> The second click on a button does nothing. So it chooses nothing, and hides no answer.</li>
 </ul>
 
 <h2 id="keyboard">Keyboard and screen reader</h2>
 <p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
 <ul>
+<li>A screen reader and the Tab key do not find the answer before the turn. After it, they do not find the question, except in <code>beside</code>.</li>
 <li>After a turn, the focus goes to the side that shows. It is a group with the name “Question” or “Answer”.</li>
 <li>After a move, the focus goes to the question of the new card.</li>
 <li>On a side with the focus, Space turns the card. The left and right arrows go to another card.</li>
-<li>After a turn, Tab goes to <em>Show the question</em> and then to the choices.</li>
-<li>After a choice on the last card, the focus stays on that choice.</li>
-<li>A screen reader and the Tab key do not find the side that nobody sees.</li>
-<li>With <code>layout="beside"</code>, a screen reader finds “Think first” at the place of the answer. After the press it finds both sides.</li>
-<li>A screen reader finds the number of each pile at any time. Before the turn, the pile is “dimmed” or “unavailable”.</li>
-<li>When no card is left in piles, the focus goes to the heading of the end.</li>
+<li>After a choice on the last card, the focus stays on that choice. In piles, it goes to the heading of the end.</li>
+<li>In <code>beside</code>, a screen reader finds “Think first” at the place of the answer.</li>
+<li>In piles, a screen reader finds the number of each pile at any time. Before the turn, the pile is “dimmed” or “unavailable”.</li>
 <li>With less motion set on the device, a card changes sides at once. It goes to its pile with no flight.</li>
 </ul>
 
 <h2 id="no-script">Without the script</h2>
 <p>The cards are a list. Each question has a closed answer below it, and a person can open it. The choices do not show.</p>
-<p>When the script comes, one card takes the place of the list. So the page below moves up once.</p>
+<p>When the script comes, one card takes the place of the list. So the list gets shorter, and the page below moves up once.</p>
 <p>On paper, each question has its answer below it, with the script and without it.</p>
 
 <h2 id="limits">Limits</h2>
 <ul>
-<li>The answer is in the page, so a person who looks for it finds it.</li>
-<li>The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.</li>
-<li>The element saves nothing. Your app does that.</li>
+<li>No card scrolls inside itself. The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.</li>
+<li>On a phone, a table of three columns fits. A long word in it breaks. Give a wider table another form.</li>
 <li>The element does not show which choice a card has. In piles, a person sees only the numbers.</li>
-<li>The words that the element adds are in English. <a href="#words">Your own words</a> change them.</li>
+<li>The words that the element adds are in English, until you set <a href="#words">your own</a>.</li>
 <li>Nobody has tried it on an old phone yet.</li>
 </ul>
 </article>

@@ -27,7 +27,7 @@ smallest.html:
           <div><p>What is osmosis?</p></div>
           <details>
             <summary>Show the answer</summary>
-            <div><p><strong>Water moves through a membrane</strong> to the side with more salt.</p></div>
+            <div><p><strong>Water moves through a membrane</strong> to the side with more dissolved in it.</p></div>
           </details>
         </li>
         <li data-card="supply">
@@ -66,9 +66,10 @@ smallest.html:
 ```
 
 - The question is one `<div>`. The answer is in a `<details>` after it.
-- Give each `<li>` a `data-card` of its own.
 - A card with no `<details>` has one side, and does not turn.
 - Your app can add, move and remove cards at any time. The card that shows stays.
+
+**Do not give the answer away.** A screen reader says the `alt` of a picture in a question, and the `name` of a molecule or a diagram. Write “A common medicine”, and not “Aspirin”.
 
 ### Choices after the answer {#choices}
 
@@ -146,18 +147,20 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 
 - Put a `<div data-choices>` after the list, with as many buttons as you want.
 - Give each button a `value`. The event has this value.
-- Before the turn, nobody can press a choice. A card with one side shows its choices at once.
-- Without `data-choices`, there are only the turn and the moves.
-
-A screen reader says the `alt` of a picture in a question. So those words must not give the answer.
+- Nobody can press a choice before the turn. A card with one side shows its choices at once.
 
 ## Layouts {#layouts}
 
-`layout="turn"` is the default. One card shows at a time, and it turns in its place.
+The HTML of the cards is the same in each layout. Your app can change `layout` at any time: the card, its side and the choices stay.
+
+| `layout` | What a person does | Use it for |
+|---|---|---|
+| `turn`, the default | Turns one card in its place | A self-test, or a projector |
+| `beside` | Opens the answer beside the question, and nothing turns | Long answers, diagrams, comparing, or a projector |
+| `piles` | Turns a card, and puts it in a pile | Sorting by what is known |
+| `strip` | Swipes along a row of cards, and turns them | Cards with an order, such as the steps of a worked answer |
 
 ### The answer beside the question {#beside}
-
-With `layout="beside"`, nothing turns. The question stays, and the answer comes in a place of its own. That place is beside the question, or below it on a phone.
 
 ### The question stays when the answer comes
 
@@ -222,11 +225,9 @@ beside.html:
 </html>
 ```
 
-- Use it for long answers, for diagrams, and to compare the two sides.
-- Before the answer shows, its place says “Think first. Then show the answer.” Your app can change these words, with the name `think`.
-- A press on the card shows the answer. The button *Hide the answer* or Space hides it.
-- The two sides are beside each other when the deck is 44em wide or more.
-- Your app can change `layout` at any time. The card, its side and the choices stay.
+- In a deck that is narrower than 44em, as on a phone, the answer is below the question.
+- Before the answer shows, its place says “Think first. Then show the answer.”
+- A press on the card shows the answer, and does not hide it. The button *Hide the answer* or Space does that.
 
 ### Piles {#piles}
 
@@ -290,18 +291,15 @@ piles.html:
 </html>
 ```
 
-`layout="piles"` is for sorting. It needs `data-choices`, because each choice is a pile.
+Each choice is a pile, so this layout needs `data-choices`.
 
-- Each pile says how many cards it has. A person can press it after the turn, and the card goes there.
-- Only the cards with no choice come. *8 left* takes the place of *Card 3 of 8*.
+- Only the cards with no choice come. *3 left* takes the place of *Card 1 of 4*.
 - *Next* goes past a card. That card comes again after the others.
 - At the end, a person can go through one pile again, or through all cards.
 - When your app writes `data-choice`, the card goes to that pile. Take it away, and the card comes back.
 - When your app sets `current` to a card in a pile, that card comes out of its pile.
 
 ### A row to swipe {#strip}
-
-With `layout="strip"`, the cards are in a row. Use it for cards with an order, such as the steps of a worked answer.
 
 ### A worked answer in six cards, each with one side
 
@@ -445,39 +443,157 @@ projector.html:
 </html>
 ```
 
-In `ubc-stage`, the words are as large as the card that shows allows. So they can have another size on the next card.
+Put the deck in `ubc-stage`, with the layout `turn` or `beside`. The words are as large as the card that shows allows, so the next card can have another size.
 
-There, a diagram gets a part of the height of the window. So the words of a high flowchart are small. Give it `direction="right"`.
+A flowchart from top to bottom has small words there, because it gets only a part of the height. Give it `direction="right"`.
 
 ## Data and events {#data}
 
-The cards are the HTML in the list. The element sends these events:
+The cards are the HTML in the list. Only a person causes the first five events. What your app changes sends none of them.
 
-- `ubc-flip`: a person turned a card. Its `detail` is `{ id, side }`. The side is “front” or “back”.
-- `ubc-card`: a person came to another card. Its `detail` is `{ id }`.
-- `ubc-choose`: a person pressed a choice. Its `detail` is `{ id, value }`. Then the next card comes.
-- `ubc-end`: a person pressed a choice, or *Next*, on the last card. It can come again when the person chooses again there. In piles it comes when a person sorted the last card that was left.
-- `ubc-round`: in piles, a person goes through some cards again. Its `detail` is `{ ids }`. Those cards have no choice then. Take their `data-choice` away in the listener. If the old value stays, an app that writes only changed values does not write the same choice again.
-- `ubc-refit`: another card shows, or a picture came. `ubc-stage` uses it.
+| Event | `detail` | When |
+|---|---|---|
+| `ubc-flip` | `{ id, side }` | A person turned a card. `side` is the one that shows now: “front” or “back”. |
+| `ubc-card` | `{ id }` | A person came to another card. |
+| `ubc-choose` | `{ id, value }` | A person pressed a choice. Then the next card comes. |
+| `ubc-end` | `{ choices }` | A person pressed a choice, or *Next*, on the last card. In piles: a person sorted the last card that was left. |
+| `ubc-round` | `{ ids }` | In piles, a person goes through these cards again. They have no choice now. |
+| `ubc-refit` | None | Another card or layout shows, or a picture came. `ubc-stage` uses it. |
 
-The `detail` of `ubc-end` is `{ choices }`. It has `{ id, value }` for each card with a choice, in the order of the list. A choice that your app writes sends no event.
-
-So in piles, an app that calls `preventDefault()` for each choice gets no `ubc-end`.
-
-### Your app chooses the next card {#current}
-
-Set `current` to the `data-card` of a card. You can also write it in the HTML, for the first card. No event comes.
-
-- When your app knows the next card at once, set `current` in the listener of `ubc-choose`.
-- When your server must answer first, call `preventDefault()`. Then nothing moves, and nothing counts. Write `data-choice` and set `current` when the answer is there.
-
-To ask the same card again after a choice, set `current` to that card. It then shows its question.
-
-The focus goes to the new question only when it was in the cards or on a choice.
+- `choices` has `{ id, value }` for each card with a choice, in the order of the list.
+- `ubc-end` can come again, when the person chooses again on the last card.
+- On `ubc-round`, take the `data-choice` of those cards away. An app that writes only what changed would else not write the same choice again.
 
 ### Choices that your app knows {#known}
 
-Write `data-choice="know"` on an `<li>`. The last one to write wins: the person with a press, or your app. Take the attribute away, and the card has no choice.
+Write `data-choice="know"` on an `<li>`, such as a choice from your server. The last one to write wins: the person with a press, or your app. Take the attribute away, and the card has no choice.
+
+### Your app chooses the next card {#current}
+
+Set `current` to the `data-card` of a card. You can also write it in the HTML, for the first card.
+
+- When your app knows the next card at once, set `current` in the listener of `ubc-choose`.
+- When your server must answer first, call `preventDefault()`. Then nothing moves, and nothing counts. Write `data-choice` and set `current` when the answer is there.
+- To ask the same card again after a choice, set `current` to that card. It then shows its question.
+- The focus goes to the new question only when it was in the cards or on a choice.
+- In piles, an app that calls `preventDefault()` for each choice gets no `ubc-end`.
+
+### Spaced review {#spaced}
+
+### Again brings a card back after two others
+
+[Example: Again brings a card back after two others](examples/flashcards/spaced.html)
+
+spaced.html:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cards for today, Introduction to Statistics</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="spaced.js"></script>
+</head>
+<body>
+  <ubc-app name="Introduction to Statistics">
+    <h1>Cards for today</h1>
+    <p id="said" role="status">Left today: 4</p>
+    <ubc-flashcards>
+      <ol>
+        <li data-card="median">
+          <div><p>One value is very large. Which one changes more, the mean or the median?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>The mean.</strong> The median is only the value in the middle.</p></div>
+          </details>
+        </li>
+        <li data-card="deviation">
+          <div><p>What does a standard deviation measure?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>How far the values are from their mean</strong>, as a typical distance.</p></div>
+          </details>
+        </li>
+        <li data-card="cause">
+          <div><p>Ice cream sales and sunburns go up together. Does one cause the other?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>No.</strong> Sunny days raise both.</p></div>
+          </details>
+        </li>
+        <li data-card="p-value">
+          <div><p>A study gives p = 0.03. What does this number say?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>If there were no effect</strong>, 3% of such studies would give a result this far from zero, or further.</p></div>
+          </details>
+        </li>
+      </ol>
+      <div data-choices>
+        <button type="button" value="again">Again</button>
+        <button type="button" value="hard">Hard</button>
+        <button type="button" value="good">Good</button>
+        <button type="button" value="easy">Easy</button>
+      </div>
+    </ubc-flashcards>
+  </ubc-app>
+</body>
+</html>
+```
+
+spaced.js:
+
+```js
+// Spaced review: a person says how well they knew a card, the server saves it, and the app chooses the next card.
+const deck = document.querySelector('ubc-flashcards')
+const buttons = deck.querySelectorAll('[data-choices] button')
+const said = document.getElementById('said')
+
+/** The schedule: a card comes back after this many other cards. "good" and "easy" are not here, so the card is done for today. */
+const backAfter = { again: 2, hard: 4 }
+/** The cards that are left today, in their order. */
+let left = [...deck.querySelectorAll('li[data-card]')].map((card) => card.dataset.card)
+
+/** Your app sends the choice to its server here, and throws when the server did not save it. The server decides on which day the
+ * card comes again. This example only waits. */
+const save = (id, value) => new Promise((done) => setTimeout(done, 400))
+
+deck.addEventListener('ubc-choose', async (event) => {
+  event.preventDefault() // the answer stays until the choice is saved
+  const { id, value } = event.detail
+  said.textContent = 'Saving…'
+  for (const button of buttons) button.disabled = true // so nobody chooses two times
+  const isSaved = await save(id, value).then(() => true, () => false)
+  for (const button of buttons) button.disabled = false
+  if (!isSaved) {
+    said.textContent = 'We could not save that. Choose again.'
+    return
+  }
+
+  left = left.filter((each) => each !== id)
+  if (value in backAfter) left.splice(backAfter[value], 0, id)
+  deck.querySelector(`[data-card="${id}"]`).dataset.choice = value
+  said.textContent = `Left today: ${left.length}`
+  if (!left.length) finish()
+  else if (deck.current === id) deck.current = left[0] // a person who pressed Next meanwhile stays there
+})
+
+/** No card is left. A heading takes the place of the deck, and the focus goes there. */
+function finish() {
+  const heading = document.createElement('h2')
+  heading.textContent = 'You are done for today'
+  heading.tabIndex = -1
+  deck.replaceWith(heading)
+  heading.focus()
+}
+```
+
+Here the app keeps the cards that are left today, in a list. *Again* and *Hard* put a card back in that list, and the others take it out.
+
+While the choice is on its way, the answer stays, the page says “Saving…”, and nobody can choose again. At the end, a heading takes the place of the deck.
 
 ### Your own words {#words}
 
@@ -485,47 +601,46 @@ Set `words` in a script to change what the element says, also in another languag
 
 ## What your server does {#server}
 
-This element sends nothing to a server. Your server writes the cards in the page. Your app sends each choice to it.
+This element sends nothing to a server. Your server writes the cards in the page, and your app sends each choice to it.
 
 Two choices for one card can come, when a person goes back. Keep the last one.
 
 ## When things go wrong {#wrong}
 
-- **A card has no `data-card`, or the name of another card.** The console warns, and the card still shows.
-- **A question has several parts.** Only the first part shows, and the console warns. Put them in one `<div>`.
-- **`current` names no card.** The console warns, and the card that shows stays.
-- **`layout="piles"` has no choices.** The console warns, and the deck acts as `turn`.
-- **A choice has no `value`.** The console warns, and nothing happens.
-- **A person presses two times quickly.** The second click of a double click on a button does nothing. So it chooses nothing, and turns no card back.
+In the first five, the console also warns.
+
+- **A card has no `data-card`, or the name of another card.** The card still shows, with a name that we make.
+- **A question has several parts.** Only the first part shows. Put them in one `<div>`.
+- **`current` names no card.** The card that shows stays.
+- **`layout="piles"` has no choices, or the name of a layout is wrong.** The deck acts as `turn`.
+- **A choice has no `value`.** A press on it does nothing.
+- **A person clicks two times quickly.** The second click on a button does nothing. So it chooses nothing, and hides no answer.
 
 ## Keyboard and screen reader {#keyboard}
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
+- A screen reader and the Tab key do not find the answer before the turn. After it, they do not find the question, except in `beside`.
 - After a turn, the focus goes to the side that shows. It is a group with the name “Question” or “Answer”.
 - After a move, the focus goes to the question of the new card.
 - On a side with the focus, Space turns the card. The left and right arrows go to another card.
-- After a turn, Tab goes to *Show the question* and then to the choices.
-- After a choice on the last card, the focus stays on that choice.
-- A screen reader and the Tab key do not find the side that nobody sees.
-- With `layout="beside"`, a screen reader finds “Think first” at the place of the answer. After the press it finds both sides.
-- A screen reader finds the number of each pile at any time. Before the turn, the pile is “dimmed” or “unavailable”.
-- When no card is left in piles, the focus goes to the heading of the end.
+- After a choice on the last card, the focus stays on that choice. In piles, it goes to the heading of the end.
+- In `beside`, a screen reader finds “Think first” at the place of the answer.
+- In piles, a screen reader finds the number of each pile at any time. Before the turn, the pile is “dimmed” or “unavailable”.
 - With less motion set on the device, a card changes sides at once. It goes to its pile with no flight.
 
 ## Without the script {#no-script}
 
 The cards are a list. Each question has a closed answer below it, and a person can open it. The choices do not show.
 
-When the script comes, one card takes the place of the list. So the page below moves up once.
+When the script comes, one card takes the place of the list. So the list gets shorter, and the page below moves up once.
 
 On paper, each question has its answer below it, with the script and without it.
 
 ## Limits {#limits}
 
-- The answer is in the page, so a person who looks for it finds it.
-- The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.
-- The element saves nothing. Your app does that.
+- No card scrolls inside itself. The place is as high as the highest card, up to 34em. A higher card makes it grow while it shows.
+- On a phone, a table of three columns fits. A long word in it breaks. Give a wider table another form.
 - The element does not show which choice a card has. In piles, a person sees only the numbers.
-- The words that the element adds are in English. [Your own words](#words) change them.
+- The words that the element adds are in English, until you set [your own](#words).
 - Nobody has tried it on an old phone yet.

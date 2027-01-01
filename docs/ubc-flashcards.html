@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-moved="ubc-flashcards-build.html:smallest choices layouts beside piles strip projector data current known words server wrong keyboard no-script limits;ubc-flashcards-reference.html:how reference attributes properties events slots word-names look shared-values base-values">
+<html lang="en" data-moved="ubc-flashcards-build.html:smallest choices layouts beside piles strip projector data known current spaced words server wrong keyboard no-script limits;ubc-flashcards-reference.html:how reference attributes properties events slots word-names look shared-values base-values">
 <head>
   <meta charset="utf-8">
   <script src="moved.js"></script>
@@ -53,7 +53,7 @@
 <ul>
 <li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
 <li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
-<li><a href="ubc-flashcards.html" data-find="flashcard flash card deck study self-test review revise turn flip question answer" class="here">Flashcards <code>ubc-flashcards</code></a>
+<li><a href="ubc-flashcards.html" data-find="flashcard flash card deck study self-test review revise turn flip question answer spaced repetition sort pile" class="here">Flashcards <code>ubc-flashcards</code></a>
 <ul class="parts">
 <li><a href="ubc-flashcards.html" aria-current="page">Overview</a></li>
 <li><a href="ubc-flashcards-build.html">Build with it</a></li>
@@ -109,21 +109,21 @@
       &lt;div&gt;&lt;p&gt;What is osmosis?&lt;/p&gt;&lt;/div&gt;
       &lt;details&gt;
         &lt;summary&gt;Show the answer&lt;/summary&gt;
-        &lt;div&gt;&lt;p&gt;&lt;strong&gt;Water moves through a membrane&lt;/strong&gt; to the side with more salt.&lt;/p&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;p&gt;&lt;strong&gt;Water moves through a membrane&lt;/strong&gt; to the side with more dissolved in it.&lt;/p&gt;&lt;/div&gt;
       &lt;/details&gt;
     &lt;/li&gt;</code></pre>
 </figure>
 </div>
 <p class="alone"><a href="examples/flashcards/smallest.html">Open this example alone</a></p>
 
-<p>A side holds ordinary HTML, such as words, a table or a picture. Your app hears each turn, each move and each choice. It decides what a choice means.</p>
+<p>A side holds ordinary HTML, such as words, a table, a picture or a formula. Your app hears each turn, each move and each choice, and decides what a choice means.</p>
 <div class="two">
 <div>
 <h2 id="when">Use it when</h2>
 <ul>
 <li>A student tests what they know, alone, on a phone or a laptop.</li>
-<li>Each question has an answer that the student compares with their own.</li>
 <li>The student says how it went, such as “Know it”, and your app chooses the next card.</li>
+<li>A class says the answer, and then you turn the card on a projector.</li>
 </ul>
 </div>
 <div>
@@ -136,8 +136,9 @@
 </div>
 <h2 id="need">What your app must provide</h2>
 <ul>
-<li>A list, with an <code>&lt;li&gt;</code> for each card. It has a question and an answer.</li>
+<li>A list, with an <code>&lt;li&gt;</code> for each card.</li>
 <li>A name for each card, in <code>data-card</code>. The events have this name.</li>
+<li>A place to keep the choices. The element saves nothing.</li>
 </ul>
 
 <h2 id="pages">The other pages</h2>
