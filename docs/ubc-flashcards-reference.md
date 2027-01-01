@@ -39,6 +39,7 @@ Each event bubbles. Its data is in `event.detail`.
 | `ubc-card` | `CustomEvent<{ id: string }>` | A person came to another card. |
 | `ubc-choose` | `CustomEvent<{ id: string, value: string }>` | A person pressed a choice. Then the next card comes. With `preventDefault()` nothing moves and nothing counts, and your app sets `current` later. When your app sets `current` in the listener, that card comes. |
 | `ubc-end` | `CustomEvent<{ choices: { id: string, value: string }[] }>` | A person pressed a choice, or Next, on the last card. `choices` has each card with a choice, in the order of the list. |
+| `ubc-refit` | `CustomEvent<null>` | Another card shows, or a picture came. `<ubc-stage>` uses this. |
 
 ### Slots {#slots}
 

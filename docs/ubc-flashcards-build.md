@@ -232,6 +232,76 @@ beside.html:
 
 The names `piles` and `strip` are for later. Now they act as `turn`.
 
+### On a projector {#projector}
+
+### A class says the answer, and then the card turns
+
+[Example: A class says the answer, and then the card turns](examples/flashcards/projector.html)
+
+projector.html:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Say it to the person next to you, projector, First-Year Review</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-stage>
+    <h1 slot="title">Say your answer to the person next to you. Then we turn the card.</h1>
+
+    <ubc-flashcards>
+      <ol>
+        <li data-card="osmosis">
+          <div><p>What is osmosis?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Water moves through a membrane</strong> to the side with more salt.</p></div>
+          </details>
+        </li>
+        <li data-card="supply">
+          <div>
+            <p>Which line is supply, A or B?</p>
+            <img src="market.svg" width="360" height="240" alt="Price goes up, and quantity goes to the right. Line A goes up to the right. Line B goes down to the right.">
+          </div>
+          <details>
+            <summary>Show the answer</summary>
+            <div><p><strong>Line A.</strong> At a higher price, sellers offer more.</p></div>
+          </details>
+        </li>
+        <li data-card="meiosis">
+          <div><p>How does meiosis differ from mitosis?</p></div>
+          <details>
+            <summary>Show the answer</summary>
+            <div>
+              <table>
+                <thead>
+                  <tr><td></td><th scope="col">Mitosis</th><th scope="col">Meiosis</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Divisions</th><td>One</td><td>Two</td></tr>
+                  <tr><th scope="row">New cells</th><td>Two</td><td>Four</td></tr>
+                  <tr><th scope="row">Makes</th><td>Body cells</td><td>Eggs and sperm</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </li>
+      </ol>
+    </ubc-flashcards>
+  </ubc-stage>
+</body>
+</html>
+```
+
+In `ubc-stage`, the words are as large as the card that shows allows. So they can have another size on the next card.
+
+There, a diagram gets a part of the height of the window. So the words of a high flowchart are small. Give it `direction="right"`.
+
 ## Data and events {#data}
 
 The cards are the HTML in the list. The element sends these events:
@@ -240,6 +310,7 @@ The cards are the HTML in the list. The element sends these events:
 - `ubc-card`: a person came to another card. Its `detail` is `{ id }`.
 - `ubc-choose`: a person pressed a choice. Its `detail` is `{ id, value }`. Then the next card comes.
 - `ubc-end`: a person pressed a choice, or *Next*, on the last card. It can come again when the person chooses again there.
+- `ubc-refit`: another card shows, or a picture came. `ubc-stage` uses it.
 
 The `detail` of `ubc-end` is `{ choices }`. It has `{ id, value }` for each card with a choice, in the order of the list.
 

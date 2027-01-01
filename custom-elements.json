@@ -3217,6 +3217,13 @@
                 "text": "CustomEvent<{ choices: { id: string, value: string }[] }>"
               },
               "description": "A person pressed a choice, or Next, on the last card. `choices` has each card with a choice, in the order of the list."
+            },
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "Another card shows, or a picture came. `<ubc-stage>` uses this."
             }
           ],
           "slots": [

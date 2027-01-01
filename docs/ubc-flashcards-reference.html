@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-moved="ubc-flashcards.html:when not need pages;ubc-flashcards-build.html:smallest choices layouts beside later data current known words server wrong keyboard no-script limits">
+<html lang="en" data-moved="ubc-flashcards.html:when not need pages;ubc-flashcards-build.html:smallest choices layouts beside later projector data current known words server wrong keyboard no-script limits">
 <head>
   <meta charset="utf-8">
   <script src="moved.js"></script>
@@ -148,6 +148,7 @@
 <tr><th scope="row"><code>ubc-card</code></th><td><code>CustomEvent&lt;{ id: string }&gt;</code></td><td>A person came to another card.</td></tr>
 <tr><th scope="row"><code>ubc-choose</code></th><td><code>CustomEvent&lt;{ id: string, value: string }&gt;</code></td><td>A person pressed a choice. Then the next card comes. With <code>preventDefault()</code> nothing moves and nothing counts, and your app sets <code>current</code> later. When your app sets <code>current</code> in the listener, that card comes.</td></tr>
 <tr><th scope="row"><code>ubc-end</code></th><td><code>CustomEvent&lt;{ choices: { id: string, value: string }[] }&gt;</code></td><td>A person pressed a choice, or Next, on the last card. <code>choices</code> has each card with a choice, in the order of the list.</td></tr>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>CustomEvent&lt;null&gt;</code></td><td>Another card shows, or a picture came. <code>&lt;ubc-stage&gt;</code> uses this.</td></tr>
 </tbody>
 </table></ubc-table>
 

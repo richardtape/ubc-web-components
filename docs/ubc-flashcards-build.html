@@ -100,6 +100,7 @@
 <ul>
 <li><a href="#beside">The answer beside the question</a></li>
 <li><a href="#later">Layouts for later</a></li>
+<li><a href="#projector">On a projector</a></li>
 </ul>
 </li>
 <li><a href="#data">Data and events</a>
@@ -351,6 +352,76 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 </ul>
 <h3 id="later">Layouts for later</h3>
 <p>The names <code>piles</code> and <code>strip</code> are for later. Now they act as <code>turn</code>.</p>
+<h3 id="projector">On a projector</h3>
+<section class="example">
+<h3>A class says the answer, and then the card turns</h3>
+<div class="live stage"><iframe src="examples/flashcards/projector.html" title="Example: A class says the answer, and then the card turns" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/flashcards/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Say it to the person next to you, projector, First-Year Review&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Say your answer to the person next to you. Then we turn the card.&lt;/h1&gt;
+
+    &lt;ubc-flashcards&gt;
+      &lt;ol&gt;
+        &lt;li data-card=&quot;osmosis&quot;&gt;
+          &lt;div&gt;&lt;p&gt;What is osmosis?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Water moves through a membrane&lt;/strong&gt; to the side with more salt.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;supply&quot;&gt;
+          &lt;div&gt;
+            &lt;p&gt;Which line is supply, A or B?&lt;/p&gt;
+            &lt;img src=&quot;market.svg&quot; width=&quot;360&quot; height=&quot;240&quot; alt=&quot;Price goes up, and quantity goes to the right. Line A goes up to the right. Line B goes down to the right.&quot;&gt;
+          &lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;&lt;p&gt;&lt;strong&gt;Line A.&lt;/strong&gt; At a higher price, sellers offer more.&lt;/p&gt;&lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+        &lt;li data-card=&quot;meiosis&quot;&gt;
+          &lt;div&gt;&lt;p&gt;How does meiosis differ from mitosis?&lt;/p&gt;&lt;/div&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Show the answer&lt;/summary&gt;
+            &lt;div&gt;
+              &lt;table&gt;
+                &lt;thead&gt;
+                  &lt;tr&gt;&lt;td&gt;&lt;/td&gt;&lt;th scope=&quot;col&quot;&gt;Mitosis&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Meiosis&lt;/th&gt;&lt;/tr&gt;
+                &lt;/thead&gt;
+                &lt;tbody&gt;
+                  &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Divisions&lt;/th&gt;&lt;td&gt;One&lt;/td&gt;&lt;td&gt;Two&lt;/td&gt;&lt;/tr&gt;
+                  &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;New cells&lt;/th&gt;&lt;td&gt;Two&lt;/td&gt;&lt;td&gt;Four&lt;/td&gt;&lt;/tr&gt;
+                  &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Makes&lt;/th&gt;&lt;td&gt;Body cells&lt;/td&gt;&lt;td&gt;Eggs and sperm&lt;/td&gt;&lt;/tr&gt;
+                &lt;/tbody&gt;
+              &lt;/table&gt;
+            &lt;/div&gt;
+          &lt;/details&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/ubc-flashcards&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>In <code>ubc-stage</code>, the words are as large as the card that shows allows. So they can have another size on the next card.</p>
+<p>There, a diagram gets a part of the height of the window. So the words of a high flowchart are small. Give it <code>direction="right"</code>.</p>
 
 <h2 id="data">Data and events</h2>
 <p>The cards are the HTML in the list. The element sends these events:</p>
@@ -359,6 +430,7 @@ for (const name of ['ubc-flip', 'ubc-card', 'ubc-choose', 'ubc-end'])
 <li><code>ubc-card</code>: a person came to another card. Its <code>detail</code> is <code>{ id }</code>.</li>
 <li><code>ubc-choose</code>: a person pressed a choice. Its <code>detail</code> is <code>{ id, value }</code>. Then the next card comes.</li>
 <li><code>ubc-end</code>: a person pressed a choice, or <em>Next</em>, on the last card. It can come again when the person chooses again there.</li>
+<li><code>ubc-refit</code>: another card shows, or a picture came. <code>ubc-stage</code> uses it.</li>
 </ul>
 <p>The <code>detail</code> of <code>ubc-end</code> is <code>{ choices }</code>. It has <code>{ id, value }</code> for each card with a choice, in the order of the list.</p>
 <h3 id="current">Your app chooses the next card</h3>

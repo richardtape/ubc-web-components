@@ -9,6 +9,7 @@ import { cardStyles, kindOf, layoutOf, makeLayout } from '../flashcards/layouts.
 import { flashcardsStyles } from '../flashcards/looks.ts'
 import { makeMoves } from '../flashcards/moves.ts'
 import { makeOffer } from '../flashcards/offer.ts'
+import { stageStyles, watchSize } from '../flashcards/stage.ts'
 import { makeTurning } from '../flashcards/turning.ts'
 import { defaults, fill, type FlashcardsWords } from '../flashcards/words.ts'
 import { ownWords } from '../own-words.ts'
@@ -31,6 +32,7 @@ import { addSheet } from '../sheet.ts'
  * @fires {CustomEvent<{ id: string }>} ubc-card - A person came to another card.
  * @fires {CustomEvent<{ id: string, value: string }>} ubc-choose - A person pressed a choice. Then the next card comes. With `preventDefault()` nothing moves and nothing counts, and your app sets `current` later. When your app sets `current` in the listener, that card comes.
  * @fires {CustomEvent<{ choices: { id: string, value: string }[] }>} ubc-end - A person pressed a choice, or Next, on the last card. `choices` has each card with a choice, in the order of the list.
+ * @fires {CustomEvent<null>} ubc-refit - Another card shows, or a picture came. `<ubc-stage>` uses this.
  * @slot - The list of cards.
  * @slot choices - The element puts `<div data-choices>` here. Do not write this slot yourself.
  */
@@ -50,6 +52,7 @@ export class UbcFlashcards extends UbcElement {
   constructor() {
     super()
     this.shadowRoot.append(this.#desk.controls.part)
+    watchSize(this, () => this.send('ubc-refit', null))
   }
 
   connectedCallback(): void {
@@ -151,7 +154,7 @@ export class UbcFlashcards extends UbcElement {
         return kindOf(layout())
       },
       warn: (text) => this.warn(text),
-      addStyles: () => addSheet(this, cardStyles),
+      addStyles: () => addSheet(this, cardStyles + stageStyles),
       tell: (name, detail) => this.#send[name](detail),
       look: () => {
         if (this.isConnected) this.#read(this.#observer.takeRecords())
