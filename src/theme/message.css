@@ -1,5 +1,11 @@
 @layer ubc {
   /* ubc-message: the page owns the words. The first words of "empty" are the largest. */
+  ubc-message {
+    margin-block-end: var(--ubc-space-4);
+  }
+  ubc-message:not(:defined) {
+    display: block;
+  }
   ubc-message > * {
     margin-block: 0 0.5em;
     text-wrap: pretty;

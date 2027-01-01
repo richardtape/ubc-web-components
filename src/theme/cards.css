@@ -1,10 +1,9 @@
 @layer ubc {
   /* ubc-cards: a list that the server writes looks like the cards that the script draws. */
-  ubc-cards,
-  ubc-message {
+  ubc-cards {
     margin-block-end: var(--ubc-space-4);
   }
-  :is(ubc-cards, ubc-message):not(:defined) {
+  ubc-cards:not(:defined) {
     display: block;
   }
   ubc-cards:not(:defined) {

@@ -1,0 +1,13 @@
+@layer ubc {
+  /* ubc-chart before its script comes, and without it: the table. */
+  ubc-chart:not(:defined) {
+    display: block;
+  }
+  /* In a chart, a table shows when the script does not load. There a stripe would look like a full bar. So it has lines. */
+  :where(ubc-chart tbody > tr) {
+    background: none;
+  }
+  :where(ubc-chart tbody > tr > :not([scope^="col"])) {
+    border-block-end-color: var(--ubc-color-line);
+  }
+}

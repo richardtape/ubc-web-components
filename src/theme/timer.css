@@ -1,4 +1,11 @@
 @layer ubc {
+  /* The place of ubc-timer on a stage, while its script is on its way. */
+  ubc-stage:defined > [slot="timer"]:not(:defined) {
+    display: block;
+    margin: 0;
+    padding: 3vh 2.5vw;
+  }
+
   /* ubc-timer. What gets the focus is not under a strip that stays at the top. */
   :root {
     scroll-padding-block-start: var(--ubc-timer-room, auto);

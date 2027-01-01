@@ -82,14 +82,6 @@
     outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text));
   }
 
-  /* In a chart, a table shows when the script does not load. There a stripe would look like a full bar. So it has lines. */
-  :where(ubc-chart tbody > tr) {
-    background: none;
-  }
-  :where(ubc-chart tbody > tr > :not([scope^="col"])) {
-    border-block-end-color: var(--ubc-color-line);
-  }
-
   /* On paper, a browser leaves out backgrounds, and light words on them would be lost. So paper has lines and dark words.
      In forced colours the stripes go too, and the browser gives the transparent lines a colour.
      In both, the first row has a line, also when an app has only a background there. */

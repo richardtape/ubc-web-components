@@ -62,4 +62,11 @@
   ubc-writing > .ubc-error {
     margin-block-end: var(--ubc-space-1);
   }
+  /* On a phone the button of the form is as wide as the question. */
+  @media (width < 30rem) {
+    form:has(ubc-choice, ubc-writing) > button {
+      inline-size: 100%;
+      min-block-size: 3.5rem;
+    }
+  }
 }

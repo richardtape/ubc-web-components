@@ -125,19 +125,4 @@
     display: block;
     clip-path: inset(-0.5rem -100vmax);
   }
-  :is(ubc-formula, ubc-diagram, ubc-molecule):not(:defined) {
-    font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-    overflow-wrap: anywhere;
-  }
-  :is(ubc-formula[block], ubc-diagram, ubc-molecule):not(:defined) {
-    display: block;
-    max-inline-size: var(--ubc-prose-width, 68ch);
-    margin: var(--ubc-space-4) 0;
-    padding: var(--ubc-space-3);
-    border: 1px solid var(--ubc-color-line);
-    border-radius: min(0.25rem, var(--ubc-radius));
-    background: var(--ubc-code-background, var(--ubc-color-surface));
-    color: var(--ubc-color-text);
-    white-space: pre-wrap;
-  }
 }

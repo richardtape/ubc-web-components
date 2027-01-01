@@ -1,0 +1,7 @@
+@layer ubc {
+  /* The place of ubc-speak while its script is on its way. Without ubc.js there is no place, because nobody can speak then. */
+  :where(ubc-writing:defined) > ubc-speak:not(:defined) {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+}
