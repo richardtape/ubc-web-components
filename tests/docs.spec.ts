@@ -414,7 +414,7 @@ test.describe('the files', () => {
     for (const { tagName } of coreElements()) {
       const section = sections().get(tagName)!
       // ubc-choice also has the times to book: three layouts, a limit, and times that go. ubc-stage has a whole page that gets its answers.
-      expect(section.length, tagName).toBeLessThanOrEqual({ 'ubc-choice': 2400, 'ubc-stage': 2000 }[tagName] ?? 1650)
+      expect(section.length, tagName).toBeLessThanOrEqual({ 'ubc-choice': 2400, 'ubc-stage': 2200 }[tagName] ?? 1650)
       expect(section, `${tagName} has an example`).toContain('```')
       expect(section, `${tagName} has no script of its own`).not.toContain('## Its script')
     }

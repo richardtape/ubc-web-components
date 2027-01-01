@@ -12,7 +12,7 @@ Bars that compare how many people gave each answer. Do not use it for a change o
 
 Or leave it empty, and set `rows` in a script: `chart.rows = [{ label: 'Methane', count: 2 }]`. Give all rows each time.
 
-- `count` is a number of zero or more. When a row is wrong, the chart does not change.
+- `count` is a number of zero or more. When a row is wrong, the chart does not change. An empty list says that there are no answers yet.
 - `lang` in a row is the language of its `label`.
 - `total`: the count of a full bar. The default is the sum. If people choose several answers, set the number of people.
 - `unit`: what the bars count, in the plural. The default is "answers".

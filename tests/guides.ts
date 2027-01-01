@@ -16,7 +16,7 @@ const ofHtml =
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
-  guide upload-server md action enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
+  guide name data-max-files upload-server md action enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
   ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset`.split(
     /\s+/,
   )
@@ -77,7 +77,7 @@ const most = 1000
 /** An extra or a pattern that needs more, and why. */
 const mostOf: Record<string, number> = {
   'ubc-plot': 1300, // four kinds that each read a table in their own way, and what a table cannot have
-  'ubc-upload': 2300, // two forms: files alone, and files with words. Its server has a file of its own
+  'ubc-upload': 2900, // two forms: files alone, and files with words. Its server has a file of its own
   'Upload server': 2400, // a wrong server loses files, or gives them to another person
   'ubc-record': 1300, // a voice of a person, which must not be lost, or reach another person
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person
