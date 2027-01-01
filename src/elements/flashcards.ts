@@ -50,6 +50,9 @@ export class UbcFlashcards extends UbcElement {
   #desk = this.#makeDesk()
   /** At once, and not in the next frame: the app can write another card where an answer shows now. */
   #observer = new MutationObserver((records) => this.#read(records))
+  /** An app can write its own list of sheets, and ours is gone then. The answers are open without it. But the deck also gets another
+   * size then, and this hears it before anybody sees that. */
+  #size = new ResizeObserver(() => this.#desk.host.addStyles())
 
   constructor() {
     super()
@@ -67,6 +70,7 @@ export class UbcFlashcards extends UbcElement {
       attributes: true,
       attributeFilter: ['data-card', 'data-choice'],
     })
+    this.#size.observe(this)
   }
 
   /** The card that shows, by its `data-card`. Set it to choose another card. */
@@ -93,6 +97,7 @@ export class UbcFlashcards extends UbcElement {
 
   disconnectedCallback(): void {
     this.#observer.disconnect()
+    this.#size.disconnect()
     this.#desk.layout.pause?.()
   }
 

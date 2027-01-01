@@ -597,3 +597,25 @@ test('the example of spaced review waits for its server, brings a card back afte
   await expect(page.getByRole('heading', { name: 'You are done for today' })).toBeFocused()
   await expect(deck(page)).toHaveCount(0)
 })
+
+for (const layout of ['turn', 'piles', 'beside', 'strip'])
+  test(`an app that writes its own list of sheets never shows the answer, in ${layout}`, async ({ page }) => {
+    await begin(page)
+    await deck(page).evaluate((element, name) => element.setAttribute('layout', name), layout)
+    await settle(page)
+    const look = () =>
+      page.evaluate(() => {
+        const [front, back] = document.querySelector('ubc-flashcards li')!.children
+        return [front!, back!].map((part) => getComputedStyle(part).opacity)
+      })
+    expect(await look()).toEqual(['1', '0.001'])
+    // As an app that changes its theme. The next frame is the first one that a person sees.
+    const seen = await page.evaluate(async () => {
+      document.adoptedStyleSheets = [new CSSStyleSheet()]
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      return getComputedStyle(document.querySelector('ubc-flashcards details')!).opacity
+    })
+    expect(seen).toBe('0.001')
+    expect(await look()).toEqual(['1', '0.001'])
+  })
