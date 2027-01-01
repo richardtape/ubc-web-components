@@ -54,14 +54,14 @@ A new element, `ubc-flashcards`: a deck of cards that a person turns. No page ne
 **Mended**
 - In Safari, `ubc-menu`, `ubc-notes`, `ubc-pick`, `ubc-question` and `ubc-speak` could add their styles to the page again and again. Now they add them once.
 
-**Good to know**
-- With `ubc-web-components-content` 0.1.0, a molecule on a card does not stand in the middle. The next version of that package mends this.
+**The second package: `ubc-web-components-content` 0.1.1**
+- It comes out with this release. Update it when you put drawings on cards.
+- A molecule stands in the middle of a card. A diagram on a card in `ubc-stage` fits in the window.
+- The drawings are the same as those of 0.1.0. No page needs a change.
 
 **Not tested**
 - A real screen reader, and an old phone.
 - We make no claim of accessibility conformance.
-
-`ubc-web-components-content` stays at 0.1.0.
 
 ## 0.5.6
 Released on 2026-12-31. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.5.6).

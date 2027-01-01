@@ -70,7 +70,6 @@ export class UbcFlashcards extends UbcElement {
       attributes: true,
       attributeFilter: ['data-card', 'data-choice'],
     })
-    this.#size.observe(this)
   }
 
   /** The card that shows, by its `data-card`. Set it to choose another card. */
@@ -104,6 +103,7 @@ export class UbcFlashcards extends UbcElement {
   protected render(): void {
     this.#read([])
     this.#desk.moves.giveUp()
+    this.#size.observe(this) // after our styles are there, or it would add them itself, and hear its own change
   }
 
   /** Looks at the cards again. All of it is one step, and the styles come first: no answer is ever open and in sight. */
