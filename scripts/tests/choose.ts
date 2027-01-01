@@ -157,7 +157,8 @@ function touches(change: Change, test: Test, facts: Facts, reader: Reader): bool
   const page = pageOf(test, facts)
   // Another spec is touched only when it reads this one, as a spec that checks all titles does.
   if (change.file.endsWith('.spec.ts')) return !page && reader.names(test.file, change.file)
-  if (isSecond(change.file) && isSecond(test.file)) return true
+  // tests/content.spec.ts tests these files in the package.
+  if (isSecond(change.file) && (isSecond(test.file) || test.file === 'tests/content.spec.ts')) return true
   if (page) return touchesPage(change, page, test.file, facts, reader)
   return touchesSpec(change, test.file, spec, reader)
 }

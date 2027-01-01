@@ -390,6 +390,12 @@ test.describe('with the real repository', () => {
     expect(real.core.filter((file) => file.startsWith('src/elements/'))).toEqual([])
   })
 
+  test('a file of maths, molecules and diagrams runs the tests of the package that has them', () => {
+    const packaged = { file: 'tests/content.spec.ts', title: [] }
+    for (const file of ['src/content/formula.ts', 'content/fonts/OFL.txt', 'content/scripts/build.ts'])
+      expect(choose([file], real, [packaged]).tests, file).toHaveLength(1)
+  })
+
   test('the files that are in no script are known: the types of the package, and a file with only types', () => {
     // src/content/ is the second package. Its own build makes its scripts.
     expect(real.inNoScript.filter((file) => file.startsWith('src/content/'))).toEqual([])

@@ -1,5 +1,5 @@
 // Maths, molecules and diagrams in the package: the files for a page, and the functions for a server.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -61,4 +61,27 @@ test('a second build leaves no old file in the two folders, and removes nothing 
   expect(existsSync(join(dist, 'ubc.js'))).toBe(true)
   expect(existsSync(join(dist, 'content/content.js'))).toBe(true)
   expect(existsSync(join(dist, 'content-server/index.js'))).toBe(true)
+})
+
+test('the build refuses a folder where it must not remove files, and changes nothing', ({ browserName: _ }, info) => {
+  // Each run is in a folder of its own. So a build that does not refuse can remove no file of ours.
+  const cases = [
+    { name: 'app', args: ['--package', '.'], says: /--package needs a folder with the name dist/ },
+    { name: 'dist', args: ['--package', ''], says: /--package needs a folder with the name dist/ },
+    { name: 'out', args: ['--out', ''], says: /--out needs a folder/ },
+  ]
+  for (const { name, args, says } of cases) {
+    const folder = info.outputPath(name)
+    const own = ['content/scripts/build.ts', 'notes.txt']
+    for (const file of own) {
+      mkdirSync(dirname(join(folder, file)), { recursive: true })
+      writeFileSync(join(folder, file), '')
+    }
+    const script = join(root, 'content/scripts/build.ts')
+    const { status, stderr } = spawnSync(process.execPath, [script, ...args], { cwd: folder, encoding: 'utf8' })
+    expect(status, name).toBe(1)
+    expect(stderr, name).toMatch(says)
+    const files = globSync('**/*.*', { cwd: folder }).map((file) => file.replaceAll('\\', '/'))
+    expect(files.sort(), name).toEqual(own)
+  }
 })

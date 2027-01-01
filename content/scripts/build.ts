@@ -26,6 +26,16 @@ const source = join(root, '../src/content')
 const { values } = parseArgs({
   options: { out: { type: 'string' }, package: { type: 'string' }, renderers: { type: 'string' } },
 })
+/** The build removes each file that it did not build. So a wrong folder stops it before it does anything. */
+function refuse(why: string): never {
+  console.error(why)
+  process.exit(1)
+}
+if (values.package !== undefined && (!values.package || basename(resolve(values.package)) !== 'dist'))
+  refuse(
+    `--package needs a folder with the name dist, because the build removes files there. It got "${values.package}".`,
+  )
+if (values.out === '') refuse('--out needs a folder. The build removes files there.')
 const dist = resolve(values.package ?? values.out ?? join(root, 'dist'))
 /** The folder of the server file in dist, and the way from it to the folder that the app serves. */
 const [serverFolder, wayToContent] = values.package ? ['content-server', '../content'] : ['', 'content']
