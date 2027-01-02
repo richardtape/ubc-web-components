@@ -3577,7 +3577,7 @@
               "type": {
                 "text": "string"
               },
-              "description": "What a person calls it. Every molecule needs one.",
+              "description": "What a person calls it. Every molecule needs one. Without it, a screen reader says the formula.",
               "fieldName": "name"
             },
             {
@@ -3661,7 +3661,7 @@
               "type": {
                 "text": "string | null"
               },
-              "description": "What a person calls it. Every molecule needs one."
+              "description": "What a person calls it. Every molecule needs one. Without it, a screen reader says the formula."
             },
             {
               "kind": "field",

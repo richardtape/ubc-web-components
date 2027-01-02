@@ -7,7 +7,7 @@ import { blocks, firstStyles } from '../content/styles.ts'
 /**
  * A molecule, written in SMILES.
  * @element ubc-molecule
- * @attr {string} name - What a person calls it. Every molecule needs one.
+ * @attr {string} name - What a person calls it. Every molecule needs one. Without it, a screen reader says the formula.
  * @attr {string} describe - What the drawing means, in words. A screen reader always says it, also when `caption` leaves it out. So do not write the answer of a question in it.
  * @attr {boolean} brief - It has no list to open, and no caption: for a label, a button or a projector. Write `describe` too. Without it, a screen reader gets the whole list.
  * @attr {"figure"|"board"|"beside"} look - The lines, the size, and where the words stand. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at once.

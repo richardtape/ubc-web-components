@@ -35,7 +35,7 @@
 <p><a href="ubc-molecule-build.html#draw">Where the molecule is drawn</a> has a server to copy. Before you put a molecule in a quiz, read <a href="ubc-molecule-build.html#secret">Keep an answer secret</a>.</p>
 <!-- build -->
 <h2 id="smallest">The smallest example</h2>
-<p>Put this line in the <code>head</code> of each page that has a molecule, beside the two lines of every page. <code>ubc.js</code> loads the script of the element, so you write no other line.</p>
+<p>Put this line in the <code>head</code> of each page that has a molecule, beside the lines for <code>theme.css</code> and <code>ubc.js</code>. <code>ubc.js</code> loads the script of the element, so you write no other line.</p>
 <!-- part molecule/smallest.html | /ui/content/content.css | /ui/content/content.css -->
 <p>Always load <code>content.css</code>. Without it, a drawing has no styles, and words for a screen reader show on the page. When the script comes, it adds the stylesheet and the console tells you. The page can jump then.</p>
 <p>Write SMILES in the element, and always write <code>name</code>. A screen reader says the name in place of the drawing.</p>
@@ -44,7 +44,7 @@
 <p>Do not write SMILES from memory, and do not let a model write them alone. Copy them from a database, such as PubChem. A wrong SMILES can draw a real molecule that is not yours.</p>
 
 <h2 id="layouts">Layouts</h2>
-<p>A molecule has three looks. They hold for a reading, for the choices of a question and for a projector.</p>
+<p>A molecule has three looks.</p>
 <h3 id="looks">The three looks</h3>
 <p>A look changes the lines, the size, and where the words stand. The molecule stays the same. The default is <code>figure</code>.</p>
 <ubc-table><table aria-labelledby="looks">
@@ -102,7 +102,7 @@
 <p>A <code>caption</code> only changes what people see. A screen reader still gets the <code>name</code> and <code>describe</code>. Without <code>brief</code>, the list stays too.</p>
 
 <h2 id="server">What your server does</h2>
-<p>It serves one folder, and draws the molecule of each text that it has. For a quiz, it also keeps the answer out of the page.</p>
+<p>It serves one folder, and draws the molecule of each text that it has. For a quiz, you keep the answer out of the page there.</p>
 <h3 id="serve">Serve the files</h3>
 <ol>
 <li>Install the package: <code>npm install ubc-web-components</code>.</li>
@@ -134,6 +134,7 @@
 <li>Write a letter in <code>&lt;b&gt;</code> before the molecule. Then people can talk about “B”.</li>
 <li>Write <code>data-molecules</code> on the <code>ubc-choice</code> to change the look of all choices.</li>
 </ul>
+<p>These lines and files are the source, before a server draws it. They hold the SMILES, so never send them to a browser as they are. <a href="#secret">Keep an answer secret</a> says what to send.</p>
 <!-- part molecule/choices.html | name="ketone" value="b" | name="ketone" value="b" -->
 <!-- live molecule/choices.html phone | Molecules in the choices of a quiz -->
 <!-- live molecule/marked.html phone | After the answer is marked -->
@@ -143,23 +144,24 @@
 <thead><tr><th scope="col">What tells it</th><th scope="col">When it gives the answer</th><th scope="col">What to do</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>name</code></th><td>“Which of these is acetone?”</td><td>Write <code>name="Molecule B"</code>. A screen reader says the name, also when nobody sees it. Do not leave it out: a screen reader then says the formula.</td></tr>
-<tr><th scope="row">The formula</th><td>“What is the formula?”</td><td>Write <code>brief</code> and <code>describe</code>. <code>caption="name"</code> is not enough, because the list still has each atom and its hydrogens.</td></tr>
-<tr><th scope="row">The list in words</th><td>“How many hydrogens does it have?”</td><td>Write <code>brief</code> and <code>describe</code>. Without <code>describe</code>, a screen reader still gets the list, and it is in the HTML.</td></tr>
+<tr><th scope="row">The formula</th><td>“What is the formula?”</td><td>Write <code>brief</code> and <code>describe</code>, and no <code>caption</code>. <code>caption="name"</code> without <code>brief</code> is not enough, because the list still has each atom and its hydrogens.</td></tr>
+<tr><th scope="row">The list in words</th><td>“How many hydrogens does it have?”</td><td>Write <code>brief</code> and <code>describe</code>, and no <code>caption</code>. Without <code>describe</code>, a screen reader still gets the list, and it is in the HTML.</td></tr>
+<tr><th scope="row"><code>hydrogens</code></th><td>“How many hydrogens does it have?”</td><td>Leave it out. It draws each hydrogen, so a student can count them.</td></tr>
 <tr><th scope="row"><code>stereo</code></th><td>“Is this (R) or (S)?”</td><td>Leave it out. The drawing still has its wedges.</td></tr>
 <tr><th scope="row"><code>mark</code></th><td>“Which group makes it an acid?”</td><td>Leave it out, and show it after the answer.</td></tr>
 <tr><th scope="row"><code>describe</code></th><td>“What is the marked group called?”</td><td>Say what the drawing shows: “a double bond to an oxygen”, not “a ketone”. It is in the HTML, also when <code>caption</code> leaves it out.</td></tr>
-<tr><th scope="row">The SMILES</th><td>A student can search for it</td><td>Make the drawing with <code>molecule()</code> on the server. Then a right SMILES is not in the page.</td></tr>
+<tr><th scope="row">The SMILES</th><td>A student can search for it</td><td>Make the drawing with <code>molecule()</code> on the server. Then the SMILES of a molecule that it draws is not in the page.</td></tr>
 </tbody>
 </table></ubc-table>
-<p>A molecule that the browser draws has its SMILES in the page. <code>drawIn</code> takes the SMILES out of each molecule that it draws. It leaves the SMILES in one that it cannot read, such as one with no end tag. So use <code>molecule()</code> in a quiz.</p>
-<p>A SMILES with a mistake always shows, with each of the two. So look at each drawing first.</p>
+<p>A molecule that the browser draws has its SMILES in the page. <code>drawIn</code> takes the SMILES out of each molecule that it draws. It leaves the SMILES in one that it cannot read, such as one with no end tag. So use <code>molecule()</code> in a quiz, with the same settings as in the examples here.</p>
+<p>A SMILES that they cannot draw always shows, also a right one, such as one with more than 150 atoms. So look at each drawing first.</p>
 <p>Give the same facts to each person. When <code>describe</code> takes the place of the list, it must say all that the drawing shows and the question needs.</p>
 <!-- part molecule/question.html | name="The molecule of question 2" | name="The molecule of question 2" -->
 <!-- live molecule/question.html phone | A marked group, and a formula that stays secret -->
 <p>Keep the right answer itself on the server. <a href="ubc-choice-build.html#secret">ubc-choice</a> says why.</p>
 
 <h2 id="wrong">When things go wrong</h2>
-<p>For wrong SMILES, the reader sees one sentence with a reason, and then what was written. The rest of the page stays as it is. When the browser draws it, the event <code>ubc-drawn</code> then has <code>ok: false</code>, and the reason in <code>message</code>.</p>
+<p>For wrong SMILES, the reader sees one sentence with a reason, and then what was written. The rest of the page stays as it is. When the browser draws it, the event <code>ubc-drawn</code> has <code>ok: false</code>, and the reason in <code>message</code>.</p>
 <p>An atom with too many bonds is not a mistake of the form. So the drawing shows, and a sentence under it says which atom is not usual. With <code>brief</code>, only the console says it, because it could give an answer away.</p>
 <!-- live molecule/wrong.html wide | Two mistakes, and a carbon with five bonds -->
 <p>When the part that draws does not load, the reader sees a message and the SMILES.</p>

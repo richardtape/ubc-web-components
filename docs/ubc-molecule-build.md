@@ -2,7 +2,7 @@
 
 ## The smallest example {#smallest}
 
-Put this line in the `head` of each page that has a molecule, beside the two lines of every page. `ubc.js` loads the script of the element, so you write no other line.
+Put this line in the `head` of each page that has a molecule, beside the lines for `theme.css` and `ubc.js`. `ubc.js` loads the script of the element, so you write no other line.
 
 ```html
 <link rel="stylesheet" href="/ui/content/content.css">
@@ -45,7 +45,7 @@ Do not write SMILES from memory, and do not let a model write them alone. Copy t
 
 ## Layouts {#layouts}
 
-A molecule has three looks. They hold for a reading, for the choices of a question and for a projector.
+A molecule has three looks.
 
 ### The three looks {#looks}
 
@@ -276,7 +276,7 @@ A `caption` only changes what people see. A screen reader still gets the `name` 
 
 ## What your server does {#server}
 
-It serves one folder, and draws the molecule of each text that it has. For a quiz, it also keeps the answer out of the page.
+It serves one folder, and draws the molecule of each text that it has. For a quiz, you keep the answer out of the page there.
 
 ### Serve the files {#serve}
 
@@ -373,6 +373,8 @@ Put a molecule in each `<label>` of a [ubc-choice](ubc-choice.md). You add no cl
 - Write a letter in `<b>` before the molecule. Then people can talk about “B”.
 - Write `data-molecules` on the `ubc-choice` to change the look of all choices.
 
+These lines and files are the source, before a server draws it. They hold the SMILES, so never send them to a browser as they are. [Keep an answer secret](#secret) says what to send.
+
 ```html
 <label><input type="radio" name="ketone" value="b"> <b>B</b> <ubc-molecule name="Molecule B" brief describe="Three carbons in a chain. The middle carbon has a double bond to an oxygen.">CC(C)=O</ubc-molecule></label>
 ```
@@ -396,16 +398,17 @@ The element shows many facts by itself, and each one can be the answer of your q
 | What tells it | When it gives the answer | What to do |
 |---|---|---|
 | `name` | “Which of these is acetone?” | Write `name="Molecule B"`. A screen reader says the name, also when nobody sees it. Do not leave it out: a screen reader then says the formula. |
-| The formula | “What is the formula?” | Write `brief` and `describe`. `caption="name"` is not enough, because the list still has each atom and its hydrogens. |
-| The list in words | “How many hydrogens does it have?” | Write `brief` and `describe`. Without `describe`, a screen reader still gets the list, and it is in the HTML. |
+| The formula | “What is the formula?” | Write `brief` and `describe`, and no `caption`. `caption="name"` without `brief` is not enough, because the list still has each atom and its hydrogens. |
+| The list in words | “How many hydrogens does it have?” | Write `brief` and `describe`, and no `caption`. Without `describe`, a screen reader still gets the list, and it is in the HTML. |
+| `hydrogens` | “How many hydrogens does it have?” | Leave it out. It draws each hydrogen, so a student can count them. |
 | `stereo` | “Is this (R) or (S)?” | Leave it out. The drawing still has its wedges. |
 | `mark` | “Which group makes it an acid?” | Leave it out, and show it after the answer. |
 | `describe` | “What is the marked group called?” | Say what the drawing shows: “a double bond to an oxygen”, not “a ketone”. It is in the HTML, also when `caption` leaves it out. |
-| The SMILES | A student can search for it | Make the drawing with `molecule()` on the server. Then a right SMILES is not in the page. |
+| The SMILES | A student can search for it | Make the drawing with `molecule()` on the server. Then the SMILES of a molecule that it draws is not in the page. |
 
-A molecule that the browser draws has its SMILES in the page. `drawIn` takes the SMILES out of each molecule that it draws. It leaves the SMILES in one that it cannot read, such as one with no end tag. So use `molecule()` in a quiz.
+A molecule that the browser draws has its SMILES in the page. `drawIn` takes the SMILES out of each molecule that it draws. It leaves the SMILES in one that it cannot read, such as one with no end tag. So use `molecule()` in a quiz, with the same settings as in the examples here.
 
-A SMILES with a mistake always shows, with each of the two. So look at each drawing first.
+A SMILES that they cannot draw always shows, also a right one, such as one with more than 150 atoms. So look at each drawing first.
 
 Give the same facts to each person. When `describe` takes the place of the list, it must say all that the drawing shows and the question needs.
 
@@ -423,7 +426,7 @@ Keep the right answer itself on the server. [ubc-choice](ubc-choice-build.md#sec
 
 ## When things go wrong {#wrong}
 
-For wrong SMILES, the reader sees one sentence with a reason, and then what was written. The rest of the page stays as it is. When the browser draws it, the event `ubc-drawn` then has `ok: false`, and the reason in `message`.
+For wrong SMILES, the reader sees one sentence with a reason, and then what was written. The rest of the page stays as it is. When the browser draws it, the event `ubc-drawn` has `ok: false`, and the reason in `message`.
 
 An atom with too many bonds is not a mistake of the form. So the drawing shows, and a sentence under it says which atom is not usual. With `brief`, only the console says it, because it could give an answer away.
 

@@ -118,7 +118,7 @@
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>What a person calls it. Every molecule needs one.</td></tr>
+<tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>What a person calls it. Every molecule needs one. Without it, a screen reader says the formula.</td></tr>
 <tr><th scope="row"><code>describe</code></th><td><code>string</code></td><td>What the drawing means, in words. A screen reader always says it, also when <code>caption</code> leaves it out. So do not write the answer of a question in it.</td></tr>
 <tr><th scope="row"><code>brief</code></th><td><code>boolean</code></td><td>It has no list to open, and no caption: for a label, a button or a projector. Write <code>describe</code> too. Without it, a screen reader gets the whole list.</td></tr>
 <tr><th scope="row"><code>look</code></th><td><code>&quot;figure&quot; | &quot;board&quot; | &quot;beside&quot;</code></td><td>The lines, the size, and where the words stand. With no look, it has the one of <code>data-molecules</code> around it, or <code>figure</code>. When only <code>data-molecules</code> changes, the list in words opens or closes at once.</td></tr>

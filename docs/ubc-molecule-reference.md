@@ -12,7 +12,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 
 | Name | Value | What it does |
 |---|---|---|
-| `name` | `string` | What a person calls it. Every molecule needs one. |
+| `name` | `string` | What a person calls it. Every molecule needs one. Without it, a screen reader says the formula. |
 | `describe` | `string` | What the drawing means, in words. A screen reader always says it, also when `caption` leaves it out. So do not write the answer of a question in it. |
 | `brief` | `boolean` | It has no list to open, and no caption: for a label, a button or a projector. Write `describe` too. Without it, a screen reader gets the whole list. |
 | `look` | `"figure" \| "board" \| "beside"` | The lines, the size, and where the words stand. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at once. |
