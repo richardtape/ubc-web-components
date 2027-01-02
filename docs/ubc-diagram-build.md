@@ -358,7 +358,7 @@ P->>D: Save it
 
 The list says these meanings, as in “Database (a store)”. It also says documents, a comment, a person, a cloud, a browser, a terminal and a folder.
 
-It names these signs too: a small circle, a filled circle, a circle in a circle, and a circle with a cross. It also names a bar, an hourglass, a lightning bolt and a choice.
+It names these signs too: a small circle, a filled circle, a circle in a circle, and a circle with a cross. It also names a bar, an hourglass, a lightning bolt, an anchor and a choice.
 
 All other shapes are only looks, such as an ordinary circle, a hexagon or a slanted box. The list does not say them. When such a shape means something, write that in the words of the box.
 
