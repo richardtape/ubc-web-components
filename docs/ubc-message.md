@@ -4,7 +4,7 @@ What the page says to a person: it is saved, it failed, or there is nothing here
 
 Accessibility checks:
 
-- [↻ **Automated** changed since 0.7.0](accessibility.md#check-ubc-message)
+- [✓ **Automated** passed 0.8.0](accessibility.md#check-ubc-message)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-message)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-message)
 - [– **Phone** not yet](accessibility.md#check-ubc-message)

@@ -4,7 +4,7 @@ A question that a person answers with a choice: one answer, more than one, or a 
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.7.0](accessibility.md#check-ubc-choice)
+- [✓ **Automated** passed 0.8.0](accessibility.md#check-ubc-choice)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-choice)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-choice)
 - [– **Phone** not yet](accessibility.md#check-ubc-choice)

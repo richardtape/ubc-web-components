@@ -4,7 +4,7 @@ Draws a molecule from SMILES, a line of text that says which atoms join. The pag
 
 Accessibility checks:
 
-- [– **Automated** not yet](accessibility.md#check-ubc-molecule)
+- [✓ **Automated** passed 0.8.0](accessibility.md#check-ubc-molecule)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-molecule)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-molecule)
 - [– **Phone** not yet](accessibility.md#check-ubc-molecule)

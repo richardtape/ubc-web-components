@@ -4,7 +4,7 @@ One message of a conversation, with the name of its writer.
 
 Accessibility checks:
 
-- [✓ **Automated** passed 0.7.1](accessibility.md#check-ubc-turn)
+- [✓ **Automated** passed 0.8.0](accessibility.md#check-ubc-turn)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-turn)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-turn)
 - [– **Phone** not yet](accessibility.md#check-ubc-turn)

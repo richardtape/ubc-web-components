@@ -4,7 +4,7 @@ Shows maths and chemical equations that are written in LaTeX. A screen reader ge
 
 Accessibility checks:
 
-- [– **Automated** not yet](accessibility.md#check-ubc-formula)
+- [✓ **Automated** passed 0.8.0](accessibility.md#check-ubc-formula)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-formula)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-formula)
 - [– **Phone** not yet](accessibility.md#check-ubc-formula)

@@ -4,7 +4,7 @@ Draws a diagram that is written in Mermaid. It gives the same facts in words too
 
 Accessibility checks:
 
-- [– **Automated** not yet](accessibility.md#check-ubc-diagram)
+- [✓ **Automated** passed 0.8.0](accessibility.md#check-ubc-diagram)
 - [– **Expert, keyboard** not yet](accessibility.md#check-ubc-diagram)
 - [– **Expert, screen reader** not yet](accessibility.md#check-ubc-diagram)
 - [– **Phone** not yet](accessibility.md#check-ubc-diagram)
