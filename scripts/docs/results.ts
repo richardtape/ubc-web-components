@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { transformSync } from 'esbuild'
-import { filesOf, nameOf } from '../manifest.ts'
+import { filesOf, loadedLaterBy, nameOf } from '../manifest.ts'
 import { smallStyles } from '../styles.ts'
 import { themeFiles, themeFilesOf } from '../theme.ts'
 
@@ -76,6 +76,8 @@ export const sharedFiles = [
   'src/base.ts',
   'src/language.ts',
   ...themeFiles.filter(({ tags }) => !tags.length).map(({ file }) => `src/theme/${file}`),
+  // The rules of maths, molecules and diagrams. Until version 0.7.2 those were no elements of this package, so the results have this file in `shared`.
+  'src/theme/content.css',
 ]
 /** Until version 0.6.0 one file had all rules of the page, and all elements shared it. */
 const oldTheme = 'src/theme.css'
@@ -131,9 +133,16 @@ const fingerprint = (files: string[], read: Reader) => {
 }
 
 const fileOf = (tag: string) => `src/elements/${nameOf(tag)}.ts`
-/** The files of one element: its own file, each file that it imports, and its rules for the page, without the shared ones. */
+/** What an element loads after its script, with the code that puts each drawing in the page, and the rules in content.css. */
+const laterFiles = (tag: string) => {
+  const own = loadedLaterBy(tag)
+  return own.length ? [...own, 'src/content/draw.ts', 'src/content/page-styles.ts'] : []
+}
+/** The files of one element: its own file, each file that it imports or loads later, and its rules for the page, without the shared ones. */
 const ownFiles = (tag: string, read: Reader) => [
-  ...filesOf(fileOf(tag), { read }).filter((file) => !sharedFiles.includes(file)),
+  ...[fileOf(tag), ...laterFiles(tag)]
+    .flatMap((file) => filesOf(file, { read }))
+    .filter((file) => !sharedFiles.includes(file)),
   ...thereIn(read, themeFilesOf(tag)),
 ]
 

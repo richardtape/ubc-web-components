@@ -1,5 +1,8 @@
 // Extras are elements that not every page uses, so each has a script of its own. The core loads one when a page has its tag.
 
+/** The one script of maths, molecules and diagrams, `src/content/content.ts`. It has a build of its own, content/scripts/build.ts. */
+export const contentScript = 'content/content'
+
 /** The script of each extra, by its tag. `timer` is `src/timer.ts`, built as `timer.js` beside `ubc.js`. Two tags can have one script. */
 export const extras: Record<string, string> = {
   'ubc-cards': 'cards',
@@ -20,13 +23,9 @@ export const extras: Record<string, string> = {
   'ubc-record': 'record',
   'ubc-speak': 'speak',
   'ubc-flashcards': 'flashcards',
-}
-
-/** Maths, molecules and diagrams have one script, from a build of its own: dist/content/content.js. */
-export const drawings: Record<string, string> = {
-  'ubc-formula': 'content/content',
-  'ubc-molecule': 'content/content',
-  'ubc-diagram': 'content/content',
+  'ubc-formula': contentScript,
+  'ubc-molecule': contentScript,
+  'ubc-diagram': contentScript,
 }
 
 /** An element of an extra has this property: when it came into the page, by performance.now(), in ms. It is 0 for the first HTML of the page.

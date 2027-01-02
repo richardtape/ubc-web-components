@@ -5,6 +5,7 @@
 ## For an agent that builds an app
 - [The map](../SKILL.md): What to load, each element, and which guide to read next.
 - [Chat server](../guide/chat-server.md): What your server does for `ubc-chat`.
+- [Content server](../guide/content-server.md): Your server draws maths, molecules and diagrams, and the page shows them without a script.
 - [Join code](../guide/join-code.md): A room joins from phones.
 - [Look](../guide/look.md): Named values give the look to each element and to ordinary HTML.
 - [Question server](../guide/question-server.md): What `ubc-question` needs from your server.
@@ -39,9 +40,12 @@ An element has one short guide below, which is enough for most pages. Its other 
 - [Bar chart, ubc-chart](../guide/ubc-chart.md): Bars that compare how many people gave each answer. More: [look](../guide/look/ubc-chart.md), [overview](ubc-chart.md), [build](ubc-chart-build.md), [reference](ubc-chart-reference.md).
 - [Conversation, ubc-chat](../guide/ubc-chat.md): A conversation with an AI, between people, or both. More: [look](../guide/look/ubc-chat.md), [overview](ubc-chat.md), [build](ubc-chat-build.md), [reference](ubc-chat-reference.md).
 - [Citation, ubc-cite](../guide/ubc-cite.md): The number after a sentence that has a source. More: [look](../guide/look/ubc-cite.md), [overview](ubc-cite.md), [build](ubc-cite-build.md), [reference](ubc-cite-reference.md).
+- [Diagrams, ubc-diagram](../guide/ubc-diagram.md): Draws a diagram that is written in Mermaid. More: [look](../guide/look/ubc-diagram.md), [overview](ubc-diagram.md), [build](ubc-diagram-build.md), [reference](ubc-diagram-reference.md).
 - [Flashcards, ubc-flashcards](../guide/ubc-flashcards.md): A deck of cards that a person turns: first the question, and then the answer. More: [look](../guide/look/ubc-flashcards.md), [overview](ubc-flashcards.md), [build](ubc-flashcards-build.md), [reference](ubc-flashcards-reference.md).
+- [Maths and chemical equations, ubc-formula](../guide/ubc-formula.md): Shows maths and chemical equations that are written in LaTeX. More: [look](../guide/look/ubc-formula.md), [overview](ubc-formula.md), [build](ubc-formula-build.md), [reference](ubc-formula-reference.md).
 - [Actions menu, ubc-menu](../guide/ubc-menu.md): A button that opens a short list of actions about one thing, such as a file, a post or a booking. More: [look](../guide/look/ubc-menu.md), [overview](ubc-menu.md), [build](ubc-menu-build.md), [reference](ubc-menu-reference.md).
 - [Message, ubc-message](../guide/ubc-message.md): What the page says to a person: it is saved, it failed, or there is nothing here yet. More: [look](../guide/look/ubc-message.md), [overview](ubc-message.md), [build](ubc-message-build.md), [reference](ubc-message-reference.md).
+- [Molecules, ubc-molecule](../guide/ubc-molecule.md): Draws a molecule from SMILES, a line of text that says which atoms join. More: [look](../guide/look/ubc-molecule.md), [overview](ubc-molecule.md), [build](ubc-molecule-build.md), [reference](ubc-molecule-reference.md).
 - [Notes on a text, ubc-notes](../guide/ubc-notes.md): Notes that belong to exact words of a text, such as the comments of a reader on an essay. More: [look](../guide/look/ubc-notes.md), [overview](ubc-notes.md), [build](ubc-notes-build.md), [reference](ubc-notes-reference.md).
 - [Long list, ubc-pick](../guide/ubc-pick.md): A person chooses one or several from a long list, such as people, courses or learning objectives. More: [look](../guide/look/ubc-pick.md), [overview](ubc-pick.md), [build](ubc-pick-build.md), [reference](ubc-pick-reference.md).
 - [Plot, ubc-plot](../guide/ubc-plot.md): Draws numbers as a line, a scatter, a histogram or a box plot. More: [look](../guide/look/ubc-plot.md), [overview](ubc-plot.md), [build](ubc-plot-build.md), [reference](ubc-plot-reference.md).
@@ -58,8 +62,3 @@ An element has one short guide below, which is enough for most pages. Its other 
 - [Join code](join.md): A whole room joins an activity from their phones, with a QR picture, an address and a short code.
 - [Times to book](times.md): A person books a time, such as a meeting with an instructor.
 - [Steps](steps.md): Steps shows where a person is in a task of three or more pages, such as an application or a hand-in.
-
-## Second package
-- [Maths and chemical equations](formula.md): The element ubc-formula shows maths and chemical equations that are written in LaTeX.
-- [Molecules](molecule.md): The element ubc-molecule draws a molecule from SMILES.
-- [Diagrams](diagrams.md): The element ubc-diagram draws a diagram that is written in Mermaid.

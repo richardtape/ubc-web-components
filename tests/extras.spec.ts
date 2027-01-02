@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { tagShape } from '../scripts/manifest.ts'
-import { extras } from '../src/extras.ts'
+import { contentScript, extras } from '../src/extras.ts'
 import { startClass, type Route } from './class-server.ts'
 import { copyTo } from './copy.ts'
 import { answerFor, open } from './open.ts'
@@ -134,7 +134,8 @@ test('a script that a lost connection stopped loads when the connection is back,
 test('each extra has a tag with a prefix, and a file', () => {
   for (const [tag, file] of Object.entries(extras)) {
     expect(tag).toMatch(tagShape)
-    expect(file).toMatch(/^[a-z]+(-[a-z]+)?$/) // `ubc-notes`: the name `notes` is taken in src/
+    // `ubc-notes`: the name `notes` is taken in src/. `content/content`: maths, molecules and diagrams have a folder of files.
+    if (file !== contentScript) expect(file).toMatch(/^[a-z]+(-[a-z]+)?$/)
   }
 })
 

@@ -18,6 +18,7 @@ import {
   type TableRow,
   type Turn,
   type UbcChart,
+  type UbcFormula,
 } from 'ubc-web-components'
 
 const folder: string = assetsDir
@@ -40,6 +41,12 @@ document.querySelector('ubc-writing')!.max = 500
 document.querySelector('ubc-cards')!.items = items
 Object.assign(document.createElement('ubc-table'), { columns, rows: people })
 document.querySelector('ubc-writing')?.clear()
+
+const equation: UbcFormula = document.createElement('ubc-formula')
+equation.block = true
+equation.source = 'x^2'
+document.querySelector('ubc-molecule')!.name = 'Ethanol'
+document.querySelector('ubc-diagram')!.wordsFirst = true
 
 const place: Place = {
   page: '14',

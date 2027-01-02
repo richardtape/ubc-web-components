@@ -51,9 +51,12 @@
 <li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
 <li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
 <li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-diagram.html" data-find="mermaid flowchart sequence diagram">Diagrams <code>ubc-diagram</code></a></li>
 <li><a href="ubc-flashcards.html" data-find="flashcard flash card deck study self-test review revise turn flip question answer spaced repetition sort pile">Flashcards <code>ubc-flashcards</code></a></li>
+<li><a href="ubc-formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations <code>ubc-formula</code></a></li>
 <li><a href="ubc-menu.html" data-find="dropdown actions delete dialog rename confirm options">Actions menu <code>ubc-menu</code></a></li>
 <li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-molecule.html" data-find="chemistry smiles structure">Molecules <code>ubc-molecule</code></a></li>
 <li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
 <li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
 <li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
@@ -71,12 +74,6 @@
 <li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
 <li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
 <li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
-</ul>
-<h2>Second package</h2>
-<ul>
-<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
-<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
-<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
 </ul>
 </nav>
 </header>
@@ -883,6 +880,24 @@ print(round(temperature(0.30), 1), &quot;kelvin now, and&quot;, round(temperatur
 <tr><th scope="row"><code>--ubc-plot-grid</code></th><td>The thin lines behind the marks.</td><td><code>var(--ubc-color-line)</code></td></tr>
 <tr><th scope="row"><code>--ubc-plot-line-width</code></th><td>The thickness of a line. It follows the size of the words.</td><td><code>calc(1.5px + 0.07em)</code></td></tr>
 <tr><th scope="row"><code>--ubc-plot-point-size</code></th><td>The width of a point. It follows the size of the words.</td><td><code>0.6em</code></td></tr>
+<tr><th scope="row"><code>--ubc-formula-font</code></th><td>The font of all maths. STIX Two Math comes with the package.</td><td><code>&quot;STIX Two Math&quot;, math</code></td></tr>
+<tr><th scope="row"><code>--ubc-formula-size</code></th><td>The size of an equation with block. The default is that of the look &quot;lines&quot;. In &quot;textbook&quot; it is 1.2em, and in &quot;board&quot; 1.5em. Both are smaller in a small window.</td><td><code>1.08em</code></td></tr>
+<tr><th scope="row"><code>--ubc-formula-ground</code></th><td>The colour behind an equation with block. In the look &quot;board&quot; the default is var(--ubc-color-surface).</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-molecule-size</code></th><td>The length of one bond. The default is that of the look &quot;figure&quot;. In &quot;beside&quot; it is 1.9rem, and in &quot;board&quot; 2.5rem. It is never less than 1.2875rem, and never less than 20.6px, so that people can read the letters. With stereo, the least is 1.6375rem and 26.2px, because its letters are smaller. A drawing that is too wide for its place shrinks. One that is wider than 28 bonds always has the least length, except on a stage.</td><td><code>1.7rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-molecule-line</code></th><td>The colour of the bonds. Keep it 3 to 1 on what is behind it.</td><td><code>currentColor</code></td></tr>
+<tr><th scope="row"><code>--ubc-molecule-line-width</code></th><td>How wide the line of a bond is, in units of the drawing. A bond is 24 units long, so 2px is a twelfth of its length. The default is that of the look &quot;figure&quot;. In &quot;beside&quot; it is 1.6px, and in &quot;board&quot; 2px.</td><td><code>1.25px</code></td></tr>
+<tr><th scope="row"><code>--ubc-molecule-label</code></th><td>The colour of the letters. Keep it 4.5 to 1 on what is behind it.</td><td><code>currentColor</code></td></tr>
+<tr><th scope="row"><code>--ubc-molecule-ground</code></th><td>The colour behind the drawing and its words. In the look &quot;board&quot; the default is var(--ubc-color-surface). It does nothing in a label, a button, a link or a summary.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-molecule-mark</code></th><td>The colour of the band around marked atoms. The default is that of the look &quot;figure&quot;. In &quot;board&quot; and &quot;beside&quot; it is a shade of --ubc-color-warn.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-molecule-mark-edge</code></th><td>The colour of the edge of that band. The default is that of the look &quot;figure&quot;. In &quot;board&quot; and &quot;beside&quot; it is --ubc-color-warn.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-diagram-box</code></th><td>The inside of a box. The default is that of the looks &quot;figure&quot; and &quot;key&quot;. In &quot;board&quot; it is var(--ubc-color-text).</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-diagram-box-text</code></th><td>The words in a box. Keep them 4.5 to 1. The default is that of the looks &quot;figure&quot; and &quot;key&quot;. In &quot;board&quot; it is var(--ubc-color-page).</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-diagram-edge</code></th><td>The edge of a box. Keep it 3 to 1. The default is that of the look &quot;figure&quot;. In &quot;key&quot; and &quot;board&quot; it is var(--ubc-color-text).</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-diagram-line</code></th><td>The lines and arrows. Keep them 3 to 1.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-diagram-line-width</code></th><td>The width of a line. The default is that of the looks &quot;figure&quot; and &quot;key&quot;. In &quot;board&quot; it is 3px.</td><td><code>1.5px</code></td></tr>
+<tr><th scope="row"><code>--ubc-diagram-text</code></th><td>The words outside a box. Keep them 4.5 to 1.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-diagram-background</code></th><td>The colour behind the drawing. The default is that of the looks &quot;figure&quot; and &quot;board&quot;. In &quot;key&quot; it is var(--ubc-color-surface).</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-diagram-group</code></th><td>A group of boxes.</td><td><code>var(--ubc-color-control)</code></td></tr>
 </tbody>
 </table></ubc-table>
 

@@ -2,11 +2,15 @@
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { oldPages } from '../scripts/docs.ts'
 import { markdownOf } from '../scripts/docs/markdown.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
-const pages = globSync('docs/*.html', { cwd: root }).sort()
+/** A page at an old address has no copy: it only leads to another page. */
+const pages = globSync('docs/*.html', { cwd: root })
+  .filter((path) => !(path.slice('docs/'.length) in oldPages))
+  .sort()
 const plain = (html: string) =>
   html
     .replace(/&lt;/g, '<')
@@ -232,7 +236,6 @@ if (a && b) go()
       'Core',
       'Loaded when used',
       'Patterns',
-      'Second package',
     ])
     // The line of an element is the first sentence of its page.
     expect(text).toContain(

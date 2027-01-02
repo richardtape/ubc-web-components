@@ -182,7 +182,7 @@ test.describe('with no script', () => {
   })
 })
 
-test('server.js of the examples draws with await, under the names of the two packages', async ({}, info) => {
+test('server.js of the examples draws with await, under the names of the package', async ({}, info) => {
   const express = info.outputPath('express.mjs')
   // Express is not installed. This stands in for the three things that the file uses.
   writeFileSync(
@@ -200,7 +200,7 @@ export default express
     server,
     readFileSync(join(folder, 'server.js'), 'utf8')
       .replace("'express'", "'./express.mjs'")
-      .replace("'ubc-web-components-content'", `'${at('./real/dist/index.js')}'`)
+      .replace("'ubc-web-components/content'", `'${at('./real/dist/index.js')}'`)
       .replace("'ubc-web-components'", `'${at('../../dist/node.js')}'`),
   )
   await import(pathToFileURL(server).href)
@@ -302,7 +302,9 @@ test('50 equations in one answer draw once each, and no equation that is there m
       const { x, y } = element.getBoundingClientRect()
       return `${Math.round(x + scrollX)},${Math.round(y + scrollY)}`
     }
-    const places = new Map([...answer.querySelectorAll('ubc-formula')].map((each) => [each, at(each)]))
+    const places = new Map<Element, ReturnType<typeof at>>(
+      [...answer.querySelectorAll('ubc-formula')].map((each) => [each, at(each)]),
+    )
     const before = places.size
     const times = new Map<Element, number>()
     const moved: string[] = []

@@ -6,9 +6,12 @@ import type { UbcChart } from './elements/chart.ts'
 import type { UbcChat } from './elements/chat.ts'
 import type { UbcChoice } from './elements/choice.ts'
 import type { UbcCite } from './elements/cite.ts'
+import type { UbcDiagram } from './elements/diagram.ts'
 import type { UbcFlashcards } from './elements/flashcards.ts'
+import type { UbcFormula } from './elements/formula.ts'
 import type { UbcMenu } from './elements/menu.ts'
 import type { UbcMessage } from './elements/message.ts'
+import type { UbcMolecule } from './elements/molecule.ts'
 import type { UbcNotes } from './elements/notes.ts'
 import type { UbcPick } from './elements/pick.ts'
 import type { UbcPlot } from './elements/plot.ts'
@@ -59,9 +62,12 @@ export type {
   UbcChat,
   UbcChoice,
   UbcCite,
+  UbcDiagram,
   UbcFlashcards,
+  UbcFormula,
   UbcMenu,
   UbcMessage,
+  UbcMolecule,
   UbcNotes,
   UbcPick,
   UbcPlot,
@@ -86,9 +92,12 @@ declare global {
     'ubc-chat': UbcChat
     'ubc-choice': UbcChoice
     'ubc-cite': UbcCite
+    'ubc-diagram': UbcDiagram
     'ubc-flashcards': UbcFlashcards
+    'ubc-formula': UbcFormula
     'ubc-menu': UbcMenu
     'ubc-message': UbcMessage
+    'ubc-molecule': UbcMolecule
     'ubc-notes': UbcNotes
     'ubc-pick': UbcPick
     'ubc-plot': UbcPlot

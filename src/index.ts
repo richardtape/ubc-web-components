@@ -5,7 +5,7 @@ import { UbcChoice } from './elements/choice.ts'
 import { UbcStage } from './elements/stage.ts'
 import { UbcTable } from './elements/table.ts'
 import { UbcWriting } from './elements/writing.ts'
-import { drawings, extras, loadExtras } from './extras.ts'
+import { extras, loadExtras } from './extras.ts'
 
 define(UbcApp, UbcChoice, UbcStage, UbcTable, UbcWriting)
-loadExtras({ ...extras, ...drawings })
+loadExtras(extras)

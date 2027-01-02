@@ -799,7 +799,7 @@ for (const [what, css, after] of [
       one.scrollIntoView()
       await new Promise((done) => setTimeout(done, 150))
       document.querySelector<HTMLElement>('#above')!.style.height = '500px'
-      while (!one.shadowRoot!.querySelector('math')) await new Promise((done) => setTimeout(done, 20))
+      while (!one.shadowRoot.querySelector('math')) await new Promise((done) => setTimeout(done, 20))
       await new Promise((done) => setTimeout(done, 100))
       const { top, bottom } = one.getBoundingClientRect()
       return { top, isSeen: top >= 0 && bottom <= innerHeight }

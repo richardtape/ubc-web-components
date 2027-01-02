@@ -4,10 +4,10 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
-import { build, order } from '../scripts/docs.ts'
+import { build, oldPages, order } from '../scripts/docs.ts'
 import { ownValuesOf } from '../scripts/docs/guides.ts'
 import { buildHeadings } from '../scripts/docs/parts.ts'
-import { extras } from '../src/extras.ts'
+import { contentScript, extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
 import { listTests } from '../scripts/tests/list.ts'
 import { themeSource } from '../scripts/theme.ts'
@@ -21,7 +21,8 @@ const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
 const find = (pattern: string) => globSync(pattern, { cwd: root }).sort()
 
-const pages = find('docs/*.html')
+/** The pages with content. A page at an old address only leads to one of them, and tests/workbench.spec.ts tests it. */
+const pages = find('docs/*.html').filter((path) => !(path.slice('docs/'.length) in oldPages))
 // examples/look holds the three pictures that Rich chose from. They are not examples of the elements.
 const examples = find('examples/**/*.html').filter((path) => !path.startsWith('examples/look/'))
 const forAgents = ['SKILL.md', ...find('guide/**/*.md')]
@@ -105,10 +106,14 @@ test.describe('the files', () => {
         attributes.map(({ name }) => name),
         `${tagName}: @attr and observedAttributes`,
       ).toEqual(observed)
+      // Maths, molecules and diagrams have a property and two events from a class that they share.
+      const shared = source.includes('extends UbcDrawing ') ? 'content/drawings/base' : ''
+      const classes = [file, shared].filter(Boolean)
       // tsc made this file, so it is a second opinion on what is public.
       const declared = [
-        ...read(`dist/${file}.d.ts`)
-          .split('export declare class')[1]!
+        ...classes
+          .map((each) => read(`dist/${each}.d.ts`).split(/export declare (?:abstract )?class/)[1]!)
+          .join('')
           .matchAll(/^ {4}(?:static )?(?:get |set )?(\w+)(?:\(|:)/gm),
       ].map((match) => match[1]!)
       const forTheBrowser = [
@@ -133,7 +138,16 @@ test.describe('the files', () => {
         `${tagName}: settings`,
       ).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
       expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual(
-        [...new Set([...source.matchAll(/\.send(?:<.*?>)?\('([a-z]+-[\w-]+)'/g)].map((match) => match[1]!))].sort(),
+        [
+          ...new Set(
+            [
+              ...classes
+                .map((each) => read(`src/${each}.ts`))
+                .join('')
+                .matchAll(/\.send(?:<.*?>)?\('([a-z]+-[\w-]+)'/g),
+            ].map((match) => match[1]!),
+          ),
+        ].sort(),
       )
       // An element of anyone can tell the stage that its room changed.
       for (const { name } of events)
@@ -432,7 +446,7 @@ test.describe('the files', () => {
 
   test('SKILL.md says once what to load and how scripts come, and each guide says where more is', () => {
     const skill = read('SKILL.md')
-    expect(skill.length).toBeLessThanOrEqual(5500)
+    expect(skill.length).toBeLessThanOrEqual(5700)
     for (const part of [
       'theme.css',
       'ubc.js',
@@ -454,6 +468,20 @@ test.describe('the files', () => {
       const hasMethod = element.members.some(({ kind }) => kind === 'method')
       expect(more.includes('whenDefined'), tagName).toBe(Boolean(script) && hasMethod)
     }
+  })
+
+  test('the guides of maths, molecules and diagrams say what a page and a server need', () => {
+    const line = '<link rel="stylesheet" href="/ui/content/content.css">'
+    for (const tag of ['ubc-formula', 'ubc-molecule', 'ubc-diagram']) {
+      expect(read(`guide/${tag}.md`), tag).toContain(line)
+      expect(read('SKILL.md'), tag).toContain(`\`${tag}\``)
+    }
+    expect(read('SKILL.md')).toContain(line)
+    const server = existsSync(join(root, 'guide/content-server.md')) ? read('guide/content-server.md') : ''
+    for (const name of ['drawIn', 'formula', 'molecule', 'diagram']) expect(server).toContain(`\`${name}(`)
+    expect(server).toContain("from 'ubc-web-components/content'")
+    expect(server).toContain('`await`')
+    for (const file of forAgents) expect(read(file), file).not.toContain('ubc-web-components-content')
   })
 
   test('guide/look/ has one short file for each element, with each of its values and parts', () => {
@@ -572,18 +600,7 @@ test.describe('the files', () => {
       for (const [name] of read(file)
         .replace(copyAddress, '')
         .matchAll(/(?<![\w-])(?:--)?ubc-[\w-]+/g))
-        expect(
-          [
-            ...real,
-            'ubc-web-components',
-            'ubc-web-components-content',
-            'ubc-check-theme',
-            'ubc-formula',
-            'ubc-molecule',
-            'ubc-diagram',
-          ],
-          file,
-        ).toContain(name)
+        expect([...real, 'ubc-web-components', 'ubc-check-theme'], file).toContain(name)
   })
 
   test('guide/ has one right file for each extra and each pattern', () => {
@@ -594,15 +611,7 @@ test.describe('the files', () => {
         others,
         elements(),
         extras,
-        [
-          ...namedValues().map(({ name }) => name),
-          'ubc-web-components',
-          'ubc-web-components-content',
-          'ubc-check-theme',
-          'ubc-formula',
-          'ubc-molecule',
-          'ubc-diagram',
-        ],
+        [...namedValues().map(({ name }) => name), 'ubc-web-components', 'ubc-check-theme'],
         patterns,
       ),
     ).toEqual([])
@@ -648,6 +657,7 @@ test.describe('the files', () => {
     const namesIn = (folder: string) =>
       all
         .filter((path) => path.startsWith(folder))
+        .filter((path) => !path.endsWith('.d.ts'))
         .map((path) => path.slice(folder.length).replace(/-[0-9A-Z]{8}(?=\.)/, ''))
     expect([...new Set(namesIn('dist/content/'))].sort()).toEqual(
       [
@@ -663,8 +673,8 @@ test.describe('the files', () => {
         'stix-two-math.woff2',
       ].sort(),
     )
-    expect(namesIn('dist/content-server/').filter((name) => !name.endsWith('.d.ts'))).toEqual(['index.js'])
-    const others = [...new Set(Object.values(extras))]
+    expect(namesIn('dist/content-server/')).toEqual(['index.js'])
+    const others = [...new Set(Object.values(extras))].filter((name) => name !== contentScript)
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js')).toEqual(
       [
@@ -917,7 +927,7 @@ test.describe('each page of the docs', () => {
             expect(await sideways(page), `${colorScheme} ${width}`).toBe(0)
           }
         }
-        expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
+        expect(said.filter((each) => !(path.includes('ubc-formula') && ofAccent.test(each)))).toEqual([])
       },
     )
 

@@ -115,3 +115,36 @@ ${page.content.trim()}
 </body>
 </html>
 `
+
+/**
+ * The small page at an old address. `parts` are the pages of the element that took its place, and `newIds` are the parts that have another id now.
+ * With a script, moved.js goes to the right part. With no script, the browser goes to the overview. The link is for a browser that does neither.
+ */
+export function leadTo(name: string, parts: Family['parts'], newIds: Record<string, string>): string {
+  const ids = (own: string[]) => [
+    ...own,
+    ...Object.entries(newIds)
+      .filter(([old, now]) => own.includes(now) && !parts.some((part) => part.ids.includes(old)))
+      .map(([old, now]) => `${old}=${now}`),
+  ]
+  const moved = parts.map((part) => `${part.file}:${ids(part.ids).join(' ')}`).join(';')
+  const overview = parts.find(({ kind }) => kind === 'overview')!.file
+  return `<!doctype html>
+<html lang="en" data-moved="${moved}" data-overview="${overview}">
+<head>
+  <meta charset="utf-8">
+  <script src="moved.js"></script>
+  <noscript><meta http-equiv="refresh" content="0; url=${overview}"></noscript>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${name}, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+</head>
+<body>
+<main>
+<h1>This page has a new address</h1>
+<p><a href="${overview}">${name}</a></p>
+</main>
+</body>
+</html>
+`
+}

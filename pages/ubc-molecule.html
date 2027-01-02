@@ -1,0 +1,58 @@
+<h1>Molecules <code>ubc-molecule</code></h1>
+<!-- find chemistry smiles structure -->
+<p class="lead">Draws a molecule from SMILES, a line of text that says which atoms join. The page shows the drawing, its name and formula, and a list of the same facts in words.</p>
+<!-- pair molecule/smallest.html wide | One molecule | <ubc-molecule | </ubc-molecule> -->
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>You have a reaction. Write it with <code>\ce{…}</code> in <a href="ubc-formula-build.html#chemistry">ubc-formula</a>.</li>
+<li>A formula is in a sentence, such as H<sub>2</sub>O. Write it in HTML with <code>&lt;sub&gt;</code>.</li>
+<li>A student draws a molecule, or presses an atom. This element only shows molecules.</li>
+<li>You have a protein or a shape in three dimensions.</li>
+</ul>
+<!-- build -->
+<h2 id="smallest">The smallest example</h2>
+<!-- live molecule/smallest.html wide | One molecule -->
+<p>Load <code>content.css</code> on each page that has one, also when your server draws it.</p>
+
+<h2 id="layouts">Layouts</h2>
+<h3 id="looks">The three looks</h3>
+<p><code>look</code> is <code>figure</code>, <code>board</code> or <code>beside</code>. The default is <code>figure</code>.</p>
+
+<h2 id="data">Data and events</h2>
+<h3 id="settings">The settings</h3>
+<p><code>name</code> is what a person calls the molecule. Every molecule needs one.</p>
+<h3 id="mark">Mark a part</h3>
+<p><code>mark="2-4 7"</code> puts a band around atoms 2, 3, 4 and 7.</p>
+<h3 id="stereo">(R), (S), (E) and (Z)</h3>
+<p>With <code>stereo</code>, the drawing and the list have these letters.</p>
+<h3 id="colors">Colours</h3>
+<p>With <code>colors</code>, oxygen, nitrogen and other elements have a colour. The letters stay.</p>
+<h3 id="hydrogens">Every hydrogen</h3>
+<p>With <code>hydrogens</code>, the drawing has each hydrogen, when there is room.</p>
+<h3 id="caption">What people see beside it</h3>
+<p>Write any of <code>name</code>, <code>formula</code> and <code>describe</code> in <code>caption</code>, or <code>none</code>.</p>
+
+<h2 id="server">What your server does</h2>
+<h3 id="serve">Serve the files</h3>
+<p>Serve the folder <code>assetsDir</code> at <code>/ui</code>. It also has the files for maths, molecules and diagrams, at <code>/ui/content</code>.</p>
+<h3 id="draw">Where the molecule is drawn</h3>
+<p><code>await molecule(smiles, options)</code> and <code>await drawIn(html)</code> draw on your server, and the browser draws what arrives later.</p>
+<h3 id="choices">Molecules in a question</h3>
+<p>Put a molecule in each <code>&lt;label&gt;</code> of a <a href="ubc-choice.html">ubc-choice</a>, and write <code>brief</code>.</p>
+<h3 id="secret">Keep an answer secret</h3>
+<p>The element shows many facts by itself, and each one can be the answer of your question.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<p>For wrong SMILES, the reader sees one sentence with a reason, and then what was written.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<h3 id="describe">Your own words</h3>
+<p>Write <code>describe</code> to say what matters in the drawing.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>A molecule that your server drew shows without the script.</p>
+
+<h2 id="limits">Limits</h2>
+<p>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</p>

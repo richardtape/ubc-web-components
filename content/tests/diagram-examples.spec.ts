@@ -104,23 +104,24 @@ test('the projector page fits on one screen', async ({ page }) => {
   expect(drawing.width > 700 || drawing.height > 350, JSON.stringify(drawing)).toBe(true)
 })
 
-test('server.js draws with await, under the names of the two packages', async ({ browserName }, info) => {
+test('server.js draws with await, under the names of the package', async ({ browserName }, info) => {
   test.skip(browserName !== 'chromium', 'no page')
-  // The two packages under their names, and an express that only remembers. node_modules has none of the three.
+  // The package under its two names, and an express that only remembers. node_modules has neither.
   const root = info.outputPath('app')
   const modules = {
     express: `const app = { use() {}, get: (path, handler) => { globalThis.ubcDiagramHandler = handler }, listen() {} }\nconst express = () => app\nexpress.static = () => {}\nexport default express`,
     'ubc-web-components': `export const assetsDir = ''`,
-    'ubc-web-components-content': `export * from ${JSON.stringify(pathToFileURL(join(dist, 'index.js')).href)}`,
   }
+  const content = `export * from ${JSON.stringify(pathToFileURL(join(dist, 'index.js')).href)}`
   for (const [name, code] of Object.entries(modules)) {
     mkdirSync(join(root, 'node_modules', name), { recursive: true })
     writeFileSync(
       join(root, 'node_modules', name, 'package.json'),
-      JSON.stringify({ name, type: 'module', exports: './index.js' }),
+      JSON.stringify({ name, type: 'module', exports: { '.': './index.js', './content': './content.js' } }),
     )
     writeFileSync(join(root, 'node_modules', name, 'index.js'), code)
   }
+  writeFileSync(join(root, 'node_modules/ubc-web-components/content.js'), content)
   writeFileSync(join(root, 'package.json'), '{"type":"module"}')
   writeFileSync(join(root, 'server.js'), readFileSync(join(folder, 'server.js')))
   await import(pathToFileURL(join(root, 'server.js')).href)

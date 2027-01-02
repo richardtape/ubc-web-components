@@ -194,7 +194,7 @@ try {
   buildSync({
     ...browser,
     define,
-    entryPoints: [join(source, 'elements.ts')],
+    entryPoints: [join(source, 'content.ts')],
     outfile: join(fresh, 'content/content.js'),
   })
   buildSync({
@@ -218,9 +218,11 @@ try {
     mkdirSync(dirname(join(dist, file)), { recursive: true })
     renameSync(join(fresh, file), join(dist, file))
   }
-  // The package has other files in dist/, from the build of the core.
+  // The package has other files in dist/, from the build of the core. The types in content/ are of that build too.
   const ours = values.package
-    ? ['content', serverFolder].flatMap((folder) => files(join(dist, folder)).map((file) => join(folder, file)))
+    ? ['content', serverFolder]
+        .flatMap((folder) => files(join(dist, folder)).map((file) => join(folder, file)))
+        .filter((file) => !/^content[\\/].*\.d\.ts$/.test(file))
     : files(dist)
   for (const file of ours) if (!built.includes(file)) rmSync(join(dist, file), { force: true })
 } catch (error) {

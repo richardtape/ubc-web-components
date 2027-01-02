@@ -1,0 +1,68 @@
+<h1>Diagrams <code>ubc-diagram</code></h1>
+<!-- find mermaid flowchart sequence diagram -->
+<p class="lead">Draws a diagram that is written in Mermaid. It gives the same facts in words too.</p>
+<!-- pair diagram/smallest.html wide | A flowchart with a name | <ubc-diagram | </ubc-diagram> -->
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>You compare numbers. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>You have a short list of steps. Write an ordinary <code>ol</code>.</li>
+<li>People press the boxes. It has no buttons and no links.</li>
+<li>The exact place of each box matters. Use a picture, with words in <code>alt</code>.</li>
+</ul>
+<!-- build -->
+<h2 id="smallest">The smallest example</h2>
+<!-- live diagram/smallest.html wide | A flowchart with a name -->
+<p>Load <code>content.css</code> on each page that has one, also when your server draws it.</p>
+
+<h2 id="layouts">Layouts</h2>
+<h3 id="looks">The three looks</h3>
+<p><code>look</code> is <code>figure</code>, <code>key</code> or <code>board</code>. The default is <code>figure</code>.</p>
+
+<h2 id="data">Data and events</h2>
+<h3 id="settings">Settings</h3>
+<p>Write a setting on the element, or give it to <code>diagram()</code>.</p>
+<h3 id="name">Name and description</h3>
+<p><code>name</code> is what a person calls the diagram. <code>describe</code> says what the drawing means.</p>
+<h3 id="current">You are here</h3>
+<p><code>current="B"</code> marks the box where the reader is.</p>
+<h3 id="direction">Direction</h3>
+<p><code>direction</code> is <code>down</code>, <code>up</code>, <code>right</code> or <code>left</code>. It changes the way a flowchart runs.</p>
+<h3 id="narrow">A narrow place</h3>
+<p>With <code>fit="scroll"</code>, a wide flowchart keeps its form, and scrolls in its own box.</p>
+<h3 id="words">The list in words</h3>
+<p>The element writes the diagram as a list, and names it “Read as text”.</p>
+<h3 id="marks">The three marks</h3>
+<p><code>:::important</code>, <code>:::warning</code> and <code>:::quiet</code> make one box stand out.</p>
+<h3 id="write">What to write in Mermaid</h3>
+<p>It draws five kinds of diagram: flowchart, sequence, state, class and entity relationship.</p>
+<h3 id="flowchart">Flowchart</h3>
+<p>Start with <code>flowchart TD</code> for down, or <code>flowchart LR</code> for right.</p>
+<h3 id="sequence">Sequence</h3>
+<p>Start with <code>sequenceDiagram</code>.</p>
+<h3 id="state">State</h3>
+<p>Start with <code>stateDiagram-v2</code>.</p>
+<h3 id="class">Class</h3>
+<p>Start with <code>classDiagram</code>.</p>
+<h3 id="er">Entity relationship</h3>
+<p>Start with <code>erDiagram</code>.</p>
+
+<h2 id="server">What your server does</h2>
+<h3 id="serve">Serve the files</h3>
+<p>Serve the folder <code>assetsDir</code> at <code>/ui</code>. It also has the files for maths, molecules and diagrams, at <code>/ui/content</code>.</p>
+<h3 id="draw">Where the diagram is drawn</h3>
+<p><code>await diagram(source, options)</code> and <code>await drawIn(html)</code> draw on your server, and the browser draws what arrives later.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<p>For a mistake in the text, the reader sees one sentence, and then what was written.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>A diagram that your server drew shows without the script, with its words.</p>
+
+<h2 id="limits">Limits</h2>
+<p>A text has at most 10,000 characters, 200 boxes, 300 arrows and 10 levels of groups.</p>
+<h3 id="tested">What is not tested</h3>
+<p>Nobody has tried it on a real phone or in a real Safari yet.</p>

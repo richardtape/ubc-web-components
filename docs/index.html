@@ -51,9 +51,12 @@
 <li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
 <li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
 <li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-diagram.html" data-find="mermaid flowchart sequence diagram">Diagrams <code>ubc-diagram</code></a></li>
 <li><a href="ubc-flashcards.html" data-find="flashcard flash card deck study self-test review revise turn flip question answer spaced repetition sort pile">Flashcards <code>ubc-flashcards</code></a></li>
+<li><a href="ubc-formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations <code>ubc-formula</code></a></li>
 <li><a href="ubc-menu.html" data-find="dropdown actions delete dialog rename confirm options">Actions menu <code>ubc-menu</code></a></li>
 <li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-molecule.html" data-find="chemistry smiles structure">Molecules <code>ubc-molecule</code></a></li>
 <li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
 <li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
 <li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
@@ -71,12 +74,6 @@
 <li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
 <li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
 <li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
-</ul>
-<h2>Second package</h2>
-<ul>
-<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
-<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
-<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
 </ul>
 </nav>
 </header>
@@ -146,9 +143,12 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <div><dt><a href="ubc-chart.html">Bar chart</a> <code>ubc-chart</code></dt><dd>Bars that compare how many people gave each answer.</dd></div>
 <div><dt><a href="ubc-chat.html">Conversation</a> <code>ubc-chat</code></dt><dd>A conversation with an AI, between people, or both.</dd></div>
 <div><dt><a href="ubc-cite.html">Citation</a> <code>ubc-cite</code></dt><dd>The number after a sentence that has a source.</dd></div>
+<div><dt><a href="ubc-diagram.html">Diagrams</a> <code>ubc-diagram</code></dt><dd>Draws a diagram that is written in Mermaid.</dd></div>
 <div><dt><a href="ubc-flashcards.html">Flashcards</a> <code>ubc-flashcards</code></dt><dd>A deck of cards that a person turns: first the question, and then the answer.</dd></div>
+<div><dt><a href="ubc-formula.html">Maths and chemical equations</a> <code>ubc-formula</code></dt><dd>Shows maths and chemical equations that are written in LaTeX.</dd></div>
 <div><dt><a href="ubc-menu.html">Actions menu</a> <code>ubc-menu</code></dt><dd>A button that opens a short list of actions about one thing, such as a file, a post or a booking.</dd></div>
 <div><dt><a href="ubc-message.html">Message</a> <code>ubc-message</code></dt><dd>What the page says to a person: it is saved, it failed, or there is nothing here yet.</dd></div>
+<div><dt><a href="ubc-molecule.html">Molecules</a> <code>ubc-molecule</code></dt><dd>Draws a molecule from SMILES, a line of text that says which atoms join.</dd></div>
 <div><dt><a href="ubc-notes.html">Notes on a text</a> <code>ubc-notes</code></dt><dd>Notes that belong to exact words of a text, such as the comments of a reader on an essay.</dd></div>
 <div><dt><a href="ubc-pick.html">Long list</a> <code>ubc-pick</code></dt><dd>A person chooses one or several from a long list, such as people, courses or learning objectives.</dd></div>
 <div><dt><a href="ubc-plot.html">Plot</a> <code>ubc-plot</code></dt><dd>Draws numbers as a line, a scatter, a histogram or a box plot.</dd></div>
@@ -169,9 +169,6 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <li><a href="times.html">Times to book</a>: students choose a time for office hours or a presentation.</li>
 <li><a href="question-server.html">A quiz and its server</a>: a server to copy, which shuffles, checks and marks questions, also in an exam with an end.</li>
 <li><a href="steps.html">Steps</a>: where a person is in a task of several pages, such as an application.</li>
-<li><a href="formula.html">Maths and chemical equations</a>: a page shows LaTeX as real maths. It needs a second package.</li>
-<li><a href="molecule.html">Molecules</a>: a page draws a molecule from SMILES, and says it in words. It needs the same second package.</li>
-<li><a href="diagrams.html">Diagrams</a>: a flowchart, a sequence, states, classes or a database, drawn from text, with the same facts in words.</li>
 </ul>
 <p>For other things, use ordinary HTML. <a href="look.html#html">Buttons, forms, tables and dialogs</a> already have the look.</p>
 

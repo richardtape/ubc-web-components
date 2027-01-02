@@ -370,6 +370,24 @@ A change to one of these changes one kind of element. The page of each element h
 | `--ubc-plot-grid` | The thin lines behind the marks. | `var(--ubc-color-line)` |
 | `--ubc-plot-line-width` | The thickness of a line. It follows the size of the words. | `calc(1.5px + 0.07em)` |
 | `--ubc-plot-point-size` | The width of a point. It follows the size of the words. | `0.6em` |
+| `--ubc-formula-font` | The font of all maths. STIX Two Math comes with the package. | `"STIX Two Math", math` |
+| `--ubc-formula-size` | The size of an equation with block. The default is that of the look "lines". In "textbook" it is 1.2em, and in "board" 1.5em. Both are smaller in a small window. | `1.08em` |
+| `--ubc-formula-ground` | The colour behind an equation with block. In the look "board" the default is var(--ubc-color-surface). | `transparent` |
+| `--ubc-molecule-size` | The length of one bond. The default is that of the look "figure". In "beside" it is 1.9rem, and in "board" 2.5rem. It is never less than 1.2875rem, and never less than 20.6px, so that people can read the letters. With stereo, the least is 1.6375rem and 26.2px, because its letters are smaller. A drawing that is too wide for its place shrinks. One that is wider than 28 bonds always has the least length, except on a stage. | `1.7rem` |
+| `--ubc-molecule-line` | The colour of the bonds. Keep it 3 to 1 on what is behind it. | `currentColor` |
+| `--ubc-molecule-line-width` | How wide the line of a bond is, in units of the drawing. A bond is 24 units long, so 2px is a twelfth of its length. The default is that of the look "figure". In "beside" it is 1.6px, and in "board" 2px. | `1.25px` |
+| `--ubc-molecule-label` | The colour of the letters. Keep it 4.5 to 1 on what is behind it. | `currentColor` |
+| `--ubc-molecule-ground` | The colour behind the drawing and its words. In the look "board" the default is var(--ubc-color-surface). It does nothing in a label, a button, a link or a summary. | `transparent` |
+| `--ubc-molecule-mark` | The colour of the band around marked atoms. The default is that of the look "figure". In "board" and "beside" it is a shade of --ubc-color-warn. | `var(--ubc-color-page)` |
+| `--ubc-molecule-mark-edge` | The colour of the edge of that band. The default is that of the look "figure". In "board" and "beside" it is --ubc-color-warn. | `var(--ubc-color-control)` |
+| `--ubc-diagram-box` | The inside of a box. The default is that of the looks "figure" and "key". In "board" it is var(--ubc-color-text). | `var(--ubc-color-page)` |
+| `--ubc-diagram-box-text` | The words in a box. Keep them 4.5 to 1. The default is that of the looks "figure" and "key". In "board" it is var(--ubc-color-page). | `var(--ubc-color-text)` |
+| `--ubc-diagram-edge` | The edge of a box. Keep it 3 to 1. The default is that of the look "figure". In "key" and "board" it is var(--ubc-color-text). | `var(--ubc-color-control)` |
+| `--ubc-diagram-line` | The lines and arrows. Keep them 3 to 1. | `var(--ubc-color-text)` |
+| `--ubc-diagram-line-width` | The width of a line. The default is that of the looks "figure" and "key". In "board" it is 3px. | `1.5px` |
+| `--ubc-diagram-text` | The words outside a box. Keep them 4.5 to 1. | `var(--ubc-color-text)` |
+| `--ubc-diagram-background` | The colour behind the drawing. The default is that of the looks "figure" and "board". In "key" it is var(--ubc-color-surface). | `var(--ubc-color-page)` |
+| `--ubc-diagram-group` | A group of boxes. | `var(--ubc-color-control)` |
 
 ### Values to read, and not to set {#given}
 

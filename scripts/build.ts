@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { build, buildSync, type Plugin } from 'esbuild'
-import { extras } from '../src/extras.ts'
+import { contentScript, extras } from '../src/extras.ts'
 import { smallStyles, smallTheme, themeHead } from './styles.ts'
 import { themeSource, themeValues } from './theme.ts'
 
@@ -38,10 +38,9 @@ try {
   // Each script of a page holds everything that it needs, so an old copy in a browser never asks for a file that is gone.
   // Each extra has one too: extras.ts has the list. The oldest browsers here are the ones that the README promises, or older.
   // speak-pieces is a part of ubc-speak that a browser loads as a file of its own, for the thread of the sound.
-  for (const [from, to] of [
-    ['index', 'ubc'],
-    ...[...new Set(Object.values(extras)), 'speak-pieces'].map((file) => [file, file]),
-  ])
+  // content/ builds its own script, at the end.
+  const ofPage = [...new Set(Object.values(extras))].filter((file) => file !== contentScript)
+  for (const [from, to] of [['index', 'ubc'], ...[...ofPage, 'speak-pieces'].map((file) => [file, file])])
     await build({
       plugins: [small],
       entryPoints: [join(root, `src/${from}.ts`)],
@@ -72,8 +71,9 @@ try {
     mkdirSync(dirname(join(dist, file)), { recursive: true })
     renameSync(join(fresh, file), join(dist, file))
   }
-  // content/ and content-server/ are of the other build, and it removes its own old files.
-  const ofContent = /^content(-server)?[\\/]/
+  // content/ and content-server/ are of the other build, and it removes its own old files. Only the types in content/ are of this one:
+  // those of the three elements name them.
+  const ofContent = /^(?:content-server[\\/]|content[\\/](?!.*\.d\.ts$))/
   for (const file of files(dist))
     if (!built.includes(file) && !ofContent.test(file)) rmSync(join(dist, file), { force: true })
   execFileSync(process.execPath, ['content/scripts/build.ts', '--package', dist], { cwd: root, stdio: 'inherit' })

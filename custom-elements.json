@@ -3017,6 +3017,968 @@
     },
     {
       "kind": "javascript-module",
+      "path": "dist/content/content.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcDiagram",
+          "tagName": "ubc-diagram",
+          "description": "A diagram, written in Mermaid.",
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "What a person calls it. Every diagram needs one. People see it as the caption.",
+              "fieldName": "name"
+            },
+            {
+              "name": "describe",
+              "type": {
+                "text": "string"
+              },
+              "description": "What the drawing means, in words.",
+              "fieldName": "describe"
+            },
+            {
+              "name": "brief",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "It has no list to open: for a label, a button or a projector.",
+              "fieldName": "brief"
+            },
+            {
+              "name": "look",
+              "type": {
+                "text": "\"figure\"|\"key\"|\"board\""
+              },
+              "description": "How it is painted. With no look, it has the one of `data-diagrams` around it, or `figure`. `key` opens the list in words.",
+              "fieldName": "look"
+            },
+            {
+              "name": "current",
+              "type": {
+                "text": "string"
+              },
+              "description": "The box where the reader is, by its id in the source.",
+              "fieldName": "current"
+            },
+            {
+              "name": "direction",
+              "type": {
+                "text": "\"down\"|\"up\"|\"right\"|\"left\""
+              },
+              "description": "The way a flowchart runs, in place of what the source says.",
+              "fieldName": "direction"
+            },
+            {
+              "name": "fit",
+              "type": {
+                "text": "\"turn\"|\"scroll\""
+              },
+              "description": "What a wide flowchart does in a narrow place. With `turn`, the default, a flowchart that is too wide runs down the page. With `scroll`, it keeps its form and scrolls.",
+              "fieldName": "fit"
+            },
+            {
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The list in words starts open. `open=\"false\"` keeps it closed in the look `key`.",
+              "fieldName": "open"
+            },
+            {
+              "name": "words-first",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The words come before the drawing.",
+              "fieldName": "wordsFirst"
+            },
+            {
+              "name": "caption",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "`caption=\"false\"` hides the name that people see. With `brief`, `caption` shows it.",
+              "fieldName": "caption"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What a person calls it. Every diagram needs one. People see it as the caption."
+            },
+            {
+              "kind": "field",
+              "name": "describe",
+              "attribute": "describe",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What the drawing means, in words."
+            },
+            {
+              "kind": "field",
+              "name": "brief",
+              "attribute": "brief",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "It has no list to open: for a label, a button or a projector."
+            },
+            {
+              "kind": "field",
+              "name": "look",
+              "attribute": "look",
+              "type": {
+                "text": "\"figure\"|\"key\"|\"board\" | null"
+              },
+              "description": "How it is painted. With no look, it has the one of `data-diagrams` around it, or `figure`. `key` opens the list in words."
+            },
+            {
+              "kind": "field",
+              "name": "current",
+              "attribute": "current",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The box where the reader is, by its id in the source."
+            },
+            {
+              "kind": "field",
+              "name": "direction",
+              "attribute": "direction",
+              "type": {
+                "text": "\"down\"|\"up\"|\"right\"|\"left\" | null"
+              },
+              "description": "The way a flowchart runs, in place of what the source says."
+            },
+            {
+              "kind": "field",
+              "name": "fit",
+              "attribute": "fit",
+              "type": {
+                "text": "\"turn\"|\"scroll\" | null"
+              },
+              "description": "What a wide flowchart does in a narrow place. With `turn`, the default, a flowchart that is too wide runs down the page. With `scroll`, it keeps its form and scrolls."
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "attribute": "open",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "The list in words starts open. `open=\"false\"` keeps it closed in the look `key`."
+            },
+            {
+              "kind": "field",
+              "name": "wordsFirst",
+              "attribute": "words-first",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "The words come before the drawing."
+            },
+            {
+              "kind": "field",
+              "name": "caption",
+              "attribute": "caption",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "`caption=\"false\"` hides the name that people see. With `brief`, `caption` shows it."
+            },
+            {
+              "kind": "field",
+              "name": "source",
+              "type": {
+                "text": "string"
+              },
+              "description": "The text to draw. A new one draws again. It is empty when the server made the drawing."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-drawn",
+              "type": {
+                "text": "CustomEvent<{ ok: boolean, message?: string }>"
+              },
+              "description": "The browser made the drawing, or the message for a wrong source. A drawing of the server sends none."
+            },
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "It needs more or less space than before. `<ubc-stage>` uses this."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The Mermaid text, or what `diagram()` made on the server. That drawing is finished: later, only `look`, `fit` and `open` change it."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-prose-width",
+              "description": "The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.",
+              "default": "68ch"
+            },
+            {
+              "name": "--ubc-code-font",
+              "description": "The typeface of code and of keys.",
+              "default": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+            },
+            {
+              "name": "--ubc-code-background",
+              "description": "The background of a block of code, in <pre>. Its words are --ubc-color-text. Code in a line has no background.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-diagram-box",
+              "description": "The inside of a box. The default is that of the looks \"figure\" and \"key\". In \"board\" it is var(--ubc-color-text).",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-diagram-box-text",
+              "description": "The words in a box. Keep them 4.5 to 1. The default is that of the looks \"figure\" and \"key\". In \"board\" it is var(--ubc-color-page).",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-diagram-edge",
+              "description": "The edge of a box. Keep it 3 to 1. The default is that of the look \"figure\". In \"key\" and \"board\" it is var(--ubc-color-text).",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-diagram-line",
+              "description": "The lines and arrows. Keep them 3 to 1.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-diagram-line-width",
+              "description": "The width of a line. The default is that of the looks \"figure\" and \"key\". In \"board\" it is 3px.",
+              "default": "1.5px"
+            },
+            {
+              "name": "--ubc-diagram-text",
+              "description": "The words outside a box. Keep them 4.5 to 1.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-diagram-background",
+              "description": "The colour behind the drawing. The default is that of the looks \"figure\" and \"board\". In \"key\" it is var(--ubc-color-surface).",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-diagram-group",
+              "description": "A group of boxes.",
+              "default": "var(--ubc-color-control)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcFormula",
+          "tagName": "ubc-formula",
+          "description": "Maths, written in LaTeX.",
+          "attributes": [
+            {
+              "name": "block",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The maths is on a line of its own.",
+              "fieldName": "block"
+            },
+            {
+              "name": "describe",
+              "type": {
+                "text": "string"
+              },
+              "description": "What the maths says, in words.",
+              "fieldName": "describe"
+            },
+            {
+              "name": "number",
+              "type": {
+                "text": "string"
+              },
+              "description": "The number of the equation, such as 2.2. Write `block` too. A link to `#equation-2.2` finds it. Use each number once.",
+              "fieldName": "number"
+            },
+            {
+              "name": "look",
+              "type": {
+                "text": "\"lines\"|\"textbook\"|\"board\""
+              },
+              "description": "Where it stands, and how large it is. Write `block` too. With no look, it has the one of `data-formulas` around it, or `lines`.",
+              "fieldName": "look"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "block",
+              "attribute": "block",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "The maths is on a line of its own."
+            },
+            {
+              "kind": "field",
+              "name": "describe",
+              "attribute": "describe",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What the maths says, in words."
+            },
+            {
+              "kind": "field",
+              "name": "number",
+              "attribute": "number",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The number of the equation, such as 2.2. Write `block` too. A link to `#equation-2.2` finds it. Use each number once."
+            },
+            {
+              "kind": "field",
+              "name": "look",
+              "attribute": "look",
+              "type": {
+                "text": "\"lines\"|\"textbook\"|\"board\" | null"
+              },
+              "description": "Where it stands, and how large it is. Write `block` too. With no look, it has the one of `data-formulas` around it, or `lines`."
+            },
+            {
+              "kind": "field",
+              "name": "source",
+              "type": {
+                "text": "string"
+              },
+              "description": "The text to draw. A new one draws again. It is empty when the server made the drawing."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-drawn",
+              "type": {
+                "text": "CustomEvent<{ ok: boolean, message?: string }>"
+              },
+              "description": "The browser made the drawing, or the message for a wrong source. A drawing of the server sends none."
+            },
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "It needs more or less space than before. `<ubc-stage>` uses this."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The LaTeX as text, or what `formula()` made on the server."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-prose-width",
+              "description": "The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.",
+              "default": "68ch"
+            },
+            {
+              "name": "--ubc-code-font",
+              "description": "The typeface of code and of keys.",
+              "default": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+            },
+            {
+              "name": "--ubc-code-background",
+              "description": "The background of a block of code, in <pre>. Its words are --ubc-color-text. Code in a line has no background.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-formula-font",
+              "description": "The font of all maths. STIX Two Math comes with the package.",
+              "default": "\"STIX Two Math\", math"
+            },
+            {
+              "name": "--ubc-formula-size",
+              "description": "The size of an equation with block. The default is that of the look \"lines\". In \"textbook\" it is 1.2em, and in \"board\" 1.5em. Both are smaller in a small window.",
+              "default": "1.08em"
+            },
+            {
+              "name": "--ubc-formula-ground",
+              "description": "The colour behind an equation with block. In the look \"board\" the default is var(--ubc-color-surface).",
+              "default": "transparent"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcMolecule",
+          "tagName": "ubc-molecule",
+          "description": "A molecule, written in SMILES.",
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "What a person calls it. Every molecule needs one.",
+              "fieldName": "name"
+            },
+            {
+              "name": "describe",
+              "type": {
+                "text": "string"
+              },
+              "description": "What the drawing means, in words. A screen reader always says it, also when `caption` leaves it out. So do not write the answer of a question in it.",
+              "fieldName": "describe"
+            },
+            {
+              "name": "brief",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "It has no list to open, and no caption: for a label, a button or a projector.",
+              "fieldName": "brief"
+            },
+            {
+              "name": "look",
+              "type": {
+                "text": "\"figure\"|\"board\"|\"beside\""
+              },
+              "description": "The lines, the size, and where the words stand. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at once.",
+              "fieldName": "look"
+            },
+            {
+              "name": "mark",
+              "type": {
+                "text": "string"
+              },
+              "description": "The atoms with a band around them, such as `2-4 7`. The numbers are those of the list in words.",
+              "fieldName": "mark"
+            },
+            {
+              "name": "hydrogens",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "It draws every hydrogen, when there is room for them.",
+              "fieldName": "hydrogens"
+            },
+            {
+              "name": "stereo",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "It writes (R), (S), (E) and (Z), on the drawing and in the words. They can be the answer to a question.",
+              "fieldName": "stereo"
+            },
+            {
+              "name": "colors",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Oxygen, nitrogen and other elements have a colour. The letters stay.",
+              "fieldName": "colors"
+            },
+            {
+              "name": "caption",
+              "type": {
+                "text": "string"
+              },
+              "description": "What people see beside the drawing: any of `name formula describe`, or `none`. It is all three, and `none` with `brief`.",
+              "fieldName": "caption"
+            },
+            {
+              "name": "open",
+              "type": {
+                "text": "string"
+              },
+              "description": "The list in words starts open. Write `open=\"false\"` to keep it closed in `beside`.",
+              "fieldName": "open"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What a person calls it. Every molecule needs one."
+            },
+            {
+              "kind": "field",
+              "name": "describe",
+              "attribute": "describe",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What the drawing means, in words. A screen reader always says it, also when `caption` leaves it out. So do not write the answer of a question in it."
+            },
+            {
+              "kind": "field",
+              "name": "brief",
+              "attribute": "brief",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "It has no list to open, and no caption: for a label, a button or a projector."
+            },
+            {
+              "kind": "field",
+              "name": "look",
+              "attribute": "look",
+              "type": {
+                "text": "\"figure\"|\"board\"|\"beside\" | null"
+              },
+              "description": "The lines, the size, and where the words stand. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at once."
+            },
+            {
+              "kind": "field",
+              "name": "mark",
+              "attribute": "mark",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The atoms with a band around them, such as `2-4 7`. The numbers are those of the list in words."
+            },
+            {
+              "kind": "field",
+              "name": "hydrogens",
+              "attribute": "hydrogens",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "It draws every hydrogen, when there is room for them."
+            },
+            {
+              "kind": "field",
+              "name": "stereo",
+              "attribute": "stereo",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "It writes (R), (S), (E) and (Z), on the drawing and in the words. They can be the answer to a question."
+            },
+            {
+              "kind": "field",
+              "name": "colors",
+              "attribute": "colors",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "Oxygen, nitrogen and other elements have a colour. The letters stay."
+            },
+            {
+              "kind": "field",
+              "name": "caption",
+              "attribute": "caption",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What people see beside the drawing: any of `name formula describe`, or `none`. It is all three, and `none` with `brief`."
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "attribute": "open",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The list in words starts open. Write `open=\"false\"` to keep it closed in `beside`."
+            },
+            {
+              "kind": "field",
+              "name": "source",
+              "type": {
+                "text": "string"
+              },
+              "description": "The text to draw. A new one draws again. It is empty when the server made the drawing."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-drawn",
+              "type": {
+                "text": "CustomEvent<{ ok: boolean, message?: string }>"
+              },
+              "description": "The browser made the drawing, or the message for a wrong source. A drawing of the server sends none."
+            },
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "It needs more or less space than before. `<ubc-stage>` uses this."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The SMILES as text, or what `molecule()` made on the server."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-warn",
+              "description": "What needs care.",
+              "default": "light-dark(#8a4b00, #ffca6b)"
+            },
+            {
+              "name": "--ubc-text-s",
+              "description": "Small words, such as a count.",
+              "default": "0.875rem"
+            },
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-text-l",
+              "description": "H2, and a question.",
+              "default": "1.375rem"
+            },
+            {
+              "name": "--ubc-text-stage",
+              "description": "The question on a projector.",
+              "default": "max(2.5rem, 1rem + min(4.4vw, 7.8vh))"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-prose-width",
+              "description": "The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.",
+              "default": "68ch"
+            },
+            {
+              "name": "--ubc-code-font",
+              "description": "The typeface of code and of keys.",
+              "default": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+            },
+            {
+              "name": "--ubc-code-background",
+              "description": "The background of a block of code, in <pre>. Its words are --ubc-color-text. Code in a line has no background.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-choice-background",
+              "description": "The background of a choice. In layout=\"sheet\" the fallback is transparent.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-choice-edge-width",
+              "description": "Its thickness. Four values set each side: 0 0 1px 0 is a line below. In layout=\"sheet\" the fallback is 0px.",
+              "default": "var(--ubc-control-edge-width, 2px)"
+            },
+            {
+              "name": "--ubc-choice-radius",
+              "description": "The corners of a choice. In layout=\"sheet\" the fallback is 0px.",
+              "default": "var(--ubc-control-radius, var(--ubc-radius))"
+            },
+            {
+              "name": "--ubc-choice-chosen-background",
+              "description": "The background of the chosen choice.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-choice-chosen-text",
+              "description": "The words of the chosen choice.",
+              "default": "var(--ubc-color-on-action)"
+            },
+            {
+              "name": "--ubc-choice-chosen-edge-width",
+              "description": "The thickness of that edge. In layout=\"sheet\" the fallback is var(--ubc-choice-edge-width, 0px).",
+              "default": "var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))"
+            },
+            {
+              "name": "--ubc-choice-padding",
+              "description": "The space between the edge of a choice and its words, at both ends of the line. A tile is small, so layout=\"tiles\" uses a quarter of it, and layout=\"sheet\" three quarters. Write the unit: 0px, not 0.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-molecule-size",
+              "description": "The length of one bond. The default is that of the look \"figure\". In \"beside\" it is 1.9rem, and in \"board\" 2.5rem. It is never less than 1.2875rem, and never less than 20.6px, so that people can read the letters. With stereo, the least is 1.6375rem and 26.2px, because its letters are smaller. A drawing that is too wide for its place shrinks. One that is wider than 28 bonds always has the least length, except on a stage.",
+              "default": "1.7rem"
+            },
+            {
+              "name": "--ubc-molecule-line",
+              "description": "The colour of the bonds. Keep it 3 to 1 on what is behind it.",
+              "default": "currentColor"
+            },
+            {
+              "name": "--ubc-molecule-line-width",
+              "description": "How wide the line of a bond is, in units of the drawing. A bond is 24 units long, so 2px is a twelfth of its length. The default is that of the look \"figure\". In \"beside\" it is 1.6px, and in \"board\" 2px.",
+              "default": "1.25px"
+            },
+            {
+              "name": "--ubc-molecule-label",
+              "description": "The colour of the letters. Keep it 4.5 to 1 on what is behind it.",
+              "default": "currentColor"
+            },
+            {
+              "name": "--ubc-molecule-ground",
+              "description": "The colour behind the drawing and its words. In the look \"board\" the default is var(--ubc-color-surface). It does nothing in a label, a button, a link or a summary.",
+              "default": "transparent"
+            },
+            {
+              "name": "--ubc-molecule-mark",
+              "description": "The colour of the band around marked atoms. The default is that of the look \"figure\". In \"board\" and \"beside\" it is a shade of --ubc-color-warn.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-molecule-mark-edge",
+              "description": "The colour of the edge of that band. The default is that of the look \"figure\". In \"board\" and \"beside\" it is --ubc-color-warn.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-stage-size",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "default": "var(--ubc-text-m)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-diagram",
+          "declaration": {
+            "name": "UbcDiagram",
+            "module": "dist/content/content.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-formula",
+          "declaration": {
+            "name": "UbcFormula",
+            "module": "dist/content/content.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-molecule",
+          "declaration": {
+            "name": "UbcMolecule",
+            "module": "dist/content/content.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "dist/flashcards.js",
       "declarations": [
         {

@@ -8,7 +8,7 @@ const ofTheWeb =
     /\s+/,
   )
 /** For an extra and a pattern: each element of HTML, the attributes that any element can have, and a few names of JavaScript. An app writes data-ubc-more on its own button.
- * The third last line has the functions of our server, and what they take. The last one ends with the names in the data of ubc-plot.
+ * The fourth last line has the functions of our server, and what they take. The third last is for maths, molecules and diagrams: a code of HTML, two commands of LaTeX, and what an app writes around them. The last one ends with the names in the data of ubc-plot.
  * Other attributes are not here, such as "size", because an extra can have a setting with that name. */
 const ofHtml =
   `a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details
@@ -17,6 +17,7 @@ const ofHtml =
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   guide name data-max-files upload-server chat-server question-server md action formaction formnovalidate enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
+  lt ce pu content-server data-formulas data-molecules data-diagrams equation-2
   ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset inputmode Unit series points values`.split(
     /\s+/,
   )
@@ -91,13 +92,25 @@ const mostOf: Record<string, number> = {
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person
   'ubc-notes': 1300, // a script that sends a note must not take the words that a person writes meanwhile
   'ubc-question': 1400, // four kinds, each with its own HTML, and a server that must keep the right answers
+  'ubc-formula': 1300, // a stylesheet that each page needs, and when nothing loads the script
+  'ubc-molecule': 1300, // the same, ten settings, and what gives the answer of a question away
+  'ubc-diagram': 1300, // the same, and ten settings
+  'Content server': 1300, // four functions, and HTML that an app must not escape
   'ubc-flashcards': 1300, // four layouts, and an app that chooses the next card or waits for its server
   'ubc-speak': 1300, // a voice is private, and a wrong app sends it to a company or loses it
 }
 const write = (title: string) => `Write it in pages/guide/${fileOf(title)}, then run \`npm run docs\`.`
 
 /** The files of guide/ that are no element: HTML that theme.css gives a look, and the server of a chat. Add the title of a new one here. */
-export const patterns = ['Chat server', 'Join code', 'Look', 'Question server', 'Steps', 'Upload server']
+export const patterns = [
+  'Chat server',
+  'Content server',
+  'Join code',
+  'Look',
+  'Question server',
+  'Steps',
+  'Upload server',
+]
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {

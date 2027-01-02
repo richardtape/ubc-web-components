@@ -21,7 +21,7 @@ An AI can write a link that takes the words of a person to another site. So a li
 
 ## Maths {#drawings}
 
-For finished text with maths, write `await drawIn(markdownToHtml(text))` on the server. `drawIn` is in a second package. [Maths and chemical equations](formula.md) says how to install it.
+For finished text with maths, write `await drawIn(markdownToHtml(text))` on the server. Import `drawIn` from `ubc-web-components/content`. [Maths and chemical equations](ubc-formula-build.md#draw) shows how.
 
 ## What we do not do {#limits}
 

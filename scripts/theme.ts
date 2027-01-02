@@ -33,8 +33,7 @@ export const themeFiles: readonly { file: string; tags: readonly string[] }[] = 
   { file: 'steps.css', tags: [] },
   { file: 'answers.css', tags: [] },
   { file: 'prose.css', tags: ['ubc-prose', 'ubc-sources', 'ubc-cite'] },
-  // The elements of the second package. It has no list here, so its rules are for each page.
-  { file: 'content.css', tags: [] },
+  { file: 'content.css', tags: ['ubc-formula', 'ubc-molecule', 'ubc-diagram'] },
   { file: 'chat.css', tags: ['ubc-chat', 'ubc-turn'] },
   { file: 'question.css', tags: ['ubc-question'] },
   { file: 'menu.css', tags: ['ubc-menu'] },

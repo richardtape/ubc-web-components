@@ -73,7 +73,7 @@ const board: Look = {
   gap: '0.5em',
 }
 
-/** `--_dia-open` tells the element that the list starts open. elements.ts reads it. */
+/** `--_dia-open` tells the element that the list starts open. src/elements/diagram.ts reads it. */
 const each = Object.entries({ figure, key, board }).map(
   ([name, look]) =>
     [

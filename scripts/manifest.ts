@@ -4,7 +4,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, posix } from 'node:path'
-import { extras } from '../src/extras.ts'
+import { contentScript, extras } from '../src/extras.ts'
 import { themeSource, themeValues } from './theme.ts'
 
 /** `fieldName` is the property of an attribute, and `attribute` is the attribute of a property. */
@@ -140,6 +140,15 @@ export function filesOf(path: string, { withTypes = false, read: readFile = read
   return [...files]
 }
 
+/**
+ * The files with the drawing and the rules of maths, a molecule or a diagram. Its script loads them later, so no import of the element
+ * names them. It is an empty list for any other element.
+ */
+export function loadedLaterBy(tag: string): string[] {
+  const name = `src/content/${nameOf(tag)}`
+  return extras[tag] === contentScript ? [`${name}.ts`, `${name}-styles.ts`] : []
+}
+
 /** The words in quotation marks and backticks in a file, so without its comments. Without `withClasses`, it leaves out what is in a class. */
 export function stringsIn(path: string, withClasses: boolean): string[] {
   const ts = loadCompiler()
@@ -194,11 +203,12 @@ const valuesIn = (css: string) =>
   [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\(\s*(--[a-z]+-[\w-]+)/g)].map((match) => match[1]!)
 
 /**
- * The named values that an element uses: in its own styles, in all the files that it imports, and in the rules of theme.css for it.
+ * The named values that an element uses: in its own styles, in all the files that it imports or loads later, and in the rules of theme.css for it.
  * It can import a function or some styles from the file of another element. The class there is the other element, so its values do not count.
  */
 function valuesOf(tag: string, path: string, all: Value[]): Entry[] {
-  const code = filesOf(path).flatMap((file) => stringsIn(file, file === path || !file.startsWith('src/elements/')))
+  const files = new Set([path, ...loadedLaterBy(tag)].flatMap((file) => filesOf(file)))
+  const code = [...files].flatMap((file) => stringsIn(file, file === path || !file.startsWith('src/elements/')))
   const rules = [
     ...themeSource()
       .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -235,6 +245,9 @@ function spellOut(type: string, files: string[]): string {
   return `{ ${lines.map((line) => line.replace(/: (\w+(?:\[\])?)$/, (_, inner: string) => `: ${spellOut(inner, files)}`)).join('; ')} }${list}`
 }
 
+/** The class that maths, molecules and diagrams share. It has their property `source`, so their reference needs its members too. */
+const sharedClass = 'src/content/drawings/base.ts'
+
 /** The members of each class that a page can use. The analyser also gives private parts, and properties of other objects. */
 function publicMembers(ts: Compiler, file: SourceFile): Set<string> {
   const names = new Set<string>()
@@ -267,12 +280,16 @@ export async function makeManifest() {
   const ts = loadCompiler()
   const paths = globSync('src/elements/*.ts', { cwd: root }).sort()
   const files = paths.map((path) => parse(path, read(path)))
-  const { modules } = create({ modules: files }) as { modules: Module[] }
-  const all = namedValues()
+  const shared = parse(sharedClass, read(sharedClass))
+  // The analyser gives an element the members of the class that it extends, when it has the file of that class.
+  const all = create({ modules: [...files, shared] }) as { modules: Module[] }
+  const modules = all.modules.filter(({ path }) => path !== sharedClass)
+  const values = namedValues()
 
   const elements = modules.map(({ path, declarations }) => {
     const sources = filesOf(path, { withTypes: true }).map(read)
-    const isPublic = publicMembers(ts, files[paths.indexOf(path)]!)
+    const ownMembers = publicMembers(ts, files[paths.indexOf(path)]!)
+    const isPublic = new Set([...ownMembers, ...(filesOf(path).includes(sharedClass) ? publicMembers(ts, shared) : [])])
     const found = declarations.find(({ tagName }) => tagName)
     if (!found) throw new Error(`${path} has no element with @element in its comment`)
     const list = (entries: Entry[] | undefined) =>
@@ -317,7 +334,7 @@ export async function makeManifest() {
       events: list(found.events),
       slots: list(found.slots),
       cssParts: list(found.cssParts),
-      cssProperties: valuesOf(found.tagName!, path, all),
+      cssProperties: valuesOf(found.tagName!, path, values),
     }
     return element
   })

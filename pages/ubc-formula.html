@@ -1,0 +1,49 @@
+<h1>Maths and chemical equations <code>ubc-formula</code></h1>
+<!-- find latex math maths equation chemistry -->
+<p class="lead">Shows maths and chemical equations that are written in LaTeX. A screen reader gets the maths, and not a picture of it.</p>
+<!-- pair formula/smallest.html wide | In a line, and on a line of its own | <p>The mean | <ubc-formula block> -->
+<h2 id="not">Use something else when</h2>
+<ul>
+<li>You compare numbers, such as the answers of a class. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>You have a photo of handwriting. Use a picture, with words in <code>alt</code>.</li>
+<li>A student writes maths. This element only shows it.</li>
+</ul>
+<!-- build -->
+<h2 id="smallest">The smallest example</h2>
+<!-- live formula/smallest.html wide | In a line, and on a line of its own -->
+<p>Load <code>content.css</code> on each page that has one, also when your server draws it.</p>
+
+<h2 id="layouts">Layouts</h2>
+<h3 id="looks">The three looks</h3>
+<p><code>look</code> is <code>lines</code>, <code>textbook</code> or <code>board</code>. The default is <code>lines</code>.</p>
+<h3 id="wide">Wide equations</h3>
+<p>A wide equation scrolls in its own box.</p>
+
+<h2 id="data">Data and events</h2>
+<h3 id="numbers">Numbers and links</h3>
+<p>Write <code>block</code> and <code>number</code>, and a link can go to the equation.</p>
+<h3 id="chemistry">Chemistry</h3>
+<p>Write a formula or a reaction with <code>\ce{…}</code>. Write a unit with <code>\pu{…}</code>.</p>
+
+<h2 id="server">What your server does</h2>
+<h3 id="serve">Serve the files</h3>
+<p>Serve the folder <code>assetsDir</code> at <code>/ui</code>. It also has the files for maths, molecules and diagrams, at <code>/ui/content</code>.</p>
+<h3 id="draw">Where the maths is drawn</h3>
+<p><code>await formula(latex, options)</code> and <code>await drawIn(html)</code> draw on your server, and the browser draws what arrives later.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<p>For wrong LaTeX, the reader sees one sentence, and then what was written.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<h3 id="describe">Your own words</h3>
+<p>With <code>describe</code>, you add your own words after the maths. Only a screen reader gets them.</p>
+<h3 id="names">Maths in a name</h3>
+<p>Always write <code>describe</code> for maths in a choice, a button or a link.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>Maths that your server drew shows without the script.</p>
+
+<h2 id="limits">Limits</h2>
+<p>A source has at most 2,000 characters.</p>

@@ -2,7 +2,7 @@
 name: ubc-web-components
 description: Use when you build or change a page of a class app, such as a poll, marked answers, records or projector page.
 ---
-Each page loads `theme.css` and `ubc.js`, and nothing more. `theme.css` also styles ordinary HTML. `ubc.js` loads the script of each other element when the page has its tag.
+Each page loads `theme.css` and `ubc.js`, and no other script. `theme.css` also styles ordinary HTML. `ubc.js` loads the script of each other element when the page has its tag.
 
 ```js
 import { assetsDir } from 'ubc-web-components'
@@ -21,7 +21,7 @@ app.use('/ui', express.static(assetsDir))
 | Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"` |
 | Write an answer | `ubc-writing name="…" max="500"` around label and `<textarea>` |
 
-More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Notes `ubc-notes`; long list `ubc-pick`; plot `ubc-plot`; `ubc-flashcards`. Spoken answer `ubc-record`; dictation `ubc-speak`. Maths, molecules, diagrams: the package `ubc-web-components-content`. Nothing fits? Use ordinary HTML.
+More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Notes `ubc-notes`; long list `ubc-pick`; plot `ubc-plot`; `ubc-flashcards`. Spoken answer `ubc-record`; dictation `ubc-speak`. Maths `ubc-formula`, molecule `ubc-molecule`, diagram `ubc-diagram`: these three need `<link rel="stylesheet" href="/ui/content/content.css">` too. Nothing fits? Use ordinary HTML.
 
 ## Where to read next
 | You need | Read |
@@ -29,7 +29,7 @@ More elements: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, 
 | An element | `guide/<tag>.md`, such as `guide/ubc-app.md`: one for each that you use |
 | Your own look, more than a colour | `guide/look.md` for the page; `guide/look/<tag>.md` for one element |
 | A join code; steps of a form | `guide/join-code.md`; `guide/steps.md` |
-| A server: chat; files; questions | `guide/chat-server.md`; `guide/upload-server.md`; `guide/question-server.md` |
+| A server: chat; files; questions; maths, molecules, diagrams | `guide/chat-server.md`; `guide/upload-server.md`; `guide/question-server.md`; `guide/content-server.md` |
 
 The guides are enough for most pages. Each names a long page: read only the part that you need, by its heading, such as `{#layouts}`. Do not read `custom-elements.json` or `dist/`.
 

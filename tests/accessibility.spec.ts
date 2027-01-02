@@ -94,6 +94,13 @@ test.describe('the results of the accessibility checks', () => {
     expect(fingerprintOf('ubc-other', back)).toBe(fingerprintOf('ubc-other', from))
   })
 
+  test('the renderer of maths, a molecule or a diagram counts too: the element loads it, and imports no line of it', () => {
+    const file = 'src/content/smiles.ts'
+    const changed = (path: string) => (path === file ? `${read(path)}\nexport const more = 1\n` : read(path))
+    expect(fingerprintOf('ubc-molecule', changed)).not.toBe(fingerprintOf('ubc-molecule'))
+    expect(fingerprintOf('ubc-formula', changed)).toBe(fingerprintOf('ubc-formula'))
+  })
+
   test('the code that all elements share has a fingerprint of its own, so one change there does not make each result old', () => {
     expect(sharedFiles).toEqual(expect.arrayContaining(['src/base.ts', 'src/language.ts', 'src/theme/page.css']))
     const changed = withChange('src/base.ts', `export class UbcElement { more = 1 }\n`)

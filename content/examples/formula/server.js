@@ -1,6 +1,6 @@
 import express from 'express'
 import { assetsDir } from 'ubc-web-components'
-import { drawIn, formula } from 'ubc-web-components-content'
+import { drawIn, formula } from 'ubc-web-components/content'
 
 const app = express()
 app.use('/ui', express.static(assetsDir))

@@ -9,9 +9,9 @@ This page is for the people who build the package. `README.md` is for apps. The 
 3. `draw` puts the name and the words beside the drawing. Then `notAllowed` in `src/content/safe.ts` reads all of it.
 4. When it finds anything that is not in its list, the reader sees the source and one sentence.
 
-A server uses `src/content/index.ts`. A page uses `src/content/elements.ts`, which is built as `content.js`. What its three elements share is in `src/content/drawings/`. Both use the same `draw.ts` and the same file of the renderer.
+A server uses `src/content/index.ts`. A page uses `src/content/content.ts`, which is built as `content.js`. It defines the three elements of `src/elements/`. What they share is in `src/content/drawings/`. Both use the same `draw.ts` and the same file of the renderer.
 
-`content.js` is small, because each page loads it. `draw.ts` and `safe.ts` are a file of their own, `draw-<hash>.js`. `content.js` loads it together with the first renderer, when an element holds a source. So `elements.ts`, `drawings/` and `styles.ts` import only types from them.
+`content.js` is small, because each page loads it. `draw.ts` and `safe.ts` are a file of their own, `draw-<hash>.js`. `content.js` loads it together with the first renderer, when an element holds a source. So the elements, `drawings/` and `styles.ts` import only types from them.
 
 ## How an app serves the files
 

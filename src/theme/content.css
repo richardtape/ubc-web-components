@@ -1,5 +1,5 @@
 @layer ubc {
-  /* The elements of the second package before their script comes, and without it: the source, in the code font. */
+  /* Maths, molecules and diagrams before their script comes, and without it: the source, in the code font. */
   :is(ubc-formula, ubc-diagram, ubc-molecule):not(:defined) {
     font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
     overflow-wrap: anywhere;

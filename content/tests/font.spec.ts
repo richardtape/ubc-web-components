@@ -52,7 +52,7 @@ const add = (page: Page, html: string) =>
     sheet.replaceSync('math { font-family: "STIX Two Math", monospace !important }')
     document.adoptedStyleSheets = [sheet]
     document.querySelector('main')!.innerHTML = html
-    for (const each of document.querySelectorAll('ubc-formula')) each.shadowRoot!.adoptedStyleSheets.push(sheet)
+    for (const each of document.querySelectorAll('ubc-formula')) each.shadowRoot.adoptedStyleSheets.push(sheet)
   }, html)
 
 test('a page with no maths asks for no font', async ({ page }) => {
@@ -256,9 +256,9 @@ test('the elements of one kind share one sheet of their renderer, also those tha
   await expect(page.locator('ubc-formula math').first()).toHaveText('again')
   expect(
     await page.evaluate(() => {
-      const all = [...document.querySelectorAll('ubc-formula')].map((element) => element.shadowRoot!.adoptedStyleSheets)
+      const all = [...document.querySelectorAll('ubc-formula')].map((element) => element.shadowRoot.adoptedStyleSheets)
       const [molecule] = [...document.querySelectorAll('ubc-molecule')].map(
-        (element) => element.shadowRoot!.adoptedStyleSheets,
+        (element) => element.shadowRoot.adoptedStyleSheets,
       )
       return {
         counts: [...new Set(all.map((each) => each.length))],
@@ -280,9 +280,9 @@ test('the rules are there when the drawing comes', async ({ page }) => {
           element.setAttribute('block', '')
           element.textContent = 'x'
           new MutationObserver(() => {
-            const math = element.shadowRoot!.querySelector('math')
+            const math = element.shadowRoot.querySelector('math')
             if (math) done(getComputedStyle(math).fontFamily.includes('STIX Two Math'))
-          }).observe(element.shadowRoot!, { childList: true, subtree: true })
+          }).observe(element.shadowRoot, { childList: true, subtree: true })
           document.querySelector('main')!.append(element)
         }),
     ),

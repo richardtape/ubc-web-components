@@ -1,0 +1,12 @@
+# Content server
+Your server draws maths, molecules and diagrams, and the page shows them without a script. Draw there when the server has the text.
+
+<!-- part formula/server.js | import { drawIn | import { drawIn | const interval | const interval | const reading | const reading -->
+
+- `drawIn(html)` draws each `ubc-formula`, `ubc-molecule` and `ubc-diagram` in whole HTML, such as from `markdownToHtml`.
+- `formula(latex, options)`, `molecule(smiles, { name })` and `diagram(mermaid, { name })` draw one. The options have the names of the settings, and `wordsFirst` is `words-first`.
+- Always write `await`. Each gives HTML: put it in the page as it is, and do not escape it.
+- The page needs `<link rel="stylesheet" href="/ui/content/content.css">`. Load `ubc.js` too: a keyboard can then scroll a wide drawing.
+- For `drawIn`, the source in an element is HTML: write `&lt;` for `<`, and `&amp;` for `&`.
+- A wrong source does not throw: the reader sees it, with a message.
+- For text from people, limit its length before `drawIn`. Give the text of each person a call of its own.

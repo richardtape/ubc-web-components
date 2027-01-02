@@ -508,11 +508,11 @@ test.describe('on a server', () => {
     expect(said.join('')).not.toMatch(/[\n\r\x1b]/)
   })
   test('what drawIn needs of a diagram: the names of its attributes, and the exact values', () => {
-    const source = readFileSync(new URL('../../src/content/elements.ts', import.meta.url), 'utf8')
+    const source = readFileSync(new URL('../../src/elements/diagram.ts', import.meta.url), 'utf8')
     const ofClass = /class UbcDiagram .*?static observedAttributes = \[(.*?)\]/s.exec(source)![1]!.match(/[\w-]+/g)
     expect([...diagramAttributes]).toEqual(ofClass)
     expect(
-      [.../@element ubc-diagram\n(.*?)\*\//s.exec(source)![1]!.matchAll(/@attr \{\w+\} ([\w-]+)/g)].map(
+      [.../@element ubc-diagram\n(.*?)\*\//s.exec(source)![1]!.matchAll(/@attr \{[^}]+\} ([\w-]+)/g)].map(
         ([, name]) => name,
       ),
     ).toEqual(ofClass)
@@ -1026,7 +1026,7 @@ test('on a stage, words under 24 px warn once, and larger ones do not', async ({
         inner.replaceSync(
           '.ubc-dia-pic { inline-size: 100% !important; font-size: 16px } .ubc-dia-narrow { display: none !important }',
         )
-        document.querySelector('ubc-diagram')!.shadowRoot!.adoptedStyleSheets.push(inner)
+        document.querySelector('ubc-diagram')!.shadowRoot.adoptedStyleSheets.push(inner)
       },
       [stage(size)],
     )

@@ -23,7 +23,7 @@ for (const [words, names] of Object.entries({
 }))
   for (const name of names.split(' ')) signs[name] = words
 const questions = /^(?:diam|decision|diamond|question|choice)$/
-/** What a shape means, as `pages/diagrams.html` says it, or what it is a picture of. All others are only looks, and the page says so. */
+/** What a shape means, as `pages/ubc-diagram.html` says it, or what it is a picture of. All others are only looks, and the page says so. */
 const meanings: Record<string, string> = {}
 for (const [words, names] of Object.entries({
   'a question': 'diam decision diamond question',

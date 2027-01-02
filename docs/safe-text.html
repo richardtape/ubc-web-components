@@ -51,9 +51,12 @@
 <li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
 <li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
 <li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-diagram.html" data-find="mermaid flowchart sequence diagram">Diagrams <code>ubc-diagram</code></a></li>
 <li><a href="ubc-flashcards.html" data-find="flashcard flash card deck study self-test review revise turn flip question answer spaced repetition sort pile">Flashcards <code>ubc-flashcards</code></a></li>
+<li><a href="ubc-formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations <code>ubc-formula</code></a></li>
 <li><a href="ubc-menu.html" data-find="dropdown actions delete dialog rename confirm options">Actions menu <code>ubc-menu</code></a></li>
 <li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-molecule.html" data-find="chemistry smiles structure">Molecules <code>ubc-molecule</code></a></li>
 <li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
 <li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
 <li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
@@ -71,12 +74,6 @@
 <li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
 <li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
 <li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
-</ul>
-<h2>Second package</h2>
-<ul>
-<li><a href="formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations</a></li>
-<li><a href="molecule.html" data-find="chemistry smiles structure">Molecules</a></li>
-<li><a href="diagrams.html" data-find="mermaid flowchart sequence diagram">Diagrams</a></li>
 </ul>
 </nav>
 </header>
@@ -101,7 +98,7 @@
 <h2 id="links">Say where a link can go</h2>
 <p>An AI can write a link that takes the words of a person to another site. So a link works only when its address starts with one that you list. <a href="ubc-prose-build.html#links">See the rules for links</a>.</p>
 <h2 id="drawings">Maths</h2>
-<p>For finished text with maths, write <code>await drawIn(markdownToHtml(text))</code> on the server. <code>drawIn</code> is in a second package. <a href="formula.html">Maths and chemical equations</a> says how to install it.</p>
+<p>For finished text with maths, write <code>await drawIn(markdownToHtml(text))</code> on the server. Import <code>drawIn</code> from <code>ubc-web-components/content</code>. <a href="ubc-formula-build.html#draw">Maths and chemical equations</a> shows how.</p>
 <h2 id="limits">What we do not do</h2>
 <ul>
 <li>We cannot say if a text is true.</li>

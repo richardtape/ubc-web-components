@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-moved="ubc-molecule.html:not pages;ubc-molecule-reference.html:how reference attributes properties events slots look own-values shared-values base-values given-values">
+<head>
+  <meta charset="utf-8">
+  <script src="moved.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Molecules: build with it (ubc-molecule), UBC Web Components</title>
+  <link rel="alternate" type="text/markdown" href="ubc-molecule-build.md">
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="bench">
+<header class="side">
+<p class="brand"><a href="index.html">UBC Web Components</a> <small>0.7.2</small></p>
+<div class="find" role="search" hidden>
+<label for="find-page">Find</label>
+<input id="find-page" type="search" placeholder="poll, files, feedback" autocomplete="off">
+<p id="find-count" role="status"></p>
+<button type="button" class="quiet" aria-expanded="false" aria-controls="all-pages">All pages</button>
+</div>
+<nav id="all-pages" aria-label="Pages">
+<ul class="first">
+<li><a href="index.html" data-find="install start begin setup npm">Start here</a></li>
+<li><a href="accessibility.html" data-find="wcag a11y contrast screen reader keyboard checks tested">Accessibility</a></li>
+</ul>
+<h2>Guides</h2>
+<ul>
+<li><a href="app.html" data-find="server express whole example poll">A whole app</a></li>
+<li><a href="chat.html" data-find="ai tutor conversation server model llm">Conversations</a></li>
+<li><a href="safe-text.html" data-find="markdown security xss escape html">Safe text</a></li>
+<li><a href="question-server.html" data-find="quiz exam server marks shuffle">A quiz and its server</a></li>
+<li><a href="look.html" data-find="css theme button form dialog named values design tokens">The look</a></li>
+<li><a href="themes.html" data-find="theme colour color dark brand department">Your own colours</a></li>
+<li><a href="accessibility-app.html" data-find="a11y wcag checklist language title pause contrast keyboard zoom">Accessibility in your app</a></li>
+<li><a href="changes.html" data-find="changelog release version breaking new">Changes</a></li>
+</ul>
+<h2>Core</h2>
+<ul>
+<li><a href="ubc-app.html" data-find="header navigation menu login sign in layout footer">App frame <code>ubc-app</code></a></li>
+<li><a href="ubc-stage.html" data-find="poll projector lecture slides presentation">Projector page <code>ubc-stage</code></a></li>
+<li><a href="ubc-table.html" data-find="grades list sort filter csv rows">Table <code>ubc-table</code></a></li>
+<li><a href="ubc-choice.html" data-find="poll quiz vote survey radio checkbox rating form select">Choice <code>ubc-choice</code></a></li>
+<li><a href="ubc-writing.html" data-find="reflection essay textarea text form draft">Writing <code>ubc-writing</code></a></li>
+</ul>
+<h2>Loaded when used</h2>
+<ul>
+<li><a href="ubc-cards.html" data-find="poll answers ideas wall board">Cards <code>ubc-cards</code></a></li>
+<li><a href="ubc-chart.html" data-find="poll results votes bars count">Bar chart <code>ubc-chart</code></a></li>
+<li><a href="ubc-chat.html" data-find="tutor ai">Conversation <code>ubc-chat</code></a></li>
+<li><a href="ubc-cite.html" data-find="citation footnote source reference">Citation <code>ubc-cite</code></a></li>
+<li><a href="ubc-diagram.html" data-find="mermaid flowchart sequence diagram">Diagrams <code>ubc-diagram</code></a></li>
+<li><a href="ubc-flashcards.html" data-find="flashcard flash card deck study self-test review revise turn flip question answer spaced repetition sort pile">Flashcards <code>ubc-flashcards</code></a></li>
+<li><a href="ubc-formula.html" data-find="latex math maths equation chemistry">Maths and chemical equations <code>ubc-formula</code></a></li>
+<li><a href="ubc-menu.html" data-find="dropdown actions delete dialog rename confirm options">Actions menu <code>ubc-menu</code></a></li>
+<li><a href="ubc-message.html" data-find="error alert success saved empty notice">Message <code>ubc-message</code></a></li>
+<li><a href="ubc-molecule.html" data-find="chemistry smiles structure" class="here">Molecules <code>ubc-molecule</code></a>
+<ul class="parts">
+<li><a href="ubc-molecule.html">Overview</a></li>
+<li><a href="ubc-molecule-build.html" aria-current="page">Build with it</a></li>
+<li><a href="ubc-molecule-reference.html">Reference</a></li>
+</ul>
+</li>
+<li><a href="ubc-notes.html" data-find="feedback comments essay annotate highlight">Notes on a text <code>ubc-notes</code></a></li>
+<li><a href="ubc-pick.html" data-find="search courses dropdown select autocomplete combobox people">Long list <code>ubc-pick</code></a></li>
+<li><a href="ubc-plot.html" data-find="data graph chart scatter histogram line box">Plot <code>ubc-plot</code></a></li>
+<li><a href="ubc-prose.html" data-find="ai sources markdown">AI text <code>ubc-prose</code></a></li>
+<li><a href="ubc-question.html" data-find="quiz exam match order blank number sort rank fill unit formula">Question <code>ubc-question</code></a></li>
+<li><a href="ubc-record.html" data-find="voice language audio microphone recording">Spoken answer <code>ubc-record</code></a></li>
+<li><a href="ubc-sources.html" data-find="ai sources citation checked">Sources <code>ubc-sources</code></a></li>
+<li><a href="ubc-speak.html" data-find="dictation microphone speech voice transcribe">Dictation <code>ubc-speak</code></a></li>
+<li><a href="ubc-timer.html" data-find="quiz exam clock countdown stopwatch">Timer <code>ubc-timer</code></a></li>
+<li><a href="ubc-turn.html" data-find="chat message bubble">Chat message <code>ubc-turn</code></a></li>
+<li><a href="ubc-upload.html" data-find="files homework assignment hand in csv photo pdf">File upload <code>ubc-upload</code></a></li>
+</ul>
+<h2>Patterns</h2>
+<ul>
+<li><a href="join.html" data-find="poll qr phone join code room">Join code</a></li>
+<li><a href="times.html" data-find="office hours booking calendar slots appointment">Times to book</a></li>
+<li><a href="steps.html" data-find="wizard progress form pages application">Steps</a></li>
+</ul>
+</nav>
+</header>
+<main id="content">
+<nav class="contents" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#smallest">The smallest example</a></li>
+<li><a href="#layouts">Layouts</a>
+<ul>
+<li><a href="#looks">The three looks</a></li>
+</ul>
+</li>
+<li><a href="#data">Data and events</a>
+<ul>
+<li><a href="#settings">The settings</a></li>
+<li><a href="#mark">Mark a part</a></li>
+<li><a href="#stereo">(R), (S), (E) and (Z)</a></li>
+<li><a href="#colors">Colours</a></li>
+<li><a href="#hydrogens">Every hydrogen</a></li>
+<li><a href="#caption">What people see beside it</a></li>
+</ul>
+</li>
+<li><a href="#server">What your server does</a>
+<ul>
+<li><a href="#serve">Serve the files</a></li>
+<li><a href="#draw">Where the molecule is drawn</a></li>
+<li><a href="#choices">Molecules in a question</a></li>
+<li><a href="#secret">Keep an answer secret</a></li>
+</ul>
+</li>
+<li><a href="#wrong">When things go wrong</a></li>
+<li><a href="#keyboard">Keyboard and screen reader</a>
+<ul>
+<li><a href="#describe">Your own words</a></li>
+</ul>
+</li>
+<li><a href="#no-script">Without the script</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+<article>
+<h1>Molecules: build with it <code>ubc-molecule</code></h1>
+
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>One molecule</h3>
+<div class="live wide"><iframe src="examples/molecule/smallest.html" title="Example: One molecule" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A molecule, Chemistry 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Chemistry 1&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;The molecule of this week&lt;/h1&gt;
+    &lt;ubc-molecule name=&quot;Caffeine&quot;&gt;Cn1cnc2c1c(=O)n(C)c(=O)n2C&lt;/ubc-molecule&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<p>Load <code>content.css</code> on each page that has one, also when your server draws it.</p>
+
+<h2 id="layouts">Layouts</h2>
+<h3 id="looks">The three looks</h3>
+<p><code>look</code> is <code>figure</code>, <code>board</code> or <code>beside</code>. The default is <code>figure</code>.</p>
+
+<h2 id="data">Data and events</h2>
+<h3 id="settings">The settings</h3>
+<p><code>name</code> is what a person calls the molecule. Every molecule needs one.</p>
+<h3 id="mark">Mark a part</h3>
+<p><code>mark="2-4 7"</code> puts a band around atoms 2, 3, 4 and 7.</p>
+<h3 id="stereo">(R), (S), (E) and (Z)</h3>
+<p>With <code>stereo</code>, the drawing and the list have these letters.</p>
+<h3 id="colors">Colours</h3>
+<p>With <code>colors</code>, oxygen, nitrogen and other elements have a colour. The letters stay.</p>
+<h3 id="hydrogens">Every hydrogen</h3>
+<p>With <code>hydrogens</code>, the drawing has each hydrogen, when there is room.</p>
+<h3 id="caption">What people see beside it</h3>
+<p>Write any of <code>name</code>, <code>formula</code> and <code>describe</code> in <code>caption</code>, or <code>none</code>.</p>
+
+<h2 id="server">What your server does</h2>
+<h3 id="serve">Serve the files</h3>
+<p>Serve the folder <code>assetsDir</code> at <code>/ui</code>. It also has the files for maths, molecules and diagrams, at <code>/ui/content</code>.</p>
+<h3 id="draw">Where the molecule is drawn</h3>
+<p><code>await molecule(smiles, options)</code> and <code>await drawIn(html)</code> draw on your server, and the browser draws what arrives later.</p>
+<h3 id="choices">Molecules in a question</h3>
+<p>Put a molecule in each <code>&lt;label&gt;</code> of a <a href="ubc-choice.html">ubc-choice</a>, and write <code>brief</code>.</p>
+<h3 id="secret">Keep an answer secret</h3>
+<p>The element shows many facts by itself, and each one can be the answer of your question.</p>
+
+<h2 id="wrong">When things go wrong</h2>
+<p>For wrong SMILES, the reader sees one sentence with a reason, and then what was written.</p>
+
+<h2 id="keyboard">Keyboard and screen reader</h2>
+<p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<h3 id="describe">Your own words</h3>
+<p>Write <code>describe</code> to say what matters in the drawing.</p>
+<p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
+
+<h2 id="no-script">Without the script</h2>
+<p>A molecule that your server drew shows without the script.</p>
+
+<h2 id="limits">Limits</h2>
+<p>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

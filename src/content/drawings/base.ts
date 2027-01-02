@@ -24,7 +24,7 @@ import { Voice } from './voice.ts'
 
 /** What our three elements share. Its content is one text, the source, or elements that the server drew. */
 export abstract class UbcDrawing extends UbcElement {
-  static kind: Kind
+  protected static kind: Kind
   #slot = document.createElement('slot')
   #drawn = document.createElement('span')
   /** The source and the settings of the drawing that shows, or that comes next. */

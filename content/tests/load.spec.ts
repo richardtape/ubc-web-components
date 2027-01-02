@@ -151,7 +151,7 @@ const move = (page: Page, source?: string) =>
 const inFrame = (page: Page) =>
   page.evaluate(() => {
     const element = document.querySelector('iframe')!.contentDocument!.querySelector('ubc-formula')!
-    const math = element.shadowRoot!.querySelector('math')
+    const math = element.shadowRoot.querySelector('math')
     return {
       math: math?.textContent,
       hasRules:

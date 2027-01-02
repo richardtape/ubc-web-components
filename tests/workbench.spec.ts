@@ -2,12 +2,17 @@
 import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { oldPages } from '../scripts/docs.ts'
 import { buildHeadings, partsOf } from '../scripts/docs/parts.ts'
+import { answerFor } from './open.ts'
 import { settle, visit } from './pages.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
-const pages = globSync('docs/*.html', { cwd: root }).sort()
+/** The pages with content. A page at an old address only leads to one of them. */
+const pages = globSync('docs/*.html', { cwd: root })
+  .filter((path) => !(path.slice('docs/'.length) in oldPages))
+  .sort()
 /** The elements whose page in pages/ has the mark of the three pages. */
 const inThree = globSync('pages/*.html', { cwd: root })
   .filter((path) => /^<!-- build -->$/m.test(read(path)))
@@ -24,12 +29,13 @@ const countWords = (html: string) =>
     .split(/\s+/)
     .filter((word) => /[\p{L}\p{N}]/u.test(word)).length
 
+const allOldIds = JSON.parse(read('tests/old-ids.json')) as Record<string, string[]>
 /** Each id that the one page of an element had in 0.5.0, from tests/old-ids.json. A link from another site can still have one. */
-const oldIds = Object.fromEntries(
-  Object.entries(JSON.parse(read('tests/old-ids.json')) as Record<string, string[]>).filter(([tag]) =>
-    inThree.includes(tag),
-  ),
-)
+const oldIds = Object.fromEntries(Object.entries(allOldIds).filter(([tag]) => inThree.includes(tag)))
+/** Each id that a page had in 0.7.2, by its old address. */
+const idsOfOldPages = Object.entries(allOldIds).filter(([name]) => name.endsWith('.html'))
+/** Two old tables of named values have the id that each reference gives to that table now. */
+const newIds: Record<string, string> = { values: 'own-values', colours: 'own-values' }
 
 test.describe('the frame, in the files', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
@@ -48,7 +54,6 @@ test.describe('the frame, in the files', () => {
         'Core',
         'Loaded when used',
         'Patterns',
-        'Second package',
       ])
       for (const file of overviews) expect(side, `${path} → ${file}`).toContain(`href="${file}"`)
       // The page says where it is without the script.
@@ -314,4 +319,67 @@ test.describe('an old link to a part of the page of an element', () => {
         await settle(page)
       }
     })
+})
+
+test.describe('an old address of maths, molecules or diagrams', () => {
+  const address = (file: string) => `http://ubc.test/docs/${file}`
+
+  test('each has a small page that is in no menu, in no list for agents, and has no copy as Markdown', ({
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'it reads files, and opens no page')
+    expect(Object.keys(oldPages).sort()).toEqual(idsOfOldPages.map(([file]) => file).sort())
+    for (const [file, tag] of Object.entries(oldPages)) {
+      expect(read(`docs/${file}`), file).toContain(`<a href="${tag}.html">`)
+      expect(globSync(`docs/${file.replace('.html', '.md')}`, { cwd: root }), file).toEqual([])
+      for (const path of [...pages, 'docs/llms.txt'])
+        expect(read(path), `${path} → ${file}`).not.toMatch(new RegExp(`(?:href="|\\()${file.replace('.html', '\\.')}`))
+    }
+  })
+
+  for (const [file, ids] of idsOfOldPages) {
+    const tag = oldPages[file]!
+    test(`${file}: each old part leads to the page that has it now`, async ({ page }) => {
+      test.slow()
+      await visit(page, 'docs/index.html')
+      for (const id of ids) {
+        await page.goto('about:blank') // a change of only the hash loads nothing
+        // The page sends the browser on while it loads, so the first load does not end.
+        await page.goto(`${address(file)}#${id}`, { waitUntil: 'commit' })
+        const now = newIds[id] ?? id
+        await expect(page, id).toHaveURL(new RegExp(`/docs/${tag}(?:-build|-reference)?\\.html#${now}$`))
+        await expect(page.locator(`#${now}`), id).toBeVisible()
+      }
+    })
+
+    test(`${file}: with no part, or one that nobody knows, it leads to the overview`, async ({ page }) => {
+      await visit(page, 'docs/index.html')
+      for (const end of ['', '#no-such-part']) {
+        await page.goto('about:blank')
+        await page.goto(address(file) + end, { waitUntil: 'commit' })
+        await expect(page, end).toHaveURL(address(`${tag}.html`))
+      }
+    })
+
+    test(`${file}: without the script, a link is there`, async ({ page }) => {
+      await visit(page, `docs/${file}`, 390, 844, false)
+      const link = page.getByRole('link')
+      await expect(link).toHaveCount(1)
+      await link.click()
+      await expect(page).toHaveURL(address(`${tag}.html`))
+    })
+  }
+
+  test('a browser with no scripts goes to the overview by itself', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
+    await page.route('http://ubc.test/**', async (route) =>
+      route.fulfill(await answerFor(new URL(route.request().url()).pathname)),
+    )
+    for (const [file, tag] of Object.entries(oldPages)) {
+      await page.goto(address(file), { waitUntil: 'commit' })
+      await expect(page).toHaveURL(address(`${tag}.html`))
+    }
+    await context.close()
+  })
 })

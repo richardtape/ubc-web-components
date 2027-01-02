@@ -406,7 +406,10 @@ test.describe('with the real repository', () => {
 
   test('each script of dist/ has a start file that the choice knows', () => {
     // When scripts/build.ts builds a new script, scripts/tests/facts.ts must know its start file. Else its files would count as in no script.
-    const built = globSync('*.js', { cwd: new URL('../dist/', import.meta.url) }).map((file) => file.slice(0, -3))
+    // dist/content/ has more files: the parts that content.js loads.
+    const built = globSync(['*.js', 'content/content.js'], { cwd: new URL('../dist/', import.meta.url) }).map((file) =>
+      file.slice(0, -3),
+    )
     expect(built.length).toBeGreaterThan(10)
     expect(built.sort()).toEqual(scripts.map((file) => (file === 'src/index.ts' ? 'ubc' : file.slice(4, -3))).sort())
   })

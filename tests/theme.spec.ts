@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
 import { themeSource, themeValues } from '../scripts/theme.ts'
-import { declared, documented, undefinedUses, uses } from './values.ts'
+import { declared, documented, undefinedUses, uses, withoutLooks } from './values.ts'
 
 const root = new URL('../', import.meta.url).pathname
 const read = (path: string) => (existsSync(root + path) ? readFileSync(root + path, 'utf8') : '')
@@ -72,7 +72,9 @@ test.describe('the named values', () => {
       globSync(g, { cwd: root }),
     )
     expect(files).toContain('src/theme/base.css')
-    for (const file of files) expect(undefinedUses(read(file), base), file).toEqual([])
+    // src/content/ makes some names from parts, so its rules count as they are built.
+    const all = [...files.filter((file) => !file.startsWith('src/content/')), 'dist/content/content.css']
+    for (const file of all) expect(undefinedUses(read(file), base), file).toEqual([])
   })
 
   test('every part value is in the list, and has the same fallback wherever it is read', () => {
@@ -93,8 +95,10 @@ test.describe('the named values', () => {
     expect(rest).not.toBe(theme)
     // The header has two defaults: the list gives the first, and says the one for a phone.
     // The files of src/theme/ count as the joined text without the rules of a layout, so they are not read one by one.
+    // The rules of maths, molecules and diagrams read a fallback from their look, so the next test reads them in content.css.
     const texts = ['src/**/*.ts', 'scripts/*.ts']
       .flatMap((g) => globSync(g, { cwd: root }))
+      .filter((file) => !file.startsWith('src/content/'))
       .map((file) => ({ file, text: read(file) }))
     for (const { file, text } of [
       { file: 'src/theme/', text: rest },
@@ -104,6 +108,15 @@ test.describe('the named values', () => {
       for (const { name, fallback } of uses(text))
         if (!names.includes(name) && !(name === '--ubc-header-height' && fallback === '3.5rem'))
           expect(fallback, `${name} in ${file}`).toBe(list.get(name))
+  })
+
+  test('the values of maths, molecules and diagrams have in the list the fallback of their default look', () => {
+    const list = documented(themeValues())
+    const css = read('dist/content/content.css')
+    const found = uses(css).filter(({ name }) => /^--ubc-(?:formula|molecule|diagram)-/.test(name))
+    for (const { name, fallback } of found) expect(withoutLooks(fallback!, css), name).toBe(list.get(name))
+    const listed = [...list.keys()].filter((name) => /^--ubc-(?:formula|molecule|diagram)-/.test(name))
+    expect([...new Set(found.map(({ name }) => name))].sort()).toEqual(listed.sort())
   })
 
   test('an ordinary rule in an app wins, whatever the order', async ({ page }) => {

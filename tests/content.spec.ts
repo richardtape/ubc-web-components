@@ -49,7 +49,8 @@ test.describe('the files of the package', () => {
   test('a second build leaves no old file in the two folders, and removes nothing else', ({ browserName: _ }, info) => {
     const dist = info.outputPath('dist')
     const old = ['content/formula-OLD00000.js', 'content-server/old.d.ts']
-    for (const file of [...old, 'ubc.js']) {
+    const types = 'content/drawings/base.d.ts'
+    for (const file of [...old, types, 'ubc.js']) {
       mkdirSync(dirname(join(dist, file)), { recursive: true })
       writeFileSync(join(dist, file), '')
     }
@@ -61,6 +62,8 @@ test.describe('the files of the package', () => {
     expect(files()).toEqual(first)
     expect(first.filter((file) => old.includes(file.replaceAll('\\', '/')))).toEqual([])
     expect(existsSync(join(dist, 'ubc.js'))).toBe(true)
+    // The build of the core makes the types of the three elements, and they stay.
+    expect(existsSync(join(dist, types))).toBe(true)
     expect(existsSync(join(dist, 'content/content.js'))).toBe(true)
     expect(existsSync(join(dist, 'content-server/index.js'))).toBe(true)
   })

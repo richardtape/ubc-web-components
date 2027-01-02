@@ -18,13 +18,14 @@
 //                                                              The build then makes three pages. scripts/docs/parts.ts has the headings.
 // pages/guide/ has a file for each element and for each pattern: it is for an AI agent, which reads only the ones that it needs. They take only
 // `part`. The build adds to the file of an element where its script and its long examples are, in scripts/docs/guides.ts. Change them there, and not in guide/.
+// Three elements had one page with another address. The build writes a small page there, which leads each old link to its place.
 // The page of an element becomes three pages: its overview, “Build with it”, and the reference with its documentation comment.
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
 import { listOf, marksOf, statesOf, tableOf } from './docs/checks.ts'
-import { frame, frameIds, type Entry, type Group, type Menu, type Page } from './docs/frame.ts'
+import { frame, frameIds, leadTo, type Entry, type Group, type Menu, type Page } from './docs/frame.ts'
 import { htmlOf } from './docs/from-markdown.ts'
 import { lookFileOf, moreOf, ownValuesOf, valueTableOf } from './docs/guides.ts'
 import { markdownOf } from './docs/markdown.ts'
@@ -156,9 +157,9 @@ ${groups.map(({ title, entries }) => `## ${title}\n${entries.map(lineOf).join('\
 }
 
 let count = 0
-/** The kinds of the second package, content/. Each has its drawn examples in content/examples/<kind>/, and what a developer writes in source/ there. */
+/** The kinds of content/. Each has its drawn examples in content/examples/<kind>/, and what a developer writes in source/ there. */
 const ofContent = ['formula', 'molecule', 'diagram']
-/** The file that the path of an example is. For the second package, the code of a page is its source, and not the drawing. */
+/** The file that the path of an example is. For one of these, the code of a page is its source, and not the drawing. */
 function fileOf(path: string): string {
   const [kind = '', name = ''] = path.split('/')
   if (!ofContent.includes(kind)) return `examples/${path}`
@@ -387,15 +388,15 @@ const guides: Group[] = [
       { file: 'steps.html', name: 'Steps' },
     ],
   },
-  {
-    title: 'Second package',
-    entries: [
-      { file: 'formula.html', name: 'Maths and chemical equations' },
-      { file: 'molecule.html', name: 'Molecules' },
-      { file: 'diagrams.html', name: 'Diagrams' },
-    ],
-  },
 ]
+/** The address that a page had before its element got three pages, and the element. A small page there leads each old link to its place. */
+export const oldPages: Record<string, string> = {
+  'formula.html': 'ubc-formula',
+  'molecule.html': 'ubc-molecule',
+  'diagrams.html': 'ubc-diagram',
+}
+/** A part of an old page that the build makes now, with another id: the table of named values in the reference. */
+const newIds = { values: 'own-values', colours: 'own-values' }
 const first: Entry[] = [
   { file: 'index.html', name: 'Start here' },
   { file: 'accessibility.html', name: 'Accessibility' },
@@ -464,7 +465,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
   }
   for (const path of globSync('**/*.{png,jpg,webp}', { cwd: join(root, 'examples') }))
     if (!path.startsWith('look/')) files.set(`docs/examples/${path}`, readFileSync(join(root, 'examples', path)))
-  // The second package. docs/ has only the pages that a server drew, so it has no script of content/. A page that draws in the browser is
+  // Maths, molecules and diagrams. docs/ has only the pages that a server drew, so it has no script of content/. A page that draws in the browser is
   // left out: it has one of the elements with only text, or a script of its own. content.css and the maths font are once, in docs/content/.
   execFileSync(process.execPath, [join(root, 'content/scripts/build.ts')], { stdio: ['ignore', 'ignore', 'inherit'] })
   const built = join(root, 'content/dist/content')
@@ -506,7 +507,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
       .replace(/^<!-- part (.*?) -->$/gm, (_, rest: string) => {
         const kind = /\.(\w+)(?: |$)/.exec(rest)![1]!
         // An agent must see that lines of the example are left out here.
-        const code = rest.includes(' | ') ? linesOf(rest, '…') : read(`examples/${rest}`).trimEnd()
+        const code = rest.includes(' | ') ? linesOf(rest, '…') : read(fileOf(rest)).trimEnd()
         return `\`\`\`${kind}\n${code}\n\`\`\``
       })
       .replace(/^<!-- values (\w+) ?(.*?) -->$/gm, (_, layer: string, rest: string) => {
@@ -644,6 +645,8 @@ export async function build(): Promise<Map<string, string | Buffer>> {
           family: { overview: file, parts },
           ...(kind !== 'overview' && { contents: headingsOf(made[kind]) }),
         })
+      for (const [old, tag] of Object.entries(oldPages))
+        if (tag === tagName) files.set(`docs/${old}`, leadTo(`${name} (${tagName})`, parts, newIds))
       inThree.add(tagName)
       continue
     }

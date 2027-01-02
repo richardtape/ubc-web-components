@@ -68,9 +68,12 @@ Each page here has a copy as Markdown, for an agent that reads text. [llms.txt](
 - **[Bar chart](ubc-chart.md) `ubc-chart`**: Bars that compare how many people gave each answer.
 - **[Conversation](ubc-chat.md) `ubc-chat`**: A conversation with an AI, between people, or both.
 - **[Citation](ubc-cite.md) `ubc-cite`**: The number after a sentence that has a source.
+- **[Diagrams](ubc-diagram.md) `ubc-diagram`**: Draws a diagram that is written in Mermaid.
 - **[Flashcards](ubc-flashcards.md) `ubc-flashcards`**: A deck of cards that a person turns: first the question, and then the answer.
+- **[Maths and chemical equations](ubc-formula.md) `ubc-formula`**: Shows maths and chemical equations that are written in LaTeX.
 - **[Actions menu](ubc-menu.md) `ubc-menu`**: A button that opens a short list of actions about one thing, such as a file, a post or a booking.
 - **[Message](ubc-message.md) `ubc-message`**: What the page says to a person: it is saved, it failed, or there is nothing here yet.
+- **[Molecules](ubc-molecule.md) `ubc-molecule`**: Draws a molecule from SMILES, a line of text that says which atoms join.
 - **[Notes on a text](ubc-notes.md) `ubc-notes`**: Notes that belong to exact words of a text, such as the comments of a reader on an essay.
 - **[Long list](ubc-pick.md) `ubc-pick`**: A person chooses one or several from a long list, such as people, courses or learning objectives.
 - **[Plot](ubc-plot.md) `ubc-plot`**: Draws numbers as a line, a scatter, a histogram or a box plot.
@@ -93,9 +96,6 @@ Some jobs need a setting of an element, and some HTML around it. Each has a page
 - [Times to book](times.md): students choose a time for office hours or a presentation.
 - [A quiz and its server](question-server.md): a server to copy, which shuffles, checks and marks questions, also in an exam with an end.
 - [Steps](steps.md): where a person is in a task of several pages, such as an application.
-- [Maths and chemical equations](formula.md): a page shows LaTeX as real maths. It needs a second package.
-- [Molecules](molecule.md): a page draws a molecule from SMILES, and says it in words. It needs the same second package.
-- [Diagrams](diagrams.md): a flowchart, a sequence, states, classes or a database, drawn from text, with the same facts in words.
 
 For other things, use ordinary HTML. [Buttons, forms, tables and dialogs](look.md#html) already have the look.
 

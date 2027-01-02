@@ -135,7 +135,7 @@ test('the server and the browser make the same drawing', async ({ page }) => {
     (html) => {
       const parsed = new DOMParser().parseFromString(html, 'text/html')
       return [...document.querySelectorAll('ubc-diagram')].map((element) =>
-        element.shadowRoot!.innerHTML.includes(parsed.querySelector('ubc-diagram')!.innerHTML),
+        element.shadowRoot.innerHTML.includes(parsed.querySelector('ubc-diagram')!.innerHTML),
       )
     },
     await diagram('A-->B', { name: 'Two steps' }),
