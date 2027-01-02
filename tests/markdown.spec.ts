@@ -1438,7 +1438,8 @@ test.describe('ubc-prose', () => {
       const said = listen(page)
       const found = await page.evaluate(async (sources) => {
         const place = document.querySelector('#place')!
-        const wait = () => new Promise((done) => setTimeout(done, 60))
+        // An element draws in the next frame. In WebKit, the first frame of a page can take over 200 ms.
+        const wait = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 60)))
         const words = (id: string) =>
           document.querySelector<HTMLElement>(id)!.shadowRoot!.textContent.replace(/\s+/g, ' ')
         place.innerHTML =
