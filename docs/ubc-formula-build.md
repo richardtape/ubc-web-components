@@ -2,13 +2,13 @@
 
 ## The smallest example {#smallest}
 
-Put this line in the `head` of each page that has maths, beside the two lines of every page. `ubc.js` loads the script of the element, so you write no other line.
+Put this line in the `head` of each page that has maths, beside the lines for `theme.css` and `ubc.js`. `ubc.js` loads the script of the element, so you write no other line.
 
 ```html
 <link rel="stylesheet" href="/ui/content/content.css">
 ```
 
-Always load `content.css`. Without it, maths has no styles, and words for a screen reader show on the page. When the script comes, it adds the stylesheet and the console tells you. The page can jump then.
+Always load `content.css`. Without it, maths has no styles, nothing cuts what it draws outside its box, and words for a screen reader show on the page. When the script comes, it adds the stylesheet and the console tells you. The page can jump then.
 
 Write LaTeX in the element. In a line of words, write nothing more. For maths on a line of its own, write `block`.
 
@@ -52,8 +52,8 @@ A look changes where an equation stands, and how large it is. The maths stays th
 
 | Look | Where it stands | Use it for |
 |---|---|---|
-| `lines` | At the left edge, at the size of the words. The number is in front: 2.2 | Worked examples, long calculations, phones, the answer of a tutor |
-| `textbook` | In the middle, a little larger. The number is at the right: (2.2) | A reading with one important equation at a time |
+| `lines` | At the left edge, a little larger than the words. The number is in front: 2.2 | Worked examples, long calculations, phones, the answer of a tutor |
+| `textbook` | In the middle, and larger than `lines`. The number is at the right: (2.2) | A reading with one important equation at a time |
 | `board` | Large, on a quiet ground, with “Equation 2.2” above it | A key formula, a projector |
 
 Choose a look for one equation with the attribute `look`.
@@ -122,11 +122,13 @@ projector.html:
 
 ### Wide equations {#wide}
 
-A wide equation scrolls in its own box. The side that hides more fades. In forced colours, a line stands there. A keyboard can reach that box, and its name is its number.
+A wide equation scrolls in its own box. The side that hides more fades. In forced colours, a line stands there.
 
 Paper cannot scroll. So on paper, an equation that is wider than about 600 pixels becomes smaller, and all of it is there.
 
-[Without the script](#no-script) says what of this needs the script.
+In a label, a button or a link, the element does not make the box of a wide equation a stop. Some browsers still let a keyboard scroll it, and others do not.
+
+Some of this needs the script: see [Without the script](#no-script).
 
 ### Change how it looks {#change}
 
@@ -192,7 +194,7 @@ Draw on the server when the server has the text. The page then shows the maths w
 - `await formula(latex, options)` gives the HTML of one equation. The options are `block`, `number`, `describe` and `look`.
 - `await drawIn(html)` draws each `ubc-formula` in a text, and leaves the rest of the text as it is. On the element, it keeps the attributes that it knows, and the console names the others.
 
-Always write `await`. Put the HTML in the page as it is. Do not escape it.
+Always write `await`. Without it, the page shows `[object Promise]`. Put the HTML in the page as it is. When you escape it, the page shows HTML as text.
 
 server.js:
 
@@ -235,7 +237,7 @@ Load `ubc.js` also when your server draws all of the maths. Its script lets a ke
 
 ### Text that arrives later {#later}
 
-Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a large script to draw it.
+Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a large script to draw it, and the reader first sees the LaTeX.
 
 arrives.js:
 
@@ -290,9 +292,6 @@ wrong.html:
 </html>
 ```
 
-- Without `await`, the page shows `[object Promise]`.
-- When you escape the result, the page shows HTML as text.
-- Without `content.css`, maths has no styles, and nothing cuts what it draws outside its box.
 - When the part that draws does not load, the reader sees a message and the LaTeX.
 - Each call of `formula` knows only its own equation. So two calls can give one number twice. Without a script, a link then goes to the first.
 
@@ -301,7 +300,7 @@ wrong.html:
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
 - A keyboard can reach and scroll the box of a wide equation. An equation that fits is no stop.
-- That box has the number of its equation as its name, or the word “Equation” when there is none. The ring of the focus is whole.
+- The name of that box is “Equation 2.2”, with the number of its equation. Without a number, it is “Equation”. The ring of the focus is whole.
 - A screen reader gets the same in the three looks.
 - In forced colours, `board` keeps an edge.
 - At 320 px, and with text of 200%, the page does not scroll sideways.
@@ -376,14 +375,12 @@ This needs the script. Without it, a name has only the words of `describe`, and 
 
 Maths that your server drew shows without the script, with its look, its number and its links. Maths that nobody drew shows as LaTeX.
 
-- The fade of a wide equation, its line in forced colours and its size on paper need the script. Without a script, wide maths goes over the edge of the paper.
+- A wide equation has no fade, and no line in forced colours. On paper, it goes over the edge.
 - The script makes the box of a wide equation a stop for the keyboard, and gives it a name.
 - The script adds the words for [maths in a name](#names).
 
 ## Limits {#limits}
 
-- It only shows maths. A student cannot write maths in it.
-- Do not draw in the browser what the server has. It costs a download, and the reader first sees the LaTeX.
 - In LaTeX, `%` hides the rest of its line. Write `\%`. A comment works only on a line of its own, or after `\\` or `\tag{…}`.
 - A power or an index of more than one sign needs braces. Write `x^{10}` and `e^{-x}`.
 - The sign `√` does not say where a root ends. Write `\sqrt{…}`.

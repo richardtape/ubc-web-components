@@ -42,7 +42,7 @@ Maths stands in a line of words, or on a line of its own. When your server draws
 - Your own words in `describe`, for maths in a choice, a button or a link.
 - One number for one equation, when links go to your equations.
 
-[A server to copy](ubc-formula-build.md#draw) draws the maths before the page goes out.
+[Where the maths is drawn](ubc-formula-build.md#draw) has a server to copy. It draws the maths before the page goes out.
 
 ## The other pages {#pages}
 
