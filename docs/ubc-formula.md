@@ -18,11 +18,31 @@ smallest.html:
 <ubc-formula block>\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i</ubc-formula>
 ```
 
+Maths stands in a line of words, or on a line of its own. When your server draws it, the page shows the maths without a script.
+
+## Use it when {#when}
+
+- A reading, a worked example or a long calculation has maths.
+- A page has chemical formulas, reactions or units.
+- The answer of a tutor has maths, and arrives later.
+- A projector shows a key formula.
+- The choices of a quiz have maths.
+
 ## Use something else when {#not}
 
 - You compare numbers, such as the answers of a class. Use [ubc-chart](ubc-chart.md).
 - You have a photo of handwriting. Use a picture, with words in `alt`.
 - A student writes maths. This element only shows it.
+
+## What your app must provide {#need}
+
+- The whole folder `assetsDir`, served at `/ui`.
+- The line for `content.css` in each page that has maths, also when your server draws it.
+- The LaTeX, with `&lt;` for each `<` when it is in HTML.
+- Your own words in `describe`, for maths in a choice, a button or a link.
+- One number for one equation, when links go to your equations.
+
+[A server to copy](ubc-formula-build.md#draw) draws the maths before the page goes out.
 
 ## The other pages {#pages}
 

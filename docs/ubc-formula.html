@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-moved="ubc-formula-build.html:smallest layouts looks wide data numbers chemistry server serve draw wrong keyboard describe names no-script limits;ubc-formula-reference.html:how reference attributes properties events slots look own-values shared-values base-values">
+<html lang="en" data-moved="ubc-formula-build.html:smallest layouts looks wide change data numbers chemistry server serve draw later wrong keyboard describe names no-script limits;ubc-formula-reference.html:how reference attributes properties events slots look own-values shared-values base-values">
 <head>
   <meta charset="utf-8">
   <script src="moved.js"></script>
@@ -106,12 +106,36 @@
 </div>
 <p class="alone"><a href="examples/formula/smallest.html">Open this example alone</a></p>
 
+<p>Maths stands in a line of words, or on a line of its own. When your server draws it, the page shows the maths without a script.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
+<ul>
+<li>A reading, a worked example or a long calculation has maths.</li>
+<li>A page has chemical formulas, reactions or units.</li>
+<li>The answer of a tutor has maths, and arrives later.</li>
+<li>A projector shows a key formula.</li>
+<li>The choices of a quiz have maths.</li>
+</ul>
+</div>
+<div>
 <h2 id="not">Use something else when</h2>
 <ul>
 <li>You compare numbers, such as the answers of a class. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
 <li>You have a photo of handwriting. Use a picture, with words in <code>alt</code>.</li>
 <li>A student writes maths. This element only shows it.</li>
 </ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The whole folder <code>assetsDir</code>, served at <code>/ui</code>.</li>
+<li>The line for <code>content.css</code> in each page that has maths, also when your server draws it.</li>
+<li>The LaTeX, with <code>&amp;lt;</code> for each <code>&lt;</code> when it is in HTML.</li>
+<li>Your own words in <code>describe</code>, for maths in a choice, a button or a link.</li>
+<li>One number for one equation, when links go to your equations.</li>
+</ul>
+<p><a href="ubc-formula-build.html#draw">A server to copy</a> draws the maths before the page goes out.</p>
 
 <h2 id="pages">The other pages</h2>
 <p><a href="ubc-formula-build.html">Build with it</a> has these parts:</p>
