@@ -317,30 +317,54 @@ test.describe('the files', () => {
     }
   })
 
-  test('docs/ has the drawn examples of content/, with its styles and its font once, and no script of content/', () => {
+  test('docs/ has the drawn examples of maths, molecules and diagrams, and the styles and the scripts only in dist/', () => {
     const [{ files }] = JSON.parse(
       execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' }),
     ) as [{ files: { path: string }[] }]
     const inside = files.map(({ path }) => path)
-    const shared = find('docs/content/*')
-    expect(shared.map((path) => path.replace(/-[0-9A-F]{8}(?=\.woff2)/, '')).sort()).toEqual([
-      'docs/content/content.css',
-      'docs/content/stix-two-math-OFL.txt',
-      'docs/content/stix-two-math.woff2',
-    ])
-    const font = shared.find((path) => path.endsWith('.woff2'))!
-    expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
-    expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(
-      true,
-    )
+    expect(find('docs/content/*')).toEqual([])
     const kinds = ['formula', 'molecule', 'diagram']
     // The pages of a kind are there after `node content/scripts/examples.ts` and then `npm run docs`.
     for (const kind of kinds) expect(find(`docs/examples/${kind}/*`).length, kind).toBeGreaterThan(4)
     const copies = kinds.flatMap((kind) => find(`docs/examples/${kind}/*`))
-    for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
+    for (const path of ['dist/content/content.css', 'dist/content/content.js', ...copies])
+      expect(inside, path).toContain(path)
     expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
-    for (const path of copies.filter((each) => each.endsWith('.html')))
-      expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-(?:formula|molecule|diagram)\b[^>]*>[^<]/)
+    for (const path of copies.filter((each) => each.endsWith('.html'))) {
+      expect(read(path), path).toContain('href="../../../dist/content/content.css"')
+      expect(read(path), path).not.toMatch(/<ubc-(?:formula|molecule|diagram)\b[^>]*>[^<]/)
+    }
+  })
+
+  test('no example and no page has a line for content.js, and each server.js serves one folder', () => {
+    const servers = ['formula', 'molecule', 'diagram'].map((kind) => `content/examples/${kind}/server.js`)
+    for (const path of servers) {
+      expect(read(path), path).toContain("from 'ubc-web-components/content'")
+      expect(read(path).match(/express\.static\(.*?\)/g), path).toEqual(['express.static(assetsDir)'])
+    }
+    const all = [
+      ...find('{content/examples,docs}/**/*.{html,js,md,txt}'),
+      ...find('pages/**/*.{html,md}'),
+      ...words,
+      'docs/llms.txt',
+    ]
+    expect(all).toEqual(expect.arrayContaining(servers))
+    expect(all.filter((path) => /<script[^>]*\/content\.js/.test(plain(read(path))))).toEqual([])
+  })
+
+  test('only the changelog and the plans name the old package of maths, molecules and diagrams', () => {
+    const old = 'ubc-web-components-content'
+    const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+    // The page “Changes” is the changelog.
+    const may = /^(?:CHANGELOG\.md|docs\/changes\.(?:html|md)|tests\/docs\.spec\.ts|plans\/.*)$/
+    const named = files.filter((path) => !may.test(path) && existsSync(join(root, path)) && read(path).includes(old))
+    expect(named).toEqual([])
+  })
+
+  test('the README names the libraries of maths, molecules and diagrams, and the file with their licences', () => {
+    for (const name of ['Temml', 'OpenChemLib', 'Mermaid', 'dist/content/THIRD_PARTY_NOTICES.txt'])
+      expect(read('README.md')).toContain(name)
+    expect(existsSync(join(root, 'dist/content/THIRD_PARTY_NOTICES.txt'))).toBe(true)
   })
 
   test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
@@ -481,7 +505,6 @@ test.describe('the files', () => {
     for (const name of ['drawIn', 'formula', 'molecule', 'diagram']) expect(server).toContain(`\`${name}(`)
     expect(server).toContain("from 'ubc-web-components/content'")
     expect(server).toContain('`await`')
-    for (const file of forAgents) expect(read(file), file).not.toContain('ubc-web-components-content')
   })
 
   test('guide/look/ has one short file for each element, with each of its values and parts', () => {

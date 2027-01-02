@@ -14,7 +14,7 @@ Only you and the people who look after the repository can read the report. We an
 You may not see that button. Then open an issue that says only that you have a private report. Give no detail in it. We then open a private place for you.
 
 ## What a report holds
-- The package and its version: `ubc-web-components` or `ubc-web-components-content`.
+- The version of the package.
 - The element or the function, such as `ubc-prose` or `markdownToHtml`.
 - The browser and its version, or the version of Node for a function of a server.
 - The smallest page or text that shows the fault, and the steps.
@@ -38,7 +38,7 @@ Some things are the work of the app, and not a fault of ours. The server of an a
 An ordinary fault goes to the [issues](https://github.com/richardtape/ubc-web-components/issues). [CONTRIBUTING.md](CONTRIBUTING.md) says how to mend one.
 
 ## Which versions get a mend
-Only the newest release of each package gets a mend. The version is below 1.0, and we keep no older line. So the mend comes in a new release, and you update to it.
+Only the newest release gets a mend. The version is below 1.0, and we keep no older line. So the mend comes in a new release, and you update to it.
 
 [CHANGELOG.md](CHANGELOG.md) names the newest release, and says what each release mended.
 

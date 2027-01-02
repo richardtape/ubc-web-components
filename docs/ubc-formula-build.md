@@ -28,7 +28,6 @@ smallest.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Statistics 1">
@@ -74,7 +73,7 @@ The nearest one wins. So a page can be `lines`, and its key formula `board`.
 
 [Example: One equation in the three looks](examples/formula/looks.html)
 
-[looks.html](code/formula/source/looks.html.txt): the whole file, 2,155 characters.
+[looks.html](code/formula/source/looks.html.txt): the whole file, 2,092 characters.
 
 looks.css:
 
@@ -104,7 +103,6 @@ projector.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-stage>
@@ -220,7 +218,6 @@ app.get('/interval.html', async (request, response) => {
 <link rel="stylesheet" href="/ui/theme.css">
 <link rel="stylesheet" href="/ui/content/content.css">
 <script type="module" src="/ui/ubc.js"></script>
-<script type="module" src="/ui/content/content.js"></script>
 <h1>The interval</h1>
 ${reading}
 ${interval}`)
@@ -279,7 +276,6 @@ wrong.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Statistics 1">
@@ -332,7 +328,6 @@ quiz.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Weekly quiz" person="Ada Lee">

@@ -185,7 +185,7 @@ test.describe('a shared file', () => {
   test('a helper runs the specs that import it, and the ones that name it', () => {
     // 5 reads each file of tests/.
     expect(chosen('tests/upload-server.ts').tests).toEqual([3, 4, 5])
-    // The second package imports this one too.
+    // A spec of content/ imports this one too.
     expect(chosen('tests/open.ts').tests).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12])
   })
 
@@ -231,7 +231,7 @@ test.describe('a change of a test, an example or a page', () => {
     expect(chosen('README.md').tests).toEqual([10])
   })
 
-  test('the second package runs all its tests, and the docs that show it', () => {
+  test('a file of content/ or src/content/ runs all tests of content/, and the docs that show it', () => {
     expect(chosen('src/content/formula.ts').tests).toEqual([9, 10, 11, 12])
   })
 })
@@ -375,7 +375,7 @@ test.describe('with the real repository', () => {
     expect(choose(['src/elements/message.ts'], real, [server]).tests).toHaveLength(1)
   })
 
-  test('the second package writes its paths from its own folder, and its pages have elements of the core', () => {
+  test('a spec of content/ writes its paths from that folder, and its pages have elements of the core', () => {
     expect(real.specs['content/tests/examples.spec.ts']!.names).toContain('content/examples/*')
     const page = Object.keys(real.pages).find(
       (path) => path.startsWith('content/examples/') && real.pages[path]!.includes('ubc-choice'),
@@ -397,7 +397,7 @@ test.describe('with the real repository', () => {
   })
 
   test('the files that are in no script are known: the types of the package, and a file with only types', () => {
-    // src/content/ is the second package. Its own build makes its scripts.
+    // src/content/ has a build of its own, which makes its scripts.
     expect(real.inNoScript.filter((file) => file.startsWith('src/content/'))).toEqual([])
     expect(real.inNoScript).toEqual(expect.arrayContaining(['src/types.ts', 'src/record/look.ts']))
     for (const file of ['src/node.ts', 'src/base.ts', 'src/speak-pieces.ts', 'src/join.ts', 'src/timer.ts'])

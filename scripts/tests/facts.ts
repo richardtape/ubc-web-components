@@ -134,13 +134,13 @@ const isWholeFolder = (name: string) => /^\w+\/[*/]*(\.\w+)?$/.test(name)
 
 /** What each spec file imports and names. The helpers of tests/ count as its own text. */
 function readSpecs(known: Set<string>, withMade: (tags: string[]) => string[]): Record<string, Spec> {
-  // The second package builds all its source before its tests, so each of its specs has all of it.
+  // content/ builds all of src/content/ before its tests, so each of its specs has all of it.
   const second = [...new Set(find('src/content/*.ts').flatMap((file) => filesOf(file)))]
   const all = find(['tests/*.spec.ts', 'content/tests/*.spec.ts']).map((path): [string, Spec] => {
     const direct = filesOf(path).slice(1)
     const helpers = direct.filter((file) => /^(content\/)?tests\//.test(file)).map(read)
     const written = [...pathsIn(read(path)), ...pathsIn(helpers.join('\n')).filter((name) => !isWholeFolder(name))]
-    // The second package writes its paths from its own folder.
+    // A spec of content/ writes its paths from that folder.
     const fromRoot = path.startsWith('content/')
       ? written.map((name) => name.replace(/^(?!content\/|src\/content\/)/, 'content/'))
       : written

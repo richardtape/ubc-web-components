@@ -42,14 +42,14 @@ The branch `next` holds the work for the next release, and `main` holds the last
 | `npx tsc` | Checks the types. It must print nothing |
 | `npm run format` | Writes the format of the code |
 | `npm run lint` | Checks the format and the rules |
-| `npm run check` | Builds the docs, checks the types of both packages, and runs `npm run lint` |
+| `npm run check` | Builds the docs, checks the types, also those of `content/`, and runs `npm run lint` |
 | `npx playwright test tests/chart.spec.ts --project=chromium` | Runs one file of tests in one browser |
 | `npm run test:changed` | Runs the tests that your changes since `next` can touch, in Chromium |
 | `npm run test:slow` | Prints the slowest tests of the last run |
 | `npm run accessibility` | Lists each accessibility check, and what to check again. With `add`, it adds a result |
 | `npm run site` | Makes the folder `_site/` for GitHub Pages: `docs/`, and the files of `dist/` that a page loads |
 | `npm test` | Runs all tests of the core in three browsers. It takes a long time |
-| `npx playwright test -c content --project=chromium` | Runs the tests of the second package, in `content/`, in one browser |
+| `npx playwright test -c content --project=chromium` | Runs the tests of maths, molecules and diagrams, in `content/`, in one browser |
 
 ## Which files you write
 A person writes these. Change them:
@@ -59,7 +59,7 @@ A person writes these. Change them:
 - `examples/`: whole pages that use the elements. The docs show them, and the tests open them.
 - `tests/`: the tests.
 - `scripts/`: the build, the docs build, and the short run of the tests.
-- `content/`: the second package. [content/BUILDING.md](content/BUILDING.md) says how it works.
+- `content/`: the build, the tests and the examples of maths, molecules and diagrams. [content/BUILDING.md](content/BUILDING.md) says how they work.
 
 The build makes these. Never edit them by hand:
 
@@ -88,7 +88,7 @@ A test measures the sentences of the docs. Write short sentences, in the active 
 `npm run check` must pass before each commit. It does four things:
 
 - It builds `dist/` and the docs.
-- It checks the types of the core and of the second package.
+- It checks the types of the core and of `content/`.
 - It checks the format.
 - It checks the rules of [STANDARDS.md](STANDARDS.md) that have the mark `[lint]`.
 
@@ -98,7 +98,7 @@ A test measures the sentences of the docs. Write short sentences, in the active 
 - `npm run test:changed -- --since=<commit>` compares with another commit.
 - `npm run test:changed -- --all-browsers` runs the same tests in Firefox and WebKit too.
 
-It is not a full run. A pull request runs all tests in Chromium. A release needs all tests in three browsers.
+It is not a full run. A pull request runs all tests in Chromium. A release needs all tests in three browsers: `npm test`, and `npx playwright test -c content`. Both must pass before a person runs `npm run accessibility -- add --all --check automated`, because that also marks maths, molecules and diagrams.
 
 ## Commit
 - Add each file by its name. Add `docs` as a folder, after `npm run docs`. Do not use `git add -A`.

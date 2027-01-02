@@ -63,8 +63,9 @@ async function run(type: BrowserType, slower = 1): Promise<Run> {
   }
 }
 
-for (const folder of ['../build.ts', '../../content/scripts/build.ts'])
-  execFileSync('node', [fileURLToPath(new URL(folder, import.meta.url))], { stdio: ['ignore', 'ignore', 'inherit'] })
+execFileSync('node', [fileURLToPath(new URL('../build.ts', import.meta.url))], {
+  stdio: ['ignore', 'ignore', 'inherit'],
+})
 // One after another, because two at once take the processor from each other.
 for (const [name, type, slower] of [
   ['Chromium', chromium, 1],

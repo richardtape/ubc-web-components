@@ -28,7 +28,6 @@ smallest.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Chemistry 1" person="Ada Lee">
@@ -79,7 +78,6 @@ looks.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Chemistry 1" person="Ada Lee">
@@ -117,7 +115,6 @@ reading.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Chemistry 1" person="Ada Lee">
@@ -153,7 +150,6 @@ projector.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-stage>
@@ -210,7 +206,6 @@ settings.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Chemistry 1" person="Ada Lee">
@@ -323,7 +318,6 @@ app.get('/molecules.html', async (request, response) => {
 <link rel="stylesheet" href="/ui/theme.css">
 <link rel="stylesheet" href="/ui/content/content.css">
 <script type="module" src="/ui/ubc.js"></script>
-<script type="module" src="/ui/content/content.js"></script>
 <h1>Two molecules</h1>
 ${aspirin}
 ${reading}`)
@@ -383,13 +377,13 @@ These lines and files are the source, before a server draws it. They hold the SM
 
 [Example: Molecules in the choices of a quiz](examples/molecule/choices.html)
 
-[choices.html](code/molecule/source/choices.html.txt): the whole file, 2,968 characters.
+[choices.html](code/molecule/source/choices.html.txt): the whole file, 2,905 characters.
 
 ### After the answer is marked
 
 [Example: After the answer is marked](examples/molecule/marked.html)
 
-[marked.html](code/molecule/source/marked.html.txt): the whole file, 2,160 characters.
+[marked.html](code/molecule/source/marked.html.txt): the whole file, 2,097 characters.
 
 ### Keep an answer secret {#secret}
 
@@ -420,7 +414,7 @@ Give the same facts to each person. When `describe` takes the place of the list,
 
 [Example: A marked group, and a formula that stays secret](examples/molecule/question.html)
 
-[question.html](code/molecule/source/question.html.txt): the whole file, 2,349 characters.
+[question.html](code/molecule/source/question.html.txt): the whole file, 2,286 characters.
 
 Keep the right answer itself on the server. [ubc-choice](ubc-choice-build.md#secret) says why.
 
@@ -446,7 +440,6 @@ wrong.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Chemistry 1" person="Ada Lee">

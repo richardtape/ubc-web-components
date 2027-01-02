@@ -28,7 +28,6 @@ smallest.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Web systems">
@@ -92,7 +91,6 @@ looks.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Web systems">
@@ -152,7 +150,6 @@ lesson.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-app name="Web systems" person="Ada Lee">
@@ -199,7 +196,7 @@ flowchart LR
 
 [Example: A sequence, classes and a database in a reading](examples/diagram/reading.html)
 
-[reading.html](code/diagram/source/reading.html.txt): the whole file, 2,453 characters.
+[reading.html](code/diagram/source/reading.html.txt): the whole file, 2,390 characters.
 
 ### A projector page {#projector}
 
@@ -227,7 +224,6 @@ projector.html:
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="/ui/content/content.css">
   <script type="module" src="/ui/ubc.js"></script>
-  <script type="module" src="/ui/content/content.js"></script>
 </head>
 <body>
   <ubc-stage>
@@ -444,7 +440,6 @@ app.get('/request.html', async (request, response) => {
 <link rel="stylesheet" href="/ui/theme.css">
 <link rel="stylesheet" href="/ui/content/content.css">
 <script type="module" src="/ui/ubc.js"></script>
-<script type="module" src="/ui/content/content.js"></script>
 <h1>A request</h1>
 ${figure}
 ${reading}`)

@@ -36,12 +36,16 @@ test.describe('the site for GitHub Pages', () => {
       }
     }
     // What an app serves from dist/, and no more: no file for a server, no types, no source.
-    expect(find('dist/*')).toEqual(
-      globSync('dist/*.js', { cwd: root })
+    const served = ['dist/*.js', 'dist/theme.css', 'dist/theme-values.txt', 'dist/content/*.{js,css,woff2,txt}']
+    expect(find('dist/**/*.*')).toEqual(
+      globSync(served, { cwd: root })
         .filter((path) => path !== 'dist/node.js')
-        .concat('dist/theme.css', 'dist/theme-values.txt')
         .sort(),
     )
+    // The drawn examples need the styles, and the notices go with each copy of the libraries.
+    for (const file of ['content.css', 'content.js', 'THIRD_PARTY_NOTICES.txt', 'stix-two-math-OFL.txt'])
+      expect(existsSync(join(site, 'dist/content', file)), file).toBe(true)
+    expect(existsSync(join(site, 'dist/content-server'))).toBe(false)
     expect(find('**/*.{ts,map}')).toEqual([])
     // The guides for agents are beside docs/, as in the package, so the same link finds them in both places.
     expect(find('*').sort()).toEqual(['SKILL.md', 'dist', 'docs', 'guide', 'index.html', 'llms.txt'])

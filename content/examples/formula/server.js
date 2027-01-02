@@ -19,7 +19,6 @@ app.get('/interval.html', async (request, response) => {
 <link rel="stylesheet" href="/ui/theme.css">
 <link rel="stylesheet" href="/ui/content/content.css">
 <script type="module" src="/ui/ubc.js"></script>
-<script type="module" src="/ui/content/content.js"></script>
 <h1>The interval</h1>
 ${reading}
 ${interval}`)

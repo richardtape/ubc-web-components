@@ -12,7 +12,8 @@ src/theme/               the look: a file for each element and each part of HTML
 src/theme/values.txt     the list of the named values: dist/theme-values.txt
 src/node.ts              what a server imports: dist/node.js
 src/types.ts             the types that an app imports: dist/types.d.ts
-content/                 the second package, for maths, molecules and diagrams
+src/content/             how maths, molecules and diagrams are drawn: dist/content/ and dist/content-server/
+content/                 their build, tests, examples, fonts and licences
 scripts/build.ts         builds dist/
 scripts/theme.ts         the order of src/theme/, and what joins it: dist/theme.css
 scripts/docs.ts          builds docs/, the two guides and custom-elements.json
@@ -75,12 +76,14 @@ The colours follow one value, `--ubc-color-brand`. `scripts/check-theme.ts` chec
 ## The file for a server
 `src/node.ts` is what a server imports from the package. The build makes `dist/node.js` from it, as one file that a person can read. It gives `assetsDir`, the folder to serve. It also gives functions that need no browser, such as `markdownToHtml`, `joinCode` and `readNumber`. `src/types.ts` gives the types of the elements to an app that uses TypeScript.
 
-## The second package
-`content/` is a package of its own, `ubc-web-components-content`, with its own version. It has `ubc-formula`, `ubc-molecule` and `ubc-diagram`. They extend the same `UbcElement`.
+## Maths, molecules and diagrams
+`ubc-formula`, `ubc-molecule` and `ubc-diagram` are extras with one script, `content/content.js`. They are in `src/elements/`, and they extend the same `UbcElement`. What draws them is in `src/content/`.
 
-It is optional, and it carries code of other projects: Temml, OpenChemLib and Mermaid. Its build puts that code into its own files. So an app installs no other package with it, and the core has no dependency at run time.
+That code uses other projects: Temml, OpenChemLib and Mermaid. The build puts their code into files of ours. So an app installs no other package, and there is no dependency at run time. A page without one of the three tags loads none of these files.
 
-It has its own build, `content/scripts/build.ts`, and its own tests, in `content/tests/`. It uses the settings of the core for TypeScript and for Playwright. [content/BUILDING.md](content/BUILDING.md) says how a source becomes a drawing.
+A server can draw them too. It imports the functions from `ubc-web-components/content`, which is `dist/content-server/`. An app that does not import them runs none of that code.
+
+They have a build of their own, `content/scripts/build.ts`, and tests of their own, in `content/tests/`. Both use the settings of the core for TypeScript and for Playwright. [content/BUILDING.md](content/BUILDING.md) says how a source becomes a drawing.
 
 ## The build
 `npm run build` runs `scripts/build.ts`. It makes `dist/`:
@@ -92,6 +95,7 @@ It has its own build, `content/scripts/build.ts`, and its own tests, in `content
 5. esbuild makes `node.js` for a server.
 6. `scripts/theme.ts` joins the files of `src/theme/` into `theme.css`, and `scripts/styles.ts` takes out the comments that are only for us.
 7. The list of named values becomes `theme-values.txt`.
+8. `content/scripts/build.ts` makes `content/` for a page, and `content-server/` for a server.
 
 The build works in a folder of its own. Then it moves each file into `dist/`, and removes the old ones. So a test or a server that reads `dist/` always finds each file.
 
@@ -100,7 +104,7 @@ The build works in a folder of its own. Then it moves each file into `dist/`, an
 
 - `pages/`: the words of each page, and the sources of the two guides.
 - The doc comments in `src/`. `scripts/manifest.ts` reads them, and the list of named values.
-- `examples/`: whole pages that use the elements.
+- `examples/`: whole pages that use the elements. Those of maths, molecules and diagrams are in `content/examples/`.
 - `accessibility/results.json`: each accessibility check of an element, with the version that was checked.
 - `CHANGELOG.md`: the page “Changes” is this file.
 
@@ -135,6 +139,6 @@ The tests are in `tests/`. Playwright runs them in three browsers: Chromium, Fir
 - `scripts/tests/late-rules.ts` says which rules of an extra its script could bring.
 - `scripts/tests/times.ts` writes the time of each test, and `scripts/tests/slow.ts` prints the slowest.
 
-On GitHub, `.github/workflows/check.yml` runs for each pull request: `npm run check`, and all tests in Chromium. `.github/workflows/browsers.yml` runs all tests in three browsers. A person starts it before a release, and it runs each night when `next` changed.
+On GitHub, `.github/workflows/check.yml` runs for each pull request: `npm run check`, and all tests in Chromium. `.github/workflows/browsers.yml` runs all tests in three browsers. A person starts it before a release, and it runs each night when `next` changed. In both, the tests of `content/` are a job of their own.
 
 The tests are not a claim. They test against WCAG 2.2 A and AA with axe and with their own measures. No person has tried the elements with a real screen reader yet.

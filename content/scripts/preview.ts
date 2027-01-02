@@ -1,5 +1,5 @@
 // Shows the example pages of every kind at http://localhost:5186, or at the port in PORT. Only this computer can reach it.
-// Build first: `npm run build`, then `node content/scripts/build.ts`. Then run `node content/scripts/preview.ts`.
+// Run `npm run build` first. Then run `node content/scripts/preview.ts`.
 import { globSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -31,8 +31,8 @@ function list(): string {
     )
   return `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Examples of the second package</title><link rel="stylesheet" href="/ui/theme.css"></head>
-<body><main><h1>Examples of the second package</h1>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Examples of maths, molecules and diagrams</title><link rel="stylesheet" href="/ui/theme.css"></head>
+<body><main><h1>Examples of maths, molecules and diagrams</h1>
 <ul>
 ${links.join('\n')}
 </ul></main></body>
@@ -40,10 +40,10 @@ ${links.join('\n')}
 `
 }
 
-/** What the server says to one path. `dist` is the built package. A test gives its own. */
+/** What the server says to one path. `dist` is the folder that has `content/`. A test gives its own. */
 export async function answer(
   path: string,
-  dist: string = join(root, 'dist'),
+  dist: string = join(root, '../dist'),
 ): Promise<{ status: number; headers: Record<string, string>; body: string | Buffer }> {
   const [folder, name] = path.startsWith('/ui/content/')
     ? [join(dist, 'content'), path.slice(12)]

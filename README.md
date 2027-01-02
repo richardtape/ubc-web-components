@@ -9,7 +9,7 @@ Web components for class apps at a university: a live poll, a weekly quiz, offic
 - No framework, no dependency, no build.
 - Each page works on a phone, a laptop and a projector, in light and dark, and with a keyboard.
 
-Maths, molecules and diagrams are in a second package, `ubc-web-components-content`.
+Maths, molecules and diagrams need [one line more](docs/ubc-formula-build.html#smallest) in a page.
 
 ## Install and serve
 
@@ -56,15 +56,15 @@ app.use('/ui', express.static(assetsDir))
 </html>
 ```
 
-This page shows three bars, with a number on each. To change them, a script sets `rows` on the `ubc-chart` element.
+To change the bars, a script sets `rows` on `ubc-chart`.
 
 ## The elements
 
-There is one for the frame of a page, a projector, a table, a choice, a chart, a chat, a timer, and more. [The start page of the docs](docs/index.html#elements) lists each one, and what it is for. `ubc.js` loads the script of an element only on a page that has it.
+There is one for a projector, a table, a choice, a chart, a chat, a timer, and more. [The start page of the docs](docs/index.html#elements) lists each one. `ubc.js` loads the script of an element only on a page that has it.
 
 ## Read the documentation
 
-The pages use the elements, so they need a web server. Any server of files is enough:
+The pages need a web server. Any server of files is enough:
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory node_modules/ubc-web-components
@@ -91,7 +91,7 @@ npm install --save-dev playwright-core
 npx ubc-check-theme own.css
 ```
 
-[Your own colours](docs/themes.html) has the steps, and four example themes to copy.
+[Your own colours](docs/themes.html) has the steps, and four themes to copy.
 
 ## Accessibility
 
@@ -112,3 +112,5 @@ The look uses the colours of UBC. It has no logo: a class app must not say that 
 ## Licence
 
 MIT. The copyright holder is The University of British Columbia, Learning Technology Innovation Centre. See [LICENSE](LICENSE).
+
+The package carries code of Temml, OpenChemLib and Mermaid. Keep `dist/content/THIRD_PARTY_NOTICES.txt` with each copy.

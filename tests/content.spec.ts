@@ -5,8 +5,11 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { answerFor } from './open.ts'
+import { listen, visit } from './pages.ts'
 
 const root = join(import.meta.dirname, '..')
+/** Firefox says this of each \bar: Temml writes no `accent` on its <mover>. */
+const ofAccent = /Inferring the accent property from the core operator is deprecated/
 
 /** Runs this module in a folder of its own, where the package is installed under its name. Gives what it prints. */
 function run(source: string): string {
@@ -74,6 +77,7 @@ test.describe('the files of the package', () => {
       { name: 'app', args: ['--package', '.'], says: /--package needs a folder with the name dist/ },
       { name: 'dist', args: ['--package', ''], says: /--package needs a folder with the name dist/ },
       { name: 'out', args: ['--out', ''], says: /--out needs a folder/ },
+      { name: 'none', args: [], says: /needs --package or --out/ },
     ]
     for (const { name, args, says } of cases) {
       const folder = info.outputPath(name)
@@ -389,3 +393,29 @@ test('without the folder content/, the source stays and the console says what to
     ])
   await expect(page.getByText('x^2 + y^2')).toBeVisible()
 })
+
+// A page of docs/ has what a server drew. The docs load the script of the three elements too, and it must leave that drawing alone.
+const drawnPages = globSync('docs/examples/{formula,molecule,diagram}/*.html', { cwd: root })
+  .filter((path) => /<math|<svg/.test(readFileSync(join(root, path), 'utf8')))
+  .map((path) => path.replaceAll('\\', '/'))
+  .sort()
+for (const path of drawnPages)
+  test(`the script draws nothing again in ${path}`, async ({ page }) => {
+    const drawings = 'ubc-formula math, ubc-molecule svg, ubc-diagram svg'
+    await visit(page, path, 1280, 900, false)
+    const before = await page.locator(drawings).count()
+    expect(before).toBeGreaterThan(0)
+    const said = listen(page)
+    await visit(page, path, 1280, 900)
+    // Playwright looks into the shadow roots too, where a second drawing would be.
+    await expect(page.locator(drawings)).toHaveCount(before)
+    const names = ['ubc-formula', 'ubc-molecule', 'ubc-diagram']
+    const drawn = await page
+      .locator(names.join())
+      .evaluateAll((all) =>
+        all.map((each) => [!!each.shadowRoot, each.shadowRoot?.querySelectorAll('math, svg').length]),
+      )
+    expect(drawn).toEqual(drawn.map(() => [true, 0]))
+    await expect(page.locator('link[href*="content.css"]')).toHaveCount(1)
+    expect(said.filter((each) => !ofAccent.test(each))).toEqual([])
+  })

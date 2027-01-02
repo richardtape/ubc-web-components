@@ -1,6 +1,7 @@
 // Builds maths, molecules and diagrams. `index.js` is for a server. `content/` is the folder that the app serves.
 // `--package <folder>` builds into the dist/ of the package: `content/`, and `content-server/` for the server file. It removes old files only there.
-// With no option, both go to content/dist/. `--out <folder>` and `--renderers <folder>` are for the tests, which build it with renderers of their own.
+// `--out <folder>` and `--renderers <folder>` are for the tests, which build it with renderers of their own. There, `index.js` stands beside `content/`.
+// It needs `--package` or `--out`, because it removes files in that folder.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -36,7 +37,9 @@ if (values.package !== undefined && (!values.package || basename(resolve(values.
     `--package needs a folder with the name dist, because the build removes files there. It got "${values.package}".`,
   )
 if (values.out === '') refuse('--out needs a folder. The build removes files there.')
-const dist = resolve(values.package ?? values.out ?? join(root, 'dist'))
+const into =
+  values.package ?? values.out ?? refuse('The build needs --package or --out. It removes files in that folder.')
+const dist = resolve(into)
 /** The folder of the server file in dist, and the way from it to the folder that the app serves. */
 const [serverFolder, wayToContent] = values.package ? ['content-server', '../content'] : ['', 'content']
 const renderers = resolve(values.renderers ?? source)

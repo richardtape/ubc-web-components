@@ -1,5 +1,5 @@
 // Makes each page of examples/<kind>/ from its source in examples/<kind>/source/, as an app's server does: with drawIn(). It takes every kind.
-// Build the package first. Then run `node content/scripts/examples.ts`.
+// Run `npm run build` first. Then run `node content/scripts/examples.ts`.
 // The pages of `inBrowser` stay as their source, so they draw in the browser.
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -22,6 +22,8 @@ export async function make(drawIn: typeof DrawIn, from: string = folder): Promis
 }
 
 if (import.meta.main) {
-  const { drawIn } = (await import(new URL('../dist/index.js', import.meta.url).href)) as { drawIn: typeof DrawIn }
+  const { drawIn } = (await import(new URL('../../dist/content-server/index.js', import.meta.url).href)) as {
+    drawIn: typeof DrawIn
+  }
   for (const [file, text] of await make(drawIn)) writeFileSync(join(folder, file), text)
 }

@@ -20,7 +20,6 @@
 // `part`. The build adds to the file of an element where its script and its long examples are, in scripts/docs/guides.ts. Change them there, and not in guide/.
 // Three elements had one page with another address. The build writes a small page there, which leads each old link to its place.
 // The page of an element becomes three pages: its overview, “Build with it”, and the reference with its documentation comment.
-import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
@@ -465,34 +464,18 @@ export async function build(): Promise<Map<string, string | Buffer>> {
   }
   for (const path of globSync('**/*.{png,jpg,webp}', { cwd: join(root, 'examples') }))
     if (!path.startsWith('look/')) files.set(`docs/examples/${path}`, readFileSync(join(root, 'examples', path)))
-  // Maths, molecules and diagrams. docs/ has only the pages that a server drew, so it has no script of content/. A page that draws in the browser is
-  // left out: it has one of the elements with only text, or a script of its own. content.css and the maths font are once, in docs/content/.
-  execFileSync(process.execPath, [join(root, 'content/scripts/build.ts')], { stdio: ['ignore', 'ignore', 'inherit'] })
-  const built = join(root, 'content/dist/content')
-  const styles = readFileSync(join(built, 'content.css'), 'utf8')
-  const font = /url\("([^"]+\.woff2)"\)/.exec(styles)![1]!
-  /** The font of docs/, under the name that content.css asks for. */
-  const fontOfDocs = join(built, font)
-  files.set('docs/content/content.css', styles)
-  files.set(`docs/content/${font}`, readFileSync(fontOfDocs))
-  files.set('docs/content/stix-two-math-OFL.txt', readFileSync(join(built, 'stix-two-math-OFL.txt')))
+  // Maths, molecules and diagrams. docs/ has the pages that a server drew. A page that draws in the browser is left out: it has one of the
+  // elements with only text, or a script of its own. The docs show its code, and no page opens it.
   for (const kind of ofContent)
     for (const name of globSync('*.html', { cwd: join(root, 'content/examples', kind) }).sort()) {
       const text = read(`content/examples/${kind}/${name}`)
       if (/<ubc-(?:formula|molecule|diagram)\b[^>]*>[^<]|<script type="module" src="[\w-]+\.js"/.test(text)) continue
       const note =
-        'These addresses are for this folder only. This folder has no content.js. In your app, write /ui/theme.css, /ui/ubc.js, /ui/content/content.css and /ui/content/content.js.'
+        'These addresses are for this folder only. In your app, write /ui/theme.css, /ui/content/content.css and /ui/ubc.js.'
       files.set(
         `docs/examples/${kind}/${name}`,
         text
-          .replace(/^ *<script type="module" src="\/ui\/content\/content\.js"><\/script>\n/m, '')
-          .replaceAll('="/ui/content/', '="../../content/')
           .replaceAll('="/ui/', '="../../../dist/')
-          // content.js makes a stop for the keyboard of each wide diagram, and it is not here. Firefox and Chrome do it alone, and Safari does not.
-          .replace(
-            /<div class="ubc-scroll">(?=<div class="ubc-drawing" role="img" aria-label="([^"<>]*)"><svg xmlns="[^"]*" class="ubc-dia-)/g,
-            '<div class="ubc-scroll" tabindex="0" role="region" aria-label="$1">',
-          )
           .replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`),
       )
       for (const [, sheet] of text.matchAll(/href="([\w-]+\.css)"/g))

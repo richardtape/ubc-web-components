@@ -8,7 +8,7 @@
 //
 // `--version` is the version that was checked, and the default is the one in package.json. `--date` is today by default.
 // The fingerprint is that of the code in the tag of that version, such as v0.5.0. With no such tag yet, it is that of the files here.
-// Add an automated result only after the whole suite passed for that version.
+// Add an automated result only after the whole suite passed for that version: `npm test`, and also the tests of content/, `npx playwright test -c content`.
 import { execFileSync } from 'node:child_process'
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'

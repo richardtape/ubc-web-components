@@ -1,6 +1,8 @@
-# How we build ubc-web-components-content
+# How we build maths, molecules and diagrams
 
-This page is for the people who build the package. `README.md` is for apps. The pages for apps are `formula.html`, `molecule.html` and `diagrams.html` in `docs/`, made from `pages/`. A new kind gets a page of its own there.
+This page is for the people who change `ubc-formula`, `ubc-molecule` and `ubc-diagram`. They are in the package `ubc-web-components`, and have its version. Each has three pages for apps in `docs/`, made from `pages/ubc-formula.html`, `pages/ubc-molecule.html` and `pages/ubc-diagram.html`. A new kind gets a page of its own there.
+
+`npm run build` makes `dist/content/` for a page, and `dist/content-server/` for a server. An app imports the second one as `ubc-web-components/content`.
 
 ## How a source becomes a drawing
 
@@ -11,7 +13,7 @@ This page is for the people who build the package. `README.md` is for apps. The 
 
 A server uses `src/content/index.ts`. A page uses `src/content/content.ts`, which is built as `content.js`. It defines the three elements of `src/elements/`. What they share is in `src/content/drawings/`. Both use the same `draw.ts` and the same file of the renderer.
 
-`content.js` is small, because each page loads it. `draw.ts` and `safe.ts` are a file of their own, `draw-<hash>.js`. `content.js` loads it together with the first renderer, when an element holds a source. So the elements, `drawings/` and `styles.ts` import only types from them.
+`content.js` is small, because each page with one of the three tags loads it: `ubc.js` asks for it. `draw.ts` and `safe.ts` are a file of their own, `draw-<hash>.js`. `content.js` loads it together with the first renderer, when an element holds a source. So the elements, `drawings/` and `styles.ts` import only types from them.
 
 ## How an app serves the files
 
@@ -32,9 +34,11 @@ Each kind has these places. Change only the ones of your kind.
 | `tests/<kind>.spec.ts` | Your tests |
 | `examples/<kind>/` | The example pages. Write them in `examples/<kind>/source/`. `scripts/examples.ts` draws them, and `scripts/preview.ts` shows them. Both take every folder there |
 | `scripts/examples.ts` | In `inBrowser`, each page that draws in the browser, such as `formula/tutor.html`. The script does not draw it |
-| `../pages/<kind>.html` | The page for apps |
-| `../scripts/docs.ts` | The kind in `ofContent`, and one line in the menu, beside `formula.html` |
-| `../pages/index.html` | One line in the list "Parts of a class app" |
+| `src/elements/<kind>.ts`, `src/content/content.ts` | The element, and its name in `define` |
+| `src/extras.ts` | The tag, with the script `contentScript` |
+| `../pages/ubc-<kind>.html` | The page for apps. The build makes three pages from it, and puts them in the menu and on the start page |
+| `../pages/guide/ubc-<kind>.md` | The guide for an agent |
+| `../scripts/docs.ts` | The kind in `ofContent` |
 | `../package.json` | The library, with its exact version, in `devDependencies` |
 
 - The source that you get is clean, not empty, and inside its limit. You test the other limits, such as atoms or boxes.
@@ -199,4 +203,6 @@ The build writes `THIRD_PARTY_NOTICES.txt` beside the files that an app serves. 
 
 ## Tests
 
-From the root of the repository: `npx playwright test -c content`. Before the tests, it builds the core, and builds this package with the test renderers of `tests/renderers/` into `tests/dist/`. To test your own renderer, build with `node content/scripts/build.ts --out <folder>`.
+From the root of the repository: `npx playwright test -c content`. Before the tests, it runs `npm run build`. Then it builds `src/content/` with the test renderers of `tests/renderers/` into `tests/dist/`, and with the real ones into `tests/real/dist/`. To test your own renderer, build with `node content/scripts/build.ts --out <folder>`. The build removes files in that folder, so it does nothing without `--package` or `--out`.
+
+After a change of a drawing or an example, run `npm run build`, then `node content/scripts/examples.ts`, then `npm run docs`. The examples in `docs/` come from there.

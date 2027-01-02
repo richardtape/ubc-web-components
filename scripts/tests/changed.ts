@@ -49,9 +49,9 @@ function say({ reasons, elements, everything }: Choice, chosen: Test[], all: Tes
   console.log(
     `Runs ${number(count(chosen, false))} of ${number(count(all, false))} tests in ${browsers}, in ${files} spec files.`,
   )
-  // The second package cannot list its tests before it is built, so it runs by the file.
+  // content/ cannot list its tests before it is built, so it runs by the file.
   const [second, ofSecond] = [count(chosen, true), count(all, true)]
-  if (second) console.log(`Runs ${second} of the ${ofSecond} spec files of the second package, content/.`)
+  if (second) console.log(`Runs ${second} of the ${ofSecond} spec files of content/.`)
   if (everything) console.log(`Everything runs, because of ${everything}.`)
   else if (elements.length) console.log(`The changed elements: ${elements.join(', ')}.`)
   const left = count(all, false) - count(chosen, false)
@@ -79,7 +79,7 @@ function runCore(chosen: Test[], all: Test[]): number {
   return playwright([...args, ...rest], true).status ?? 1
 }
 
-/** Runs the chosen spec files of the second package. */
+/** Runs the chosen spec files of content/. */
 function runSecond(chosen: Test[], all: Test[]): number {
   if (!chosen.length) return 0
   const files = chosen.length < all.length ? chosen.map(({ file }) => file.slice('content/tests/'.length)) : []
@@ -91,7 +91,7 @@ const { from, files } = changedFiles()
 if (spawnSync(process.execPath, [join(root, 'scripts/build.ts')], { cwd: root, stdio: 'inherit' }).status !== 0)
   throw new Error('The build failed, so no test can run.')
 const facts = readFacts()
-// One test stands for each spec file of the second package.
+// One test stands for each spec file of content/.
 const second = Object.keys(facts.specs)
   .filter((file) => file.startsWith('content/'))
   .map((file): Test => ({ file, title: [] }))

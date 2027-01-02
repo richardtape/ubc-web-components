@@ -18,7 +18,7 @@ const settings =
 /** `npm run docs` makes these from src/, pages/, examples/ and content/. */
 const made = /^(docs\/|custom-elements\.json$|guide\/)/
 const sources = /^(src|pages|examples|content|docs)\//
-/** The second package: its folder, and its sources in src/content/. */
+/** Maths, molecules and diagrams: content/, and their sources in src/content/. */
 const isSecond = (file: string) => file.startsWith('content/') || file.startsWith('src/content/')
 const list = (words: string[]) => [words.slice(0, -1).join(', '), words.at(-1)].filter(Boolean).join(' and ')
 
@@ -110,7 +110,7 @@ function changeOf(file: string, facts: Facts, { names, namesClosely }: Reader): 
     return every('the scripts build what the tests load')
   if (facts.specs[file] || file.endsWith('.spec.ts')) return some('a spec runs itself, and the specs that read it')
   if (file.startsWith('src/') && !isSecond(file)) return { file, ...sourceChange(file, facts) }
-  if (isSecond(file)) return some('a file of the second package: all its tests, and the docs')
+  if (isSecond(file)) return some('maths, molecules and diagrams: all tests of content/, and the docs')
   if (file.startsWith('examples/'))
     return some('an example: the tests of its folder, the specs that name it, and the docs')
   if (/^(pages|docs)\//.test(file)) return some('the docs')
@@ -120,7 +120,7 @@ function changeOf(file: string, facts: Facts, { names, namesClosely }: Reader): 
   return some(specs.length ? `${specs.length} spec files import or name it` : 'no test reads it')
 }
 
-/** A change touches a page of the docs. `npm run docs` makes the page from pages/ and examples/, and it shows the second package.
+/** A change touches a page of the docs. `npm run docs` makes the page from pages/ and examples/, and it shows maths, molecules and diagrams.
  * The words of the source are in it too. A spec checks that docs/ is what `npm run docs` makes, so the page is then a changed file itself. */
 function touchesDocs(changed: string, page: string): boolean {
   if (/^(pages|examples)\//.test(changed) || isSecond(changed)) return true

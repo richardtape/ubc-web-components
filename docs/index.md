@@ -29,6 +29,8 @@ Put these two lines in the `head` of each page.
 
 Keep `type="module"`. Without it, the browser stops the script, and no element works.
 
+A page with maths, a molecule or a diagram needs one line more, for `content.css`. [The smallest example](ubc-formula-build.md#smallest) of maths shows it.
+
 Now ordinary headings, buttons, forms and tables have the look, and the elements work. [A whole app](app.md) has every file of a small class poll.
 
 [Example: A bar chart](examples/chart/smallest.html)

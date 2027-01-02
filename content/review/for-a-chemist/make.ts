@@ -1,6 +1,6 @@
 // Makes for-a-chemist.html from source.html: one file that opens with a double-click, with no server, no network and no script.
 // It is for a person who checks our drawings, so it is in no package and not in docs/, and the strict policy does not bind it.
-// Build first: `npm run build`, then `node content/scripts/build.ts`. Then run `node content/review/for-a-chemist/make.ts`.
+// Run `npm run build` first. Then run `node content/review/for-a-chemist/make.ts`.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { themeSource } from '../../../scripts/theme.ts'
@@ -10,7 +10,7 @@ export const folder: string = import.meta.dirname
 const root = join(folder, '../../..')
 
 /** The whole page. `contentCss` is the built content.css. */
-export async function make(drawIn: typeof DrawIn, contentCss: string = join(root, 'content/dist/content/content.css')): Promise<string> {
+export async function make(drawIn: typeof DrawIn, contentCss: string = join(root, 'dist/content/content.css')): Promise<string> {
   const read = (file: string) => readFileSync(file, 'utf8')
   // There is no maths, so the page needs no maths font.
   const styles = [themeSource(), read(contentCss).replace(/@font-face\s*\{[^}]*\}/g, ''), read(join(folder, 'own.css'))].join('\n')
@@ -24,6 +24,6 @@ export async function make(drawIn: typeof DrawIn, contentCss: string = join(root
 }
 
 if (import.meta.main) {
-  const { drawIn } = (await import(new URL('../../dist/index.js', import.meta.url).href)) as { drawIn: typeof DrawIn }
+  const { drawIn } = (await import(new URL('../../../dist/content-server/index.js', import.meta.url).href)) as { drawIn: typeof DrawIn }
   writeFileSync(join(folder, 'for-a-chemist.html'), await make(drawIn))
 }

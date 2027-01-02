@@ -66,7 +66,7 @@ jobs:
           retention-days: 7
 
   content:
-    name: Chromium, the second package
+    name: Chromium, maths, molecules and diagrams
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

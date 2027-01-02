@@ -38,6 +38,8 @@ export function makeSite(folder: string): void {
     'dist/theme.css',
     'dist/theme-values.txt',
     ...globSync('dist/*.js', { cwd: root }).filter((each) => each !== 'dist/node.js'),
+    // Maths, molecules and diagrams, with their licences. dist/content-server/ is for a server.
+    ...globSync('dist/content/*.{js,css,woff2,txt}', { cwd: root }),
   ])
     cpSync(join(root, path), join(folder, path))
   // The guides for agents are beside docs/ in the package. So a link from a page to `../SKILL.md` works in both places.

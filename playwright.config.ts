@@ -9,7 +9,7 @@ export default defineConfig({
   globalSetup: './tests/build.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // The second one writes the time of each test, for `npm run test:slow`. The second package uses these settings from its own folder.
+  // The second one writes the time of each test, for `npm run test:slow`. content/ uses these settings from its own folder.
   reporter: [['list'], [fileURLToPath(new URL('./scripts/tests/times.ts', import.meta.url))]],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

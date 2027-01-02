@@ -15,7 +15,7 @@ const here = import.meta.dirname
 const root = join(here, '../..')
 const known = 'tools/lint/eslint-suppressions.json'
 const mayWait = ['max-lines-per-function', 'complexity', 'no-nested-ternary']
-// The sources of the second package, content/, are in src/content/.
+// The sources of content/ are in src/content/.
 const code = ['src', 'scripts', 'tests', 'playwright.config.ts'].flatMap((path) =>
   path === 'src' ? [path] : [path, `content/${path}`],
 )
