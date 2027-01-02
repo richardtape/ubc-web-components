@@ -4184,6 +4184,9 @@
             ubc-plot,
             ubc-record,
             ubc-flashcards,
+            ubc-formula,
+            ubc-molecule,
+            ubc-diagram,
             table,
             .table-scroll,
             ol.steps,
@@ -4199,6 +4202,15 @@
     &:is(a, .quiet) {
       border-color: currentColor;
       color: inherit;
+    }
+    &:is(ubc-molecule, ubc-diagram, ubc-formula[block]:not([block="false" i]):not([block="0"])):not(
+      :is(label, button, a, summary) *
+    ) {
+      border-radius: var(--ubc-radius);
+      outline-color: var(--ubc-color-focus);
+      background: var(--ubc-color-page);
+      box-shadow: 0 0 0 0.5rem var(--ubc-color-page);
+      color: var(--ubc-color-text);
     }
   }
   .week-links {
