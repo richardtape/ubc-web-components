@@ -1,3 +1,4 @@
+/// <reference lib="dom" preserve="true" />
 // What a server imports from the package.
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'

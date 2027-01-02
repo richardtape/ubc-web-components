@@ -717,27 +717,31 @@ test.describe('the files', () => {
     expect(read('dist/node.js')).not.toMatch(/^import\b/m)
   })
 
-  test('a TypeScript app imports the types from the name of the package', () => {
-    const options = [
-      '--noEmit',
-      '--ignoreConfig',
-      '--strict',
-      '--target',
-      'es2022',
-      '--module',
-      'nodenext',
-      '--lib',
-      'es2022',
-      '--types',
-      '',
-    ]
-    const { status, stdout } = spawnSync(join(root, 'node_modules/.bin/tsc'), [...options, 'tests/types/app.ts'], {
-      cwd: root,
-      encoding: 'utf8',
+  for (const [what, file] of [
+    ['app', 'app.ts'],
+    ['server that only draws', 'server.ts'],
+  ] as const)
+    test(`a TypeScript ${what} imports the types from the name of the package`, () => {
+      const options = [
+        '--noEmit',
+        '--ignoreConfig',
+        '--strict',
+        '--target',
+        'es2022',
+        '--module',
+        'nodenext',
+        '--lib',
+        'es2022',
+        '--types',
+        '',
+      ]
+      const { status, stdout } = spawnSync(join(root, 'node_modules/.bin/tsc'), [...options, `tests/types/${file}`], {
+        cwd: root,
+        encoding: 'utf8',
+      })
+      expect(stdout).toBe('')
+      expect(status).toBe(0)
     })
-    expect(stdout).toBe('')
-    expect(status).toBe(0)
-  })
 
   test('each sentence is short: 20 words in a step or a rule, and 25 in other words', () => {
     // Code and an address count as one word.
