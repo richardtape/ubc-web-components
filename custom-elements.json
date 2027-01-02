@@ -3047,7 +3047,7 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "It has no list to open: for a label, a button or a projector.",
+              "description": "It has no list to open: for a label, a button or a projector. Write `describe` too. Without it, a screen reader gets the whole list.",
               "fieldName": "brief"
             },
             {
@@ -3133,7 +3133,7 @@
               "type": {
                 "text": "boolean | null"
               },
-              "description": "It has no list to open: for a label, a button or a projector."
+              "description": "It has no list to open: for a label, a button or a projector. Write `describe` too. Without it, a screen reader gets the whole list."
             },
             {
               "kind": "field",
@@ -3469,6 +3469,21 @@
           "cssParts": [],
           "cssProperties": [
             {
+              "name": "--ubc-color-good",
+              "description": "What is right or saved.",
+              "default": "light-dark(#0b6b3a, #7fdba6)"
+            },
+            {
+              "name": "--ubc-color-warn",
+              "description": "What needs care.",
+              "default": "light-dark(#8a4b00, #ffca6b)"
+            },
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
               "name": "--ubc-space-2",
               "description": "Between two buttons.",
               "default": "0.5rem"
@@ -3507,6 +3522,11 @@
               "name": "--ubc-color-line",
               "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
             },
             {
               "name": "--ubc-color-focus",
@@ -3573,7 +3593,7 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "It has no list to open, and no caption: for a label, a button or a projector.",
+              "description": "It has no list to open, and no caption: for a label, a button or a projector. Write `describe` too. Without it, a screen reader gets the whole list.",
               "fieldName": "brief"
             },
             {
@@ -3659,7 +3679,7 @@
               "type": {
                 "text": "boolean | null"
               },
-              "description": "It has no list to open, and no caption: for a label, a button or a projector."
+              "description": "It has no list to open, and no caption: for a label, a button or a projector. Write `describe` too. Without it, a screen reader gets the whole list."
             },
             {
               "kind": "field",
@@ -3758,9 +3778,19 @@
           "cssParts": [],
           "cssProperties": [
             {
+              "name": "--ubc-color-good",
+              "description": "What is right or saved.",
+              "default": "light-dark(#0b6b3a, #7fdba6)"
+            },
+            {
               "name": "--ubc-color-warn",
               "description": "What needs care.",
               "default": "light-dark(#8a4b00, #ffca6b)"
+            },
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
             },
             {
               "name": "--ubc-text-s",
@@ -3838,11 +3868,6 @@
               "default": "light-dark(#0055b7, #8cc2ff)"
             },
             {
-              "name": "--ubc-color-on-action",
-              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
-              "default": "light-dark(#ffffff, #002145)"
-            },
-            {
               "name": "--ubc-color-focus",
               "description": "The ring around the thing that has the focus.",
               "default": "var(--ubc-color-action)"
@@ -3861,51 +3886,6 @@
               "name": "--ubc-code-background",
               "description": "The background of a block of code, in <pre>. Its words are --ubc-color-text. Code in a line has no background.",
               "default": "var(--ubc-color-surface)"
-            },
-            {
-              "name": "--ubc-control-edge-width",
-              "description": "The thickness of that edge.",
-              "default": "2px"
-            },
-            {
-              "name": "--ubc-control-radius",
-              "description": "The corners of a button and of an input.",
-              "default": "var(--ubc-radius)"
-            },
-            {
-              "name": "--ubc-choice-background",
-              "description": "The background of a choice. In layout=\"sheet\" the fallback is transparent.",
-              "default": "var(--ubc-color-surface)"
-            },
-            {
-              "name": "--ubc-choice-edge-width",
-              "description": "Its thickness. Four values set each side: 0 0 1px 0 is a line below. In layout=\"sheet\" the fallback is 0px.",
-              "default": "var(--ubc-control-edge-width, 2px)"
-            },
-            {
-              "name": "--ubc-choice-radius",
-              "description": "The corners of a choice. In layout=\"sheet\" the fallback is 0px.",
-              "default": "var(--ubc-control-radius, var(--ubc-radius))"
-            },
-            {
-              "name": "--ubc-choice-chosen-background",
-              "description": "The background of the chosen choice.",
-              "default": "var(--ubc-color-action)"
-            },
-            {
-              "name": "--ubc-choice-chosen-text",
-              "description": "The words of the chosen choice.",
-              "default": "var(--ubc-color-on-action)"
-            },
-            {
-              "name": "--ubc-choice-chosen-edge-width",
-              "description": "The thickness of that edge. In layout=\"sheet\" the fallback is var(--ubc-choice-edge-width, 0px).",
-              "default": "var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))"
-            },
-            {
-              "name": "--ubc-choice-padding",
-              "description": "The space between the edge of a choice and its words, at both ends of the line. A tile is small, so layout=\"tiles\" uses a quarter of it, and layout=\"sheet\" three quarters. Write the unit: 0px, not 0.",
-              "default": "1rem"
             },
             {
               "name": "--ubc-molecule-size",

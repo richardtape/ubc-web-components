@@ -1,4 +1,27 @@
 {
+  "src/address.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/answer.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/base.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/budget.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
   "src/content/chemistry.ts": {
     "complexity": {
       "count": 1
@@ -59,11 +82,6 @@
       "count": 1
     }
   },
-  "src/content/molecule-styles.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/content/molecule-words.ts": {
     "complexity": {
       "count": 2
@@ -121,29 +139,6 @@
     },
     "no-nested-ternary": {
       "count": 2
-    }
-  },
-  "src/address.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/answer.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/base.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/budget.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "src/elements/chart.ts": {

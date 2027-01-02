@@ -119,7 +119,7 @@
 <tbody>
 <tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>What a person calls it. Every diagram needs one. People see it as the caption.</td></tr>
 <tr><th scope="row"><code>describe</code></th><td><code>string</code></td><td>What the drawing means, in words.</td></tr>
-<tr><th scope="row"><code>brief</code></th><td><code>boolean</code></td><td>It has no list to open: for a label, a button or a projector.</td></tr>
+<tr><th scope="row"><code>brief</code></th><td><code>boolean</code></td><td>It has no list to open: for a label, a button or a projector. Write <code>describe</code> too. Without it, a screen reader gets the whole list.</td></tr>
 <tr><th scope="row"><code>look</code></th><td><code>&quot;figure&quot; | &quot;key&quot; | &quot;board&quot;</code></td><td>How it is painted. With no look, it has the one of <code>data-diagrams</code> around it, or <code>figure</code>. <code>key</code> opens the list in words.</td></tr>
 <tr><th scope="row"><code>current</code></th><td><code>string</code></td><td>The box where the reader is, by its id in the source.</td></tr>
 <tr><th scope="row"><code>direction</code></th><td><code>&quot;down&quot; | &quot;up&quot; | &quot;right&quot; | &quot;left&quot;</code></td><td>The way a flowchart runs, in place of what the source says.</td></tr>

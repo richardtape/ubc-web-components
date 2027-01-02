@@ -1,8 +1,13 @@
 // The rules for the MathML of src/content/formula.ts. The library writes some layout as inline styles, and the policy of an app refuses
 // those. So each inline style that common maths needs has a class here, and the renderer writes the class.
 
-/** The four colours that an author can use, and the named value of each. */
-export const colours = { red: 'bad', green: 'good', blue: 'action', orange: 'warn' }
+/** The four colours that an author can use, and what each is on the page. The reference finds the names here, so they are whole. */
+export const colours = {
+  red: 'var(--ubc-color-bad, currentColor)',
+  green: 'var(--ubc-color-good, currentColor)',
+  blue: 'var(--ubc-color-action, currentColor)',
+  orange: 'var(--ubc-color-warn, currentColor)',
+}
 
 /** What `\arraystretch` can be, and the space above and below a row that the library makes from it. */
 const stretches = [1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.75, 1.8, 2].map((each) => `${1.4 * each - 0.8}ex`)
@@ -58,9 +63,7 @@ const ruleOf = (all: string) => all.replace(':', ': ').replace('0.15em', 'max(0.
 // An inline style is stronger than each rule below, so its class must be too. That is the reason for `math [class]`.
 const own = [
   ...[...classes].map(([all, name]) => `math [class].${name} { ${ruleOf(all)} }`),
-  ...Object.entries(colours).map(
-    ([name, value]) => `math [class].ubc-m-${name} { color: var(--ubc-color-${value}, currentColor) }`,
-  ),
+  ...Object.entries(colours).map(([name, value]) => `math [class].ubc-m-${name} { color: ${value} }`),
   'math [class].ubc-m-ink { background: currentColor }',
 ].join('\n')
 

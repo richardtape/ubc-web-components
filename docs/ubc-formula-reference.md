@@ -68,4 +68,4 @@ Each one also changes other parts of the page.
 
 Each one changes the whole page. [The look](look.md#base) tells what they set.
 
-`--ubc-space-2`, `--ubc-space-3`, `--ubc-space-4`, `--ubc-radius`, `--ubc-color-surface`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-focus`
+`--ubc-color-good`, `--ubc-color-warn`, `--ubc-color-bad`, `--ubc-space-2`, `--ubc-space-3`, `--ubc-space-4`, `--ubc-radius`, `--ubc-color-surface`, `--ubc-color-text`, `--ubc-color-muted`, `--ubc-color-line`, `--ubc-color-action`, `--ubc-color-focus`

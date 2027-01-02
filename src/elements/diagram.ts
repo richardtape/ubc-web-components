@@ -28,7 +28,7 @@ const wordsOfBoxes = 'svg text:not(.ubc-dia-number *, .ubc-dia-here *, .ubc-dia-
  * @element ubc-diagram
  * @attr {string} name - What a person calls it. Every diagram needs one. People see it as the caption.
  * @attr {string} describe - What the drawing means, in words.
- * @attr {boolean} brief - It has no list to open: for a label, a button or a projector.
+ * @attr {boolean} brief - It has no list to open: for a label, a button or a projector. Write `describe` too. Without it, a screen reader gets the whole list.
  * @attr {"figure"|"key"|"board"} look - How it is painted. With no look, it has the one of `data-diagrams` around it, or `figure`. `key` opens the list in words.
  * @attr {string} current - The box where the reader is, by its id in the source.
  * @attr {"down"|"up"|"right"|"left"} direction - The way a flowchart runs, in place of what the source says.

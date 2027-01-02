@@ -117,6 +117,15 @@ test.describe('the named values', () => {
     for (const { name, fallback } of found) expect(withoutLooks(fallback!, css), name).toBe(list.get(name))
     const listed = [...list.keys()].filter((name) => /^--ubc-(?:formula|molecule|diagram)-/.test(name))
     expect([...new Set(found.map(({ name }) => name))].sort()).toEqual(listed.sort())
+    // The values of other parts of the page have the fallback of the list, word for word. These two are for a page with no theme.css.
+    const onPurpose = [
+      '--ubc-choice-chosen-background | var(--ubc-color-action, Highlight)',
+      '--ubc-stage-size | var(--ubc-text-m, 1rem)',
+    ]
+    const others = uses(css)
+      .filter(({ name, fallback }) => list.has(name) && !listed.includes(name) && fallback !== list.get(name))
+      .map(({ name, fallback }) => `${name} | ${fallback}`)
+    expect([...new Set(others)].sort()).toEqual(onPurpose)
   })
 
   test('an ordinary rule in an app wins, whatever the order', async ({ page }) => {

@@ -68,7 +68,7 @@ With `fit="scroll"`, a wide flowchart keeps its form, and scrolls in its own box
 
 ### The list in words {#words}
 
-The element writes the diagram as a list, and names it “Read as text”.
+The element writes the diagram as a list, and names it “Read as text”. With `brief`, there is no list to open. A screen reader then gets `describe`, or the whole list when there is none.
 
 ### The three marks {#marks}
 

@@ -69,6 +69,19 @@ test.describe('the reference', () => {
     )
   })
 
+  test('maths and a molecule have each colour of their rules, also of a rule that is made from a table', () => {
+    const colours = ['bad', 'good', 'action', 'warn'].map((name) => `--ubc-color-${name}`)
+    for (const tag of ['ubc-formula', 'ubc-molecule'])
+      expect(valuesFor(tag), tag).toEqual(expect.arrayContaining(colours))
+  })
+
+  test('a molecule does not have the values that only the answers around it read, and has those of its own size on a stage', () => {
+    // An app sets a value of ubc-choice on ubc-choice. On the molecule inside, it does nothing.
+    expect(valuesFor('ubc-molecule').filter((name) => /^--ubc-(?:choice|control)-/.test(name))).toEqual([])
+    expect(read('guide/look/ubc-molecule.md')).not.toMatch(/--ubc-(?:choice|control)-/)
+    expect(valuesFor('ubc-molecule')).toEqual(expect.arrayContaining(['--ubc-stage-size', '--ubc-text-stage']))
+  })
+
   test('the page of an element does not say that a value of another element changes only this one', () => {
     const tags = elements().map(({ tagName }) => tagName)
     for (const tag of tags) {

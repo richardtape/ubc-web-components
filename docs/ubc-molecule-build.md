@@ -75,7 +75,7 @@ Serve the folder `assetsDir` at `/ui`. It also has the files for maths, molecule
 
 ### Molecules in a question {#choices}
 
-Put a molecule in each `<label>` of a [ubc-choice](ubc-choice.md), and write `brief`.
+Put a molecule in each `<label>` of a [ubc-choice](ubc-choice.md). Write `brief` and `describe`.
 
 ### Keep an answer secret {#secret}
 
@@ -91,7 +91,7 @@ A program tests these things in Chromium, Firefox and WebKit. No person has trie
 
 ### Your own words {#describe}
 
-Write `describe` to say what matters in the drawing.
+Write `describe` to say what matters in the drawing. With `brief` and no `describe`, a screen reader gets the whole list.
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 

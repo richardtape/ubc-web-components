@@ -17,7 +17,7 @@ const ofHtml =
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   guide name data-max-files upload-server chat-server question-server md action formaction formnovalidate enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
-  lt ce pu content-server data-formulas data-molecules data-diagrams equation-2
+  lt quot ce pu content-server data-formulas data-molecules data-diagrams equation-2
   ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset inputmode Unit series points values`.split(
     /\s+/,
   )

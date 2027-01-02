@@ -14,7 +14,7 @@ Write these in the HTML, as attributes. In a script, each one is also a property
 |---|---|---|
 | `name` | `string` | What a person calls it. Every diagram needs one. People see it as the caption. |
 | `describe` | `string` | What the drawing means, in words. |
-| `brief` | `boolean` | It has no list to open: for a label, a button or a projector. |
+| `brief` | `boolean` | It has no list to open: for a label, a button or a projector. Write `describe` too. Without it, a screen reader gets the whole list. |
 | `look` | `"figure" \| "key" \| "board"` | How it is painted. With no look, it has the one of `data-diagrams` around it, or `figure`. `key` opens the list in words. |
 | `current` | `string` | The box where the reader is, by its id in the source. |
 | `direction` | `"down" \| "up" \| "right" \| "left"` | The way a flowchart runs, in place of what the source says. |
