@@ -215,6 +215,7 @@ Choose two colours that are easy to read together, in light and in dark. Heading
 - With `layout="side"`, a band goes from the links to the edge of the window.
 - With an aside, a band stays inside the content.
 - Our elements, tables, steps and answers have the colour of the page behind them, also in a band.
+- Maths in a line of text has the colour of your words there. Do not colour it with `\color`: those colours are for the page.
 - A band that is first touches the header. A band that is last touches the footer, or the end of the content.
 - On a phone, a band still reaches both edges.
 

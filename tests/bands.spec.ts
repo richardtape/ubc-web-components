@@ -500,9 +500,82 @@ test('our elements and a table have the colour of the page behind them, and each
     (file) => `ubc-${file.slice(0, -3)}`,
   )
   expect(tags.length).toBeGreaterThan(5)
+  /** These are only in the second list. */
+  const once: Record<string, string> = {
+    'ubc-sources': 'it has a colour of its own',
+    'ubc-cite': 'it stands in ubc-prose',
+    'ubc-turn': 'it stands in ubc-chat',
+    'ubc-formula': 'in a line, maths has the colour of its words. As a block it has the box: the next test looks at it',
+  }
+  // ubc-speak stands in ubc-writing, which is in both.
   for (const tag of tags.filter((each) => !['ubc-app', 'ubc-stage', 'ubc-speak'].includes(each)))
-    expect(css.split(`${tag},`).length - 1, tag).toBe(['ubc-sources', 'ubc-cite', 'ubc-turn'].includes(tag) ? 1 : 2) // the first has its own colour, the second stands in ubc-prose, and the third in ubc-chat. ubc-speak stands in ubc-writing, which is in both
+    expect(css.split(`${tag},`).length - 1, `${tag}: ${once[tag] ?? 'in both'}`).toBe(tag in once ? 1 : 2)
 })
+
+/** Maths, a molecule and a diagram on a band, and in another element there. */
+const drawings = `
+  <p id="line">The mean is <ubc-formula>x = 6.8</ubc-formula> hours.</p>
+  <div id="blocks">
+    <ubc-formula block number="2.1">\\color{red}{x} + 1</ubc-formula>
+    <ubc-molecule name="Ethanol">CCO</ubc-molecule>
+    <ubc-diagram name="A request">flowchart TD\n A[Start] --> B[End]</ubc-diagram>
+  </div>
+  <div id="inside">
+    <ubc-message><ubc-formula block>x</ubc-formula><ubc-molecule name="Ethanol">CCO</ubc-molecule></ubc-message>
+    <table><tr><td><ubc-diagram name="A request">flowchart TD\n A[Start] --> B[End]</ubc-diagram></td></tr></table>
+  </div>`
+
+for (const from of ['the browser', 'a server, with no script'] as const)
+  test(`on a band, a block of maths, a molecule and a diagram have one box in the colour of the page, and maths in a line has none: from ${from}`, async ({
+    page,
+  }) => {
+    const script = from === 'the browser'
+    const { drawIn } = (await import(
+      new URL('../dist/content-server/index.js', import.meta.url).href
+    )) as typeof import('../src/content/index.ts')
+    await visit(page, top, 1440, 900, script)
+    await adjust(page, deep)
+    await page.locator('#first').evaluate(
+      async (band, html) => {
+        const link = Object.assign(document.createElement('link'), {
+          rel: 'stylesheet',
+          href: '/ui/content/content.css',
+        })
+        await new Promise((done) => {
+          link.onload = done
+          document.head.append(link)
+        })
+        band.insertAdjacentHTML('beforeend', html)
+      },
+      script ? drawings : await drawIn(drawings),
+    )
+    for (const tag of ['ubc-molecule', 'ubc-diagram'])
+      await expect(page.locator(`#blocks ${tag} svg`).first()).toBeVisible()
+    const looks = (part: string) =>
+      page.locator(part).evaluateAll((all) => {
+        const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+        return all.map((el) => {
+          const { backgroundColor, boxShadow, color } = getComputedStyle(el)
+          // The looks mix the colour of the words, and the browser gives a mix as oklab(). One dot of it is in RGB.
+          pen.fillStyle = color
+          pen.fillRect(0, 0, 1, 1)
+          const [red, green, blue] = pen.getImageData(0, 0, 1, 1).data
+          return [el.localName, backgroundColor, boxShadow !== 'none', `rgb(${red}, ${green}, ${blue})`]
+        })
+      })
+    const [none, white] = ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)']
+    expect(await looks('#line ubc-formula')).toEqual([['ubc-formula', none, false, white]])
+    for (const [part, ground, shadow] of [
+      ['#blocks > *', white, true],
+      ['#inside :is(ubc-formula, ubc-molecule, ubc-diagram)', none, false],
+    ] as const) {
+      const all = await looks(part)
+      expect(all.map((each) => each.slice(0, 3))).toEqual(
+        ['ubc-formula', 'ubc-molecule', 'ubc-diagram'].map((tag) => [tag, ground, shadow]),
+      )
+      for (const [tag, , , color] of all) expect(contrast(String(color), white), String(tag)).toBeGreaterThan(4.5)
+    }
+  })
 
 test('a page with no band pays nothing, and a page scrolled sideways keeps its place', async ({ page }) => {
   await visit(page, 'examples/app/signed-in.html', 1000)

@@ -107,7 +107,8 @@
   /* The words of a band. Our elements and a table have colours for the page, so the colour of the page is behind them. The second
      list has the parts that keep their own links and focus ring. A new element belongs in both. ubc-sources is
      only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. A mark
-     stands in a line of a text, so it is only in the second too. */
+     stands in a line of a text, so it is only in the second too. Maths can stand in a line, or as a block. In a line it has the
+     colour of the words around it, and a box would cut the line. So ubc-formula is only in the second list, and the block is at the end. */
   [data-ubc-band]
     :is(
       ubc-chart,
@@ -166,6 +167,9 @@
             ubc-plot,
             ubc-record,
             ubc-flashcards,
+            ubc-formula,
+            ubc-molecule,
+            ubc-diagram,
             table,
             .table-scroll,
             ol.steps,
@@ -181,6 +185,16 @@
     &:is(a, .quiet) {
       border-color: currentColor;
       color: inherit;
+    }
+    /* Maths as a block, a molecule and a diagram get the box of the first list here, because this rule leaves out what is in another
+       element. That one has the colour of the page already. The selector is stronger than the rules of content.css for a drawing of a
+       server with no script, which take the background away. */
+    &:is(ubc-molecule, ubc-diagram, ubc-formula[block]:not([block="false" i]):not([block="0"])) {
+      border-radius: var(--ubc-radius);
+      outline-color: var(--ubc-color-focus);
+      background: var(--ubc-color-page);
+      box-shadow: 0 0 0 0.5rem var(--ubc-color-page);
+      color: var(--ubc-color-text);
     }
   }
 }
