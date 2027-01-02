@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-moved="ubc-molecule-build.html:smallest layouts looks data settings mark stereo colors hydrogens caption server serve draw choices secret wrong keyboard describe no-script limits;ubc-molecule-reference.html:how reference attributes properties events slots look own-values shared-values base-values given-values">
+<html lang="en" data-moved="ubc-molecule-build.html:smallest layouts looks wide change data settings mark stereo colors hydrogens caption server serve draw later choices secret wrong keyboard describe no-script limits;ubc-molecule-reference.html:how reference attributes properties events slots look own-values shared-values base-values given-values">
 <head>
   <meta charset="utf-8">
   <script src="moved.js"></script>
@@ -105,6 +105,19 @@
 </div>
 <p class="alone"><a href="examples/molecule/smallest.html">Open this example alone</a></p>
 
+<p>When your server draws it, the page shows the molecule without a script.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
+<ul>
+<li>A reading has one molecule or many.</li>
+<li>You teach how to read a structure.</li>
+<li>The choices of a quiz are molecules, or a question is about a marked group.</li>
+<li>A projector shows a key molecule.</li>
+<li>The answer of a tutor has a molecule, and arrives later.</li>
+</ul>
+</div>
+<div>
 <h2 id="not">Use something else when</h2>
 <ul>
 <li>You have a reaction. Write it with <code>\ce{…}</code> in <a href="ubc-formula-build.html#chemistry">ubc-formula</a>.</li>
@@ -112,6 +125,17 @@
 <li>A student draws a molecule, or presses an atom. This element only shows molecules.</li>
 <li>You have a protein or a shape in three dimensions.</li>
 </ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The whole folder <code>assetsDir</code>, served at <code>/ui</code>.</li>
+<li>The line for <code>content.css</code> in each page that has a molecule, also when your server draws it.</li>
+<li>The SMILES of each molecule, from a database.</li>
+<li>A <code>name</code> for each molecule.</li>
+<li>Your own words in <code>describe</code>, for a molecule in a choice, a button or a projector page.</li>
+</ul>
+<p><a href="ubc-molecule-build.html#draw">Where the molecule is drawn</a> has a server to copy. Before you put a molecule in a quiz, read <a href="ubc-molecule-build.html#secret">Keep an answer secret</a>.</p>
 
 <h2 id="pages">The other pages</h2>
 <p><a href="ubc-molecule-build.html">Build with it</a> has these parts:</p>
