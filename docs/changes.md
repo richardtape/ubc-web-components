@@ -38,11 +38,46 @@ These changes do not count:
 - Below 1.0, a release with a new middle number can break an app. Then the first lines of its notes say so, and say what to change.
 - Where we can, the old way stays for one more release with a new middle number. Until then, the element warns in the console.
 
-From 0.2.0 to 0.6.0, the notes of each release say that no page needs a change. 0.7.0 says which apps need one.
+From 0.2.0 to 0.6.0, the notes of each release say that no page needs a change. 0.7.0 and 0.8.0 say which apps need one.
 
 npm helps here. When `package.json` asks for `^0.5.0`, the command `npm update` takes 0.5.1, and never 0.6.0. So you choose the day for a new middle number.
 
-The second package, `ubc-web-components-content`, has a version of its own. The same rules hold for it.
+Maths, molecules and diagrams are in this package since 0.8.0, and have its version. Before, they were in a second package, `ubc-web-components-content`. It gets no new version.
+
+## 0.8.0 {#v0-8-0}
+
+Released on 2027-01-02. [The notes on GitHub](https://github.com/richardtape/ubc-web-components/releases/tag/v0.8.0).
+
+**Two kinds of app need an edit.** In this release, maths, molecules and diagrams are in this package. The second package, `ubc-web-components-content`, stays at 0.1.1 and gets no new version.
+
+\*\*An app that has `ubc-web-components-content`\*\* does these steps, in this order:
+
+- Look for `customElements.whenDefined('ubc-formula')`, and the same line for `ubc-molecule` and `ubc-diagram`. Our old example had it. Remove it first. When it stays and the old script line is gone, nothing shows, and the console does not say why.
+- Import from `ubc-web-components/content`. `contentDir` is gone: `assetsDir` has these files.
+- Remove the route for the old package. When it stands before the route for `/ui`, it still gives the old files. Then no mend of ours reaches the page.
+- Remove the line for `content.js`. Keep it when a tag is in a shadow root of your own element, because `ubc.js` does not look there.
+- Keep the line for `/ui/content/content.css`.
+- Remove the old package.
+
+\*\*An app that shows text with `ubc-prose`, or replies of an AI with `ubc-chat`:\*\*
+
+- Maths, and the fences `mermaid` and `smiles`, in that text are drawn now. Without the second package, people saw the source before.
+- Add `<link rel="stylesheet" href="/ui/content/content.css">` to those pages. Without it, the script adds it, the console warns, and the page can jump.
+- The browser loads the files that draw only when such a text is there.
+
+Any other app needs no change.
+
+**What else changes**
+
+- `ubc.js` loads the script of `ubc-formula`, `ubc-molecule` and `ubc-diagram` on a page that has one of them. A page without them loads nothing more.
+- A page that your server drew, with no script line, gets the script now. Then a keyboard can scroll a wide drawing, and wide maths fades at its edge.
+- In `data-diagrams="key"`, the script opens the list of each diagram. So a page that had no script line gets longer.
+- A drawing of your server stays in its place when the script comes. Before, molecules and diagrams had the wrong space around them until then.
+- Each of the three has a guide for agents, three pages in the docs, and types.
+- On a part with `data-ubc-band`, a molecule, a diagram and a block of maths have the colour of the page behind them. So a person can read them on a dark band. In a label, a button or a link they have no box.
+- The guides say how an AI writes maths and diagrams in Markdown, and how a server draws them in a saved reply.
+- A TypeScript server without the types of a browser can import `ubc-web-components/content`.
+- The package is larger than 0.7.2, and smaller than the two packages together. It has 2.53 MB to download, and 9.36 MB on a disk. 0.7.2 had 1.70 MB and 6.79 MB. With the second package, it had 3.00 MB and 9.73 MB.
 
 ## 0.7.2 {#v0-7-2}
 
