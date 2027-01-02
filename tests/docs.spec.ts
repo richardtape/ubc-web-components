@@ -353,8 +353,11 @@ test.describe('the files', () => {
   })
 
   test('only the changelog and the plans name the old package of maths, molecules and diagrams', () => {
+    // tests/creating.spec.ts runs these tests in a copy with no .git, so git has no list of the files there. In the repository, a fault of git fails the test.
+    test.skip(!existsSync(join(root, '.git')), 'this is a copy of the project, and not the repository')
     const old = 'ubc-web-components-content'
     const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
+    expect(files).toContain('README.md')
     // The page “Changes” is the changelog.
     const may = /^(?:CHANGELOG\.md|docs\/changes\.(?:html|md)|tests\/docs\.spec\.ts|plans\/.*)$/
     const named = files.filter((path) => !may.test(path) && existsSync(join(root, path)) && read(path).includes(old))
