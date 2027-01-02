@@ -354,7 +354,7 @@ test.describe('the files', () => {
 
   test('only the changelog and the plans name the old package of maths, molecules and diagrams', () => {
     const old = 'ubc-web-components-content'
-    const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+    const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
     // The page “Changes” is the changelog.
     const may = /^(?:CHANGELOG\.md|docs\/changes\.(?:html|md)|tests\/docs\.spec\.ts|plans\/.*)$/
     const named = files.filter((path) => !may.test(path) && existsSync(join(root, path)) && read(path).includes(old))

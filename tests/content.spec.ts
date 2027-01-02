@@ -380,6 +380,90 @@ test('a stylesheet that the policy stops: no event comes, and the script still a
   expect(warnings(said)).toEqual([expect.stringContaining(stylesheet)])
 })
 
+/** What a server draws, by the place of the element: in a text, and in the choices of a question. */
+const drawnIn: Record<string, string> = {
+  'a text': `<p>The mean is <ubc-formula>\\bar{x} = 6.8</ubc-formula> hours.</p>
+    <ubc-formula block number="2.1">E = mc^2</ubc-formula><p>Between.</p>
+    <ubc-molecule name="Ethanol">CCO</ubc-molecule><p>Between.</p>
+    <ubc-diagram name="One step" caption="name">flowchart TD\n A --&gt; B</ubc-diagram><p>Between.</p>
+    <ubc-molecule name="${'Methylchloroisothiazolinone'.repeat(3)}">CCO</ubc-molecule>
+    <ubc-diagram name="${'Methylchloroisothiazolinone'.repeat(3)}" caption="name">flowchart TD\n A --&gt; B</ubc-diagram><p>After.</p>`,
+  'a choice': `<form><ubc-choice><fieldset><legend>Which one is it?</legend>
+    <label><input type="radio" name="q" value="a"> <ubc-formula describe="x squared">x^2</ubc-formula></label>
+    <label><input type="radio" name="q" value="b"> <ubc-molecule name="Molecule B" describe="Two bonds" brief>CCO</ubc-molecule></label>
+    <label><input type="radio" name="q" value="c"> <ubc-diagram name="Diagram C" describe="Two boxes" brief>flowchart LR\n A --&gt; B</ubc-diagram></label>
+    </fieldset></ubc-choice><p>After.</p></form>`,
+  'the choices with only molecules': `<form><ubc-choice><fieldset><legend>Which of these is a ketone?</legend>
+    <label><input type="radio" name="q" value="a"> <b>A</b> <ubc-molecule name="Molecule A" describe="Three bonds" brief>CCC=O</ubc-molecule></label>
+    <label><input type="radio" name="q" value="b"> <b>B</b> <ubc-molecule name="Molecule B" describe="Four bonds" brief>CC(C)=O</ubc-molecule></label>
+    </fieldset></ubc-choice><p>After.</p></form>`,
+}
+/** The place and the size of each thing in the page, without the parts of a drawing. */
+const places = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('main :not(svg *, math *)')].map((each) => {
+      const { x, y, width, height } = each.getBoundingClientRect()
+      const name = each instanceof SVGElement ? each.localName : `${each.localName}.${each.className}`
+      return `${name} ${[x, y, width, height].map((size) => size.toFixed(1)).join(' ')}`
+    }),
+  )
+
+for (const [where, body] of Object.entries(drawnIn))
+  for (const width of [1280, 390])
+    test(`a drawing of the server in ${where} does not move when the script comes late, at ${width} px`, async ({
+      page,
+      browserName,
+    }) => {
+      const { drawIn } = (await import(
+        new URL('../dist/content-server/index.js', import.meta.url).href
+      )) as typeof import('../src/content/index.ts')
+      let go = () => {}
+      const held = new Promise<void>((done) => (go = done))
+      await page.setViewportSize({ width, height: 900 })
+      await page.addInitScript(() => {
+        const moves: number[] = []
+        Object.assign(window, { moves })
+        if (PerformanceObserver.supportedEntryTypes.includes('layout-shift'))
+          new PerformanceObserver((list) => {
+            for (const each of list.getEntries()) moves.push((each as PerformanceEntry & { value: number }).value)
+          }).observe({ type: 'layout-shift', buffered: true })
+      })
+      await show(page, await drawIn(body), {
+        answer: (path) => (path.endsWith('/content.js') ? held : undefined),
+        until: 'domcontentloaded', // in Firefox and WebKit, "load" waits for the script
+      })
+      await expect(page.locator('ubc-choice:not(:defined)')).toHaveCount(0)
+      // In WebKit, document.fonts.ready waits for the whole page, and so for the script.
+      await wait(500)
+      await expect
+        .poll(() => page.evaluate(() => [...document.fonts].some(({ status }) => status === 'loading')))
+        .toBe(false)
+      const before = await places(page)
+      expect(await page.evaluate(() => !!customElements.get('ubc-molecule'))).toBe(false)
+      await page.evaluate(() => void ((window as unknown as { moves: number[] }).moves.length = 0))
+      go()
+      await expect(page.locator(':is(ubc-formula, ubc-molecule, ubc-diagram):defined').first()).toBeVisible()
+      await wait(300)
+      expect(await places(page)).toEqual(before)
+      if (browserName === 'chromium')
+        expect(await page.evaluate(() => (window as unknown as { moves: number[] }).moves)).toEqual([])
+    })
+
+test('a source that nobody drew has its box before the script, also with a tag in it', async ({ page }) => {
+  const sources = ['CCO', 'CCO<br>', 'CC&gt;O']
+  await show(page, sources.map((source) => `<ubc-molecule name="One">${source}</ubc-molecule>`).join(''), {
+    head: '', // only theme.css, so its rules are alone
+  })
+  const boxes = await page.locator('ubc-molecule').evaluateAll((all) =>
+    all.map((each) => {
+      const { borderTopWidth, marginTop, paddingTop } = getComputedStyle(each)
+      return `${borderTopWidth} ${marginTop} ${paddingTop}`
+    }),
+  )
+  expect(boxes[0]).toMatch(/^1px [1-9]\d*px [1-9]\d*px$/)
+  expect(boxes).toEqual(boxes.map(() => boxes[0]))
+})
+
 test('without the folder content/, the source stays and the console says what to serve', async ({ page }) => {
   const { said } = await show(page, '<p>It is <ubc-formula>x^2 + y^2</ubc-formula></p>', {
     answer: (path) => (path.startsWith('/ui/content/') ? { status: 404 } : undefined),

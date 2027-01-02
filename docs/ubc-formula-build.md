@@ -4,6 +4,8 @@
 
 Put this line in the `head` of each page that has maths, beside the lines for `theme.css` and `ubc.js`. `ubc.js` loads the script of the element, so you write no other line.
 
+When this element is in the shadow root of an element of your own, load `/ui/content/content.js` yourself, as a module. `ubc.js` does not look there.
+
 ```html
 <link rel="stylesheet" href="/ui/content/content.css">
 ```

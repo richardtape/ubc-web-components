@@ -4,7 +4,10 @@
     font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
     overflow-wrap: anywhere;
   }
-  :is(ubc-formula[block], ubc-diagram, ubc-molecule):not(:defined) {
+  /* The box is for a source. What a server drew starts with one of these three tags, and it must not move when the script comes. */
+  :is(ubc-formula[block], ubc-diagram, ubc-molecule):not(:defined):not(
+    :where(:has(> :is(span, div, math):first-child))
+  ) {
     display: block;
     max-inline-size: var(--ubc-prose-width, 68ch);
     margin: var(--ubc-space-4) 0;

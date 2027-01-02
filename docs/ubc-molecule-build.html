@@ -130,6 +130,7 @@
 
 <h2 id="smallest">The smallest example</h2>
 <p>Put this line in the <code>head</code> of each page that has a molecule, beside the lines for <code>theme.css</code> and <code>ubc.js</code>. <code>ubc.js</code> loads the script of the element, so you write no other line.</p>
+<p>When this element is in the shadow root of an element of your own, load <code>/ui/content/content.js</code> yourself, as a module. <code>ubc.js</code> does not look there.</p>
 <pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;</code></pre>
 <p>Always load <code>content.css</code>. Without it, a drawing has no styles, and words for a screen reader show on the page. When the script comes, it adds the stylesheet and the console tells you. The page can jump then.</p>
 <p>Write SMILES in the element, and always write <code>name</code>. A screen reader says the name in place of the drawing.</p>

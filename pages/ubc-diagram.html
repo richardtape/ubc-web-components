@@ -36,6 +36,7 @@
 <!-- build -->
 <h2 id="smallest">The smallest example</h2>
 <p>Put this line in the <code>head</code> of each page that has a diagram, beside the lines for <code>theme.css</code> and <code>ubc.js</code>. <code>ubc.js</code> loads the script of the element, so you write no other line.</p>
+<p>When this element is in the shadow root of an element of your own, load <code>/ui/content/content.js</code> yourself, as a module. <code>ubc.js</code> does not look there.</p>
 <!-- part diagram/smallest.html | /ui/content/content.css | /ui/content/content.css -->
 <p>Always load <code>content.css</code>. Without it, a drawing of the server has no styles. When the script comes, it adds the stylesheet and the console tells you. The page can jump then.</p>
 <p>Write Mermaid in the element. Give each diagram a <code>name</code> that a person knows.</p>

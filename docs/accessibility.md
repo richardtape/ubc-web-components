@@ -8,7 +8,7 @@ We do not claim that the elements conform to WCAG. We also do not claim it for a
 
 The current version is **0.7.2**. A number in the table is the version that was checked.
 
-The code that all elements share changed after version 0.5.0. It is in `src/base.ts`, `src/language.ts` and `src/theme/`. That change makes no result old, so read the results with it in mind.
+The code that all elements share changed after version 0.7.1. It is in `src/base.ts`, `src/language.ts` and `src/theme/`. That change makes no result old, so read the results with it in mind.
 
 | Element | Automated | Expert, keyboard | Expert, screen reader | Phone |
 |---|---|---|---|---|

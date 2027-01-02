@@ -3266,7 +3266,9 @@
     font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
     overflow-wrap: anywhere;
   }
-  :is(ubc-formula[block], ubc-diagram, ubc-molecule):not(:defined) {
+  :is(ubc-formula[block], ubc-diagram, ubc-molecule):not(:defined):not(
+    :where(:has(> :is(span, div, math):first-child))
+  ) {
     display: block;
     max-inline-size: var(--ubc-prose-width, 68ch);
     margin: var(--ubc-space-4) 0;
