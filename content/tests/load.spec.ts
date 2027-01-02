@@ -182,6 +182,21 @@ test('an element that moves to another document before its first drawing', async
   expect(errors).toEqual([])
 })
 
+test('a drawing that moves to an iframe without content.css gets it there, once', async ({ page }) => {
+  await open(page, '<ubc-formula>x</ubc-formula>')
+  await expect(page.locator('math')).toHaveText('x')
+  await move(page)
+  const stylesInFrame = () =>
+    page.evaluate(() => {
+      const frame = document.querySelector('iframe')!.contentDocument!
+      return {
+        links: [...frame.querySelectorAll('link')].map((link) => new URL(link.href).pathname),
+        mark: getComputedStyle(frame.documentElement).getPropertyValue('--_ubc-content').trim(),
+      }
+    })
+  await expect.poll(stylesInFrame).toEqual({ links: ['/ui/content/content.css'], mark: '1' })
+})
+
 test('a sheet or a font that fails does not stop a drawing', async ({ page }) => {
   const { errors } = await open(page, '<ubc-formula></ubc-formula>', { block: /content\.css/ })
   await page.locator('ubc-formula').evaluate((element: Drawn) => {

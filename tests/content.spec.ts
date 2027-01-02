@@ -94,7 +94,9 @@ type Settings = {
   /** What is in the head, after theme.css. */
   head?: string
   /** Another answer for a path, or a wait before the ordinary one. */
-  answer?: (path: string) => Answer | Promise<void> | undefined
+  answer?: (path: string) => Answer | Promise<Answer | void> | undefined
+  /** When the page counts as open. */
+  until?: 'load' | 'domcontentloaded'
 }
 const stylesheet = '<link rel="stylesheet" href="/ui/content/content.css">'
 const core = '<script type="module" src="/ui/ubc.js"></script>'
@@ -103,7 +105,7 @@ const three =
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
 
 /** Opens a page of an app that serves dist/ at /ui, under the strict policy. Gives what it asked for, what the console said, and each ubc-drawn. */
-async function show(page: Page, body: string, { head = stylesheet + core, answer }: Settings = {}) {
+async function show(page: Page, body: string, { head = stylesheet + core, answer, until = 'load' }: Settings = {}) {
   const asked: string[] = []
   const said: string[] = []
   page.on('console', (message) => said.push(message.text()))
@@ -128,7 +130,7 @@ async function show(page: Page, body: string, { head = stylesheet + core, answer
     const other = await answer?.(pathname)
     return route.fulfill(other ?? (await answerFor(pathname)))
   })
-  await page.goto('http://ubc.test/')
+  await page.goto('http://ubc.test/', { waitUntil: until })
   return { asked, said, drawn: () => page.evaluate(() => (window as unknown as { drawn: string[] }).drawn.toSorted()) }
 }
 const allDrawn = ['ubc-diagram true', 'ubc-formula true', 'ubc-molecule true']
@@ -250,16 +252,16 @@ test('a stylesheet with a version counts', async ({ page }) => {
   expect(await links(page)).toEqual(['/ui/content/content.css?v=2'])
 })
 
+/** A stylesheet of the app that has our rules, under a name of its own. */
+const ownStyles = (): Answer => ({
+  contentType: 'text/css',
+  body: readFileSync(join(root, 'dist/content/content.css'), 'utf8').replace('url("', 'url("/ui/content/'),
+})
+
 test('the rules in a stylesheet of the app count', async ({ page }) => {
   const { said, drawn } = await show(page, three, {
     head: '<link rel="stylesheet" href="/own.css">' + core,
-    answer: (path) =>
-      path === '/own.css'
-        ? {
-            contentType: 'text/css',
-            body: readFileSync(join(root, 'dist/content/content.css'), 'utf8').replace('url("', 'url("/ui/content/'),
-          }
-        : undefined,
+    answer: (path) => (path === '/own.css' ? ownStyles() : undefined),
   })
   await expect.poll(drawn).toEqual(allDrawn)
   await wait(300)
@@ -267,39 +269,63 @@ test('the rules in a stylesheet of the app count', async ({ page }) => {
   expect(await links(page)).toEqual(['/own.css'])
 })
 
-test('a stylesheet that comes one second late gives no warning', async ({ page }) => {
+test('ubc.js first, and then a stylesheet of the app that comes one second late: no warning', async ({ page }) => {
   const { said, drawn } = await show(page, three, {
-    answer: (path) => (path.endsWith('/content.css') ? wait(1000) : undefined),
+    head: core + '<link rel="stylesheet" href="/own.css">',
+    answer: (path) => (path === '/own.css' ? wait(1000).then(ownStyles) : undefined),
   })
   await expect.poll(drawn).toEqual(allDrawn)
   await wait(300)
   expect(said).toEqual([])
-  expect(await links(page)).toEqual(['/ui/content/content.css'])
+  expect(await links(page)).toEqual(['/own.css'])
 })
 
-test('a stylesheet that a script adds late, after the page and its first drawing, gives no warning', async ({
-  page,
-}) => {
+for (const href of ['/ui/content/content.css', '/own.css'])
+  for (const from of ['the page', 'a script after load'])
+    test(`${href} of ${from} comes after the script: no warning, and no second link`, async ({ page }) => {
+      let go = () => {}
+      const held = new Promise<void>((done) => (go = done))
+      const isInPage = from === 'the page'
+      const { said, drawn } = await show(page, isInPage ? three : '', {
+        // An async script does not wait for a stylesheet. So it is there first in each browser.
+        head: isInPage ? core.replace('src', 'async src') + `<link rel="stylesheet" href="${href}">` : core,
+        answer: (path) =>
+          path === href ? held.then(() => (href === '/own.css' ? ownStyles() : undefined)) : undefined,
+        until: isInPage ? 'domcontentloaded' : 'load',
+      })
+      if (!isInPage)
+        await page.evaluate(
+          ([html, href]) => {
+            document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }))
+            document.querySelector('main')!.innerHTML = html
+          },
+          [three, href] as const,
+        )
+      await expect(page.locator('ubc-formula:defined')).toHaveCount(1)
+      await wait(1000)
+      expect(await hasRules(page)).toBe(false)
+      expect(said).toEqual([])
+      go()
+      await expect.poll(drawn).toEqual(allDrawn)
+      await expect.poll(() => hasRules(page)).toBe(true)
+      await wait(300)
+      expect(said).toEqual([])
+      expect(await links(page)).toEqual([href])
+    })
+
+test('without the stylesheet, the rules and the warning do not wait for a slow picture', async ({ page }) => {
   let go = () => {}
   const held = new Promise<void>((done) => (go = done))
-  const { said, drawn } = await show(page, '', {
+  const { said, drawn } = await show(page, three + '<img src="/slow.png" alt="A hill">', {
     head: core,
-    answer: (path) => (path.endsWith('/content.css') ? held : undefined),
+    answer: (path) => (path === '/slow.png' ? held.then(() => ({ status: 404 })) : undefined),
+    until: 'domcontentloaded',
   })
-  await page.evaluate((html) => {
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/content/content.css' })
-    document.head.append(link)
-    document.querySelector('main')!.innerHTML = html
-  }, three)
   await expect.poll(drawn).toEqual(allDrawn)
-  await wait(1000)
-  expect(await hasRules(page)).toBe(false)
-  expect(said).toEqual([])
-  go()
   await expect.poll(() => hasRules(page)).toBe(true)
-  await wait(300)
-  expect(said).toEqual([])
-  expect(await links(page)).toEqual(['/ui/content/content.css'])
+  expect(warnings(said)).toEqual([expect.stringContaining(stylesheet)])
+  expect(await page.evaluate(() => document.readyState), 'the picture is still on its way').toBe('interactive')
+  go()
 })
 
 test('a stylesheet with a wrong address: the script adds the right one and says so', async ({ page }) => {
@@ -328,7 +354,7 @@ for (const [name, head] of [
     await expect.poll(drawn).toEqual(allDrawn)
     await expect
       .poll(() => warnings(said).at(-1))
-      .toMatch(/content\/content\.css, and it did not load\. Serve the whole folder/)
+      .toMatch(/content\/content\.css, and it did not load, or it is an old one\. Serve the whole folder/)
     await wait(300)
     expect(warnings(said)).toHaveLength(name === 'that the page names' ? 1 : 2)
     await expect(page.locator('link[href$="content/content.css"]')).toHaveCount(1)
