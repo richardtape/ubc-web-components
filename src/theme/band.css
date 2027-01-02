@@ -188,8 +188,11 @@
     }
     /* Maths as a block, a molecule and a diagram get the box of the first list here, because this rule leaves out what is in another
        element. That one has the colour of the page already. The selector is stronger than the rules of content.css for a drawing of a
-       server with no script, which take the background away. */
-    &:is(ubc-molecule, ubc-diagram, ubc-formula[block]:not([block="false" i]):not([block="0"])) {
+       server with no script, which take the background away. In a label, a button, a link
+       or a summary a drawing is bare, as in molecule-styles.ts: a box there would cover the words beside it. */
+    &:is(ubc-molecule, ubc-diagram, ubc-formula[block]:not([block="false" i]):not([block="0"])):not(
+      :is(label, button, a, summary) *
+    ) {
       border-radius: var(--ubc-radius);
       outline-color: var(--ubc-color-focus);
       background: var(--ubc-color-page);

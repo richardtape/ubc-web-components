@@ -508,6 +508,7 @@ test('our elements and a table have the colour of the page behind them, and each
     'ubc-formula': 'in a line, maths has the colour of its words. As a block it has the box: the next test looks at it',
   }
   // ubc-speak stands in ubc-writing, which is in both.
+  // The second match of ubc-molecule and ubc-diagram is in the nested rule at the end, which gives them their box.
   for (const tag of tags.filter((each) => !['ubc-app', 'ubc-stage', 'ubc-speak'].includes(each)))
     expect(css.split(`${tag},`).length - 1, `${tag}: ${once[tag] ?? 'in both'}`).toBe(tag in once ? 1 : 2)
 })
@@ -523,7 +524,17 @@ const drawings = `
   <div id="inside">
     <ubc-message><ubc-formula block>x</ubc-formula><ubc-molecule name="Ethanol">CCO</ubc-molecule></ubc-message>
     <table><tr><td><ubc-diagram name="A request">flowchart TD\n A[Start] --> B[End]</ubc-diagram></td></tr></table>
-  </div>`
+  </div>
+  <div id="bare">
+    <label><input type="radio" name="one"> <ubc-molecule name="Ethanol" describe="An alcohol." brief>CCO</ubc-molecule></label>
+    <button type="button">Choose <ubc-molecule name="Ethanol" describe="An alcohol." brief>CCO</ubc-molecule></button>
+    <a href="#ethanol">Read about <ubc-molecule name="Ethanol" describe="An alcohol." brief>CCO</ubc-molecule></a>
+  </div>
+  <ubc-choice id="answers"><fieldset>
+    <legend>Which one is ethanol?</legend>
+    <label><input type="radio" name="two" value="1" checked> <ubc-molecule name="Ethanol" describe="An alcohol." brief>CCO</ubc-molecule></label>
+    <label><input type="radio" name="two" value="2"> <ubc-molecule name="Methanol" describe="An alcohol." brief>CO</ubc-molecule></label>
+  </fieldset></ubc-choice>`
 
 for (const from of ['the browser', 'a server, with no script'] as const)
   test(`on a band, a block of maths, a molecule and a diagram have one box in the colour of the page, and maths in a line has none: from ${from}`, async ({
@@ -575,6 +586,16 @@ for (const from of ['the browser', 'a server, with no script'] as const)
       )
       for (const [tag, , , color] of all) expect(contrast(String(color), white), String(tag)).toBeGreaterThan(4.5)
     }
+    // In a label, a button or a link, a drawing is bare. A box would cover the words beside it.
+    expect((await looks('#bare ubc-molecule')).map((each) => each.slice(0, 3))).toEqual(
+      Array(3).fill(['ubc-molecule', none, false]),
+    )
+    // The checked answer has a ground of its own, and the drawing has the colour of its words.
+    const [[, , , words]] = (await looks('#answers label:has(:checked)')) as [string[]]
+    expect(await looks('#answers :checked ~ ubc-molecule')).toEqual([['ubc-molecule', none, false, words]])
+    const letter = page.locator('#answers :checked ~ ubc-molecule .ubc-mol-letters text').first()
+    const ink = await letter.evaluate((el) => [getComputedStyle(el).fill, getComputedStyle(el).color])
+    expect(ink[0]).toBe(ink[1])
   })
 
 test('a page with no band pays nothing, and a page scrolled sideways keeps its place', async ({ page }) => {
