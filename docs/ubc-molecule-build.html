@@ -563,7 +563,7 @@ answer.append(molecule)</code></pre>
 </tbody>
 </table></ubc-table>
 <p>A molecule that the browser draws has its SMILES in the page. <code>drawIn</code> takes the SMILES out of each molecule that it draws. It leaves the SMILES in one that it cannot read, such as one with no end tag. So use <code>molecule()</code> in a quiz, with the same settings as in the examples here.</p>
-<p>A SMILES that they cannot draw always shows, also a right one, such as one with more than 150 atoms. So look at each drawing first.</p>
+<p>A SMILES that <code>molecule()</code> or <code>drawIn</code> cannot draw always shows, also a right one, such as one with more than 150 atoms. So look at each drawing first.</p>
 <p>Give the same facts to each person. When <code>describe</code> takes the place of the list, it must say all that the drawing shows and the question needs.</p>
 <pre><code>&lt;ubc-molecule name=&quot;The molecule of question 2&quot; brief describe=&quot;A benzene ring. At position 1 it has a carbon with a double bond to an oxygen. At position 3 it has an oxygen, and then one more carbon. At position 4 it has an OH. No other hydrogen is drawn.&quot;&gt;COc1cc(C=O)ccc1O&lt;/ubc-molecule&gt;</code></pre>
 <section class="example">

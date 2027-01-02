@@ -299,7 +299,7 @@ wrong.html:
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
-- A keyboard can reach and scroll the box of a wide equation. An equation that fits is no stop.
+- A keyboard can reach and scroll the box of a wide equation, outside a label, a button or a link. An equation that fits is no stop.
 - The name of that box is “Equation 2.2”, with the number of its equation. Without a number, it is “Equation”. The ring of the focus is whole.
 - A screen reader gets the same in the three looks.
 - In forced colours, `board` keeps an edge.

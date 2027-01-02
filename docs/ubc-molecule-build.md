@@ -408,7 +408,7 @@ The element shows many facts by itself, and each one can be the answer of your q
 
 A molecule that the browser draws has its SMILES in the page. `drawIn` takes the SMILES out of each molecule that it draws. It leaves the SMILES in one that it cannot read, such as one with no end tag. So use `molecule()` in a quiz, with the same settings as in the examples here.
 
-A SMILES that they cannot draw always shows, also a right one, such as one with more than 150 atoms. So look at each drawing first.
+A SMILES that `molecule()` or `drawIn` cannot draw always shows, also a right one, such as one with more than 150 atoms. So look at each drawing first.
 
 Give the same facts to each person. When `describe` takes the place of the list, it must say all that the drawing shows and the question needs.
 
