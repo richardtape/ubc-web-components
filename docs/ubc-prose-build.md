@@ -150,6 +150,24 @@ Fresh snow sends back *most* of the light that falls on it. Open water keeps it.
 This address is not in \`links\`, so it is words: [a report](https://example.com/report).`
 ```
 
+### Maths, diagrams and molecules {#maths}
+
+When they are in the text, they are drawn. Put this line in the `head` of the page, beside the line for `theme.css`. Without it, the console warns, and the page can jump.
+
+```html
+<link rel="stylesheet" href="/ui/content/content.css">
+```
+
+Tell the AI to write them in this way:
+
+- Maths in a line of words: `$x^2$` or `\(x^2\)`. Write no space directly inside the `$` signs. So `$5 and $10` stays as it is.
+- Maths on a line of its own: `$$x^2$$` or `\[x^2\]`. It can have more than one line, but no empty line.
+- A diagram: a fence with `mermaid`. A molecule: a fence with `smiles`. Write a name after that word, in the same line. Without one, the console warns.
+
+Until its end comes, a fence shows as code. An AI can write a wrong molecule that looks right, so [take SMILES from a database](ubc-molecule-build.md#smallest).
+
+For finished text, `await drawIn(markdownToHtml(text, options))` draws them on your server. [Where the maths is drawn](ubc-formula-build.md#draw) says how. Else the browser of the reader draws them.
+
 ### Links and pictures {#links}
 
 A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.
@@ -216,7 +234,7 @@ A text that the server wrote is ordinary HTML inside the element. So a person ca
 
 - The element changes nothing inside it, until a script sets `text` or calls `add`.
 - A source mark is a link to the list, when the server gave a `key`.
-- The source of maths and of drawings shows in the code font.
+- Maths and drawings show when your server drew them. Else their source shows, in the code font.
 - A text that a script gives does not show.
 
 ## Limits {#limits}

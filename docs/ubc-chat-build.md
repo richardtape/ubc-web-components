@@ -63,6 +63,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 - The form with `slot="starters"` has first questions. It goes when there is a message.
 - `by` is the name of the AI that answers.
 - Each message is a [ubc-turn](ubc-turn.md) with an `id`. The reply of an AI is a [ubc-prose](ubc-prose.md) in it.
+- Maths, diagrams and molecules in a reply are drawn. So the page needs the stylesheet `/ui/content/content.css` too. [AI text](ubc-prose-build.md#maths) has the line, and says how the AI writes them.
 
 [The reference](ubc-chat-reference.md#slots) has each slot and each setting.
 
@@ -421,6 +422,7 @@ Take a message out of the list to remove it from the page. Let a teacher do that
 [Conversations](chat.md#server) has a server to copy, and says what it must save, limit and check.
 
 - It writes the messages into the page with `turnsToHtml`. [The server of ubc-turn](ubc-turn-build.md#server) has the steps.
+- It can draw the maths in saved replies too. [Conversations](chat.md#server) says how.
 - It takes the post of each form. The post has the field `message`, and the other fields of the form.
 - After “Try again”, the post also has the field `again`, with the `id` of the question, when the server has that question already.
 - When no AI answers, it answers with status 204. Then no AI writes.

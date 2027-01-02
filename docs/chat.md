@@ -22,6 +22,7 @@ chat.addEventListener('ubc-send', ({ detail }) => {
 1. Copy the example above, or one of the [other layouts](ubc-chat-build.md#layouts).
 2. Keep the name `message` on the box. Your server reads it.
 3. Change the words below the box. Say who can read the conversation.
+4. If the AI can write maths or diagrams, add the line for `/ui/content/content.css`. [AI text](ubc-prose-build.md#maths) has it, and says how the AI writes them.
 
 ## 2. The script of the page {#script}
 
@@ -50,6 +51,8 @@ The server saves the message, and then sends the reply piece by piece with `star
 - Set `known` only for a source that your app found itself. Set `checked` only when `quoteIsIn` says yes.
 - Limit the length of a message on the server. A browser can send anything.
 - Give each person only their own conversation. An `id` from the browser is not a proof.
+- For maths in saved replies, write `await drawIn(turnsToHtml(turns, settings))`. Import `drawIn` from `ubc-web-components/content`. Without it, the browser draws them, and a page with no script shows the LaTeX.
+- In a long conversation, give each message a call of `drawIn` of its own. One call stops after about 20,000 tags, and the browser draws the rest.
 
 ## How a reply ends {#ends}
 

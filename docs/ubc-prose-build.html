@@ -93,6 +93,7 @@
 <li><a href="#data">Data and events</a>
 <ul>
 <li><a href="#text">A script gives the text</a></li>
+<li><a href="#maths">Maths, diagrams and molecules</a></li>
 <li><a href="#links">Links and pictures</a></li>
 <li><a href="#sources">Sources</a></li>
 </ul>
@@ -464,6 +465,17 @@ This address is not in \`links\`, so it is words: [a report](https://example.com
 </details>
 </section>
 
+<h3 id="maths">Maths, diagrams and molecules</h3>
+<p>When they are in the text, they are drawn. Put this line in the <code>head</code> of the page, beside the line for <code>theme.css</code>. Without it, the console warns, and the page can jump.</p>
+<pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;</code></pre>
+<p>Tell the AI to write them in this way:</p>
+<ul>
+<li>Maths in a line of words: <code>$x^2$</code> or <code>\(x^2\)</code>. Write no space directly inside the <code>$</code> signs. So <code>$5 and $10</code> stays as it is.</li>
+<li>Maths on a line of its own: <code>$$x^2$$</code> or <code>\[x^2\]</code>. It can have more than one line, but no empty line.</li>
+<li>A diagram: a fence with <code>mermaid</code>. A molecule: a fence with <code>smiles</code>. Write a name after that word, in the same line. Without one, the console warns.</li>
+</ul>
+<p>Until its end comes, a fence shows as code. An AI can write a wrong molecule that looks right, so <a href="ubc-molecule-build.html#smallest">take SMILES from a database</a>.</p>
+<p>For finished text, <code>await drawIn(markdownToHtml(text, options))</code> draws them on your server. <a href="ubc-formula-build.html#draw">Where the maths is drawn</a> says how. Else the browser of the reader draws them.</p>
 <h3 id="links">Links and pictures</h3>
 <p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
 <ul>
@@ -547,7 +559,7 @@ This address is not in \`links\`, so it is words: [a report](https://example.com
 <ul>
 <li>The element changes nothing inside it, until a script sets <code>text</code> or calls <code>add</code>.</li>
 <li>A source mark is a link to the list, when the server gave a <code>key</code>.</li>
-<li>The source of maths and of drawings shows in the code font.</li>
+<li>Maths and drawings show when your server drew them. Else their source shows, in the code font.</li>
 <li>A text that a script gives does not show.</li>
 </ul>
 

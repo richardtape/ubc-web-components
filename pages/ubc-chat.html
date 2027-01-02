@@ -28,6 +28,7 @@
 <li>A server that takes each message, and gives the reply.</li>
 <li>A script that listens for <code>ubc-send</code>, so that the reply shows while it arrives.</li>
 <li>Words in the slot <code>note</code> that say who can read the conversation, and that AI can be wrong.</li>
+<li>The stylesheet <code>/ui/content/content.css</code>, when a reply can have <a href="ubc-prose-build.html#maths">maths or a diagram</a>.</li>
 </ul>
 <p><a href="chat.html">Conversations</a> has the page, the script and the server, step by step.</p>
 <!-- build -->
@@ -40,6 +41,7 @@
 <li>The form with <code>slot="starters"</code> has first questions. It goes when there is a message.</li>
 <li><code>by</code> is the name of the AI that answers.</li>
 <li>Each message is a <a href="ubc-turn.html">ubc-turn</a> with an <code>id</code>. The reply of an AI is a <a href="ubc-prose.html">ubc-prose</a> in it.</li>
+<li>Maths, diagrams and molecules in a reply are drawn. So the page needs the stylesheet <code>/ui/content/content.css</code> too. <a href="ubc-prose-build.html#maths">AI text</a> has the line, and says how the AI writes them.</li>
 </ul>
 <p><a href="ubc-chat-reference.html#slots">The reference</a> has each slot and each setting.</p>
 <h3 id="access">For your page</h3>
@@ -113,6 +115,7 @@
 <p><a href="chat.html#server">Conversations</a> has a server to copy, and says what it must save, limit and check.</p>
 <ul>
 <li>It writes the messages into the page with <code>turnsToHtml</code>. <a href="ubc-turn-build.html#server">The server of ubc-turn</a> has the steps.</li>
+<li>It can draw the maths in saved replies too. <a href="chat.html#server">Conversations</a> says how.</li>
 <li>It takes the post of each form. The post has the field <code>message</code>, and the other fields of the form.</li>
 <li>After “Try again”, the post also has the field <code>again</code>, with the <code>id</code> of the question, when the server has that question already.</li>
 <li>When no AI answers, it answers with status 204. Then no AI writes.</li>

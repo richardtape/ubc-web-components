@@ -45,6 +45,7 @@ It shows the messages, and the box to write in. Without the script, a person can
 - A server that takes each message, and gives the reply.
 - A script that listens for `ubc-send`, so that the reply shows while it arrives.
 - Words in the slot `note` that say who can read the conversation, and that AI can be wrong.
+- The stylesheet `/ui/content/content.css`, when a reply can have [maths or a diagram](ubc-prose-build.md#maths).
 
 [Conversations](chat.md) has the page, the script and the server, step by step.
 

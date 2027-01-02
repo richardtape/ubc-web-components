@@ -8,7 +8,7 @@ const ofTheWeb =
     /\s+/,
   )
 /** For an extra and a pattern: each element of HTML, the attributes that any element can have, and a few names of JavaScript. An app writes data-ubc-more on its own button.
- * The fourth last line has the functions of our server, and what they take. The third last is for maths, molecules and diagrams: a code of HTML, two commands of LaTeX, and what an app writes around them. The last one ends with the names in the data of ubc-plot.
+ * The fourth last line has the functions of our server, and what they take. The third last is for maths, molecules and diagrams: a code of HTML, two commands of LaTeX, what an app writes around them, the names of two fences, a part of a page of the docs, and the folder and the kind of a stylesheet. The last one ends with the names in the data of ubc-plot.
  * Other attributes are not here, such as "size", because an extra can have a setting with that name. */
 const ofHtml =
   `a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details
@@ -17,7 +17,7 @@ const ofHtml =
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   data-note data-at data-before data-after data-ubc-more data-card data-choices data-choice preventDefault round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   guide name data-max-files upload-server chat-server question-server md action formaction formnovalidate enctype upload-id assetsDir markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
-  lt quot ce pu content-server data-formulas data-molecules data-diagrams equation-2
+  lt quot ce pu content-server data-formulas data-molecules data-diagrams equation-2 mermaid smiles choices content css
   ui js target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset inputmode Unit series points values`.split(
     /\s+/,
   )

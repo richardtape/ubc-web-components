@@ -507,6 +507,24 @@ test.describe('the files', () => {
     expect(server).toContain('`await`')
   })
 
+  test('the guides of a chat and of AI text say that maths is drawn, and how to write it', () => {
+    const guide = (name: string) => read(`guide/${name}.md`)
+    for (const name of ['ubc-chat', 'ubc-prose', 'chat-server'])
+      expect(guide(name), name).toContain('/ui/content/content.css')
+    // Agents from outside read dist/node.js to find these.
+    for (const form of ['`$…$`', '`\\(…\\)`', '`$$…$$`', '`\\[…\\]`', '`mermaid`', '`smiles`'])
+      expect(guide('ubc-prose')).toContain(form)
+    const server = guide('chat-server')
+    for (const part of ['guide/ubc-prose.md', 'await drawIn(turnsToHtml(', 'ubc-web-components/content', 'URL-encoded'])
+      expect(server).toContain(part)
+    expect(guide('ubc-molecule')).toContain('`#choices`')
+    expect(read('docs/ubc-molecule-build.md')).toContain('{#choices}')
+    for (const page of ['ubc-chat', 'ubc-chat-build', 'ubc-prose', 'ubc-prose-build', 'chat'])
+      expect(read(`docs/${page}.html`), page).toContain('/ui/content/content.css')
+    for (const form of ['$x^2$', '\\(x^2\\)', '$$x^2$$', '\\[x^2\\]'])
+      expect(read('docs/ubc-prose-build.html')).toContain(`<code>${form}</code>`)
+  })
+
   test('guide/look/ has one short file for each element, with each of its values and parts', () => {
     expect(find('guide/look/*')).toEqual(
       elements()

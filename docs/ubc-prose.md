@@ -41,6 +41,7 @@ Do not use another Markdown package for the words of an AI or of a person. Many 
 - The text, as Markdown. Your server writes it into the page, or a script gives it.
 - The sites and pages that a link can go to. With no list, no link in the text works.
 - A [ubc-sources](ubc-sources.md) after the text, for the sources and for what your app checked.
+- The stylesheet `/ui/content/content.css`, when the text can have [maths or a diagram](ubc-prose-build.md#maths).
 - A limit for the length of a text on your server, if strangers can write in your app.
 
 ## The other pages {#pages}
