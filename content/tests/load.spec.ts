@@ -160,12 +160,15 @@ const inFrame = (page: Page) =>
     }
   })
 
+/** The script adds content.css to the iframe, which has none, and content.css has a face of the font too. Without it, `faces` counts only what the drawing brought. */
+const withoutStyles = { block: /content\.css/ }
+
 for (const [name, source, math] of [
   ['and gets a new source', 'y', 'y'],
   ['and keeps its source', undefined, 'x'],
 ] as const)
   test(`a drawing that moves to another document ${name}`, async ({ page }) => {
-    const { errors } = await open(page, '<ubc-formula>x</ubc-formula>')
+    const { errors } = await open(page, '<ubc-formula>x</ubc-formula>', withoutStyles)
     await expect(page.locator('math')).toHaveText('x')
     await move(page, source)
     await expect.poll(() => inFrame(page)).toEqual({ math, hasRules: true, faces: 1 })
@@ -173,7 +176,7 @@ for (const [name, source, math] of [
   })
 
 test('an element that moves to another document before its first drawing', async ({ page }) => {
-  const { errors } = await open(page, '<p>Words</p>')
+  const { errors } = await open(page, '<p>Words</p>', withoutStyles)
   await move(page)
   await expect.poll(() => inFrame(page)).toEqual({ math: 'x', hasRules: true, faces: 1 })
   expect(errors).toEqual([])

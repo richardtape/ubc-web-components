@@ -6,7 +6,7 @@
 //   list.ts       the list in words, and who opened it
 //   voice.ts      the words for a screen reader in a label or a button
 // The others are helpers: load.ts (draw.ts and the renderers), sheets.ts (the rules of a drawing), faces.ts (the maths font), holder.ts (what
-// is around an element), gone.ts (an iframe that is gone), problem.ts (our message) and span.ts.
+// is around an element), gone.ts (an iframe that is gone), problem.ts (our message), stylesheet.ts (content.css, when a page forgot it) and span.ts.
 import { UbcElement } from '../../base.ts'
 import type { Kind, Options } from '../draw.ts'
 import { Place } from '../numbers.ts'
@@ -19,6 +19,7 @@ import { WordsList } from './list.ts'
 import { loadDraw } from './load.ts'
 import { makeProblem } from './problem.ts'
 import { sheetOf } from './sheets.ts'
+import { needStylesheet } from './stylesheet.ts'
 import { Voice } from './voice.ts'
 
 /** What our three elements share. Its content is one text, the source, or elements that the server drew. */
@@ -72,6 +73,7 @@ export abstract class UbcDrawing extends UbcElement {
   override connectedCallback(): void {
     this.#hasEntered = true
     super.connectedCallback()
+    needStylesheet(this)
     this.#boxes.enter()
     this.#place.enter()
   }

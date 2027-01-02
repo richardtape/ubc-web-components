@@ -165,7 +165,6 @@ const reading = await drawIn('&lt;p&gt;The mean is &lt;ubc-formula&gt;\\bar{x} =
 <figure class="code">
 <figcaption><span>arrives.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy arrives.js" hidden>Copy</button></figcaption>
 <pre><code id="code-2">// Text that arrives later, such as the answer of a tutor. The browser draws it.
-await customElements.whenDefined('ubc-formula')
 const answer = document.querySelector('#answer')
 
 answer.addEventListener('ubc-drawn', (event) =&gt; {

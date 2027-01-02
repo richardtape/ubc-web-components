@@ -22,6 +22,13 @@ export const extras: Record<string, string> = {
   'ubc-flashcards': 'flashcards',
 }
 
+/** Maths, molecules and diagrams have one script, from a build of its own: dist/content/content.js. */
+export const drawings: Record<string, string> = {
+  'ubc-formula': 'content/content',
+  'ubc-molecule': 'content/content',
+  'ubc-diagram': 'content/content',
+}
+
 /** An element of an extra has this property: when it came into the page, by performance.now(), in ms. It is 0 for the first HTML of the page.
  * The script of the extra can come much later, and ubc-timer must know how much. Each script has its own copy of this file, so it is a shared symbol. */
 export const came = Symbol.for('ubc-came')

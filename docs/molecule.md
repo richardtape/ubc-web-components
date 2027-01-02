@@ -105,7 +105,6 @@ arrives.js:
 
 ```js
 // Text that arrives later, such as the answer of a tutor. The browser draws it.
-await customElements.whenDefined('ubc-molecule')
 const answer = document.querySelector('#answer')
 
 answer.addEventListener('ubc-drawn', (event) => {

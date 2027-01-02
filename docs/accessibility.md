@@ -23,7 +23,7 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 | <a id="check-ubc-cite"></a>[Citation](ubc-cite.md) `ubc-cite` | ✓ Passed 0.7.1 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-flashcards"></a>[Flashcards](ubc-flashcards.md) `ubc-flashcards` | ✓ Passed 0.7.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-menu"></a>[Actions menu](ubc-menu.md) `ubc-menu` | ✓ Passed 0.7.0 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-message"></a>[Message](ubc-message.md) `ubc-message` | ✓ Passed 0.7.0 | – Not yet | – Not yet | – Not yet |
+| <a id="check-ubc-message"></a>[Message](ubc-message.md) `ubc-message` | ↻ Changed since 0.7.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-notes"></a>[Notes on a text](ubc-notes.md) `ubc-notes` | ✓ Passed 0.7.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-pick"></a>[Long list](ubc-pick.md) `ubc-pick` | ✓ Passed 0.7.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
 | <a id="check-ubc-plot"></a>[Plot](ubc-plot.md) `ubc-plot` | ✓ Passed 0.7.0 | – Not yet | – Not yet | ↻ Changed since 0.5.0 |
@@ -32,7 +32,7 @@ The code that all elements share changed after version 0.5.0. It is in `src/base
 | <a id="check-ubc-record"></a>[Spoken answer](ubc-record.md) `ubc-record` | ✓ Passed 0.7.0 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-sources"></a>[Sources](ubc-sources.md) `ubc-sources` | ✓ Passed 0.7.1 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-speak"></a>[Dictation](ubc-speak.md) `ubc-speak` | ✓ Passed 0.7.0 | – Not yet | – Not yet | – Not yet |
-| <a id="check-ubc-timer"></a>[Timer](ubc-timer.md) `ubc-timer` | ✓ Passed 0.7.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
+| <a id="check-ubc-timer"></a>[Timer](ubc-timer.md) `ubc-timer` | ↻ Changed since 0.7.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 | <a id="check-ubc-turn"></a>[Chat message](ubc-turn.md) `ubc-turn` | ✓ Passed 0.7.1 | – Not yet | – Not yet | – Not yet |
 | <a id="check-ubc-upload"></a>[File upload](ubc-upload.md) `ubc-upload` | ✓ Passed 0.7.0 | – Not yet | – Not yet | ↻ Changed since 0.3.0 |
 
