@@ -1,5 +1,5 @@
 # ubc-molecule
-Draws a molecule from SMILES. Do not use it for a reaction: use `ubc-formula`.
+Draws a molecule from SMILES. For a reaction, use `ubc-formula`.
 
 <!-- part molecule/smallest.html | /ui/content/content.css | /ui/content/content.css | <ubc-molecule | </ubc-molecule> -->
 
