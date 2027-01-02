@@ -2,7 +2,7 @@
 
 ## The smallest example {#smallest}
 
-Put this line in the `head` of each page that has a diagram, beside the two lines of every page. `ubc.js` loads the script of the element, so you write no other line.
+Put this line in the `head` of each page that has a diagram, beside the lines for `theme.css` and `ubc.js`. `ubc.js` loads the script of the element, so you write no other line.
 
 ```html
 <link rel="stylesheet" href="/ui/content/content.css">
@@ -50,7 +50,7 @@ Put a diagram in a `div`, a `figure` or an `li`. Never put it in a `p`. The brow
 
 ## Layouts {#layouts}
 
-A diagram has three looks. They hold for a reading, a lesson and a projector.
+A diagram has three looks.
 
 ### The three looks {#looks}
 
@@ -203,7 +203,7 @@ flowchart LR
 
 ### A projector page {#projector}
 
-On a projector page, write `brief` and `describe`. The drawing then fills the free room of the [stage](ubc-stage.md).
+On a projector page, write `brief` and `describe`. Put the diagram directly in the [ubc-stage](ubc-stage.md), and not in another element. The drawing then fills the free room, in a window of at least 48rem by 30rem.
 
 ```html
 <ubc-diagram name="The states of a process" look="board" brief current="Blocked" describe="The scheduler starts a Ready process, and it is Running. A Running process goes back to Ready when its time is up, or it waits and is Blocked. A Blocked process becomes Ready when its data is here.">
@@ -253,7 +253,9 @@ stateDiagram-v2
 
 With `fit="turn"`, the default, a flowchart that is too wide is drawn downwards, with narrower boxes. With `fit="scroll"`, it keeps its form and scrolls in its own box.
 
-Words are never smaller than the text of the page. A drawing that is still too wide scrolls in its own box. Only paper, and a projector page in a large window, can make a drawing smaller, so that all of it shows.
+Words are never smaller than the text of the page. A drawing that is still too wide scrolls in its own box. Only paper, and a [projector page](#projector) in a large window, can make a drawing smaller, so that all of it shows.
+
+In a label, a button or a link, the element does not make the box of a wide drawing a stop. Some browsers still let a keyboard scroll it, and others do not. Use a diagram there that fits the narrowest window without scrolling.
 
 ### Change how it looks {#change}
 
@@ -318,6 +320,7 @@ A mark makes one box stand out, or one group. Write it after the box in the Merm
 Each mark has its own edge or sign as well as a colour, and the list says it. A flowchart, a state diagram, classes and a database can have marks. A sequence cannot.
 
 ```
+flowchart TD
 A([Request arrives]):::quiet --> B{Token valid?}
 B -->|yes| C[Read the class list]
 B -->|no| D[Send 401]:::warning
@@ -353,9 +356,11 @@ P->>D: Save it
 - Write `-.->` for a dotted arrow, and `==>` for a thick one.
 - Write `subgraph server [Server]`, the boxes, and then `end` for a group.
 
-The list says these meanings, as in “Database (a store)”. It also says a comment, a person, a cloud, a browser, a terminal and a folder.
+The list says these meanings, as in “Database (a store)”. It also says documents, a comment, a person, a cloud, a browser, a terminal and a folder.
 
-All other shapes are only looks, such as a circle, a hexagon or a slanted box. The list does not say them. When such a shape means something, write that in the words of the box.
+It names these signs too: a small circle, a filled circle, a circle in a circle, a circle with a cross, a bar, an hourglass, a lightning bolt and a choice.
+
+All other shapes are only looks, such as an ordinary circle, a hexagon or a slanted box. The list does not say them. When such a shape means something, write that in the words of the box.
 
 ### Sequence {#sequence}
 
@@ -478,12 +483,12 @@ For a mistake in the text, the reader sees one sentence, with the line of the mi
 
 A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.
 
-- A keyboard can reach and scroll the box of a wide drawing. The name of that box is the `name` of the diagram. A drawing that fits is no stop.
+- A keyboard can reach and scroll the box of a wide drawing, outside a label, a button or a link. The name of that box is the `name` of the diagram. A drawing that fits is no stop.
 - When a diagram changes, a list that a person opened stays open, and the focus stays on it.
 - A mark differs from a plain box without its colour, also in forced colours.
 - At 320 px, with text of 200%, and with more space between letters, the page does not scroll sideways.
 
-In a label, a button or a link, the box of a wide drawing is no stop, so a keyboard cannot scroll it. Use a small diagram there, and write `brief` and `describe`. A list to open does not belong in them.
+[A narrow place](#narrow) says what happens in a label, a button or a link.
 
 [Accessibility](accessibility.md) says what we tested, and what your app must do.
 

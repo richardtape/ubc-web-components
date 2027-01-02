@@ -35,7 +35,7 @@
 <p><a href="ubc-diagram-build.html#draw">Where the diagram is drawn</a> has a server to copy. <a href="ubc-diagram-build.html#write">What to write in Mermaid</a> has the signs for each kind.</p>
 <!-- build -->
 <h2 id="smallest">The smallest example</h2>
-<p>Put this line in the <code>head</code> of each page that has a diagram, beside the two lines of every page. <code>ubc.js</code> loads the script of the element, so you write no other line.</p>
+<p>Put this line in the <code>head</code> of each page that has a diagram, beside the lines for <code>theme.css</code> and <code>ubc.js</code>. <code>ubc.js</code> loads the script of the element, so you write no other line.</p>
 <!-- part diagram/smallest.html | /ui/content/content.css | /ui/content/content.css -->
 <p>Always load <code>content.css</code>. Without it, a drawing of the server has no styles. When the script comes, it adds the stylesheet and the console tells you. The page can jump then.</p>
 <p>Write Mermaid in the element. Give each diagram a <code>name</code> that a person knows.</p>
@@ -43,7 +43,7 @@
 <p>Put a diagram in a <code>div</code>, a <code>figure</code> or an <code>li</code>. Never put it in a <code>p</code>. The browser ends the <code>p</code> before the drawing, and the drawing loses its styles.</p>
 
 <h2 id="layouts">Layouts</h2>
-<p>A diagram has three looks. They hold for a reading, a lesson and a projector.</p>
+<p>A diagram has three looks.</p>
 <h3 id="looks">The three looks</h3>
 <p>A look changes how a diagram is painted. The text and the words stay the same. The default is <code>figure</code>.</p>
 <ubc-table><table aria-labelledby="looks">
@@ -63,13 +63,14 @@
 <!-- live diagram/lesson.html wide | A long flowchart with groups, in the key look -->
 <!-- live diagram/reading.html wide | A sequence, classes and a database in a reading -->
 <h3 id="projector">A projector page</h3>
-<p>On a projector page, write <code>brief</code> and <code>describe</code>. The drawing then fills the free room of the <a href="ubc-stage.html">stage</a>.</p>
+<p>On a projector page, write <code>brief</code> and <code>describe</code>. Put the diagram directly in the <a href="ubc-stage.html">ubc-stage</a>, and not in another element. The drawing then fills the free room, in a window of at least 48rem by 30rem.</p>
 <!-- part diagram/projector.html | <ubc-diagram | <ubc-diagram -->
 <p>When a drawing there has words smaller than 24 pixels, the element warns that it has too many boxes. Use fewer boxes.</p>
 <!-- live diagram/projector.html stage | A state diagram on a projector page -->
 <h3 id="narrow">A narrow place</h3>
 <p>With <code>fit="turn"</code>, the default, a flowchart that is too wide is drawn downwards, with narrower boxes. With <code>fit="scroll"</code>, it keeps its form and scrolls in its own box.</p>
-<p>Words are never smaller than the text of the page. A drawing that is still too wide scrolls in its own box. Only paper, and a projector page in a large window, can make a drawing smaller, so that all of it shows.</p>
+<p>Words are never smaller than the text of the page. A drawing that is still too wide scrolls in its own box. Only paper, and a <a href="#projector">projector page</a> in a large window, can make a drawing smaller, so that all of it shows.</p>
+<p>In a label, a button or a link, the element does not make the box of a wide drawing a stop. Some browsers still let a keyboard scroll it, and others do not. Use a diagram there that fits the narrowest window without scrolling.</p>
 <h3 id="change">Change how it looks</h3>
 <p>Set a named value in your own stylesheet, on <code>:root</code> or on any element around the diagrams. There is one for the inside, the words and the edge of a box. Others are for the lines, the words outside a box, the colour behind the drawing, and a group. With no value, each one has the colour or the size of its look.</p>
 <p><a href="ubc-diagram-reference.html#own-values">The reference</a> lists them, and <a href="look.html">The look</a> shows how to set them. The colours of the Mermaid text do nothing.</p>
@@ -110,7 +111,7 @@
 <li><code>:::quiet</code> is for a box that matters less.</li>
 </ul>
 <p>Each mark has its own edge or sign as well as a colour, and the list says it. A flowchart, a state diagram, classes and a database can have marks. A sequence cannot.</p>
-<!-- part diagram/looks.html | A([Request arrives]) | E --> F[Send the page] -->
+<!-- part diagram/looks.html | flowchart TD | E --> F[Send the page] -->
 <h3 id="write">What to write in Mermaid</h3>
 <p>The first line says which kind it is. The next five parts have the signs of each kind. They show the text as Mermaid reads it. In HTML, write <code>&amp;lt;</code> for each <code>&lt;</code>, such as <code>Animal &amp;lt;|-- Dog</code>.</p>
 <p>Text that arrives later is written in the same way. This is the start of an answer from a tutor, which the browser draws.</p>
@@ -125,8 +126,9 @@
 <li>Write <code>-.-&gt;</code> for a dotted arrow, and <code>==&gt;</code> for a thick one.</li>
 <li>Write <code>subgraph server [Server]</code>, the boxes, and then <code>end</code> for a group.</li>
 </ul>
-<p>The list says these meanings, as in “Database (a store)”. It also says a comment, a person, a cloud, a browser, a terminal and a folder.</p>
-<p>All other shapes are only looks, such as a circle, a hexagon or a slanted box. The list does not say them. When such a shape means something, write that in the words of the box.</p>
+<p>The list says these meanings, as in “Database (a store)”. It also says documents, a comment, a person, a cloud, a browser, a terminal and a folder.</p>
+<p>It names these signs too: a small circle, a filled circle, a circle in a circle, a circle with a cross, a bar, an hourglass, a lightning bolt and a choice.</p>
+<p>All other shapes are only looks, such as an ordinary circle, a hexagon or a slanted box. The list does not say them. When such a shape means something, write that in the words of the box.</p>
 <h3 id="sequence">Sequence</h3>
 <ul>
 <li>Start with <code>sequenceDiagram</code>.</li>
@@ -199,12 +201,12 @@
 <h2 id="keyboard">Keyboard and screen reader</h2>
 <p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
 <ul>
-<li>A keyboard can reach and scroll the box of a wide drawing. The name of that box is the <code>name</code> of the diagram. A drawing that fits is no stop.</li>
+<li>A keyboard can reach and scroll the box of a wide drawing, outside a label, a button or a link. The name of that box is the <code>name</code> of the diagram. A drawing that fits is no stop.</li>
 <li>When a diagram changes, a list that a person opened stays open, and the focus stays on it.</li>
 <li>A mark differs from a plain box without its colour, also in forced colours.</li>
 <li>At 320 px, with text of 200%, and with more space between letters, the page does not scroll sideways.</li>
 </ul>
-<p>In a label, a button or a link, the box of a wide drawing is no stop, so a keyboard cannot scroll it. Use a small diagram there, and write <code>brief</code> and <code>describe</code>. A list to open does not belong in them.</p>
+<p><a href="#narrow">A narrow place</a> says what happens in a label, a button or a link.</p>
 <p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
 
 <h2 id="no-script">Without the script</h2>
