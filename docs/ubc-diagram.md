@@ -24,12 +24,32 @@ E --> F[Send the page]
 </ubc-diagram>
 ```
 
+It draws five kinds of diagram: flowchart, sequence, state, class and entity relationship. When your server draws it, the page shows the diagram and its words without a script.
+
+## Use it when {#when}
+
+- A reading shows steps, messages, classes or a database.
+- A lesson has a long diagram, and people talk about its boxes by number.
+- A projector shows one main diagram.
+- The answer of a tutor has a diagram, and arrives later.
+
 ## Use something else when {#not}
 
 - You compare numbers. Use [ubc-chart](ubc-chart.md).
 - You have a short list of steps. Write an ordinary `ol`.
 - People press the boxes. It has no buttons and no links.
 - The exact place of each box matters. Use a picture, with words in `alt`.
+
+## What your app must provide {#need}
+
+- The whole folder `assetsDir`, served at `/ui`.
+- The line for `content.css` in each page that has a diagram, also when your server draws it.
+- The Mermaid text, with `&lt;` for each `<` when it is in HTML.
+- A `name` for each diagram.
+- Your own words in `describe`, for each diagram that matters.
+- A limit for the length of a text, when people write the Mermaid text.
+
+[Where the diagram is drawn](ubc-diagram-build.md#draw) has a server to copy. [What to write in Mermaid](ubc-diagram-build.md#write) has the signs for each kind.
 
 ## The other pages {#pages}
 

@@ -2,6 +2,18 @@
 <!-- find mermaid flowchart sequence diagram -->
 <p class="lead">Draws a diagram that is written in Mermaid. It gives the same facts in words too.</p>
 <!-- pair diagram/smallest.html wide | A flowchart with a name | <ubc-diagram | </ubc-diagram> -->
+<p>It draws five kinds of diagram: flowchart, sequence, state, class and entity relationship. When your server draws it, the page shows the diagram and its words without a script.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
+<ul>
+<li>A reading shows steps, messages, classes or a database.</li>
+<li>A lesson has a long diagram, and people talk about its boxes by number.</li>
+<li>A projector shows one main diagram.</li>
+<li>The answer of a tutor has a diagram, and arrives later.</li>
+</ul>
+</div>
+<div>
 <h2 id="not">Use something else when</h2>
 <ul>
 <li>You compare numbers. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
@@ -9,60 +21,206 @@
 <li>People press the boxes. It has no buttons and no links.</li>
 <li>The exact place of each box matters. Use a picture, with words in <code>alt</code>.</li>
 </ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The whole folder <code>assetsDir</code>, served at <code>/ui</code>.</li>
+<li>The line for <code>content.css</code> in each page that has a diagram, also when your server draws it.</li>
+<li>The Mermaid text, with <code>&amp;lt;</code> for each <code>&lt;</code> when it is in HTML.</li>
+<li>A <code>name</code> for each diagram.</li>
+<li>Your own words in <code>describe</code>, for each diagram that matters.</li>
+<li>A limit for the length of a text, when people write the Mermaid text.</li>
+</ul>
+<p><a href="ubc-diagram-build.html#draw">Where the diagram is drawn</a> has a server to copy. <a href="ubc-diagram-build.html#write">What to write in Mermaid</a> has the signs for each kind.</p>
 <!-- build -->
 <h2 id="smallest">The smallest example</h2>
+<p>Put this line in the <code>head</code> of each page that has a diagram, beside the two lines of every page. <code>ubc.js</code> loads the script of the element, so you write no other line.</p>
+<!-- part diagram/smallest.html | /ui/content/content.css | /ui/content/content.css -->
+<p>Always load <code>content.css</code>. Without it, a drawing of the server has no styles. When the script comes, it adds the stylesheet and the console tells you. The page can jump then.</p>
+<p>Write Mermaid in the element. Give each diagram a <code>name</code> that a person knows.</p>
 <!-- live diagram/smallest.html wide | A flowchart with a name -->
-<p>Load <code>content.css</code> on each page that has one, also when your server draws it.</p>
+<p>Put a diagram in a <code>div</code>, a <code>figure</code> or an <code>li</code>. Never put it in a <code>p</code>. The browser ends the <code>p</code> before the drawing, and the drawing loses its styles.</p>
 
 <h2 id="layouts">Layouts</h2>
+<p>A diagram has three looks. They hold for a reading, a lesson and a projector.</p>
 <h3 id="looks">The three looks</h3>
-<p><code>look</code> is <code>figure</code>, <code>key</code> or <code>board</code>. The default is <code>figure</code>.</p>
+<p>A look changes how a diagram is painted. The text and the words stay the same. The default is <code>figure</code>.</p>
+<ubc-table><table aria-labelledby="looks">
+<thead><tr><th scope="col">Look</th><th scope="col">What it is</th><th scope="col">Use it for</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>figure</code></th><td>Thin outlines and soft corners. The name is below, and the list is closed.</td><td>Readings, chat, most pages</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Each box has a number, the same as in the list. The list is open, and beside the drawing when there is room.</td><td>Long diagrams, lessons</td></tr>
+<tr><th scope="row"><code>board</code></th><td>Solid boxes, thick lines, and a large name on top</td><td>A projector, one main diagram</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Choose a look for one diagram with the attribute <code>look</code>.</p>
+<!-- part diagram/looks.html | look="key" | look="key" -->
+<p>Choose a look for a page, or a part of it, with <code>data-diagrams</code> on any element around the diagrams. This also reaches diagrams that a model writes.</p>
+<!-- part diagram/lesson.html | <div data-diagrams="key"> | <div data-diagrams="key"> -->
+<p>The nearest one wins. So a page can be <code>figure</code>, and its main diagram <code>board</code>.</p>
+<!-- live diagram/looks.html wide | One flowchart in the three looks -->
+<!-- live diagram/lesson.html wide | A long flowchart with groups, in the key look -->
+<!-- live diagram/reading.html wide | A sequence, classes and a database in a reading -->
+<h3 id="projector">A projector page</h3>
+<p>On a projector page, write <code>brief</code> and <code>describe</code>. The drawing then fills the free room of the <a href="ubc-stage.html">stage</a>.</p>
+<!-- part diagram/projector.html | <ubc-diagram | <ubc-diagram -->
+<p>When a drawing there has words smaller than 24 pixels, the element warns that it has too many boxes. Use fewer boxes.</p>
+<!-- live diagram/projector.html stage | A state diagram on a projector page -->
+<h3 id="narrow">A narrow place</h3>
+<p>With <code>fit="turn"</code>, the default, a flowchart that is too wide is drawn downwards, with narrower boxes. With <code>fit="scroll"</code>, it keeps its form and scrolls in its own box.</p>
+<p>Words are never smaller than the text of the page. A drawing that is still too wide scrolls in its own box. Only paper, and a projector page in a large window, can make a drawing smaller, so that all of it shows.</p>
+<h3 id="change">Change how it looks</h3>
+<p>Set a named value in your own stylesheet, on <code>:root</code> or on any element around the diagrams. There is one for the inside, the words and the edge of a box. Others are for the lines, the words outside a box, the colour behind the drawing, and a group. With no value, each one has the colour or the size of its look.</p>
+<p><a href="ubc-diagram-reference.html#own-values">The reference</a> lists them, and <a href="look.html">The look</a> shows how to set them. The colours of the Mermaid text do nothing.</p>
 
 <h2 id="data">Data and events</h2>
+<p>The data is the Mermaid text, as text in the element. In a script, set <code>source</code>, and the element draws again. It is empty when the server made the drawing.</p>
+<ul>
+<li><code>ubc-drawn</code> comes when the browser drew the diagram, or the message for a wrong source. Its <code>event.detail</code> is <code>{ ok, message }</code>. A drawing of the server sends none.</li>
+<li><code>ubc-refit</code> comes when it needs more or less space than before. <a href="ubc-stage.html">ubc-stage</a> uses this.</li>
+</ul>
 <h3 id="settings">Settings</h3>
-<p>Write a setting on the element, or give it to <code>diagram()</code>.</p>
+<p>Write a setting on the element, or give it to <code>diagram()</code>. <a href="ubc-diagram-reference.html#attributes">The reference</a> lists all of them. In a script, each one is also a property. The property of <code>words-first</code> is <code>wordsFirst</code>.</p>
 <h3 id="name">Name and description</h3>
-<p><code>name</code> is what a person calls the diagram. <code>describe</code> says what the drawing means.</p>
+<p><code>name</code> is what a person calls the diagram. <code>describe</code> says what the drawing means, in your words. Do not write the answer of a question in it.</p>
+<p>With no <code>name</code>, the element makes one, such as “Flowchart, 6 boxes”, and warns in the console.</p>
+<p><code>accTitle</code> and <code>accDescr</code> in the Mermaid text also give a name and a description. The attributes win.</p>
+<p>When a student or a model wrote the Mermaid text, write <code>name</code> and <code>describe</code> yourself. Without them, the words of that text show as the name and the description, and look like yours.</p>
 <h3 id="current">You are here</h3>
-<p><code>current="B"</code> marks the box where the reader is.</p>
+<p><code>current="B"</code> marks the box where the reader is. Use the id of the box in the Mermaid text. The box says “Here”, and the list says “you are here”. In <code>figure</code> and <code>key</code>, the box is also filled. In <code>board</code>, it has a thick edge, because the other boxes are filled.</p>
+<p>In a script, write <code>element.current = 'B'</code>. An id that is not in the diagram gives a warning. So does any <code>current</code> on a sequence, which has no such box.</p>
 <h3 id="direction">Direction</h3>
-<p><code>direction</code> is <code>down</code>, <code>up</code>, <code>right</code> or <code>left</code>. It changes the way a flowchart runs.</p>
-<h3 id="narrow">A narrow place</h3>
-<p>With <code>fit="scroll"</code>, a wide flowchart keeps its form, and scrolls in its own box.</p>
+<p><code>direction</code> is <code>down</code>, <code>up</code>, <code>right</code> or <code>left</code>. It changes the way a flowchart runs, whatever the text says. Other kinds give a warning.</p>
 <h3 id="words">The list in words</h3>
-<p>The element writes the diagram as a list, and names it “Read as text”. With <code>brief</code>, there is no list to open. A screen reader then gets <code>describe</code>, or the whole list when there is none.</p>
+<p>The element writes the diagram as a list, and names it “Read as text”. The list comes from the Mermaid text. No person checks it.</p>
+<ul>
+<li><code>open</code> shows the list at the start. <code>open="false"</code> keeps it closed in the <code>key</code> look.</li>
+<li><code>words-first</code> puts the words before the drawing.</li>
+<li><code>brief</code> gives no list to open. Use it in a button, a choice or a projector page. Write <code>describe</code> too. Without it, a screen reader gets the whole list.</li>
+<li><code>caption="false"</code> hides the name that people see. With <code>brief</code>, nobody sees the name, unless you write <code>caption</code>.</li>
+</ul>
+<p>When a part of a diagram has no form in words, the reader sees the Mermaid text in place of the list. The list never has a part missing.</p>
+<!-- part diagram/reading.html | words-first | words-first -->
 <h3 id="marks">The three marks</h3>
-<p><code>:::important</code>, <code>:::warning</code> and <code>:::quiet</code> make one box stand out.</p>
+<p>A mark makes one box stand out, or one group. Write it after the box in the Mermaid text. For a group, write <code>class server warning</code> on a line of its own, after the group. A group of classes cannot have a mark.</p>
+<ul>
+<li><code>:::important</code> is for the box that matters most.</li>
+<li><code>:::warning</code> is for an error or a danger.</li>
+<li><code>:::quiet</code> is for a box that matters less.</li>
+</ul>
+<p>Each mark has its own edge or sign as well as a colour, and the list says it. A flowchart, a state diagram, classes and a database can have marks. A sequence cannot.</p>
+<!-- part diagram/looks.html | A([Request arrives]) | E --> F[Send the page] -->
 <h3 id="write">What to write in Mermaid</h3>
-<p>It draws five kinds of diagram: flowchart, sequence, state, class and entity relationship.</p>
+<p>The first line says which kind it is. The next five parts have the signs of each kind. They show the text as Mermaid reads it. In HTML, write <code>&amp;lt;</code> for each <code>&lt;</code>, such as <code>Animal &amp;lt;|-- Dog</code>.</p>
+<p>Text that arrives later is written in the same way. This is the start of an answer from a tutor, which the browser draws.</p>
+<!-- part diagram/chat.html | <div id="answer" | P->>D: Save it -->
 <h3 id="flowchart">Flowchart</h3>
-<p>Start with <code>flowchart TD</code> for down, or <code>flowchart LR</code> for right.</p>
+<ul>
+<li>Start with <code>flowchart TD</code> for down, or <code>flowchart LR</code> for right.</li>
+<li>Write <code>A[Read the list]</code> for a step, and <code>B{Token valid?}</code> for a question.</li>
+<li>Write <code>C([Done])</code> for a start or an end, and <code>D[(Database)]</code> for a store.</li>
+<li>Write <code>E@{ shape: doc, label: "Report" }</code> for a document.</li>
+<li>Write <code>A --&gt; B</code> for an arrow, and <code>B --&gt;|yes| C</code> for an arrow with words.</li>
+<li>Write <code>-.-&gt;</code> for a dotted arrow, and <code>==&gt;</code> for a thick one.</li>
+<li>Write <code>subgraph server [Server]</code>, the boxes, and then <code>end</code> for a group.</li>
+</ul>
+<p>The list says these meanings, as in “Database (a store)”. It also says a comment, a person, a cloud, a browser, a terminal and a folder.</p>
+<p>All other shapes are only looks, such as a circle, a hexagon or a slanted box. The list does not say them. When such a shape means something, write that in the words of the box.</p>
 <h3 id="sequence">Sequence</h3>
-<p>Start with <code>sequenceDiagram</code>.</p>
+<ul>
+<li>Start with <code>sequenceDiagram</code>.</li>
+<li>Name each part with <code>participant S as Student</code>.</li>
+<li>Write <code>S-&gt;&gt;P: Send answer</code> for a message, and <code>P--&gt;&gt;S: Saved</code> for a reply.</li>
+<li>Write <code>loop</code>, <code>alt</code> with <code>else</code>, <code>opt</code> or <code>par</code> for a part. Close it with <code>end</code>.</li>
+<li>Write <code>Note over S,P: The page stays open</code> for a note.</li>
+<li>Write <code>activate P</code> and <code>deactivate P</code> to show when a part works.</li>
+</ul>
 <h3 id="state">State</h3>
-<p>Start with <code>stateDiagram-v2</code>.</p>
+<ul>
+<li>Start with <code>stateDiagram-v2</code>.</li>
+<li>Write <code>[*] --&gt; Ready</code> for the start, and <code>Running --&gt; [*]</code> for the end.</li>
+<li>Write <code>Ready --&gt; Running: start</code> for a change, with its cause.</li>
+<li>Write <code>state Busy {</code>, the states inside it, and then <code>}</code>.</li>
+<li>Write <code>state Check &lt;&lt;choice&gt;&gt;</code> for a choice, before the arrows that use it. The list says it, and also <code>&lt;&lt;fork&gt;&gt;</code> and <code>&lt;&lt;join&gt;&gt;</code>.</li>
+</ul>
 <h3 id="class">Class</h3>
-<p>Start with <code>classDiagram</code>.</p>
+<ul>
+<li>Start with <code>classDiagram</code>.</li>
+<li>Write <code>class Dog {</code>, one member on each line, and then <code>}</code>.</li>
+<li>Start a member with <code>+</code> for public, <code>-</code> for private or <code>#</code> for protected.</li>
+<li>Write <code>Animal &lt;|-- Dog</code> when a Dog is a kind of Animal.</li>
+<li>Write <code>Quiz "1" *-- "1..*" Question : has</code> for a part of a whole, with its numbers.</li>
+</ul>
 <h3 id="er">Entity relationship</h3>
-<p>Start with <code>erDiagram</code>.</p>
+<ul>
+<li>Start with <code>erDiagram</code>.</li>
+<li>Write <code>CUSTOMER ||--o{ ORDER : places</code> for one customer and zero or more orders.</li>
+<li>Write <code>||</code> for one, <code>o|</code> for zero or one, <code>|{</code> for one or more, and <code>o{</code> for zero or more.</li>
+<li>Write <code>CUSTOMER {</code>, one field on each line such as <code>int id PK</code>, and then <code>}</code>.</li>
+<li>Write <code>PK</code>, <code>FK</code> or <code>UK</code> for a key. Write a comment in quotes after it.</li>
+</ul>
 
 <h2 id="server">What your server does</h2>
+<p>It serves one folder, and draws the diagram of each text that it has.</p>
 <h3 id="serve">Serve the files</h3>
-<p>Serve the folder <code>assetsDir</code> at <code>/ui</code>. It also has the files for maths, molecules and diagrams, at <code>/ui/content</code>.</p>
+<ol>
+<li>Install the package: <code>npm install ubc-web-components</code>.</li>
+<li>Serve the whole folder <code>assetsDir</code> at <code>/ui</code>. This is for an Express server.</li>
+</ol>
+<!-- part diagram/server.js | const app | '/ui' -->
+<p>That folder also has the files for diagrams, at <code>/ui/content</code>. So there is no second folder to serve.</p>
 <h3 id="draw">Where the diagram is drawn</h3>
-<p><code>await diagram(source, options)</code> and <code>await drawIn(html)</code> draw on your server, and the browser draws what arrives later.</p>
+<p>Draw on the server when the server has the text. Import <code>diagram</code> and <code>drawIn</code> from <code>ubc-web-components/content</code>.</p>
+<ul>
+<li><code>await diagram(source, options)</code> gives the HTML of one diagram.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-diagram</code> in a text, and leaves the rest of the text as it is. It also draws maths and molecules. On the element, it keeps the attributes that it knows, and the console names the others.</li>
+</ul>
+<p>The options of <code>diagram</code> are <code>name</code>, <code>describe</code>, <code>brief</code>, <code>look</code>, <code>current</code>, <code>direction</code>, <code>fit</code>, <code>open</code>, <code>wordsFirst</code> and <code>caption</code>.</p>
+<!-- code diagram/server.js -->
+<p>Always write <code>await</code>. Without it, the page shows <code>[object Promise]</code>. Put the HTML in the page as it is. When you escape it, the page shows HTML as text.</p>
+<p>For <code>drawIn</code>, escape the Mermaid text inside each element, as for any HTML. Write <code>&amp;amp;</code> for <code>&amp;</code>, and <code>&amp;lt;</code> for <code>&lt;</code>. Each element must hold only text.</p>
+<p>Give <code>drawIn</code> whole HTML that starts outside a tag. It draws nothing in a comment, in a script or in the value of an attribute.</p>
+<p>A person can write a text that takes a long time to draw. So limit the length of a text before <code>drawIn</code>, and give the text of each person a call of its own.</p>
+<p>A server and a browser make the same drawing from the same text.</p>
+<h3 id="later">Text that arrives later</h3>
+<p>Draw in the browser only for text that arrives later, such as the answer of a tutor. For a text that the server has, it costs a large download, and the reader first sees the Mermaid text.</p>
+<p>Make the element, set its <code>name</code> and its <code>source</code>, and add it when its text is complete. With half of a text, the reader sees a mistake that is not there.</p>
+<p>Do not wait for <code>customElements.whenDefined</code> before the first element is in the page. Nothing loads the script before that, so the wait never ends.</p>
 
 <h2 id="wrong">When things go wrong</h2>
-<p>For a mistake in the text, the reader sees one sentence, and then what was written.</p>
+<p>For a mistake in the text, the reader sees one sentence, with the line of the mistake, and then what was written. The rest of the page stays as it is. When the browser draws it, the event <code>ubc-drawn</code> then has <code>ok: false</code> and the reason in <code>message</code>.</p>
+<ul>
+<li>Another kind of diagram, such as a Gantt chart or a pie chart, gives a sentence that names our five kinds.</li>
+<li>A drawing that is too large shows a sentence that says so, and the Mermaid text.</li>
+<li>When a file of the package does not load, the reader sees that, and the Mermaid text. A new <code>source</code> tries again. In Safari, only a new load of the page tries again.</li>
+</ul>
 
 <h2 id="keyboard">Keyboard and screen reader</h2>
 <p>A program tests these things in Chromium, Firefox and WebKit. No person has tried this element with a real screen reader yet.</p>
+<ul>
+<li>A keyboard can reach and scroll the box of a wide drawing. The name of that box is the <code>name</code> of the diagram. A drawing that fits is no stop.</li>
+<li>When a diagram changes, a list that a person opened stays open, and the focus stays on it.</li>
+<li>A mark differs from a plain box without its colour, also in forced colours.</li>
+<li>At 320 px, with text of 200%, and with more space between letters, the page does not scroll sideways.</li>
+</ul>
+<p>In a label, a button or a link, the box of a wide drawing is no stop, so a keyboard cannot scroll it. Use a small diagram there, and write <code>brief</code> and <code>describe</code>. A list to open does not belong in them.</p>
 <p><a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</p>
 
 <h2 id="no-script">Without the script</h2>
-<p>A diagram that your server drew shows without the script, with its words.</p>
+<p>A diagram that your server drew shows without the script, with its look, and a person can open its list. A diagram that nobody drew shows as Mermaid text.</p>
+<ul>
+<li>With <code>data-diagrams="key"</code>, the diagram has the look, but the list stays closed. Write <code>look="key"</code> or <code>open</code> on the diagram to have it open.</li>
+<li>The script makes the box of a wide drawing a stop for the keyboard, and gives it a name. So load <code>ubc.js</code> also when your server draws all of the diagrams.</li>
+</ul>
 
 <h2 id="limits">Limits</h2>
-<p>A text has at most 10,000 characters, 200 boxes, 300 arrows and 10 levels of groups.</p>
+<ul>
+<li><code>style</code>, <code>classDef</code>, <code>linkStyle</code>, <code>click</code>, <code>%%{init}%%</code> and front matter do nothing. Only a <code>title</code> in front matter counts, as the name. The console tells you, one time for each.</li>
+<li>HTML in a label shows as words.</li>
+<li>Words in a flowchart box are not bold, and the hand-drawn style of Mermaid does nothing.</li>
+<li>A text has at most 10,000 characters, 200 boxes, 300 arrows and 10 levels of groups. A class diagram has at most 500 <code>{</code>.</li>
+<li>A small circle, a bar and some other shapes show no words. The list has their words, and the element warns.</li>
+</ul>
 <h3 id="tested">What is not tested</h3>
 <p>Nobody has tried it on a real phone or in a real Safari yet.</p>

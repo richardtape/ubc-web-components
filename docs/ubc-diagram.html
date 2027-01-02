@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-moved="ubc-diagram-build.html:smallest layouts looks data settings name current direction narrow words marks write flowchart sequence state class er server serve draw wrong keyboard no-script limits tested;ubc-diagram-reference.html:how reference attributes properties events slots look own-values shared-values base-values">
+<html lang="en" data-moved="ubc-diagram-build.html:smallest layouts looks projector narrow change data settings name current direction words marks write flowchart sequence state class er server serve draw later wrong keyboard no-script limits tested;ubc-diagram-reference.html:how reference attributes properties events slots look own-values shared-values base-values">
 <head>
   <meta charset="utf-8">
   <script src="moved.js"></script>
@@ -112,6 +112,18 @@ E --&gt; F[Send the page]
 </div>
 <p class="alone"><a href="examples/diagram/smallest.html">Open this example alone</a></p>
 
+<p>It draws five kinds of diagram: flowchart, sequence, state, class and entity relationship. When your server draws it, the page shows the diagram and its words without a script.</p>
+<div class="two">
+<div>
+<h2 id="when">Use it when</h2>
+<ul>
+<li>A reading shows steps, messages, classes or a database.</li>
+<li>A lesson has a long diagram, and people talk about its boxes by number.</li>
+<li>A projector shows one main diagram.</li>
+<li>The answer of a tutor has a diagram, and arrives later.</li>
+</ul>
+</div>
+<div>
 <h2 id="not">Use something else when</h2>
 <ul>
 <li>You compare numbers. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
@@ -119,6 +131,18 @@ E --&gt; F[Send the page]
 <li>People press the boxes. It has no buttons and no links.</li>
 <li>The exact place of each box matters. Use a picture, with words in <code>alt</code>.</li>
 </ul>
+</div>
+</div>
+<h2 id="need">What your app must provide</h2>
+<ul>
+<li>The whole folder <code>assetsDir</code>, served at <code>/ui</code>.</li>
+<li>The line for <code>content.css</code> in each page that has a diagram, also when your server draws it.</li>
+<li>The Mermaid text, with <code>&amp;lt;</code> for each <code>&lt;</code> when it is in HTML.</li>
+<li>A <code>name</code> for each diagram.</li>
+<li>Your own words in <code>describe</code>, for each diagram that matters.</li>
+<li>A limit for the length of a text, when people write the Mermaid text.</li>
+</ul>
+<p><a href="ubc-diagram-build.html#draw">Where the diagram is drawn</a> has a server to copy. <a href="ubc-diagram-build.html#write">What to write in Mermaid</a> has the signs for each kind.</p>
 
 <h2 id="pages">The other pages</h2>
 <p><a href="ubc-diagram-build.html">Build with it</a> has these parts:</p>
